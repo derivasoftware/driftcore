@@ -61,8 +61,13 @@ struct Tabulated {
   std::vector<std::vector<std::string>> kinds;  ///< how each cell reads: "" plain, "against" a no, "none" empty
 };
 
+/// What a formula is to the engine: a rule it judges, a definition rules apply, or a table it answers (driftcore: the
+/// domain says it, so the engine names no kind of the domain).
+enum class Role { Rule, Definition, Table };
+
 /// What a rule or a definition says.
 struct Formula {
+  Role role = Role::Rule;
   std::vector<Range> ranges;
   std::vector<Literal> where;
   std::vector<std::vector<Literal>> claims;
