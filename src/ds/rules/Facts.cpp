@@ -85,7 +85,16 @@ bool Facts::holds(const std::string& rule) const {
 }
 
 bool Facts::contains(const std::string& outer, const std::string& inner) const {
-  for (const std::string* up = parentOf(inner); up; up = parentOf(*up))
+  const std::string* up = parentOf(inner);
+  std::string box;
+  if (!up) {  // what hangs from no box by contains is in the box it was written in, as the domain reads its scope
+    const graph::Entity* e = domain_.graph.find(inner);
+    box = !e ? "" : domain_.boxOf ? domain_.boxOf(e->scope) : e->scope;
+    if (box.empty()) return false;
+    if (box == outer) return true;
+    up = parentOf(box);
+  }
+  for (; up; up = parentOf(*up))
     if (*up == outer) return true;
   return false;
 }

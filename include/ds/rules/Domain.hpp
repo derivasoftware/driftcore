@@ -27,6 +27,9 @@ struct Domain {
   /// Whether a relation may leave (from) or reach an entity of a kind; every relation joins every kind when the domain
   /// says nothing. A literal it rules out is reported as never matching.
   std::function<bool(const std::string& relation, kind::KindId kind, bool from)> joins = {};
+  /// The box an entity was written in, from its scope, for one that hangs from nothing by contains (an artefact
+  /// written inside a module); the scope as it is when the domain says nothing. DriftSpec strips its trailing @ or :.
+  std::function<std::string(const std::string& scope)> boxOf = {};
 };
 
 }  // namespace rules

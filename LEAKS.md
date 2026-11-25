@@ -57,3 +57,46 @@ cd ~/code/driftcore
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release   # add -DFETCHCONTENT_SOURCE_DIR_<NAME>=... to build offline
 cmake --build build -j4 && (cd build && ctest -j4)
 ```
+
+---
+
+# Steps 1 to 4: base kinds, the generic model, the rule engine, DriftSpec as a child
+
+Done (2026-11-25): the parser seam (`parse::Language`), the kind table with the base kinds (`ds::kind`), the
+generic graph (`ds::graph`), the rule engine (`ds::rules`, ported from DriftSpec's check) and query's
+`Pattern`. 87 tests pass.
+
+## The proof: DriftSpec's rules through the core, identical
+
+`tools/driftspec-rules/compare` loads each workspace with DriftSpec's own engine, translates its model into
+the core's graph (DriftSpec's kinds as children of the bases), runs the core's rule engine, and compares.
+The comparison covers every rule finding (code, file, line, message), every breach (bindings and witness),
+and every table, row and cell. It ran on all 110 folders of `.ds` in DriftSpec's repository, plus its design
+with the tour lesson (both rule tables) and its design with every rule flipped (holds/never, 82 claims).
+**112 of 112 are identical: 516 formulas, 490 rule findings, 38,426 breaches, 2 tables.** Result:
+`tools/driftspec-rules/RESULT.txt`.
+
+## What the rule engine needed opened (the interface a domain gives it)
+
+| # | Seam | Why |
+|---|---|---|
+| R1 | `INames::resolve(name, scope)` | how a name written in a formula resolves is the domain's scoping (DriftSpec's Resolver: innermost scope outward, then the one class of that name in the package) |
+| R2 | `Formula::role` (rule, definition, table) | the engine told them apart by DriftSpec's kinds `Rule`, `Definition`, `Diagram` |
+| R3 | `Domain::argsTo` | `arg` literals read a call's arguments against the parameters of what it calls; `graph::Entity` has no params or args (DriftSpec's own) |
+| R4 | `Domain::joins` | which kinds a relation may join (the vacuity warning), DriftSpec's `RelationSpec` |
+| R5 | `Domain::boxOf` | an artefact that hangs from nothing by contains is in the box it was written in, read from its scope by stripping DriftSpec's `@` or `:` |
+| R6 | the breaches and tables kept by the evaluator | it wrote them into DriftSpec's model |
+
+## Found by the proof
+
+- **Three of DriftSpec's kinds are named like the approved bases: `operation` (an interface's operation),
+  `step` (a walkthrough step) and `view`.** BASE-KINDS.md forbids a domain to reuse a base's name. No rule
+  in DriftSpec's workspaces ranges over the three, so the tool took each as the base itself and nothing
+  differed, but in general `for o: operation` would now take methods too. To decide: rename the three
+  bases, rename DriftSpec's three kinds, or let a domain's kind *be* the base of its name.
+- **query's `Walker` stays DriftSpec's.** It walks sequences, frames, alternative branches and scenarios.
+  That is DriftSpec's behaviour semantics, not a generic mechanism: it would need the base `behaviour` and
+  `step` to carry an order and branches. `Pattern` came across. Its separator (`::`) and template arity (`<`)
+  are DriftSpec's identity syntax, the separator given by the domain.
+- **`graph::Entity` is deliberately smaller than DriftSpec's**: no params, args, transitions or state rules.
+  They are DriftSpec's own fields (or R3). The rule engine never needed them.

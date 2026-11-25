@@ -152,7 +152,7 @@ bool RuleValidator::validateBody(const std::string& id, const std::vector<graph:
   const std::string scope = facts_.scopeOf(id);
   for (const auto& l : body) {
     if (l.form == Form::Relation && !domain_.graph.relationKinds().idOf(l.name)) {
-      report(graph::RuleCode::E_RULE_UNKNOWN, id, "names the relation '" + l.name + "', which the domain does not declare", l.location);
+      report(graph::RuleCode::E_RULE_UNKNOWN, id, "names the relation '" + l.name + "', which the metamodel does not declare", l.location);
       ok = false;
     } else if (l.form == Form::Kind && !domain_.graph.kinds().idOf(l.name)) {
       report(graph::RuleCode::E_RULE_UNKNOWN, id, "names the kind '" + l.name + "', which is no kind of the language", l.location);
