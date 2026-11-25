@@ -41,6 +41,9 @@ const std::set<std::string> kTraces = {"refines", "verifies", "satisfies", "cons
 
 std::string childName(const std::string& name) { return name; }
 
+// DriftSpec's domain number (BASE-KINDS.md registry)
+constexpr ds::kind::DomainId kDriftSpec = 1;
+
 class DriftSpecNames : public ds::rules::INames {
  public:
   explicit DriftSpecNames(const ds::check::Resolver& resolver) : resolver_(resolver) {}
@@ -101,15 +104,21 @@ int compare(const std::string& root, std::ostream& out) {
     const auto same = kinds.idOf(name);
     if (same && !collided.count(name)) collided.insert(name);
     const ds::kind::KindId id =
-        same ? *same : kinds.add(childName(name), base == kEntityBase.end() ? "entity" : base->second);
+        same ? *same
+             : kinds.add(ds::kind::kindId(kDriftSpec, static_cast<std::uint16_t>(spec.kind)), childName(name),
+                         base == kEntityBase.end() ? "entity" : base->second);
     kindOf[static_cast<int>(spec.kind)] = id;
     back[id] = spec.kind;
   }
+  // DriftSpec's relations take their place in its metamodel's table; one it relates but does not declare, a place
+  // after them
+  std::uint16_t nextRelation = 0;
   const auto relationId = [&](const std::string& name) {
     if (const auto known = relationKinds.idOf(name)) return *known;
-    return relationKinds.add(name, kTraces.count(name) ? "traces" : "depends");
+    return relationKinds.add(ds::kind::kindId(kDriftSpec, nextRelation++), name, kTraces.count(name) ? "traces" : "depends");
   };
   for (const auto& spec : metamodel.relations()) relationId(spec.kind);
+  nextRelation = 1000;
 
   ds::graph::Graph graph(kinds, relationKinds);
   for (const auto& p : model.entities()) {

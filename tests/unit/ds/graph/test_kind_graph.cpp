@@ -12,12 +12,12 @@ using ds::kind::KindTable;
 struct Shop {
   KindTable kinds = KindTable::entities();
   KindTable relationKinds = KindTable::relations();
-  KindId cls = kinds.add("class", "classifier");
-  KindId iface = kinds.add("interface", "classifier");
-  KindId req = kinds.add("requirement", "artefact");
-  KindId uses = relationKinds.add("uses", "depends");
-  KindId owns = relationKinds.add("owns", "depends");
-  KindId verifies = relationKinds.add("verifies", "traces");
+  KindId cls = kinds.add(ds::kind::kindId(1, 0), "class", "classifier");
+  KindId iface = kinds.add(ds::kind::kindId(1, 1), "interface", "classifier");
+  KindId req = kinds.add(ds::kind::kindId(1, 2), "requirement", "artefact");
+  KindId uses = relationKinds.add(ds::kind::kindId(1, 3), "uses", "depends");
+  KindId owns = relationKinds.add(ds::kind::kindId(1, 4), "owns", "depends");
+  KindId verifies = relationKinds.add(ds::kind::kindId(1, 5), "verifies", "traces");
 };
 
 /// What is asked of a base is answered for every kind below it, whatever domain declared it.

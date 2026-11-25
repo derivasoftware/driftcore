@@ -12,9 +12,9 @@ using ds::kind::KindId;
 TEST(TestPattern, APatternTakesIdentitiesPrefixesAndContainersOfAnyDomain) {
   ds::kind::KindTable kinds = ds::kind::KindTable::entities();
   ds::kind::KindTable relations = ds::kind::KindTable::relations();
-  const KindId module = kinds.add("module", "container");
-  const KindId stage = kinds.add("stage", "container");  // another domain's container: a process's stage
-  const KindId cls = kinds.add("class", "classifier");
+  const KindId module = kinds.add(ds::kind::kindId(1, 0), "module", "container");
+  const KindId stage = kinds.add(ds::kind::kindId(1, 1), "stage", "container");  // another domain's container: a process's stage
+  const KindId cls = kinds.add(ds::kind::kindId(1, 2), "class", "classifier");
   ds::graph::Graph g(kinds, relations);
   g.declare({module, "p@m", "m", "p"});
   g.declare({stage, "flow::Intake", "Intake", "flow"});

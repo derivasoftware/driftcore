@@ -30,12 +30,12 @@ class TestStrata : public ::testing::Test {
  protected:
   ds::kind::KindTable kinds = ds::kind::KindTable::entities();
   ds::kind::KindTable relationKinds = ds::kind::KindTable::relations();
-  KindId package = kinds.add("package", "container");
-  KindId module = kinds.add("module", "container");
-  KindId cls = kinds.add("class", "classifier");
-  KindId rule = kinds.add("rule", "logic");
-  KindId definition = kinds.add("definition", "logic");
-  KindId inherits = relationKinds.add("inherits", "depends");
+  KindId package = kinds.add(ds::kind::kindId(1, 0), "package", "container");
+  KindId module = kinds.add(ds::kind::kindId(1, 1), "module", "container");
+  KindId cls = kinds.add(ds::kind::kindId(1, 2), "class", "classifier");
+  KindId rule = kinds.add(ds::kind::kindId(1, 3), "rule", "logic");
+  KindId definition = kinds.add(ds::kind::kindId(1, 4), "definition", "logic");
+  KindId inherits = relationKinds.add(ds::kind::kindId(1, 5), "inherits", "depends");
   ds::graph::Graph model{kinds, relationKinds};
   std::map<std::string, ds::graph::Formula> formulas;
   std::map<std::string, std::vector<ds::graph::Breach>> breaches;

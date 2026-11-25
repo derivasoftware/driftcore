@@ -30,13 +30,13 @@ class TestEvaluator : public ::testing::Test {
  protected:
   ds::kind::KindTable kinds = ds::kind::KindTable::entities();
   ds::kind::KindTable relationKinds = ds::kind::KindTable::relations();
-  KindId package = kinds.add("package", "container");
-  KindId module = kinds.add("module", "container");
-  KindId cls = kinds.add("class", "classifier");
-  KindId iface = kinds.add("interface", "classifier");
-  KindId rule = kinds.add("rule", "logic");
-  KindId inherits = relationKinds.add("inherits", "depends");
-  KindId uses = relationKinds.add("uses", "depends");
+  KindId package = kinds.add(ds::kind::kindId(1, 0), "package", "container");
+  KindId module = kinds.add(ds::kind::kindId(1, 1), "module", "container");
+  KindId cls = kinds.add(ds::kind::kindId(1, 2), "class", "classifier");
+  KindId iface = kinds.add(ds::kind::kindId(1, 3), "interface", "classifier");
+  KindId rule = kinds.add(ds::kind::kindId(1, 4), "rule", "logic");
+  KindId inherits = relationKinds.add(ds::kind::kindId(1, 5), "inherits", "depends");
+  KindId uses = relationKinds.add(ds::kind::kindId(1, 6), "uses", "depends");
   KindId contains = static_cast<KindId>(ds::kind::BaseRelation::Contains);
   ds::graph::Graph graph{kinds, relationKinds};
   std::map<std::string, ds::graph::Formula> formulas;

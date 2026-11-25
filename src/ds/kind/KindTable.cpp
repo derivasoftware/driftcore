@@ -6,48 +6,59 @@
 namespace ds {
 namespace kind {
 
+namespace {
+std::string idText(KindId id) { return std::to_string(domainOf(id)) + ":" + std::to_string(indexOf(id)); }
+}  // namespace
+
 KindTable KindTable::entities() {
   KindTable t;
-  t.kinds_.push_back({"entity", std::nullopt, {}});
-  t.byName_["entity"] = 0;
-  const auto e = static_cast<KindId>(Base::Entity);
-  const auto structure = t.add("structure", e);
-  t.add("container", structure);
-  t.add("classifier", structure);
-  const auto feature = t.add("feature", structure);
-  t.add("property", feature);
-  t.add("operation", feature);
-  t.add("artefact", e, {"status", "revision", "text"});
-  const auto behaviour = t.add("behaviour", e);
-  t.add("step", behaviour);
-  t.add("logic", e);
-  t.add("view", e, {"include", "exclude", "depth"});
+  t.put(id(Base::Entity), "entity", std::nullopt, {});
+  t.put(id(Base::Structure), "structure", id(Base::Entity), {});
+  t.put(id(Base::Container), "container", id(Base::Structure), {});
+  t.put(id(Base::Classifier), "classifier", id(Base::Structure), {});
+  t.put(id(Base::Feature), "feature", id(Base::Structure), {});
+  t.put(id(Base::Property), "property", id(Base::Feature), {});
+  t.put(id(Base::Operation), "operation", id(Base::Feature), {});
+  t.put(id(Base::Artefact), "artefact", id(Base::Entity), {"status", "revision", "text"});
+  t.put(id(Base::Behaviour), "behaviour", id(Base::Entity), {});
+  t.put(id(Base::Step), "step", id(Base::Behaviour), {});
+  t.put(id(Base::Logic), "logic", id(Base::Entity), {});
+  t.put(id(Base::View), "view", id(Base::Entity), {"include", "exclude", "depth"});
   return t;
 }
 
 KindTable KindTable::relations() {
   KindTable t;
-  t.kinds_.push_back({"relation", std::nullopt, {}});
-  t.byName_["relation"] = 0;
-  t.add("contains", 0);
-  t.add("depends", 0);
-  t.add("traces", 0);
+  t.put(id(BaseRelation::Relation), "relation", std::nullopt, {});
+  t.put(id(BaseRelation::Contains), "contains", id(BaseRelation::Relation), {});
+  t.put(id(BaseRelation::Depends), "depends", id(BaseRelation::Relation), {});
+  t.put(id(BaseRelation::Traces), "traces", id(BaseRelation::Relation), {});
   return t;
 }
 
-KindId KindTable::add(const std::string& name, KindId parent, std::vector<std::string> fields) {
-  if (parent >= kinds_.size()) throw std::invalid_argument("no kind of id " + std::to_string(parent) + " to be the parent of " + name);
+void KindTable::put(KindId kind, const std::string& name, std::optional<KindId> parent, std::vector<std::string> fields) {
+  if (slot_.count(kind)) throw std::invalid_argument("the kind id " + idText(kind) + " is already declared (" + nameOf(kind) + ")");
   if (byName_.count(name)) throw std::invalid_argument("the kind " + name + " is already declared");
-  const auto id = static_cast<KindId>(kinds_.size());
-  kinds_.push_back({name, parent, std::move(fields)});
-  byName_[name] = id;
-  return id;
+  const std::size_t slot = rows_.size();
+  std::vector<std::uint64_t> ancestors = parent ? rows_[slotOf(*parent)].ancestors : std::vector<std::uint64_t>{};
+  ancestors.resize(slot / 64 + 1, 0);  // the set grows with the table: no limit on how many kinds it holds
+  ancestors[slot / 64] |= std::uint64_t{1} << (slot % 64);
+  rows_.push_back({kind, name, parent, std::move(fields), std::move(ancestors)});
+  slot_[kind] = slot;
+  byName_[name] = kind;
 }
 
-KindId KindTable::add(const std::string& name, const std::string& parent, std::vector<std::string> fields) {
+KindId KindTable::add(KindId kind, const std::string& name, KindId parent, std::vector<std::string> fields) {
+  if (domainOf(kind) == kCore) throw std::invalid_argument("the kind " + name + " takes an id of domain 0, the core's");
+  if (!slot_.count(parent)) throw std::invalid_argument("no kind of id " + idText(parent) + " to be the parent of " + name);
+  put(kind, name, parent, std::move(fields));
+  return kind;
+}
+
+KindId KindTable::add(KindId kind, const std::string& name, const std::string& parent, std::vector<std::string> fields) {
   const auto p = idOf(parent);
   if (!p) throw std::invalid_argument("no kind " + parent + " to be the parent of " + name);
-  return add(name, *p, std::move(fields));
+  return add(kind, name, *p, std::move(fields));
 }
 
 std::optional<KindId> KindTable::idOf(const std::string& name) const {
@@ -56,38 +67,41 @@ std::optional<KindId> KindTable::idOf(const std::string& name) const {
   return it->second;
 }
 
-const KindTable::Row& KindTable::rowOf(KindId kind) const {
-  if (kind >= kinds_.size()) throw std::out_of_range("no kind of id " + std::to_string(kind));
-  return kinds_[kind];
+std::size_t KindTable::slotOf(KindId kind) const {
+  const auto it = slot_.find(kind);
+  if (it == slot_.end()) throw std::out_of_range("no kind of id " + idText(kind));
+  return it->second;
 }
 
-const std::string& KindTable::nameOf(KindId kind) const { return rowOf(kind).name; }
+const std::string& KindTable::nameOf(KindId kind) const { return rows_[slotOf(kind)].name; }
 
-std::optional<KindId> KindTable::parentOf(KindId kind) const { return rowOf(kind).parent; }
+std::optional<KindId> KindTable::parentOf(KindId kind) const { return rows_[slotOf(kind)].parent; }
 
 bool KindTable::isA(KindId kind, KindId base) const {
-  // one parent each and a shallow tree: walking up is a handful of steps
-  for (std::optional<KindId> k = kind; k; k = rowOf(*k).parent)
-    if (*k == base) return true;
-  return false;
+  const auto k = slot_.find(kind);
+  const auto b = slot_.find(base);
+  if (k == slot_.end() || b == slot_.end()) return false;
+  const auto& bits = rows_[k->second].ancestors;
+  const std::size_t word = b->second / 64;
+  return word < bits.size() && ((bits[word] >> (b->second % 64)) & 1u) != 0;
 }
 
 std::vector<KindId> KindTable::lineOf(KindId kind) const {
   std::vector<KindId> out;
-  for (std::optional<KindId> k = kind; k; k = rowOf(*k).parent) out.push_back(*k);
+  for (std::optional<KindId> k = kind; k; k = rows_[slotOf(*k)].parent) out.push_back(*k);
   return out;
 }
 
 std::vector<KindId> KindTable::descendantsOf(KindId base) const {
   std::vector<KindId> out;
-  for (KindId k = 0; k < kinds_.size(); ++k)
-    if (isA(k, base)) out.push_back(k);
+  for (const Row& r : rows_)
+    if (isA(r.id, base)) out.push_back(r.id);
   return out;
 }
 
 bool KindTable::declares(KindId kind, const std::string& field) const {
   for (const KindId k : lineOf(kind))
-    for (const auto& f : rowOf(k).fields)
+    for (const auto& f : rows_[slotOf(k)].fields)
       if (f == field) return true;
   return false;
 }
