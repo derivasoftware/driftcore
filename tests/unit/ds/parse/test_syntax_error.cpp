@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "driftspec/Language.hpp"
 #include "ds/parse/Parser.hpp"
 #include "ds/parse/SyntaxError.hpp"
 
@@ -13,7 +14,7 @@ using ds::parse::SyntaxError;
 /// The first place a tree does not parse (DS-374): placed in the file, with what is wrong there and where it sits.
 class TestSyntaxError : public ::testing::Test {
  protected:
-  ds::parse::Parser parser;
+  ds::parse::Parser parser{driftspec::language()};
 
   /// `text` parsed, then described again by a SyntaxError into a copy whose error is cleared.
   struct Placed {

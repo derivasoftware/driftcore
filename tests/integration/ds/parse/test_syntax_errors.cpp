@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "driftspec/Language.hpp"
 #include "ds/parse/Parser.hpp"
 
 namespace {
@@ -11,7 +12,7 @@ namespace {
 class TestSyntaxErrors : public ::testing::Test {
  protected:
   static std::string detailOf(const std::string& text) {
-    ds::parse::Parser parser;
+    ds::parse::Parser parser{driftspec::language()};
     const auto file = parser.parseText("x.ds", text);
     EXPECT_TRUE(file.hasSyntaxErrors);
     return file.errorDetail;

@@ -7,25 +7,12 @@
 namespace ds {
 namespace parse {
 
-const char* TreeReader::nameOf(Field field) {
-  // in the order of Field, which is the grammar's
-  static const char* const names[] = {
-      "action",   "base",      "body",     "bound",     "call",     "code",      "condition",  "default", "definition", "else_scenario",
-      "entity",   "event",     "fails",    "failure",   "family",   "field",     "from",       "guard",   "id",         "key",
-      "kind",     "left",      "many",     "modifier",  "name",     "negated",   "of",         "op",      "operator",   "operators",
-      "optional", "otherwise", "overload", "ownership", "package",  "parameter", "params",     "prefix",  "property",   "realises",
-      "relation", "result",    "returns",  "right",     "scenario", "scope",     "show",       "subject", "symbol",     "target",
-      "text",     "title",     "to",       "type",      "value",    "variable",  "visibility",
-  };
-  return names[static_cast<std::size_t>(field)];
-}
-
-std::vector<TSFieldId> TreeReader::resolve(const TSLanguage& language) {
+std::vector<TSFieldId> TreeReader::resolve(const TSLanguage& language, const std::vector<std::string>& names) {
   std::vector<TSFieldId> out;
-  out.reserve(static_cast<std::size_t>(Field::visibility) + 1);
-  for (std::size_t i = 0; i <= static_cast<std::size_t>(Field::visibility); ++i) {
-    const char* name = nameOf(static_cast<Field>(i));
-    // the grammar numbers its fields in the order of Field from 1, so the id is confirmed by its name, one comparison;
+  out.reserve(names.size());
+  for (std::size_t i = 0; i < names.size(); ++i) {
+    const char* name = names[i].c_str();
+    // the grammar numbers its fields in the order of the language's names from 1, so the id is confirmed by its name, one comparison;
     // a grammar numbered otherwise is looked up by name. Every file resolves its own table: this keeps it cheap (DS-374)
     const auto guess = static_cast<TSFieldId>(i + 1);
     const char* at = ts_language_field_name_for_id(&language, guess);
@@ -37,9 +24,8 @@ std::vector<TSFieldId> TreeReader::resolve(const TSLanguage& language) {
   return out;
 }
 
-std::vector<TSNode> TreeReader::childrenNamed(TSNode node, Field field) const {
+std::vector<TSNode> TreeReader::childrenAt(TSNode node, TSFieldId id) const {
   std::vector<TSNode> out;
-  const TSFieldId id = idOf(field);
   TSTreeCursor cursor = ts_tree_cursor_new(node);
   if (ts_tree_cursor_goto_first_child(&cursor)) {
     do {

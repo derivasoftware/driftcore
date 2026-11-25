@@ -60,15 +60,17 @@ target_link_libraries(
   PUBLIC tree_sitter_runtime nlohmann_json::nlohmann_json
   PRIVATE miniz)
 
-# ---- a language for the tests: DriftSpec's grammar, a fixture ------------------
-# parse reads files in one language today (tree_sitter_driftspec, ".ds"): the
-# tests that move with it bring that language along as a fixture.
-add_library(driftspec_grammar STATIC fixtures/driftspec/grammar/src/parser.c
-                                     fixtures/driftspec/grammar/src/scanner.c)
-target_include_directories(driftspec_grammar
-                           PRIVATE fixtures/driftspec/grammar/src)
-target_link_libraries(driftspec_grammar PUBLIC tree_sitter_runtime)
-target_link_libraries(driftcore PUBLIC driftspec_grammar)
+# ---- a language for the tests: DriftSpec, a fixture ----------------------------
+# The core names no language: a language hands the parser its grammar, its
+# extension and its field names (parse::Language). parse's tests read DriftSpec,
+# so DriftSpec's half of that seam lives here as a fixture.
+add_library(driftspec_language STATIC fixtures/driftspec/grammar/src/parser.c
+                                       fixtures/driftspec/grammar/src/scanner.c
+                                       fixtures/driftspec/src/Language.cpp)
+target_include_directories(driftspec_language
+                           PRIVATE fixtures/driftspec/grammar/src
+                           PUBLIC fixtures/driftspec/include)
+target_link_libraries(driftspec_language PUBLIC driftcore)
 
 # ---- tests -------------------------------------------------------------------
 enable_testing()
@@ -76,7 +78,8 @@ file(GLOB_RECURSE driftcore_TESTS CONFIGURE_DEPENDS "tests/*/test_*.cpp")
 foreach(test_src IN LISTS driftcore_TESTS)
   get_filename_component(test_name ${test_src} NAME_WE)
   add_executable(${test_name} ${test_src})
-  target_link_libraries(${test_name} PRIVATE driftcore GTest::gtest_main)
+  target_link_libraries(${test_name} PRIVATE driftcore driftspec_language
+                                             GTest::gtest_main)
   target_compile_definitions(
     ${test_name}
     PRIVATE

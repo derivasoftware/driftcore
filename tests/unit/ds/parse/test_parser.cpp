@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "driftspec/Language.hpp"
 #include "ds/parse/Parser.hpp"
 
 namespace {
@@ -9,20 +10,20 @@ namespace {
 class TestParser : public ::testing::Test {};
 
 TEST_F(TestParser, ParsesAWholeWorkspaceWithoutSyntaxErrors) {
-  ds::parse::Parser parser;
+  ds::parse::Parser parser{driftspec::language()};
   const auto files = parser.parseDirectory(std::string(DRIFTSPEC_CORPUS_DIR) + "/diag");
   ASSERT_EQ(files.size(), 13u);
   for (const auto& f : files) EXPECT_FALSE(f.hasSyntaxErrors) << f.path;
 }
 
 TEST_F(TestParser, ReportsSyntaxErrors) {
-  ds::parse::Parser parser;
+  ds::parse::Parser parser{driftspec::language()};
   const auto file = parser.parseText("x.ds", "package ds { class {");
   EXPECT_TRUE(file.hasSyntaxErrors);
 }
 
 TEST_F(TestParser, ReportsWhereTheFileStopsParsing) {
-  ds::parse::Parser parser;
+  ds::parse::Parser parser{driftspec::language()};
   const auto file = parser.parseText("x.ds",
                                      "package a {\n"
                                      "  module m {\n"
@@ -41,7 +42,7 @@ TEST_F(TestParser, ReportsWhereTheFileStopsParsing) {
 TEST_F(TestParser, TheQuotedTextIsCutOnACodePointBoundary) {
   // DS-334: an arrow (three bytes) across the cut once left half a character, and the JSON of the
   // findings refused the message
-  ds::parse::Parser parser;
+  ds::parse::Parser parser{driftspec::language()};
   const auto file = parser.parseText("x.ds", "package a { }\n&c><le only knows it  \u2192 aggregation\n");
   ASSERT_TRUE(file.hasSyntaxErrors);
   const std::string& detail = file.errorDetail;
@@ -57,7 +58,7 @@ TEST_F(TestParser, TheQuotedTextIsCutOnACodePointBoundary) {
 }
 
 TEST_F(TestParser, AFileThatParsesHasNoErrorPlace) {
-  ds::parse::Parser parser;
+  ds::parse::Parser parser{driftspec::language()};
   const auto file = parser.parseText("x.ds", "package a { }\n");
   EXPECT_FALSE(file.hasSyntaxErrors);
   EXPECT_EQ(file.errorLine, 0);
@@ -65,7 +66,7 @@ TEST_F(TestParser, AFileThatParsesHasNoErrorPlace) {
 
 TEST_F(TestParser, AFileThatIsNotUtf8IsMarkedAtTheLineAndColumnOfItsFirstSuchByte) {
   // DS-411: a Latin-1 é once checked clean and failed every JSON output; it is marked where it is, and read no further
-  ds::parse::Parser parser;
+  ds::parse::Parser parser{driftspec::language()};
   const auto file = parser.parseText("x.ds", "package p {\n  requirement REQ-00001-1 {\n    title: caf\xe9 latin1\n  }\n}\n");
   EXPECT_TRUE(file.hasEncodingError);
   EXPECT_FALSE(file.hasSyntaxErrors);
@@ -94,7 +95,7 @@ TEST_F(TestParser, AFileThatIsNotUtf8IsMarkedAtTheLineAndColumnOfItsFirstSuchByt
 }
 
 TEST_F(TestParser, WhatTheGrammarTakesAtAPlaceFollowsTheTokenBeforeIt) {
-  ds::parse::Parser parser;
+  ds::parse::Parser parser{driftspec::language()};
   const auto inModule = parser.expectedAt("package p {\n  module m {\n    \n  }\n}\n", 2, 4);
   EXPECT_NE(std::find(inModule.begin(), inModule.end(), "class"), inModule.end());
   EXPECT_NE(std::find(inModule.begin(), inModule.end(), "@annotation"), inModule.end());

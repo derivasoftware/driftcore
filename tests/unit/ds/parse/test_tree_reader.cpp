@@ -2,6 +2,7 @@
 
 #include <cstring>
 
+#include "driftspec/Language.hpp"
 #include "ds/parse/Parser.hpp"
 #include "ds/parse/TreeReader.hpp"
 
@@ -12,7 +13,7 @@ using ds::parse::TreeReader;
 /// The syntax tree of one parsed file, read (DS-354): what binding asks of a node, with no model.
 class TestTreeReader : public ::testing::Test {
  protected:
-  ds::parse::Parser parser;
+  ds::parse::Parser parser{driftspec::language()};
   ds::parse::ParsedFile file = parser.parseText("a.ds", "package p {\n  module m {\n    class A : B, C {\n    }\n  }\n}\n");
   TreeReader reader{file};
 
@@ -40,7 +41,7 @@ TEST_F(TestTreeReader, ANodeIsKnownByItsTypeAndItsFieldsAreRead) {
 /// One file read: the text a node of its tree spans is the text written there; the file is data, the reader reads it
 /// (DS-374).
 TEST(TestTreeReaderText, ANodeSpansTheTextWrittenThere) {
-  ds::parse::Parser parser;
+  ds::parse::Parser parser{driftspec::language()};
   const auto file = parser.parseText("a.ds", "package shop {\n  module till {\n  }\n}\n");
   ASSERT_FALSE(file.hasSyntaxErrors);
   const TreeReader reader(file);
@@ -57,11 +58,11 @@ TEST_F(TestTreeReader, EveryFieldIsAFieldOfTheGrammarByItsName) {
   const uint32_t count = ts_language_field_count(language);
   EXPECT_EQ(static_cast<uint32_t>(ds::parse::Field::visibility) + 1, count);  // every field of the grammar, none more
   for (uint32_t i = 0; i < count; ++i) {
-    const char* name = TreeReader::nameOf(static_cast<ds::parse::Field>(i));
+    const char* name = driftspec::nameOf(static_cast<ds::parse::Field>(i));
     EXPECT_NE(ts_language_field_id_for_name(language, name, static_cast<uint32_t>(std::strlen(name))), 0) << name;
   }
-  EXPECT_STREQ(TreeReader::nameOf(ds::parse::Field::operator_), "operator");
-  EXPECT_STREQ(TreeReader::nameOf(ds::parse::Field::else_scenario), "else_scenario");
+  EXPECT_STREQ(driftspec::nameOf(ds::parse::Field::operator_), "operator");
+  EXPECT_STREQ(driftspec::nameOf(ds::parse::Field::else_scenario), "else_scenario");
 }
 
 TEST_F(TestTreeReader, AFieldThatRepeatsGivesEveryChild) {

@@ -7,7 +7,6 @@
 #include <string>
 #include <vector>
 
-#include "ds/parse/Field.hpp"
 #include "ds/parse/Parser.hpp"
 #include "tree_sitter/api.h"
 
@@ -27,18 +26,23 @@ struct Span {
 /// file was parsed with, which its tree carries (DS-374).
 class TreeReader {
  public:
-  explicit TreeReader(const ParsedFile& file) : file_(file), ids_(resolve(language())) {}
+  explicit TreeReader(const ParsedFile& file) : file_(file), ids_(resolve(language(), file.language->fields)) {}
 
   /// Whether `node` is of the grammar's `type`.
   static bool is(TSNode node, const char* type) { return std::strcmp(ts_node_type(node), type) == 0; }
   /// The child of `node` in `field`; a null node when there is none. The field is read by its id (DS-360).
-  TSNode child(TSNode node, Field field) const { return ts_node_child_by_field_id(node, idOf(field)); }
+  template <class Field>
+  TSNode child(TSNode node, Field field) const {
+    return ts_node_child_by_field_id(node, idOf(static_cast<std::size_t>(field)));
+  }
   /// Every child in `field` (a field may repeat: bases, modifiers).
-  std::vector<TSNode> childrenNamed(TSNode node, Field field) const;
-  /// The name grammar.js gives `field`: "name", "else_scenario".
-  static const char* nameOf(Field field);
+  template <class Field>
+  std::vector<TSNode> childrenNamed(TSNode node, Field field) const {
+    return childrenAt(node, idOf(static_cast<std::size_t>(field)));
+  }
 
   /// The text of the child in `field`; "" when there is none.
+  template <class Field>
   std::string fieldText(TSNode node, Field field) const {
     const TSNode c = child(node, field);
     return ts_node_is_null(c) ? std::string() : textOf(c);
@@ -63,9 +67,10 @@ class TreeReader {
 
  private:
   /// The grammar's id of `field`, from the table resolved with the reader.
-  TSFieldId idOf(Field field) const { return ids_[static_cast<std::size_t>(field)]; }
-  /// Each field's id in `language`, by its place in Field, looked up by its name.
-  static std::vector<TSFieldId> resolve(const TSLanguage& language);
+  TSFieldId idOf(std::size_t field) const { return ids_[field]; }
+  std::vector<TSNode> childrenAt(TSNode node, TSFieldId id) const;
+  /// Each field's id in `language`, by its place in the language's field names (driftcore), looked up by its name.
+  static std::vector<TSFieldId> resolve(const TSLanguage& language, const std::vector<std::string>& names);
 
   const ParsedFile& file_;
   const std::vector<TSFieldId> ids_;

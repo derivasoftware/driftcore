@@ -8,18 +8,19 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "ds/parse/Lookahead.hpp"
 #include "ds/parse/SyntaxError.hpp"
 #include "ds/text/Utf8.hpp"
 
-extern "C" const TSLanguage* tree_sitter_driftspec(void);
-
 namespace ds {
 namespace parse {
 
-Parser::Parser() : parser_(ts_parser_new()) { ts_parser_set_language(parser_, tree_sitter_driftspec()); }
+Parser::Parser(std::shared_ptr<const Language> language) : language_(std::move(language)), parser_(ts_parser_new()) {
+  ts_parser_set_language(parser_, language_->grammar);
+}
 
 Parser::~Parser() { ts_parser_delete(parser_); }
 
@@ -30,6 +31,7 @@ ParsedFile Parser::parseText(const std::string& path, const std::string& text) {
     // counted from 1 as a syntax error's are; read no further, so none of its text reaches the model or a writer
     ParsedFile file;
     file.path = path;
+    file.language = language_;
     file.hasEncodingError = true;
     const std::size_t lineStart = text.rfind('\n', bad);  // the byte is no new line: a new line is ASCII
     file.errorLine = 1 + static_cast<int>(std::count(text.begin(), text.begin() + static_cast<std::ptrdiff_t>(bad), '\n'));
@@ -48,6 +50,7 @@ ParsedFile Parser::parseText(const std::string& path, const std::string& text) {
     if (!(text[i] == '\r' && i + 1 < text.size() && text[i + 1] == '\n')) read += text[i];
   ParsedFile file;
   file.path = path;
+  file.language = language_;
   file.text = read;
   TSTree* raw = ts_parser_parse_string(parser_, nullptr, read.c_str(), static_cast<uint32_t>(read.size()));
   file.tree = std::shared_ptr<TSTree>(raw, ts_tree_delete);
@@ -101,7 +104,7 @@ ParsedFile Parser::parseFile(const std::string& path) {
 std::vector<ParsedFile> Parser::parseDirectory(const std::string& directory) {
   std::vector<std::string> paths;
   for (const auto& entry : std::filesystem::recursive_directory_iterator(directory)) {
-    if (entry.is_regular_file() && entry.path().extension() == ".ds") paths.push_back(entry.path().string());
+    if (entry.is_regular_file() && entry.path().extension() == language_->extension) paths.push_back(entry.path().string());
   }
   std::sort(paths.begin(), paths.end());
   std::vector<ParsedFile> files;

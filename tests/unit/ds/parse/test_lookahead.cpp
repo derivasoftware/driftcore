@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "driftspec/Language.hpp"
 #include "ds/parse/Lookahead.hpp"
 #include "ds/parse/Parser.hpp"
 
@@ -15,7 +16,7 @@ using ds::parse::Lookahead;
 /// a field when it takes those.
 class TestLookahead : public ::testing::Test {
  protected:
-  ds::parse::Parser parser;
+  ds::parse::Parser parser{driftspec::language()};
 };
 
 TEST_F(TestLookahead, AtTheTopOfAFileTheGrammarTakesItsDeclarations) {
