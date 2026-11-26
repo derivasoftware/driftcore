@@ -20,6 +20,7 @@ struct Layering {
   std::vector<std::vector<int>> succA;                    ///< by node: the nodes below it, through the dummies
   std::vector<std::vector<int>> predA;                    ///< by node: the nodes above it
   std::map<std::pair<int, int>, std::vector<int>> chain;  ///< the dummies of each long edge, top to bottom
+  std::map<std::size_t, std::vector<int>> bowChain;      ///< by edge: the dummies of an edge that orders no layer, top to bottom (DS-525)
   int total = 0;                                          ///< how many nodes, dummies included
   std::vector<std::vector<int>> rows;                     ///< the nodes of each layer, in order
   std::vector<int> rowY;                                  ///< by layer: where it starts

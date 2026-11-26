@@ -89,6 +89,8 @@ Placement Framer::run(const IRouter& router) {
   routing.boxes = std::move(abs);
   routing.ends.reserve(edges_.size());
   for (const Edge& e : edges_) routing.ends.push_back({nodeAt(e.from), nodeAt(e.to)});
+  for (std::size_t i = 0; i < edges_.size(); ++i)
+    if (!edges_[i].layers) routing.outside.insert(i);  // the router takes them round what lies between (DS-525)
   routing.ways = std::move(ways_);
   routing.bands = std::move(bands_);
   out.routes = router.route(routing);
@@ -124,7 +126,7 @@ void Framer::frame(int parent, int available) {
   std::vector<int> comp(kids.size());
   for (size_t i = 0; i < kids.size(); ++i) comp[i] = static_cast<int>(i);
   std::function<int(int)> find = [&](int i) { return comp[i] == i ? i : comp[i] = find(comp[i]); };
-  std::vector<Projected> projected;
+  std::vector<Projected> projected, bows;
   std::set<int> nearTop, nearBottom;
   for (size_t i = 0; i < edges_.size(); ++i) {
     const Edge& e = edges_[i];
@@ -134,9 +136,15 @@ void Framer::frame(int parent, int available) {
     const int a = ancestorIn(f, parent);
     const int b = ancestorIn(t, parent);
     if (a >= 0 && b >= 0 && a != b) {
-      // bases above subtypes; wholes above parts; a note above what it annotates
-      projected.push_back(e.upward ? Projected{b, a, i} : Projected{a, b, i});
+      // bases above subtypes; wholes above parts; a note above what it annotates. An edge that orders no layer joins
+      // the component all the same, so its ends are placed together (DS-525)
+      if (e.layers)
+        projected.push_back(e.upward ? Projected{b, a, i} : Projected{a, b, i});
+      else
+        bows.push_back(Projected{a, b, i});
       comp[find(local[a])] = find(local[b]);
+    } else if (!e.layers) {
+      continue;  // an edge that orders no layer pulls no end towards a border either
     } else if (a >= 0 && b < 0) {
       // the other end lives outside this frame: keep this end near the border it will be drawn towards
       (e.upward ? nearTop : nearBottom).insert(a);
@@ -152,6 +160,7 @@ void Framer::frame(int parent, int available) {
     components[r].nodes.push_back(kids[i]);
   }
   for (const auto& e : projected) components[find(local[e.upper])].edges.push_back(e);
+  for (const auto& e : bows) components[find(local[e.upper])].bows.push_back(e);
   for (auto& pair : components) {
     Component& c = pair.second;
     bool source = false, sink = false;

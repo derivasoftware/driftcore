@@ -17,6 +17,10 @@ class OrthogonalRouter : public IRouter {
   bool lanes() const override { return true; }
 
  private:
+  /// Whether a box other than f and t sits between them in one row (DS-525): an edge that orders no layer between
+  /// them then goes round underneath.
+  static bool blocked(const std::vector<Rect>& boxes, int f, int t);
+
   Spacing spacing_;
 };
 

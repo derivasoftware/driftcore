@@ -18,6 +18,7 @@ struct Component {
   static constexpr int sink = -2;    ///< the pseudo node below
   std::vector<int> nodes;            // kid indices; source and sink are pseudo nodes
   std::vector<Projected> edges;
+  std::vector<Projected> bows;  // edges that order no layer (DS-525): upper is the from end, lower the to end
   std::map<std::size_t, std::vector<Waypoint>> ways;  // by edge index, upper to lower
   std::map<int, Band> bands;                          // by kid: the gap under its layer
   int w = 0;

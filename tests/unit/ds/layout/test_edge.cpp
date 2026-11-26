@@ -15,4 +15,12 @@ TEST(TestEdge, AnEdgeJoinsTwoBoxesByTheirNumbersAndSaysWhetherItPointsUp) {
   EXPECT_FALSE(loose.upward);
 }
 
+/// An edge orders the layers unless it is told it does not (DS-525): a symmetric relation that bends no hierarchy.
+TEST(TestEdge, AnEdgeOrdersTheLayersUnlessToldItDoesNot) {
+  const ds::layout::Edge e{2, 1, false};
+  EXPECT_TRUE(e.layers);
+  const ds::layout::Edge symmetric{2, 1, false, false};
+  EXPECT_FALSE(symmetric.layers);
+}
+
 }  // namespace

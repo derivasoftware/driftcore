@@ -21,6 +21,7 @@ struct EdgeStyle {
   bool hierarchy = false;         ///< it goes up a hierarchy: the layout puts its target above its source
   bool atSource = false;          ///< its tip sits on its source, the whole that holds the other end
   bool bothEnds = false;          ///< it has its tip at each end, the one at its source pointing out of it (DS-524)
+  bool outsideLayers = false;     ///< it orders no layer (a symmetric relation), routed between them anyway (DS-525)
 };
 
 }  // namespace render

@@ -100,7 +100,11 @@ LayoutResult Layout::place(const IrDocument& doc, int maxWidth, bool asItsKind) 
     const auto it = index.find(id);
     return it == index.end() ? layout::Edge::none : number[it->second];
   };
-  for (const IrEdge& e : doc.edges) graph.edges.push_back({numberOf(e.from), numberOf(e.to), notation_.edgeOf(e.kind).hierarchy});
+  // an edge goes up a hierarchy, or orders no layer at all, as the notation says its kind does (DS-525)
+  for (const IrEdge& e : doc.edges) {
+    const EdgeStyle& style = notation_.edgeOf(e.kind);
+    graph.edges.push_back({numberOf(e.from), numberOf(e.to), style.hierarchy, !style.outsideLayers});
+  }
   layout::Spacing spacing;
   spacing.channel = m_.CHAR_W;
   spacing.gapX = m_.GAP_X;

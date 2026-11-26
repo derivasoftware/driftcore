@@ -210,6 +210,16 @@ void Positioner::apply(Layering& L, Component& c, std::vector<Rect>& rel) const 
     if (it->first.first != key.first) std::reverse(way.begin(), way.end());
     if (!way.empty()) c.ways[e.edge] = way;
   }
+  // an edge that orders no layer passes its dummies, upper to lower, as a long edge does (DS-525)
+  for (const auto& b : L.bowChain) {
+    std::vector<Waypoint> way;
+    for (int d : b.second) {
+      const int l = layer[d];
+      way.push_back(
+          {x[d] - minX + widths[d] / 2, rowY[l] + lineTop[d], rowY[l] + lineTop[d] + lineHeight[d], l < depth ? gapBelow[l] : S.gapY});
+    }
+    if (!way.empty()) c.ways[b.first] = way;
+  }
 }
 
 }  // namespace layout
