@@ -3,6 +3,7 @@
 
 #include <string>
 
+#include "ds/parse/Language.hpp"
 #include "ds/parse/Parser.hpp"
 #include "tree_sitter/api.h"
 
@@ -10,23 +11,24 @@ namespace ds {
 namespace parse {
 
 /// The first place a tree does not parse (REQ-00080-1, DS-374): an ERROR node, text the grammar did not expect, or a
-/// MISSING one, a token it had to invent, found in document order; where it sits, in the reader's words, and what the
-/// grammar takes there.
+/// MISSING one, a token it had to invent, found in document order; where it sits, in the words of the language it was
+/// read in (DS-523), and what the grammar takes there.
 class SyntaxError {
  public:
-  /// Describes the errors of a tree parsed from `text`, which it reads and does not keep beyond itself.
-  explicit SyntaxError(const std::string& text) : text_(text) {}
+  /// Describes the errors of a tree parsed from `text` in `language`, both read and not kept beyond itself.
+  SyntaxError(const std::string& text, const Language& language) : text_(text), language_(language) {}
 
   /// Writes into `file` the place of the first error under `node` and what is wrong there; false when there is none.
   bool place(TSNode node, ParsedFile& file) const;
 
  private:
-  /// Where an error sits: the nearest declaration around it.
-  static std::string contextOf(TSNode node);
+  /// Where an error sits, with a space before it: the language's words for the nearest node around it it names.
+  std::string contextOf(TSNode node) const;
   /// What the grammar would have taken where the error starts, joined; "" when recovery lost its place.
   static std::string expectedAt(TSNode node);
 
   const std::string& text_;
+  const Language& language_;
 };
 
 }  // namespace parse
