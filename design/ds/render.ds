@@ -13,6 +13,31 @@ package driftcore@drift {
     @requirement REQ-00214-2                 // every operation of render is a member of a class (DS-372)
     @requirement REQ-00217-2                 // a drawing places nothing: it draws a figure composed below it (DS-464)
 
+    requirement REQ-00312-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A box drawing in SVG shall take the frame its figure's canvas gives, when given, so documents laid out apart are drawn in one frame
+      text:
+        A tool that shows a pair of documents (a design and its variant, a graph and the one it is compared with) lays each
+        out apart and gives both the union of their layouts' bounds as their canvas: each is then drawn in that frame,
+        with the drawing's margin around it, whatever each holds, so the two line up. A figure with no canvas is framed by
+        what it draws, as before, and every drawing a tool asks for without one is the same, byte for byte. A notice the
+        drawing writes still goes under it.
+      rationale:
+        driftcause M11b (DS-547, DS-549): two documents of a pair shared a frame only when one already held the other's
+        rectangle. LayoutResult::bounds (DS-524) gave the canvas; the drawing did not take it.
+      tags: render, svg, driftcore
+      verification VER-00353-1 {
+        status: draft
+        title: Integration tests confirm a pair drawn with one canvas shares one frame, the canvas is the frame with the drawing's margin, and with no canvas each drawing is framed by what it draws, as render always drew it
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_shared_canvas.cpp::TestSharedCanvas.APairDrawnWithOneCanvasSharesOneFrame
+          tests/integration/drift/core/render/test_shared_canvas.cpp::TestSharedCanvas.TheCanvasIsTheFrameWithTheDrawingsMargin
+          tests/integration/drift/core/render/test_shared_canvas.cpp::TestSharedCanvas.WithoutACanvasEachDrawingIsFramedByWhatItDraws
+      }
+    }
+
     requirement REQ-00007-2 {
       status: draft
       @refines SREQ-00021-1
@@ -275,6 +300,7 @@ package driftcore@drift {
       + owns layout: LayoutResult
       + owns sequence: std::optional<SequenceLayout>   // a sequence's lanes, rows and frames, when the figure is one
       + owns table: std::optional<TableLayout>   // a table's columns, rows and lines, when the figure is one
+      + owns canvas: std::optional<Rect>   // the frame a box drawing takes when its caller gives one: a pair drawn alike (DS-549)
       + Figure()
       + document() -> IrDocument             // the one it was composed from, or the one composing made
     }
@@ -596,6 +622,7 @@ package driftcore@drift {
     class Svg {                              // the SVG drawing, with its links, tooltips and script
       @requirement REQ-00007-2
       @requirement REQ-00231-2
+      @requirement REQ-00312-1
       - owns metrics_: Metrics                 // in pixels, its text measured as the theme measures it
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
       - style_: std::string                    // the stylesheet every drawing carries, written from the theme

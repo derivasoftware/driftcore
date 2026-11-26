@@ -24,6 +24,10 @@ struct Figure {
   LayoutResult layout;                     ///< where each node of the document lands, and each route
   std::optional<SequenceLayout> sequence;  ///< where a sequence's lanes, rows and frames land, when the figure is one
   std::optional<TableLayout> table;        ///< where a table's columns, rows and lines land, when the figure is one
+  /// The frame a box drawing is drawn in, when its caller gives one (DS-549): several documents drawn with one canvas,
+  /// the union of their layouts' bounds (LayoutResult::bounds), share one frame whatever each draws. None: the drawing
+  /// is framed by what it draws, as always.
+  std::optional<Rect> canvas;
 
   Figure() = default;
   Figure(const Figure&) = delete;
