@@ -72,4 +72,17 @@ TEST(TestText, ACapsuleCarriesItsBadgeALatentNodeIsDashedAndAnEdgeHasItsTipAtEac
   EXPECT_EQ(tips(drawn), tips(single) + 1) << drawn << single;
 }
 
+/// A box with no stereotype is 16 cells wide at least, unless its notation sets its own least width: then it fits
+/// its label (DS-546).
+TEST(TestText, ANodeWithNoStereotypeIsAsWideAsItsNotationSaysAtLeast) {
+  const auto doc = drift::core::render::IrDocument::parse(causalDocument());
+  const std::string padded = drift::core::render::Text(kTheme, causalNotation()).render(doc, false);
+  EXPECT_EQ(padded.find("E smoking \xE2\x94\x82"), std::string::npos) << padded;  // "E smoking │": no room left
+  drift::core::render::Notation fitted = causalNotation();
+  fitted.leastWidth(0);
+  const std::string fit = drift::core::render::Text(kTheme, fitted).render(doc, false);
+  EXPECT_NE(fit.find("E smoking \xE2\x94\x82"), std::string::npos) << fit;
+  EXPECT_NE(fit.find("O cancer \xE2\x94\x82"), std::string::npos) << fit;
+}
+
 }  // namespace

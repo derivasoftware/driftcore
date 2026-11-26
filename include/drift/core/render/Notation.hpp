@@ -52,6 +52,9 @@ class Notation {
   Notation& badged(const std::string& kind);
   /// A node of `kind` is drawn with a dashed frame in text; in SVG its frame is the stylesheet's, by its class (DS-524).
   Notation& dashed(const std::string& kind);
+  /// The least width of a node with no stereotype, in the drawing's units (cells in text, pixels in SVG): 16 unless
+  /// the language says otherwise (DS-546). A node with a stereotype is as wide as its stereotype and 16 more.
+  Notation& leastWidth(int units);
 
   /// The badge of a box of `classifier`: the notation's letter, the plain one when it has none, or else its initial in
   /// upper case. An empty letter is no badge: none is drawn and no room is kept for it (DS-524).
@@ -63,6 +66,7 @@ class Notation {
   bool routesCurved(const std::string& diagramKind) const { return curved_.count(diagramKind) > 0; }
   bool isBadged(const std::string& kind) const { return badged_.count(kind) > 0; }
   bool isDashed(const std::string& kind) const { return dashed_.count(kind) > 0; }
+  int leastWidthOf() const { return leastWidth_; }
   /// Whether a diagram holding a node of `kind` is a sequence.
   bool isLane(const std::string& kind) const { return shapeOf(kind) == Shape::lane; }
 
@@ -78,6 +82,7 @@ class Notation {
   std::set<std::string> curved_;
   std::set<std::string> badged_;
   std::set<std::string> dashed_;
+  int leastWidth_ = 16;
 };
 
 }  // namespace render

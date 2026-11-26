@@ -303,6 +303,7 @@ package driftcore@drift {
       - curved_: std::set<std::string>
       - badged_: std::set<std::string>       // the node kinds that carry their badge whatever their shape (DS-524)
       - dashed_: std::set<std::string>       // the node kinds whose frame is dashed in text (DS-524)
+      - leastWidth_: int                     // the least width of a node with no stereotype, in the drawing's units (DS-546)
       + badge(classifier: std::string, letter: std::string) -> Notation
       + plainBadge(letter: std::string, abstractLetter: std::string) -> Notation
       + shape(kind: std::string, shape: Shape) -> Notation
@@ -312,6 +313,7 @@ package driftcore@drift {
       + curved(diagramKind: std::string) -> Notation
       + badged(kind: std::string) -> Notation
       + dashed(kind: std::string) -> Notation
+      + leastWidth(units: int) -> Notation
       + badgeOf(classifier: std::string, abstract: bool) -> std::string   // its letter, the plain one, or its initial
       + shapeOf(kind: std::string) -> Shape                               // plain for a kind it does not hold
       + edgeOf(kind: std::string) -> EdgeStyle                            // a text arrow, no SVG tip, for one it does not hold
@@ -321,6 +323,7 @@ package driftcore@drift {
       + isLane(kind: std::string) -> bool
       + isBadged(kind: std::string) -> bool
       + isDashed(kind: std::string) -> bool
+      + leastWidthOf() -> int
     }
 
     // the tips the core draws at an edge's end
