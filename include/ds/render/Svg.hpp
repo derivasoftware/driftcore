@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include "ds/render/Notation.hpp"
 #include "ds/render/Figure.hpp"
 #include "ds/render/Ir.hpp"
 #include "ds/render/Layout.hpp"
@@ -21,8 +22,9 @@ struct EdgeMarkup;
 /// both the same way and a drawing from either engine is comparable.
 class Svg {
  public:
-  /// Draws in `theme`: its measures size the text and its stylesheets go into every drawing (DS-393).
-  explicit Svg(const theme::Theme& theme);
+  /// Draws in `theme`: its measures size the text and its stylesheets go into every drawing (DS-393). It reads the
+  /// language's words by `notation`, which outlives it (driftcore L4 to L7).
+  Svg(const theme::Theme& theme, const Notation& notation);
 
   /// `maxWidth` in pixels (0 = unbounded): the drawing wraps to it.
   std::string render(const IrDocument& doc, int maxWidth = 0) const;
@@ -48,7 +50,9 @@ class Svg {
   /// A box, a container or a note where the layout placed it, in the pixel metrics.
   std::string emitNode(const Placed& p, const std::string& px) const;
   /// An edge along its route: its path, and its label apart.
-  static EdgeMarkup emitEdge(const IrEdge& e, const Route& route, const std::string& px);
+  EdgeMarkup emitEdge(const IrEdge& e, const Route& route, const std::string& px) const;
+  /// The id of the marker an SVG tip is drawn with (markers() defines each), "" for none.
+  static std::string markerOf(Notation::Tip tip);
   /// A node's or an edge's named references as data-ref-<key> attributes.
   static std::string dataAttrs(const std::map<std::string, std::string>& refs);
   /// A sequence: lifelines as lanes, messages as rows, and its interaction in the SVG. The drawing carries its own
@@ -62,10 +66,10 @@ class Svg {
   /// the width asked for does not hold them side by side. Each is a nested svg that says which part it is.
   static std::string besideEachOther(const std::vector<std::pair<std::string, std::string>>& drawings, int maxWidth);
 
-  static const std::map<std::string, std::string> kMarkerByKind;
   static const char* const kSeqScript;
 
   const Metrics metrics_;
+  const Notation& notation_;
   const std::string style_;          ///< the stylesheet every drawing carries, written from the theme
   const std::string sequenceStyle_;  ///< what a sequence adds to it
 };

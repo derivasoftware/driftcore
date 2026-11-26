@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "driftspec/Notation.hpp"
 #include "ds/render/Ir.hpp"
 #include "ds/render/SequenceProjection.hpp"
 
@@ -35,7 +36,7 @@ TEST(TestSequenceProjection, TheLifelinesMessagesAndFramesBecomeTheGraphInOrder)
   alt.dividers = {{1, "else"}};
   doc.nodes = {node("a", "lifeline", "User", "actor"), alt, node("b", "lifeline", "Shop", "participant")};
   doc.edges = {message("b", "b", "check()", 1), message("a", "b", "buy()", 0), message("a", "nobody", "lost()", 2)};
-  const ds::render::SequenceProjection p(doc);
+  const ds::render::SequenceProjection p(doc, driftspec::notation());
   const ds::layout::SequenceGraph& g = p.graph();
   ASSERT_EQ(g.lanes.size(), 2u);
   EXPECT_TRUE(g.lanes[0].actor);

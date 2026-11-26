@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "driftspec/Notation.hpp"
 #include "ds/render/Ir.hpp"
 #include "ds/render/Layout.hpp"
 #include "ds/render/Svg.hpp"
@@ -21,21 +22,21 @@ class TestThemeDrawings : public ::testing::Test {
 };
 
 TEST_F(TestThemeDrawings, ADrawingCarriesTheStyleSheetItsThemeWrites) {
-  const std::string svg = ds::render::Svg(theme).render(document(
+  const std::string svg = ds::render::Svg(theme, driftspec::notation()).render(document(
       R"J({"ir": 1, "title": "t", "nodes": [{"id": "A", "kind": "box", "label": "A"}, {"id": "B", "kind": "box", "label": "B"}],
           "edges": [{"from": "A", "to": "B", "kind": "dependency"}]})J"));
   EXPECT_NE(svg.find("<style>" + ds::theme::SvgStyleSheet().write(theme) + "</style>"), std::string::npos);
 }
 
 TEST_F(TestThemeDrawings, ASequenceCarriesWhatItsThemeAddsForSequences) {
-  const std::string svg = ds::render::Svg(theme).render(document(
+  const std::string svg = ds::render::Svg(theme, driftspec::notation()).render(document(
       R"J({"ir": 1, "title": "s", "nodes": [{"id": "a", "kind": "lifeline", "label": "a"}, {"id": "b", "kind": "lifeline", "label": "b"}],
           "edges": [{"from": "a", "to": "b", "kind": "message", "label": "run()", "order": 0}]})J"));
   EXPECT_NE(svg.find(ds::theme::SvgStyleSheet().write(theme) + ds::theme::SequenceStyleSheet().write(theme)), std::string::npos);
 }
 
 TEST_F(TestThemeDrawings, TheTerminalDrawingColoursEachRoleAsItsThemeSays) {
-  const std::string drawn = ds::render::Text(theme).render(
+  const std::string drawn = ds::render::Text(theme, driftspec::notation()).render(
       document(R"J({"ir": 1, "title": "t", "nodes": [{"id": "A", "kind": "box", "label": "A"}, {"id": "B", "kind": "box", "label": "B"}],
                    "edges": [{"from": "A", "to": "B", "kind": "dependency", "label": "uses", "refs": {"change": "changed"}}]})J"),
       true);
@@ -45,7 +46,8 @@ TEST_F(TestThemeDrawings, TheTerminalDrawingColoursEachRoleAsItsThemeSays) {
 TEST_F(TestThemeDrawings, ABoxGrowsByTheThemesAdvanceForEachCharacter) {
   for (const auto sink : {ds::theme::Sink::svg, ds::theme::Sink::text}) {
     const ds::theme::Measures m = theme.measures(sink);
-    const ds::render::Layout layout(sink == ds::theme::Sink::svg ? ds::render::Metrics::svg(m) : ds::render::Metrics::text(m));
+    const ds::render::Layout layout(sink == ds::theme::Sink::svg ? ds::render::Metrics::svg(m) : ds::render::Metrics::text(m),
+                                    driftspec::notation());
     const auto box = [](const std::string& label) {
       ds::render::IrNode n;
       n.id = label;

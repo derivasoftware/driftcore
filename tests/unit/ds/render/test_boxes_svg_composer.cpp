@@ -3,6 +3,7 @@
 #include <string>
 #include <utility>
 
+#include "driftspec/Notation.hpp"
 #include "ds/render/BoxesSvgComposer.hpp"
 #include "ds/render/Ir.hpp"
 #include "ds/render/Layout.hpp"
@@ -37,11 +38,11 @@ ds::render::IrDocument twoBoxes() {
 TEST(TestBoxesSvgComposer, EveryBoxIsPlacedInPixelsAsTheLayoutPlacesIt) {
   const ds::render::Metrics m = ds::render::Metrics::svg(kTheme.measures(ds::theme::Sink::svg));
   const ds::render::IrDocument doc = twoBoxes();
-  const ds::render::Figure figure = ds::render::BoxesSvgComposer(m).compose(doc, 0);
+  const ds::render::Figure figure = ds::render::BoxesSvgComposer(m, driftspec::notation()).compose(doc, 0);
   ASSERT_EQ(figure.layout.placed.size(), 2u);
   EXPECT_EQ(figure.layout.routes.size(), 1u);
   const ds::render::IrDocument bundled = doc.bundled();  // what the layout's places point into
-  const ds::render::LayoutResult direct = ds::render::Layout(m).place(bundled, 0, true);
+  const ds::render::LayoutResult direct = ds::render::Layout(m, driftspec::notation()).place(bundled, 0, true);
   for (std::size_t i = 0; i < direct.placed.size(); ++i) {
     EXPECT_EQ(figure.layout.placed[i].node->id, direct.placed[i].node->id);
     EXPECT_EQ(figure.layout.placed[i].rect.x, direct.placed[i].rect.x);

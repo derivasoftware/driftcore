@@ -21,29 +21,28 @@ size_t Layout::longest(const std::vector<std::string>& lines) {
   return n;
 }
 
-bool Layout::isHierarchy(const std::string& kind) { return kind == "inheritance" || kind == "realization"; }
-
 Rect Layout::sizeOf(const IrNode& node) const {
   const Metrics& M = m_;
   Rect r;
-  if (node.kind == "initial" || node.kind == "final") {  // a dot, a bullseye: three characters wide and a line high (DS-442)
+  const Notation::Shape shape = notation_.shapeOf(node.kind);
+  if (shape == Notation::Shape::start || shape == Notation::Shape::end) {  // a dot, a bullseye: three characters wide and a line high (DS-442)
     r.w = 3 * M.CHAR_W;
     r.h = M.LINE_H;
     return r;
   }
-  if (node.kind == "note") {
+  if (shape == Notation::Shape::note) {
     const auto lines = text::linesOf(node.label);
     r.w = static_cast<int>(std::max<size_t>(1, longest(lines))) * M.CHAR_W + 2 * M.PAD_X + M.NOTE_FOLD;
     r.h = 2 * M.PAD_Y + static_cast<int>(lines.size()) * M.LINE_H;
     return r;
   }
-  int textW = static_cast<int>(node.label.size()) * M.CHAR_W + (node.kind == "box" ? M.BADGE_W : 0);
+  int textW = static_cast<int>(node.label.size()) * M.CHAR_W + (shape == Notation::Shape::box ? M.BADGE_W : 0);
   textW = std::max(textW, static_cast<int>(node.stereotype.size()) * M.CHAR_W + 16);
   int sectionLines = 0;
   for (size_t i = 0; i < node.sections.size(); ++i) {
     const auto& s = node.sections[i];
     // a row of what a closed box offers carries a badge, wider than the dot of a member's visibility (DS-244)
-    const bool offered = i < node.sectionKinds.size() && !IrNode::holdsMembers(node.sectionKinds[i]);
+    const bool offered = i < node.sectionKinds.size() && !notation_.holdsMembers(node.sectionKinds[i]);
     for (const auto& line : s) textW = std::max(textW, static_cast<int>(line.size()) * M.CHAR_W + (offered ? M.BADGE_W : M.DOT_W));
     sectionLines += static_cast<int>(s.size());
   }
@@ -78,7 +77,7 @@ LayoutResult Layout::place(const IrDocument& doc, int maxWidth, bool asItsKind) 
     const IrNode& node = doc.nodes[i];
     number[i] = next++;
     layout::Frame f;
-    if (node.kind == "container") {
+    if (notation_.shapeOf(node.kind) == Notation::Shape::container) {
       f.arrangement = layout::Frame::Arrangement::Layered;
       f.label = static_cast<double>(static_cast<int>(node.label.size()) * m_.CHAR_W);
     } else {
@@ -98,7 +97,7 @@ LayoutResult Layout::place(const IrDocument& doc, int maxWidth, bool asItsKind) 
     const auto it = index.find(id);
     return it == index.end() ? layout::Edge::none : number[it->second];
   };
-  for (const IrEdge& e : doc.edges) graph.edges.push_back({numberOf(e.from), numberOf(e.to), isHierarchy(e.kind)});
+  for (const IrEdge& e : doc.edges) graph.edges.push_back({numberOf(e.from), numberOf(e.to), notation_.edgeOf(e.kind).hierarchy});
   layout::Spacing spacing;
   spacing.channel = m_.CHAR_W;
   spacing.gapX = m_.GAP_X;
@@ -109,7 +108,10 @@ LayoutResult Layout::place(const IrDocument& doc, int maxWidth, bool asItsKind) 
   spacing.containerLabelH = m_.CONTAINER_LABEL_H;
   spacing.aspect = m_.ASPECT;
   const layout::Placement placed =
-      layout::EngineFactory::layered(spacing, asItsKind ? layout::RouterFactory::of(doc.kind, spacing) : nullptr)->place(graph);
+      layout::EngineFactory::layered(
+          spacing, !asItsKind                         ? nullptr
+                   : notation_.routesCurved(doc.kind) ? layout::RouterFactory::curved(spacing)
+                                                      : layout::RouterFactory::orthogonal(spacing))->place(graph);
   LayoutResult out;
   out.placed.reserve(n);
   for (size_t i = 0; i < n; ++i) {

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "ds/render/Ir.hpp"
+#include "ds/render/Notation.hpp"
 #include "ds/theme/Theme.hpp"
 
 namespace ds {
@@ -107,7 +108,8 @@ struct LayoutResult {
 /// The layout of a document in one table of metrics (DS-185).
 class Layout {
  public:
-  explicit Layout(const Metrics& m) : m_(m) {}
+  /// A layout in `m`, reading the language's words by `notation`, which outlives it.
+  Layout(const Metrics& m, const Notation& notation) : m_(m), notation_(notation) {}
 
   /// The size a node takes, from its text alone.
   Rect sizeOf(const IrNode& node) const;
@@ -118,17 +120,16 @@ class Layout {
   /// fit wraps onto further lines and components pack to that width, so the
   /// drawing adapts to the screen instead of asking the reader to pan.
   /// Deterministic: same document, metrics and width, same coordinates.
-  /// With `asItsKind` the edges run as the document's kind is drawn, the router RouterFactory gives that kind: a
-  /// state diagram's as curves (DS-443). Otherwise orthogonal, as a terminal draws every kind.
+  /// With `asItsKind` the edges run as the document's kind is drawn: as curves when the notation routes that kind so
+  /// (DriftSpec's state diagram, DS-443). Otherwise orthogonal, as a terminal draws every kind.
   LayoutResult place(const IrDocument& doc, int maxWidth = 0, bool asItsKind = false) const;
 
  private:
   /// The longest of `lines`, in characters as written (DS-477).
   static size_t longest(const std::vector<std::string>& lines);
-  /// Whether an edge of `kind` draws a base above what derives from it: inheritance or realization.
-  static bool isHierarchy(const std::string& kind);
 
   Metrics m_;
+  const Notation& notation_;
 };
 
 }  // namespace render

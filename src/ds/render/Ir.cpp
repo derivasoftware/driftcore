@@ -123,16 +123,5 @@ IrDocument IrDocument::bundled() const {
   return out;
 }
 
-bool IrNode::holdsMembers(const std::string& sectionKind) { return sectionKind == "attributes" || sectionKind == "methods"; }
-
-std::string IrNode::badgeOf(const std::string& classifier, bool abstract) {
-  static const std::map<std::string, std::string> kBadge = {{"class", "C"},       {"interface", "I"},  {"enum", "E"},
-                                                            {"dataclass", "D"},   {"function", "f"},   {"struct", "S"},
-                                                            {"requirement", "R"}, {"constraint", "K"}, {"verification", "V"}};
-  if (classifier.empty()) return abstract ? "A" : "C";
-  const auto b = kBadge.find(classifier);
-  return b != kBadge.end() ? b->second : std::string(1, static_cast<char>(std::toupper(static_cast<unsigned char>(classifier[0]))));
-}
-
 }  // namespace render
 }  // namespace ds

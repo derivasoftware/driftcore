@@ -90,11 +90,12 @@ void Text::box(Grid& g, const Placed& p) const {
   const IrNode& n = *p.node;
   const Rect& r = p.rect;
   g.clear(r);
-  if (n.kind == "initial" || n.kind == "final") {  // a dot where the machine starts, a bullseye where it ends (DS-442)
-    g.text(r.x + r.w / 2, r.y, n.kind == "initial" ? "\xE2\x97\x8F" : "\xE2\x97\x89", kName);  // ● ◉
+  const Notation::Shape shape = notation_.shapeOf(n.kind);
+  if (shape == Notation::Shape::start || shape == Notation::Shape::end) {  // a dot where a machine starts, a bullseye where it ends (DS-442)
+    g.text(r.x + r.w / 2, r.y, shape == Notation::Shape::start ? "\xE2\x97\x8F" : "\xE2\x97\x89", kName);  // ● ◉
     return;
   }
-  if (n.kind == "note") {
+  if (shape == Notation::Shape::note) {
     g.frame(r, false, kNote);
     const auto lines = text::linesOf(n.label);
     for (size_t i = 0; i < lines.size(); ++i) g.text(r.x + M.PAD_X, r.y + M.PAD_Y + static_cast<int>(i), lines[i], kNote);
@@ -105,15 +106,15 @@ void Text::box(Grid& g, const Placed& p) const {
   g.frame(r, true, changeColor);
   int y = r.y + M.PAD_Y;
   if (!n.stereotype.empty()) g.text(r.x + M.PAD_X, y++, "\xC2\xAB" + n.stereotype + "\xC2\xBB", kMuted);
-  const std::string badge = IrNode::badgeOf(n.classifier, n.abstract.value_or(false));  // the same letter as the SVG
-  if (n.kind == "state") {                                                              // a state carries no badge (DS-442)
+  const std::string badge = notation_.badgeOf(n.classifier, n.abstract.value_or(false));  // the same letter as the SVG
+  if (shape == Notation::Shape::capsule) {                                              // a capsule carries no badge (DS-442)
   } else if (change != n.refs.end()) {
     const std::string mark = pen.changeMarkOf(change->second).mark;
     g.text(r.x + M.PAD_X, y, mark, changeColor);
   } else {
     g.text(r.x + M.PAD_X, y, badge, pen.badgeColour(n.classifier, n.abstract.value_or(false)));
   }
-  g.text(r.x + M.PAD_X + (n.kind == "state" ? 0 : M.BADGE_W), y, n.label, change == n.refs.end() ? kName : changeColor);
+  g.text(r.x + M.PAD_X + (shape == Notation::Shape::capsule ? 0 : M.BADGE_W), y, n.label, change == n.refs.end() ? kName : changeColor);
   ++y;
   // only class members are tokenised; an artefact's title is prose and stays plain
   const bool members = !n.sectionKinds.empty();
@@ -124,10 +125,10 @@ void Text::box(Grid& g, const Placed& p) const {
     g.put(r.x + r.w - 1, y, "\xE2\x94\xA4");  // ┤
     ++y;
     // what a closed box offers, all of one kind: each name with the letter a box of its own would carry (DS-244)
-    const std::string offered = s < n.sectionKinds.size() && !IrNode::holdsMembers(n.sectionKinds[s]) ? n.sectionKinds[s] : "";
+    const std::string offered = s < n.sectionKinds.size() && !notation_.holdsMembers(n.sectionKinds[s]) ? n.sectionKinds[s] : "";
     for (const auto& line : section) {
       if (!offered.empty()) {
-        g.text(r.x + M.PAD_X, y, IrNode::badgeOf(offered, false), pen.badgeColour(offered, false));
+        g.text(r.x + M.PAD_X, y, notation_.badgeOf(offered, false), pen.badgeColour(offered, false));
         g.text(r.x + M.PAD_X + M.BADGE_W, y++, line);
       } else if (members)
         member(g, r.x + M.PAD_X, y++, line);
@@ -145,13 +146,13 @@ void Text::container(Grid& g, const Placed& p) const {
   g.text(r.x + 2, r.y, " " + p.node->label + " ", kContainer);
 }
 
-/// The marker glyph for an edge that enters its target moving in (dx, dy).
-std::string Text::marker(const std::string& kind, int dx, int dy) {
-  if (kind == "inheritance" || kind == "realization")
+/// The glyph of `tip` on an edge that enters its end moving in (dx, dy).
+std::string Text::marker(Notation::Tip tip, int dx, int dy) {
+  if (tip == Notation::Tip::triangle)
     return dy < 0 ? "\xE2\x96\xB3" : dy > 0 ? "\xE2\x96\xBD" : dx < 0 ? "\xE2\x97\x81" : "\xE2\x96\xB7";  // △ ▽ ◁ ▷
-  if (kind == "composition") return "\xE2\x97\x86";                                                       // ◆
-  if (kind == "aggregation") return "\xE2\x97\x87";                                                       // ◇
-  if (kind == "attachment") return "";
+  if (tip == Notation::Tip::diamondFilled) return "\xE2\x97\x86";                                         // ◆
+  if (tip == Notation::Tip::diamond) return "\xE2\x97\x87";                                               // ◇
+  if (tip == Notation::Tip::none) return "";
   return dy < 0 ? "\xE2\x96\xB2" : dy > 0 ? "\xE2\x96\xBC" : dx < 0 ? "\xE2\x97\x80" : "\xE2\x96\xB6";  // ▲ ▼ ◀ ▶
 }
 
@@ -160,10 +161,11 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
   const std::string& kMuted = pen.muted;
   const std::string& kEdge = pen.edge;
   if (route.points.size() < 2) return;
-  const bool diamond = e.kind == "composition" || e.kind == "aggregation";
+  const Notation::Edge& style = notation_.edgeOf(e.kind);
+  const bool diamond = style.atSource;  // its tip sits on the source, the whole
   const auto change = e.refs.find("change");
   const bool removed = change != e.refs.end() && change->second == "removed";
-  const bool dashed = removed || e.kind == "dependency" || e.kind == "realization" || e.kind == "attachment";
+  const bool dashed = removed || style.dashed;
   const std::string edgeColor = change == e.refs.end() ? std::string(kEdge) : pen.changeMarkOf(change->second).colour;
   // an anchor on a top or left border names the border cell itself: step outside it
   auto outside = [&](Point& p, const std::string& id, bool first) {
@@ -213,11 +215,11 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
   const Point tail = pts.front(), head = pts.back();
   const Point before = pts[pts.size() - 2];
   if (diamond) {
-    g.put(tail.x, tail.y, marker(e.kind, 0, 0), edgeColor);
-    const std::string m = marker("association", head.x - before.x, head.y - before.y);
+    g.put(tail.x, tail.y, marker(style.text, 0, 0), edgeColor);
+    const std::string m = marker(Notation::Tip::arrow, head.x - before.x, head.y - before.y);
     if (e.label.empty()) (void)m;
   } else {
-    const std::string m = marker(e.kind, head.x - before.x, head.y - before.y);
+    const std::string m = marker(style.text, head.x - before.x, head.y - before.y);
     if (!m.empty()) g.put(head.x, head.y, m, edgeColor);
   }
   if (!e.label.empty() || change != e.refs.end()) {
@@ -331,7 +333,7 @@ Grid Text::classGrid(const Figure& figure) const {
   // outer containers first, then edges, then boxes over the edges, then the labels
   std::vector<const Placed*> frames;
   for (const auto& p : lay.placed) {
-    if (p.node->kind == "container") frames.push_back(&p);
+    if (notation_.shapeOf(p.node->kind) == Notation::Shape::container) frames.push_back(&p);
   }
   std::stable_sort(frames.begin(), frames.end(),
                    [](const Placed* a, const Placed* b) { return a->rect.w * a->rect.h > b->rect.w * b->rect.h; });
@@ -341,14 +343,14 @@ Grid Text::classGrid(const Figure& figure) const {
     if (r != lay.routes.end()) edge(g, doc.edges[i], r->second, byId);
   }
   for (const auto& p : lay.placed) {
-    if (p.node->kind != "container") box(g, p);
+    if (notation_.shapeOf(p.node->kind) != Notation::Shape::container) box(g, p);
   }
   return g;
 }
 
-bool Text::isSequence(const IrDocument& doc) {
+bool Text::isSequence(const IrDocument& doc) const {
   for (const auto& n : doc.nodes) {
-    if (n.kind == "lifeline") return true;
+    if (notation_.isLane(n.kind)) return true;
   }
   return false;
 }
@@ -395,8 +397,8 @@ Grid Text::partsGrid(const IrDocument& doc, int maxWidth) const {
   int w = 1, h = 0;
   for (const auto& name : doc.parts) {
     const IrDocument part = doc.part(name);
-    grids.push_back(isSequence(part) ? sequenceGrid(ComposerFactory::of("sequence", "text", M)->compose(part, 0))
-                                     : classGrid(ComposerFactory::of("boxes", "text", M)->compose(part, contentWidth(maxWidth))));
+    grids.push_back(isSequence(part) ? sequenceGrid(ComposerFactory::of("sequence", "text", M, notation_)->compose(part, 0))
+                                     : classGrid(ComposerFactory::of("boxes", "text", M, notation_)->compose(part, contentWidth(maxWidth))));
     w = std::max(w, grids.back().columns());
     h += grids.back().rows() + (h ? 1 : 0);
   }
@@ -409,13 +411,13 @@ Grid Text::partsGrid(const IrDocument& doc, int maxWidth) const {
   return all;
 }
 
-Text::Text(const theme::Theme& theme) : pen_(theme) {}
+Text::Text(const theme::Theme& theme, const Notation& notation) : pen_(theme), notation_(notation) {}
 
 std::string Text::render(const IrDocument& doc, bool color, int maxWidth) const {
-  if (doc.table && !doc.table->columns.empty()) return draw(ComposerFactory::of("table", "text", pen_.M)->compose(doc, 0), color);
+  if (doc.table && !doc.table->columns.empty()) return draw(ComposerFactory::of("table", "text", pen_.M, notation_)->compose(doc, 0), color);
   if (!doc.parts.empty()) return partsGrid(doc, maxWidth).dump(color);
-  if (isSequence(doc)) return draw(ComposerFactory::of("sequence", "text", pen_.M)->compose(doc, 0), color);
-  return draw(ComposerFactory::of("boxes", "text", pen_.M)->compose(doc, contentWidth(maxWidth)), color);
+  if (isSequence(doc)) return draw(ComposerFactory::of("sequence", "text", pen_.M, notation_)->compose(doc, 0), color);
+  return draw(ComposerFactory::of("boxes", "text", pen_.M, notation_)->compose(doc, contentWidth(maxWidth)), color);
 }
 
 std::string Text::draw(const Figure& figure, bool color) const {
@@ -423,10 +425,10 @@ std::string Text::draw(const Figure& figure, bool color) const {
 }
 
 void Text::cells(const IrDocument& doc, int maxWidth, emit::ISink& out_sink) const {
-  const Grid g = doc.table && !doc.table->columns.empty() ? tableGrid(ComposerFactory::of("table", "text", pen_.M)->compose(doc, 0))
+  const Grid g = doc.table && !doc.table->columns.empty() ? tableGrid(ComposerFactory::of("table", "text", pen_.M, notation_)->compose(doc, 0))
                  : !doc.parts.empty()                     ? partsGrid(doc, maxWidth)
-                 : isSequence(doc)                        ? sequenceGrid(ComposerFactory::of("sequence", "text", pen_.M)->compose(doc, 0))
-                                   : classGrid(ComposerFactory::of("boxes", "text", pen_.M)->compose(doc, contentWidth(maxWidth)));
+                 : isSequence(doc)                        ? sequenceGrid(ComposerFactory::of("sequence", "text", pen_.M, notation_)->compose(doc, 0))
+                                   : classGrid(ComposerFactory::of("boxes", "text", pen_.M, notation_)->compose(doc, contentWidth(maxWidth)));
   out_sink.beginRecord().field("cells").value(g.encode(pen_.cellColours)).field("columns").integer(g.columns());
   out_sink.field("rows").integer(g.rows()).field("text").value(g.dump(false)).endRecord();
 }

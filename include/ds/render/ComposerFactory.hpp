@@ -11,10 +11,12 @@ namespace ds {
 namespace render {
 
 /// The one place that names the composers (DS-400), one per kind of diagram and technology: what composes a `kind`
-/// ("boxes", "sequence") drawn in `technology` ("svg", "text"), with that technology's metrics.
+/// ("boxes", "sequence") drawn in `technology` ("svg", "text"), with that technology's metrics, reading the language's
+/// words by `notation`, which outlives the composer.
 class ComposerFactory {
  public:
-  static std::unique_ptr<IComposer> of(const std::string& kind, const std::string& technology, const Metrics& metrics);
+  static std::unique_ptr<IComposer> of(const std::string& kind, const std::string& technology, const Metrics& metrics,
+                                       const Notation& notation);
 };
 
 }  // namespace render
