@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 
 #include "ds/emit/Sink.hpp"
@@ -46,8 +47,9 @@ struct TextPen {
   ChangeMark renamed;
   ChangeMark changed;
   std::map<std::string, std::uint32_t> cellColours;  ///< what a host that paints cells gives each colour
-  std::map<std::string, std::string> badges;         ///< a badge's colour by its classifier (DS-441)
+  std::map<std::string, std::string> badges;         ///< a badge's colour by its classifier: the language's (driftcore L8)
   std::string abstractBadge;
+  std::set<std::string> abstractKinds;  ///< the classifiers whose abstract box takes abstractBadge
 
   explicit TextPen(const theme::Theme& t)
       : M(Metrics::text(t.measures(theme::Sink::text))),
@@ -67,21 +69,14 @@ struct TextPen {
         renamed{">", t.sgr(theme::Role::renamed)},
         changed{"~", t.sgr(theme::Role::changed)},
         cellColours(t.cellColours()),
-        badges{{"class", t.sgr(theme::Role::classBadge)},
-               {"", t.sgr(theme::Role::classBadge)},
-               {"interface", t.sgr(theme::Role::interfaceBadge)},
-               {"enum", t.sgr(theme::Role::enumBadge)},
-               {"dataclass", t.sgr(theme::Role::dataclassBadge)},
-               {"function", t.sgr(theme::Role::functionBadge)},
-               {"requirement", t.sgr(theme::Role::requirementBadge)},
-               {"verification", t.sgr(theme::Role::verificationBadge)},
-               {"constraint", t.sgr(theme::Role::constraintBadge)}},
-        abstractBadge(t.sgr(theme::Role::abstractBadge)) {}
+        badges(t.badges()),
+        abstractBadge(t.abstractBadge()),
+        abstractKinds(t.abstractKinds()) {}
 
   /// The colour of a badge: its kind's, an abstract class's, or the badge colour for a classifier the palette does not
   /// name.
   const std::string& badgeColour(const std::string& classifier, bool abstract) const {
-    if (abstract && (classifier.empty() || classifier == "class")) return abstractBadge;
+    if (abstract && abstractKinds.count(classifier)) return abstractBadge;
     const auto b = badges.find(classifier);
     return b == badges.end() ? badge : b->second;
   }

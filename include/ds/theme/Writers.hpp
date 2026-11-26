@@ -21,10 +21,8 @@ class IThemeWriter {
 /// follows the system and for one that sets data-theme), then the rules that read the tokens.
 class SvgStyleSheet : public IThemeWriter {
  public:
+  /// The theme's drawing stylesheet with the theme's values put in: the language's (driftcore L8), or the plain one.
   std::string write(const Theme& theme) const override;
-
- private:
-  static const char* const kStylesheet;  ///< where each value goes; the values are the theme's (DS-477)
 };
 
 /// What a sequence's SVG adds to it: lifelines, rows, frames and their tokens.

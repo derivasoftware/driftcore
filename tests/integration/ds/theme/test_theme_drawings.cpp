@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "driftspec/Palette.hpp"
 #include "driftspec/Notation.hpp"
 #include "ds/render/Ir.hpp"
 #include "ds/render/Layout.hpp"
@@ -16,7 +17,7 @@ namespace {
 /// theme's writers write, the terminal colours each role with the theme's code, and a box grows by the theme's advance.
 class TestThemeDrawings : public ::testing::Test {
  protected:
-  const ds::theme::Theme theme;
+  const ds::theme::Theme theme{driftspec::palette()};
 
   static ds::render::IrDocument document(const std::string& json) { return ds::render::IrDocument::parse(json); }
 };

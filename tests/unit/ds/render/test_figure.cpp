@@ -3,6 +3,7 @@
 #include <string>
 #include <utility>
 
+#include "driftspec/Palette.hpp"
 #include "ds/render/Figure.hpp"
 #include "ds/render/Ir.hpp"
 #include "ds/render/Layout.hpp"
@@ -11,7 +12,7 @@
 namespace {
 
 /// The style the drawings are written in, made once for the file (DS-393).
-const ds::theme::Theme kTheme;
+const ds::theme::Theme kTheme{driftspec::palette()};
 
 ds::render::IrNode box(const std::string& id, const std::string& label) {
   ds::render::IrNode n;

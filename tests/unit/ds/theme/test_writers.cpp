@@ -4,6 +4,7 @@
 #include <sstream>
 #include <string>
 
+#include "driftspec/Palette.hpp"
 #include "ds/theme/Theme.hpp"
 #include "ds/theme/Writers.hpp"
 
@@ -19,17 +20,17 @@ std::string fixture(const std::string& name) {
 /// The stylesheets written from the theme (DS-393), pinned to the literals the SVG carried before the theme: the fixtures
 /// are those literals as they were, so a value the theme holds wrong, or a token out of its place, shows here.
 TEST(TestSvgStyleSheet, ItIsTheStyleSheetTheSvgCarried) {
-  const ds::theme::Theme theme;
+  const ds::theme::Theme theme{driftspec::palette()};
   EXPECT_EQ(ds::theme::SvgStyleSheet().write(theme), fixture("style.css"));
 }
 
 TEST(TestSequenceStyleSheet, ItIsTheStyleSheetASequenceCarried) {
-  const ds::theme::Theme theme;
+  const ds::theme::Theme theme{driftspec::palette()};
   EXPECT_EQ(ds::theme::SequenceStyleSheet().write(theme), fixture("sequence.css"));
 }
 
 TEST(TestThemeWriterFactory, ItNamesEveryWriterByTheFormItWrites) {
-  const ds::theme::Theme theme;
+  const ds::theme::Theme theme{driftspec::palette()};
   const auto writers = ds::theme::ThemeWriterFactory::of();
   EXPECT_EQ(writers.size(), 7u);
   for (const char* page : {"viewer", "viewer-night", "live", "playground", "design-page"}) EXPECT_TRUE(writers.count(page)) << page;
@@ -41,7 +42,7 @@ TEST(TestThemeWriterFactory, ItNamesEveryWriterByTheFormItWrites) {
 /// dark, is in what it writes, and nothing else of the theme is. The pages carry it between their theme markers
 /// (tools/theme.py, the ctest theme_pages).
 void writesItsPage(const ds::theme::IThemeWriter& writer, const char* page) {
-  const ds::theme::Theme theme;
+  const ds::theme::Theme theme{driftspec::palette()};
   const std::string written = writer.write(theme);
   for (const auto& t : theme.page(page)) {
     EXPECT_NE(written.find("--" + t.name), std::string::npos) << page << " " << t.name;
@@ -63,7 +64,7 @@ TEST(TestLivePageVariables, ItWritesTheLivePagesTokensLightAndDark) { writesItsP
 
 TEST(TestPlaygroundVariables, ItWritesThePlaygroundsTokensDarkFirst) {
   writesItsPage(ds::theme::PlaygroundVariables(), "playground");
-  const ds::theme::Theme theme;
+  const ds::theme::Theme theme{driftspec::palette()};
   const std::string written = ds::theme::PlaygroundVariables().write(theme);
   // dark first: the page's own :root holds the dark values, the light ones come where a page sets data-theme
   EXPECT_LT(written.find(theme.page("playground").front().dark), written.find("data-theme=\"light\""));
