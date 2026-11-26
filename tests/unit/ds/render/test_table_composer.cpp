@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "driftspec/Palette.hpp"
 #include "ds/render/Ir.hpp"
 #include "ds/render/Layout.hpp"
 #include "ds/render/TableComposer.hpp"
@@ -24,7 +25,7 @@ ds::render::IrDocument order() {
   return doc;
 }
 
-const ds::theme::Theme kTheme;
+const ds::theme::Theme kTheme{driftspec::palette()};
 
 /// A table composed for a sink (DS-464): its columns, rows and lines placed, the svg's in pixels, a terminal's in cells
 /// with its marks written.

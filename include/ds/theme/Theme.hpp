@@ -3,8 +3,12 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
+
+#include "ds/theme/Palette.hpp"
+#include "ds/theme/Token.hpp"
 
 namespace ds {
 namespace theme {
@@ -28,14 +32,6 @@ struct Font {
   Measures text;
 };
 
-/// One token of the theme: its name in the --pr-* contract (without --pr-), its light value and its dark one ("" when
-/// a dark page uses the light value).
-struct Token {
-  std::string name;
-  std::string light;
-  std::string dark;
-};
-
 /// What a terminal colours text as: the roles of the text drawing.
 enum class Role {
   muted,
@@ -52,18 +48,8 @@ enum class Role {
   removed,
   renamed,
   changed,
-  against,
-  // the badge of each kind (DS-441): one colour per kind, the nearest of the terminal's basic ones
-  classBadge,
-  interfaceBadge,
-  enumBadge,
-  dataclassBadge,
-  functionBadge,
-  abstractBadge,
-  // an artefact's badge keeps its own colour, apart from the kinds'
-  requirementBadge,
-  verificationBadge,
-  constraintBadge
+  against
+  // the badge of each kind is the language's palette (driftcore L8): Theme::badges()
 };
 
 /// A role's terminal colour (an SGR parameter, "" for the terminal's own) and the token whose light value a host that
@@ -79,9 +65,19 @@ struct Terminal {
 /// anywhere else. The --pr-* names are the theming contract shared with plantuml-render.
 class Theme {
  public:
+  /// The plain theme: Palette::plain(), naming no language's kind.
   Theme();
+  /// The theme a language draws in: its tokens, pages, drawing stylesheet and badge colours (driftcore L8).
+  explicit Theme(const Palette& palette);
 
   const std::vector<Token>& tokens() const { return tokens_; }
+  /// The stylesheet every drawing carries, before its values are put in (the language's, driftcore L8).
+  const std::string& drawingStyleSheet() const { return drawingStyleSheet_; }
+  /// Each kind's badge colour in a terminal, by the classifier the IR names ("" for a box that names none).
+  const std::map<std::string, std::string>& badges() const { return badges_; }
+  /// The badge colour of an abstract box of one of abstractKinds().
+  const std::string& abstractBadge() const { return abstractBadge_; }
+  const std::set<std::string>& abstractKinds() const { return abstractKinds_; }
   /// The tokens of a page, in its own vocabulary (DS-393): viewer, viewer-night, live, playground, design-page. A page the
   /// theme lacks is a logic error.
   const std::vector<Token>& page(const std::string& name) const;
@@ -101,6 +97,10 @@ class Theme {
  private:
   std::vector<Token> tokens_;
   std::map<std::string, std::vector<Token>> pages_;
+  std::string drawingStyleSheet_;
+  std::map<std::string, std::string> badges_;
+  std::string abstractBadge_;
+  std::set<std::string> abstractKinds_;
   Font font_;
   std::vector<Terminal> terminal_;
   std::map<std::string, std::uint32_t> cellColours_;

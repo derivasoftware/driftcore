@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "driftspec/Palette.hpp"
 #include "ds/theme/Theme.hpp"
 
 namespace {
@@ -10,7 +11,7 @@ namespace {
 /// The one source of style (DS-393): a token by its name, the font and how it measures on each sink, and the terminal's
 /// palette with the colour a host that paints cells gives each code.
 TEST(TestTheme, ATokenIsFoundByItsNameWithItsLightAndDarkValues) {
-  const ds::theme::Theme theme;
+  const ds::theme::Theme theme{driftspec::palette()};
   EXPECT_EQ(theme.token("text").light, "#1e293b");
   EXPECT_EQ(theme.token("text").dark, "#e2e8f0");
   EXPECT_EQ(theme.token("stroke-width").dark, "");  // the same in a dark page
@@ -18,7 +19,7 @@ TEST(TestTheme, ATokenIsFoundByItsNameWithItsLightAndDarkValues) {
 }
 
 TEST(TestTheme, TheFontMeasuresInPixelsOnAPageAndInCellsInATerminal) {
-  const ds::theme::Theme theme;
+  const ds::theme::Theme theme{driftspec::palette()};
   EXPECT_EQ(theme.font().sizePx, 12);
   EXPECT_EQ(theme.measures(ds::theme::Sink::svg).advance, 8);
   EXPECT_EQ(theme.measures(ds::theme::Sink::svg).lineHeight, 18);
@@ -28,7 +29,7 @@ TEST(TestTheme, TheFontMeasuresInPixelsOnAPageAndInCellsInATerminal) {
 
 /// The colour a host that paints cells gives each terminal code: the light value of the first role that names it.
 TEST(TestTheme, EveryTerminalCodeHasTheColourOfItsFirstRole) {
-  const ds::theme::Theme theme;
+  const ds::theme::Theme theme{driftspec::palette()};
   const auto& c = theme.cellColours();
   EXPECT_EQ(c.at("2"), 0x64748bu);
   EXPECT_EQ(c.at("34"), 0x2563ebu);

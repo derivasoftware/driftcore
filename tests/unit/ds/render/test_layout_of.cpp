@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "driftspec/Palette.hpp"
 #include "driftspec/Notation.hpp"
 #include "ds/render/Ir.hpp"
 #include "ds/render/Layout.hpp"
@@ -8,7 +9,7 @@
 namespace {
 
 /// The style the drawings are written in, made once for the file (DS-393).
-const ds::theme::Theme kTheme;
+const ds::theme::Theme kTheme{driftspec::palette()};
 
 using ds::render::IrDocument;
 using ds::render::IrNode;
