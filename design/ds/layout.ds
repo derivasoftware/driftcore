@@ -28,7 +28,7 @@ package driftcore@drift {
     @requirement REQ-00321-1                 // an edge that orders no layer is placed and routed anyway (DS-525)
     requirement REQ-00210-2 {
       tags: layout, render
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The layout shall place nested boxes of given sizes and the edges between them, knowing nothing of what they stand for
       text:
@@ -42,7 +42,7 @@ package driftcore@drift {
         Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's; the scene that packs
         through it stays DriftSpec's.
       verification VER-00364-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm the engine the factory hands out places every box of a nested graph inside its parent and apart from its siblings, and a second placement following the first is never wider
         method: test
         tests:
@@ -53,7 +53,7 @@ package driftcore@drift {
 
     requirement REQ-00212-2 {
       tags: architecture, layout
-      status: draft
+      status: approved
       @refines REQ-00210-2
       title: The layout shall depend on nothing of render
       text:
@@ -65,7 +65,7 @@ package driftcore@drift {
         Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's; the model and the
         scene, which the core does not hold, leave the requirement.
       verification VER-00365-1 {
-        status: draft
+        status: approved
         title: ds check of driftcore's design holds the rule that no class of the layout depends on render
         method: analysis
         text: The rule is part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).
@@ -74,7 +74,7 @@ package driftcore@drift {
 
     requirement REQ-00213-2 {
       tags: architecture, layout
-      status: draft
+      status: approved
       @refines REQ-00210-2
       title: Whoever places shall reach an engine only through IEngine and a router only through IRouter, from the factories that name them
       text:
@@ -86,7 +86,7 @@ package driftcore@drift {
         Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's; the scene, which places
         through the same interface, stays DriftSpec's.
       verification VER-00366-1 {
-        status: draft
+        status: approved
         title: ds check of driftcore's design holds the rule that no class of render depends on an engine, a router or a phase of the layered engine
         method: analysis
         text: The rule is part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).
@@ -102,7 +102,7 @@ package driftcore@drift {
 
     requirement REQ-00321-1 {
       tags: layout, render, driftcause
-      status: draft
+      status: approved
       @refines REQ-00210-2
       title: The layout shall route an edge that orders no layer between the boxes it joins, each box keeping its row and its place in it
       text:
@@ -115,7 +115,7 @@ package driftcore@drift {
         driftcause roadmap C4 (DS-515, DS-525; PLAN.md U2): causa draws a bidirected edge without bending the
         hierarchy, and its drawings keep causa's rows only when the core's layout does the same.
       verification VER-00368-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm causa's fixture keeps its rows with and without its bidirected edges, as causa draws it, that the same edges ordering the layers bend them, and that each is routed, the one inside a row underneath
         method: test
         tests:

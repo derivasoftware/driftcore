@@ -9,7 +9,7 @@ package driftcore@drift {
     // ---- what text is, as requirements and the rules that hold them (DS-374) ----------------------------------------
     requirement REQ-00178-2 {
       tags: architecture, text
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The text module shall depend on no other module of the engine
       text:
@@ -21,7 +21,7 @@ package driftcore@drift {
         Revision moved to driftcore (DS-502, Owner 2026-11-26): the text as it was; its parent is driftcore's
         own, no longer DriftSpec's.
       verification VER-00341-1 {
-        status: draft
+        status: approved
         title: ds check of driftcore's design holds the rule that text depends on no other module of the core
         method: analysis
         text: The rule is part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).
@@ -30,7 +30,7 @@ package driftcore@drift {
 
     requirement REQ-00179-2 {
       tags: architecture, text
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The text module shall hold no state
       text:
@@ -42,7 +42,7 @@ package driftcore@drift {
         Revision moved to driftcore (DS-502, Owner 2026-11-26): the text as it was; its parent is driftcore's
         own, no longer DriftSpec's.
       verification VER-00342-1 {
-        status: draft
+        status: approved
         title: ds check of driftcore's design holds the rule that text keeps no attribute: it holds no state
         method: analysis
         text: The rule is part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).
@@ -102,7 +102,7 @@ package driftcore@drift {
         telling where a text stops being UTF-8 is text work, the member of a named class of text. One pass with
         no allocation keeps a valid design as fast to read as before.
       verification VER-00343-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm the first byte of a text that is not UTF-8 is found once by text, marked by the parser at its line and column, and refused by the JSON sink
         method: test
         tests:

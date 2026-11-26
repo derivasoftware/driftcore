@@ -7,7 +7,7 @@ package driftcore {
   language: cpp
 
   requirement SREQ-00021-1 {
-    status: draft
+    status: approved
     title: The system shall give every tool of the drift family the parts that know no language, as one library a tool builds into its own
     text:
       What every drift tool needs whatever language it reads: reading the files of a language into trees, the

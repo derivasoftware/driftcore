@@ -14,7 +14,7 @@ package driftcore@drift {
     @requirement REQ-00217-2                 // a drawing places nothing: it draws a figure composed below it (DS-464)
 
     requirement REQ-00312-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: A box drawing in SVG shall take the frame its figure's canvas gives, when given, so documents laid out apart are drawn in one frame
       text:
@@ -28,7 +28,7 @@ package driftcore@drift {
         rectangle. LayoutResult::bounds (DS-524) gave the canvas; the drawing did not take it.
       tags: render, svg, driftcore
       verification VER-00353-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm a pair drawn with one canvas shares one frame, the canvas is the frame with the drawing's margin, and with no canvas each drawing is framed by what it draws, as render always drew it
         method: test
         tests:
@@ -39,7 +39,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00341-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: A language's notation shall name the CSS classes its nodes carry in SVG, driftcore's names when it names none
       text:
@@ -52,7 +52,7 @@ package driftcore@drift {
         and pr-node, and driftcore's names left dc's drawings grey.
       tags: render, svg, driftcore
       verification VER-00401-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm a notation's class names are drawn, and a notation naming none draws driftcore's
         method: test
         tests:
@@ -62,7 +62,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00340-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: A theme with no sequence palette shall draw a language's graphs in SVG, and refuse only a sequence
       text:
@@ -74,7 +74,7 @@ package driftcore@drift {
         sequence stylesheet for every theme, so dc could not draw at all with causa's look.
       tags: render, svg, theme, driftcore
       verification VER-00400-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm a theme without frame tokens draws a graph and refuses a sequence with the token it lacks
         method: test
         tests:
@@ -84,7 +84,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00007-2 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The renderers shall draw one layout of the IR as SVG and as terminal text, within a given width
       text:
@@ -105,7 +105,7 @@ package driftcore@drift {
     }
 
     verification VER-00361-1 {
-      status: draft
+      status: approved
       @requirement REQ-00007-2
       title: Integration tests confirm the drawings draw a document, a box and a sequence, in the theme handed to them, the same at every draw
       method: test
@@ -219,7 +219,7 @@ package driftcore@drift {
 
     requirement REQ-00214-2 {
       tags: architecture, render
-      status: draft
+      status: approved
       @refines REQ-00007-2
       title: Every operation of render shall be a member of the class whose responsibility it is
       text:
@@ -230,7 +230,7 @@ package driftcore@drift {
         Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's; the export and the
         projectors stay DriftSpec's.
       verification VER-00362-1 {
-        status: draft
+        status: approved
         title: ds check of driftcore's design holds the rule that no function is written in render's module
         method: analysis
         text: The rule is part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).
@@ -239,7 +239,7 @@ package driftcore@drift {
 
     requirement REQ-00217-2 {
       tags: architecture, render, layout
-      status: draft
+      status: approved
       @refines REQ-00007-2
       title: A drawing shall place nothing, reaching what places a diagram only through IComposer, from ComposerFactory
       text:
@@ -252,7 +252,7 @@ package driftcore@drift {
         engine in the layout, like the structural one.
         Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's.
       verification VER-00363-1 {
-        status: draft
+        status: approved
         title: ds check of driftcore's design holds the rules that no drawing depends on a composer, a projection or the layout module
         method: analysis
         text: The rules are part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).

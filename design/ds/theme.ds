@@ -7,7 +7,7 @@ package driftcore@drift {
   module core {                            // drift::core (DS-529)
   // its home is the package: the theme module holds the theme, render the drawings that are handed it
   requirement REQ-00231-2 {
-    status: draft
+    status: approved
     @refines SREQ-00021-1
     title: The renderers shall read their colours, their font and their text measures from a theme handed to them
     text:
@@ -30,7 +30,7 @@ package driftcore@drift {
 
   module theme {
     verification VER-00367-1 {
-      status: draft
+      status: approved
       @requirement REQ-00231-2
       title: Integration tests confirm the SVG carries the stylesheets its theme writes, the terminal drawing colours each role as the theme says, and boxes are sized by the theme's measures
       text: DS-393, the first merge request (drawings); the unit tests of the theme pin each writer to the stylesheet Svg.cpp held at 0.1.74, DriftSpec's palette handed in (DS-509).
