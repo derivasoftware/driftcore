@@ -38,6 +38,28 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00340-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A theme with no sequence palette shall draw a language's graphs in SVG, and refuse only a sequence
+      text:
+        A language that draws no sequence hands a palette without the frame tokens a sequence reads. The SVG drawing is
+        made with it all the same, and draws every graph as with any theme; only a sequence drawn with it is refused,
+        with the token the theme lacks. A theme that has a sequence palette draws exactly as before.
+      rationale:
+        driftcause M13b (DS-559, DS-560): causa's palette (M12) has no frame tokens, and Svg's constructor wrote the
+        sequence stylesheet for every theme, so dc could not draw at all with causa's look.
+      tags: render, svg, theme, driftcore
+      verification VER-00400-1 {
+        status: draft
+        title: Integration tests confirm a theme without frame tokens draws a graph and refuses a sequence with the token it lacks
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_theme_without_sequences.cpp::TestThemeWithoutSequences.AThemeWithNoSequencePaletteDrawsAGraph
+          tests/integration/drift/core/render/test_theme_without_sequences.cpp::TestThemeWithoutSequences.AThemeWithNoSequencePaletteRefusesASequence
+      }
+    }
+
     requirement REQ-00007-2 {
       status: draft
       @refines SREQ-00021-1
@@ -623,13 +645,15 @@ package driftcore@drift {
       @requirement REQ-00007-2
       @requirement REQ-00231-2
       @requirement REQ-00312-1
+      @requirement REQ-00340-1
       - owns metrics_: Metrics                 // in pixels, its text measured as the theme measures it
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
       - style_: std::string                    // the stylesheet every drawing carries, written from the theme
-      - sequenceStyle_: std::string            // what a sequence adds to it
+      - sequence_: std::pair<std::string, std::string>   // what a sequence adds to it, or why the theme cannot draw one (DS-560)
       + Svg(theme: theme::Theme, notation: Notation)
       + render(doc: IrDocument, maxWidth: int) -> std::string   // a box diagram through the composer of boxes in SVG
       + draw(figure: Figure) -> std::string                          // a figure as it is composed: nothing placed here (DS-400)
+      - static sequenceStyleOf(theme: theme::Theme) -> std::pair<std::string, std::string>   // the sequence stylesheet, or the reason the theme has none
       - kSeqScript: char                     // the script a sequence carries, so it folds and links wherever it is shown
       - static idPrefix(title: std::string) -> std::string           // FNV-1a of the title in base 36: several drawings share a page
       - static markers(px: std::string) -> std::string               // the arrowheads and diamonds, defined once per drawing

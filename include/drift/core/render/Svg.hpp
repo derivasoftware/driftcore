@@ -70,11 +70,16 @@ class Svg {
   static std::string besideEachOther(const std::vector<std::pair<std::string, std::string>>& drawings, int maxWidth);
 
   static const char* const kSeqScript;
+  /// What the theme's sequence writer writes, or the reason it cannot: a language that draws no sequence (causa)
+  /// hands a palette without the frame tokens, and draws its graphs all the same.
+  static std::pair<std::string, std::string> sequenceStyleOf(const theme::Theme& theme);
 
   const Metrics metrics_;
   const Notation& notation_;
   const std::string style_;          ///< the stylesheet every drawing carries, written from the theme
-  const std::string sequenceStyle_;  ///< what a sequence adds to it
+  /// What a sequence adds to the stylesheet, and why the theme cannot draw a sequence when it cannot (then the
+  /// first is empty).
+  const std::pair<std::string, std::string> sequence_;
 };
 
 }  // namespace render
