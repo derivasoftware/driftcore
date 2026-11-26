@@ -36,7 +36,10 @@ Rect Layout::sizeOf(const IrNode& node) const {
     r.h = 2 * M.PAD_Y + static_cast<int>(lines.size()) * M.LINE_H;
     return r;
   }
-  int textW = static_cast<int>(node.label.size()) * M.CHAR_W + (shape == Notation::Shape::box ? M.BADGE_W : 0);
+  // room for a badge where the node carries one: a box, or a capsule its notation badges, and only for a letter (DS-524)
+  const bool carriesBadge = shape == Notation::Shape::box || (shape == Notation::Shape::capsule && notation_.isBadged(node.kind));
+  const bool badge = carriesBadge && !notation_.badgeOf(node.classifier, node.abstract.value_or(false)).empty();
+  int textW = static_cast<int>(node.label.size()) * M.CHAR_W + (badge ? M.BADGE_W : 0);
   textW = std::max(textW, static_cast<int>(node.stereotype.size()) * M.CHAR_W + 16);
   int sectionLines = 0;
   for (size_t i = 0; i < node.sections.size(); ++i) {
@@ -128,7 +131,25 @@ LayoutResult Layout::place(const IrDocument& doc, int maxWidth, bool asItsKind) 
     to.curve = route.second.shape == layout::Route::Shape::curve;
     if (route.second.label) to.label = Point{static_cast<int>(route.second.label->first), static_cast<int>(route.second.label->second)};
   }
+  out.bounds = boundsOf(out);
   return out;
+}
+
+Rect Layout::boundsOf(const LayoutResult& result) {
+  int minX = 0, minY = 0, maxX = 0, maxY = 0;
+  const auto extend = [&](int x, int y) {
+    minX = std::min(minX, x);
+    minY = std::min(minY, y);
+    maxX = std::max(maxX, x);
+    maxY = std::max(maxY, y);
+  };
+  for (const auto& p : result.placed) {
+    extend(p.rect.x, p.rect.y);
+    extend(p.rect.x + p.rect.w, p.rect.y + p.rect.h);
+  }
+  for (const auto& r : result.routes)
+    for (const auto& pt : r.second.points) extend(pt.x, pt.y);
+  return Rect{minX, minY, maxX - minX, maxY - minY};
 }
 
 }  // namespace render

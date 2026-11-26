@@ -58,3 +58,24 @@ TEST(TestNotation, EachWordIsDrawnAsTheLanguageSays) {
 }
 
 }  // namespace
+
+namespace {
+
+/// A node kind carries its badge as a capsule, or a dashed frame, only when the language says so (DS-524).
+TEST(TestNotation, ANodeKindIsBadgedOrDashedOnlyWhenTheLanguageSaysSo) {
+  ds::render::Notation n;
+  EXPECT_FALSE(n.isBadged("node"));
+  EXPECT_FALSE(n.isDashed("latent"));
+  n.badged("node").badged("latent").dashed("latent");
+  EXPECT_TRUE(n.isBadged("node"));
+  EXPECT_TRUE(n.isBadged("latent"));
+  EXPECT_TRUE(n.isDashed("latent"));
+  EXPECT_FALSE(n.isDashed("node"));
+  EXPECT_FALSE(driftspec::notation().isBadged("state"));  // DriftSpec's capsule keeps no badge
+  ds::render::EdgeStyle bidirected;
+  EXPECT_FALSE(bidirected.bothEnds);
+  n.edge("bidirected", {Tip::arrow, Tip::arrow, true, false, false, true});
+  EXPECT_TRUE(n.edgeOf("bidirected").bothEnds);
+}
+
+}  // namespace

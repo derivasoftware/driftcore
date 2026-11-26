@@ -258,6 +258,7 @@ package driftcore@ds {
       @requirement REQ-00007-2
       + owns many placed: std::vector<Placed>
       + owns many routes: std::map<size_t, Route>
+      + owns bounds: Rect                     // the canvas: the origin and everything placed and routed (DS-524)
     }
 
     // ---- what a drawing draws: a figure composed below it (DS-400) ------------------------------------------------
@@ -299,6 +300,8 @@ package driftcore@ds {
       - actors_: std::set<std::string>
       - members_: std::set<std::string>
       - curved_: std::set<std::string>
+      - badged_: std::set<std::string>       // the node kinds that carry their badge whatever their shape (DS-524)
+      - dashed_: std::set<std::string>       // the node kinds whose frame is dashed in text (DS-524)
       + badge(classifier: std::string, letter: std::string) -> Notation
       + plainBadge(letter: std::string, abstractLetter: std::string) -> Notation
       + shape(kind: std::string, shape: Shape) -> Notation
@@ -306,6 +309,8 @@ package driftcore@ds {
       + actor(classifier: std::string) -> Notation
       + members(sectionKind: std::string) -> Notation
       + curved(diagramKind: std::string) -> Notation
+      + badged(kind: std::string) -> Notation
+      + dashed(kind: std::string) -> Notation
       + badgeOf(classifier: std::string, abstract: bool) -> std::string   // its letter, the plain one, or its initial
       + shapeOf(kind: std::string) -> Shape                               // plain for a kind it does not hold
       + edgeOf(kind: std::string) -> EdgeStyle                            // a text arrow, no SVG tip, for one it does not hold
@@ -313,6 +318,8 @@ package driftcore@ds {
       + holdsMembers(sectionKind: std::string) -> bool
       + routesCurved(diagramKind: std::string) -> bool
       + isLane(kind: std::string) -> bool
+      + isBadged(kind: std::string) -> bool
+      + isDashed(kind: std::string) -> bool
     }
 
     // the tips the core draws at an edge's end
@@ -329,6 +336,7 @@ package driftcore@ds {
       + dashed: bool
       + hierarchy: bool                      // its target above its source
       + atSource: bool                       // its tip sits on its source, the whole
+      + bothEnds: bool                       // a tip at each end, the source's pointing out of it (DS-524)
     }
 
     class BoxesSvgComposer : IComposer {
@@ -563,6 +571,7 @@ package driftcore@ds {
       + sizeOf(node: IrNode) -> Rect                                  // from its text alone
       + place(doc: IrDocument, maxWidth: int, asItsKind: bool) -> LayoutResult   // layered, wrapped to the width, routed as its kind asks (DS-443)
       - static longest(lines: std::vector<std::string>) -> size_t
+      - static boundsOf(result: LayoutResult) -> Rect                 // the least rectangle holding the origin and all it placed (DS-524)
     }
 
     // the IR as a graph for the layout's layered engine (DS-392): each node a frame under its parent, a container
@@ -592,6 +601,7 @@ package driftcore@ds {
       - kSeqScript: char                     // the script a sequence carries, so it folds and links wherever it is shown
       - static idPrefix(title: std::string) -> std::string           // FNV-1a of the title in base 36: several drawings share a page
       - static markers(px: std::string) -> std::string               // the arrowheads and diamonds, defined once per drawing
+      - static startMarkers(px: std::string) -> std::string          // the same turned round for an edge's source (DS-524)
       - static splitParams(text: std::string) -> std::vector<std::string>   // on top-level commas
       - static typed(type: std::string) -> std::string
       - static memberMarkup(line: std::string) -> std::pair<std::string, std::string>   // a member's line as coloured tspans
@@ -702,7 +712,7 @@ package driftcore@ds {
       + rows() -> int
       + paste(other: Grid, row: int) -> void    // another grid copied onto this one, its first row at row
       + dump(color: bool) -> std::string
-      + frame(r: Rect, rounded: bool, color: std::string_view) -> void
+      + frame(r: Rect, rounded: bool, color: std::string_view, dashed: bool) -> void   // its sides dashed when asked (DS-524)
       + clear(r: Rect) -> void                  // what a box covers is not drawn through
       - static sized(w: int, h: int) -> std::size_t   // a drawing too large to hold as text is refused (DS-350)
       - paint(color: std::string_view) -> std::uint8_t     // the colour's index in the palette, added the first time

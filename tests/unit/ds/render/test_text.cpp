@@ -42,3 +42,34 @@ TEST(TestText, AnEdgeEndsInTheGlyphTheNotationGivesItsKind) {
 }
 
 }  // namespace
+
+#include "support_causal_notation.hpp"
+
+namespace {
+
+/// In text, a capsule its notation badges carries its letter; a node with no letter starts its name where the badge
+/// would be; a latent node's frame is dashed; a bidirected edge has a tip at each end (DS-524).
+TEST(TestText, ACapsuleCarriesItsBadgeALatentNodeIsDashedAndAnEdgeHasItsTipAtEachEnd) {
+  const ds::render::Notation n = causalNotation();
+  const std::string drawn = ds::render::Text(kTheme, n).render(ds::render::IrDocument::parse(causalDocument()), false);
+  EXPECT_NE(drawn.find("E smoking"), std::string::npos) << drawn;
+  EXPECT_NE(drawn.find("O cancer"), std::string::npos) << drawn;
+  EXPECT_NE(drawn.find("\xE2\x94\x86 genes"), std::string::npos) << drawn;  // ┆ genes: no badge slot before a role-less name
+  EXPECT_NE(drawn.find("\xE2\x95\xAD\xE2\x94\x84"), std::string::npos) << drawn;  // ╭┄: the latent's dashed frame
+  // the same document with no node kind dashed has no dashed frame
+  const std::string plain = ds::render::Text(kTheme, driftspec::notation()).render(ds::render::IrDocument::parse(causalDocument()), false);
+  EXPECT_EQ(plain.find("\xE2\x95\xAD\xE2\x94\x84"), std::string::npos) << plain;
+  // a tip at each end: one more tip than the same edge with its tip at the target alone
+  ds::render::Notation once = causalNotation();
+  once.edge("bidirected", {ds::render::Notation::Tip::arrow, ds::render::Notation::Tip::arrow, true, false, false, false});
+  const std::string single = ds::render::Text(kTheme, once).render(ds::render::IrDocument::parse(causalDocument()), false);
+  const auto tips = [](const std::string& t) {
+    int count = 0;
+    for (const char* tip : {"\xE2\x96\xB2", "\xE2\x96\xBC", "\xE2\x97\x80", "\xE2\x96\xB6"})  // ▲ ▼ ◀ ▶
+      for (std::size_t at = t.find(tip); at != std::string::npos; at = t.find(tip, at + 1)) ++count;
+    return count;
+  };
+  EXPECT_EQ(tips(drawn), tips(single) + 1) << drawn << single;
+}
+
+}  // namespace
