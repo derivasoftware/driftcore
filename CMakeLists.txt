@@ -5,8 +5,10 @@ cmake_minimum_required(VERSION 3.21) # PROJECT_IS_TOP_LEVEL
 # parse). It builds on its own and as a subproject of a tool (DriftSpec takes it
 # with FetchContent): namespaced targets, DRIFTCORE_ options, no global settings,
 # its tests only when it is the top-level project.
-file(READ "${CMAKE_CURRENT_LIST_DIR}/VERSION" driftcore_version)
-string(STRIP "${driftcore_version}" driftcore_version)
+# the version is version.json's: the manifest ci-templates' version-bump and version-release read
+# (VERSION_MANIFEST), the one place it is written
+file(READ "${CMAKE_CURRENT_LIST_DIR}/version.json" driftcore_manifest)
+string(JSON driftcore_version GET "${driftcore_manifest}" version)
 project(
   driftcore
   VERSION ${driftcore_version}

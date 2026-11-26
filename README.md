@@ -49,4 +49,5 @@ tests (`fixtures/driftspec`), never part of the library.
 
 ## Licence
 
-Apache License 2.0: see `LICENSE`. The version is in `VERSION`.
+Apache License 2.0: see `LICENSE`. The version is in `version.json`, the manifest CI's version jobs read
+(`VERSION_MANIFEST`); CMake reads it too. Each merge request bumps it once.
