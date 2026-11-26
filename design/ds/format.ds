@@ -1,0 +1,122 @@
+// LLD of the format namespace (ds::format), the frame driftcore holds (DS-502): every output of a tool is a
+// document, and what is written and how it is written are two axes. A document describes itself once (ADescription)
+// into the sink it is lent, as structure and as presentation, and knows no technology; a technology is a sink of
+// emit. What is no description is a writer behind IFormat<its document>, given its options. The descriptions and
+// the writers of a tool's documents (DriftSpec's scene, report, answers, IR, layout, cells and viewer page) are the
+// tool's, built on this frame.
+
+package driftcore@ds {
+  requirement REQ-00311-1 {
+    status: draft
+    @refines SREQ-00021-1
+    title: A document shall be described once into the sink it is lent, as structure and as presentation, knowing no technology, and a writer of what is no description shall be reached through one interface with the options it is given
+    text:
+      The core gives every tool the frame of its documents. A description says its document once, in two halves (its
+      structure, as records of named fields, lists and values; its presentation, as paragraphs and tables), into the
+      sink of emit it is lent, and then names the document to the sink, which fails NotImplemented when it accepted
+      nothing of it. A description knows no technology. What is no description yet is a writer behind IFormat of its
+      document, written with the options it is given (a title, a stylesheet, the identities a page opens framed on,
+      whether it is embedded and how tall, the drawings it carries). The writers share the packing of a text as
+      deflated base64. Nothing of format knows a tool's model, and every operation of format is a member of a class.
+    rationale:
+      Moved from DriftSpec's REQ-00106-4 (DS-394, DS-398, DS-399), which says it of DriftSpec's own documents and
+      stays there; this is the part of it the core holds (DS-502, Owner 2026-11-26).
+    tags: format, emit, driftcore
+    verification VER-00352-1 {
+      status: draft
+      title: Integration tests confirm a description says its document once into the sink it is lent, and a packed text is base64 that comes back whole
+      method: test
+      tests:
+        tests/integration/ds/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.OneDescriptionIsWrittenAsItsStructureInJsonAndAsItsPresentationInText
+        tests/integration/ds/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.APackedTextIsBase64ThatComesBackWhole
+    }
+  }
+
+  module format {
+    // ---- the principles, as rules ----------------------------------------------------------
+    rule no-format-uses-another {
+      title: descriptions and writers are siblings: none uses another; what two of them need goes in common
+      @requirement REQ-00311-1
+      for class a in driftcore@ds@format, class b in driftcore@ds@format
+      where a != b, a inherits x, b inherits y
+      never depends(a, b)
+    }
+
+    rule common-classes-know-no-format {
+      title: what the writers share knows none of them, nor any description (DS-397)
+      @requirement REQ-00311-1
+      for class c in driftcore@ds@format::common
+      never depends(c, x), x in driftcore@ds@format, not x in driftcore@ds@format::common
+    }
+
+    rule descriptions-know-no-technology {
+      title: a description names nothing of emit but the interface of the sinks, so it knows no technology and makes no sink of its own (DS-398)
+      @requirement REQ-00311-1
+      for class d in driftcore@ds@format, class t in driftcore@ds@emit
+      where d inherits driftcore@ds@format::ADescription, t != driftcore@ds@emit::ISink
+      never depends(d, t)
+    }
+
+    rule format-operations-belong-to-classes {
+      title: no function is written in the format module, so every operation of format is a member of a class (DS-398)
+      @requirement REQ-00311-1
+      for function f in driftcore@ds@format
+      never f in driftcore@ds@format
+    }
+
+    // ---- what is written: each document described once, knowing no technology ----------------
+    // THE EXTENSION POINT of the documents: a document describes itself into the sink it is lent, in both halves.
+    // Abstract (DS-399): every description ends the same way, naming its document to the sink, which fails when it
+    // accepted nothing of it, so no description can leave the check out
+    class ADescription {
+      @requirement REQ-00311-1
+      @requirement REQ-00204-1
+      + ~ADescription()
+      + describe(out_sink: emit::ISink) -> void fails NotImplemented   // said, then the sink is told the document ended
+      + abstract name() -> std::string                                 // the document's
+      - abstract say(out_sink: emit::ISink) -> void                    // its structure and its presentation
+    }
+
+    sequence ADescription::describe {
+      -> say(out_sink)
+      -> name() -> document
+      -> out_sink.described(document)
+    }
+
+    // ---- what is no description: writers, given their options ----------------------------------
+    // what a writer is given besides its document: how a page is titled, styled, framed and embedded
+    dataclass FormatOptions {
+      @requirement REQ-00311-1
+      + title: std::string
+      + css: std::string
+      + focus: std::vector<std::string>
+      + embed: bool
+      + height: int
+      + drawings: std::map<std::string, std::string>   // the cards a page carries, by name (DS-470)
+    }
+
+    // THE EXTENSION POINT of the writers: IFormat<D>, D the document a writer writes; each names its document in its
+    // base, as the code does (DS-18). Whoever asks for the output lends the sink
+    class IFormat<D> {
+      @requirement REQ-00311-1
+      + ~IFormat()
+      + abstract name() -> std::string
+      + abstract write(document: D, options: FormatOptions, out_sink: emit::ISink) -> std::string
+    }
+
+    // ---- what the writers share: knows no description or writer -----------------------------
+    module common {
+      // text deflated (zlib) and written in base64: how a document travels inside a page
+      class Packing {
+        @requirement REQ-00311-1
+        + static pack(text: std::string) -> std::string
+        + static unpack(packed: std::string) -> std::string   // empty when it holds no pack
+      }
+    }
+  }
+}
+
+diagram CL_Format {
+  kind: class
+  include: driftcore@ds@format::*
+}

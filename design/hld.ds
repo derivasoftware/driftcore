@@ -1,0 +1,45 @@
+// The HLD of driftcore: the language-independent core of the drift tools, cut out of DriftSpec. One box, the C++
+// library; the namespaces inside it are its modules (driftcore@ds@text::Utf8 is ds::text::Utf8). Each module's
+// LLD is its file under design/ds/, moved from DriftSpec's with the requirements it answers to (DS-502).
+
+package driftcore {
+  language: cpp
+
+  requirement SREQ-00021-1 {
+    status: draft
+    title: The system shall give every tool of the drift family the parts that know no language, as one library a tool builds into its own
+    text:
+      What every drift tool needs whatever language it reads: reading the files of a language into trees, the
+      text helpers, writing a document into the sink of a technology, placing diagrams and drawing them as SVG
+      or as terminal text, and one theme. It builds on its own and inside a tool, and names no language: a tool
+      hands it its grammar, its files' extension and its field names.
+    rationale:
+      Owner, 2026-11-25 and 2026-11-26 (DS-497): driftcore holds the base every tool shares; DriftSpec is its
+      first consumer, and the requirements of the parts that moved move with them, under this one.
+    tags: architecture, driftcore
+  }
+
+  package ds {                              // the library: one namespace per module
+    @requirement SREQ-00021-1
+    module parse { }
+    module text { }
+    module emit { }
+    module format { }
+    module layout { }
+    module render { }
+    module theme { }
+  }
+}
+
+package driftcore@ds {
+  // What it is to depend, said once for every rule of the core (a definition of a package is in scope in its
+  // modules): through a member that owns, refers to or uses, or through a behaviour that uses. As DriftSpec says it.
+  definition depends(a, b) {
+    title: a depends on b itself, through one of its members or through its behaviours
+    if a uses b
+    if m in a, m owns b
+    if m in a, m refs b
+    if m in a, m uses b
+    if m in a, s behaviour-of m, s uses b
+  }
+}

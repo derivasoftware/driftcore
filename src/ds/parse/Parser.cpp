@@ -18,11 +18,9 @@
 namespace ds {
 namespace parse {
 
-Parser::Parser(std::shared_ptr<const Language> language) : language_(std::move(language)), parser_(ts_parser_new()) {
-  ts_parser_set_language(parser_, language_->grammar);
+Parser::Parser(std::shared_ptr<const Language> language) : language_(std::move(language)), parser_(ts_parser_new(), ts_parser_delete) {
+  ts_parser_set_language(parser_.get(), language_->grammar);
 }
-
-Parser::~Parser() { ts_parser_delete(parser_); }
 
 ParsedFile Parser::parseText(const std::string& path, const std::string& text) {
   const std::size_t bad = ds::text::Utf8::invalidAt(text);
@@ -39,7 +37,7 @@ ParsedFile Parser::parseText(const std::string& path, const std::string& text) {
     char byte[8];
     std::snprintf(byte, sizeof byte, "0x%02X", static_cast<unsigned>(static_cast<unsigned char>(text[bad])));
     file.errorDetail = std::string("byte ") + byte + " is not part of a character";
-    file.tree = std::shared_ptr<TSTree>(ts_parser_parse_string(parser_, nullptr, "", 0), ts_tree_delete);
+    file.tree = std::shared_ptr<TSTree>(ts_parser_parse_string(parser_.get(), nullptr, "", 0), ts_tree_delete);
     return file;
   }
   // a file written on Windows ends its lines in CRLF: read as LF, so no text the model keeps ends in a
@@ -52,7 +50,7 @@ ParsedFile Parser::parseText(const std::string& path, const std::string& text) {
   file.path = path;
   file.language = language_;
   file.text = read;
-  TSTree* raw = ts_parser_parse_string(parser_, nullptr, read.c_str(), static_cast<uint32_t>(read.size()));
+  TSTree* raw = ts_parser_parse_string(parser_.get(), nullptr, read.c_str(), static_cast<uint32_t>(read.size()));
   file.tree = std::shared_ptr<TSTree>(raw, ts_tree_delete);
   file.hasSyntaxErrors = ts_node_has_error(ts_tree_root_node(raw));
   if (file.hasSyntaxErrors && !SyntaxError(read).place(ts_tree_root_node(raw), file)) {
@@ -63,7 +61,7 @@ ParsedFile Parser::parseText(const std::string& path, const std::string& text) {
 }
 
 std::vector<std::string> Parser::expectedAt(const std::string& text, int line, int column) {
-  TSTree* tree = ts_parser_parse_string(parser_, nullptr, text.c_str(), static_cast<uint32_t>(text.size()));
+  TSTree* tree = ts_parser_parse_string(parser_.get(), nullptr, text.c_str(), static_cast<uint32_t>(text.size()));
   const TSNode root = ts_tree_root_node(tree);
   const TSPoint at{static_cast<uint32_t>(line), static_cast<uint32_t>(column)};
   // the last token that ends at or before the place: the state after it is what comes next
