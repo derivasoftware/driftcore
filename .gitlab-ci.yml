@@ -56,14 +56,15 @@ cpp-test:
   extends: [.on-mr, .ccache]
 
 # The evidence build (ci-templates' cpp-evidence): instrumented from outside by argos-test-gtest's helper, at
-# -O2 with a fixed profile path (0.0.29, DDEV-1564 and DDEV-1565), every test run once on its own, the reach
-# record handed to the gate. Its objects keep a cache of their own, so they do not evict cpp-test's.
+# -O2 with a fixed profile path (DDEV-1564 and DDEV-1565, since 0.0.29), every test run once on its own, the
+# reach record handed to the gate. The plugin is asked for by name alone, as the fleet's packages are
+# (fleet-pins): the group index's newest. Its objects keep a cache of their own, so they do not evict
+# cpp-test's.
 cpp-evidence:
   extends: [.ccache]
   variables:
     CMAKE_BUILD_PARALLEL_LEVEL: "4"
     ARGOS_EVIDENCE_JOBS: "4"
-    ARGOS_TEST_GTEST_SPEC: "argos-test-gtest>=0.0.29"
     CCACHE_NAME: $CI_PROJECT_NAME-evidence
     CCACHE_SIZE: 2G
 
