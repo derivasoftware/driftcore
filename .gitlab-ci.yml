@@ -64,6 +64,12 @@ cpp-evidence:
     CCACHE_NAME: $CI_PROJECT_NAME-evidence
     CCACHE_SIZE: 2G
 
-# The gate reads the reach record cpp-evidence hands it (the artefact lives one hour).
+# The gate reads the reach record cpp-evidence hands it (the artefact lives one hour). driftcore's design is
+# written in DriftSpec (argos.toml), and the fleet's plugins carry no DriftSpec reader: the gate installs it, as
+# DriftSpec's own gate does, with the driftspec package it reads through, the one DriftSpec's main publishes to
+# the group's index (DriftSpec's gate takes the wheel its pipeline builds instead).
 argos-diagnose:
   needs: [cpp-test, cpp-evidence]
+  script:
+    - pip install --no-deps --upgrade "argos-design-driftspec" "driftspec"
+    - !reference [.argos-diagnose-gate, script]
