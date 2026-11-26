@@ -5,6 +5,8 @@
 #include <set>
 #include <string>
 
+#include "ds/render/EdgeStyle.hpp"
+
 namespace ds {
 namespace render {
 
@@ -26,22 +28,10 @@ class Notation {
     lane,       ///< a lifeline: the node makes its diagram a sequence
     plain       ///< a node of a kind the notation does not name: drawn as a box, sized without room for a badge
   };
-  /// The tips the core draws at an edge's end.
-  enum class Tip {
-    none,
-    triangle,       ///< hollow, pointing at the end it reaches
-    diamondFilled,  ///< filled, sitting on the end
-    diamond,        ///< hollow, sitting on the end
-    arrow           ///< filled, pointing at the end it reaches
-  };
+  /// The tips the core draws at an edge's end (EdgeStyle).
+  using Tip = EdgeTip;
   /// How an edge of one kind is drawn.
-  struct Edge {
-    Tip svg = Tip::none;     ///< its tip in SVG
-    Tip text = Tip::arrow;   ///< its tip in text
-    bool dashed = false;     ///< its line in text is dashed (SVG dashes by the stylesheet)
-    bool hierarchy = false;  ///< it goes up a hierarchy: the layout puts its target above its source
-    bool atSource = false;   ///< its tip sits on its source, the whole that holds the other end
-  };
+  using Edge = EdgeStyle;
 
   /// A box of `classifier` carries `letter` as its badge.
   Notation& badge(const std::string& classifier, const std::string& letter);
@@ -50,7 +40,7 @@ class Notation {
   /// A node the IR names `kind` is drawn as `shape`.
   Notation& shape(const std::string& kind, Shape shape);
   /// An edge the IR names `kind` is drawn as `edge`.
-  Notation& edge(const std::string& kind, const Edge& edge);
+  Notation& edge(const std::string& kind, const EdgeStyle& edge);
   /// A lifeline of `classifier` is drawn as a figure, not a box.
   Notation& actor(const std::string& classifier);
   /// A section of `sectionKind` holds members (a visibility each), not names of what a closed box offers.
@@ -62,7 +52,7 @@ class Notation {
   /// upper case.
   std::string badgeOf(const std::string& classifier, bool abstract) const;
   Shape shapeOf(const std::string& kind) const;
-  const Edge& edgeOf(const std::string& kind) const;
+  const EdgeStyle& edgeOf(const std::string& kind) const;
   bool isActor(const std::string& classifier) const { return actors_.count(classifier) > 0; }
   bool holdsMembers(const std::string& sectionKind) const { return members_.count(sectionKind) > 0; }
   bool routesCurved(const std::string& diagramKind) const { return curved_.count(diagramKind) > 0; }
@@ -74,8 +64,8 @@ class Notation {
   std::string plain_;
   std::string plainAbstract_;
   std::map<std::string, Shape> shapes_;
-  std::map<std::string, Edge> edges_;
-  Edge plainEdge_;
+  std::map<std::string, EdgeStyle> edges_;
+  EdgeStyle plainEdge_;
   std::set<std::string> actors_;
   std::set<std::string> members_;
   std::set<std::string> curved_;

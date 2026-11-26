@@ -19,7 +19,7 @@
 namespace ds {
 namespace render {
 
-std::string Svg::markerOf(Notation::Tip tip) {
+std::string Svg::markerOf(EdgeTip tip) {
   switch (tip) {
     case Notation::Tip::triangle:
       return "tri";
