@@ -41,7 +41,9 @@ Rect Layout::sizeOf(const IrNode& node) const {
   const bool carriesBadge = shape == Notation::Shape::box || (shape == Notation::Shape::capsule && notation_.isBadged(node.kind));
   const bool badge = carriesBadge && !notation_.badgeOf(node.classifier, node.abstract.value_or(false)).empty();
   int textW = static_cast<int>(node.label.size()) * M.CHAR_W + (badge ? M.BADGE_W : 0);
-  textW = std::max(textW, static_cast<int>(node.stereotype.size()) * M.CHAR_W + 16);
+  // a node with no stereotype is at least as wide as its language says (DS-546); one with a stereotype fits it and 16 more
+  textW = std::max(textW, node.stereotype.empty() ? notation_.leastWidthOf()
+                                                  : static_cast<int>(node.stereotype.size()) * M.CHAR_W + 16);
   int sectionLines = 0;
   for (size_t i = 0; i < node.sections.size(); ++i) {
     const auto& s = node.sections[i];

@@ -78,4 +78,13 @@ TEST(TestNotation, ANodeKindIsBadgedOrDashedOnlyWhenTheLanguageSaysSo) {
   EXPECT_TRUE(n.edgeOf("bidirected").bothEnds);
 }
 
+/// The least width of a node with no stereotype is 16 units unless the language says otherwise (DS-546).
+TEST(TestNotation, TheLeastWidthOfANodeWithNoStereotypeIsTheLanguages) {
+  drift::core::render::Notation n;
+  EXPECT_EQ(n.leastWidthOf(), 16);
+  EXPECT_EQ(driftspec::notation().leastWidthOf(), 16);  // DriftSpec keeps it
+  n.leastWidth(0);
+  EXPECT_EQ(n.leastWidthOf(), 0);
+}
+
 }  // namespace

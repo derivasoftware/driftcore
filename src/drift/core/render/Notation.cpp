@@ -52,6 +52,11 @@ Notation& Notation::dashed(const std::string& kind) {
   return *this;
 }
 
+Notation& Notation::leastWidth(int units) {
+  leastWidth_ = units;
+  return *this;
+}
+
 std::string Notation::badgeOf(const std::string& classifier, bool abstract) const {
   if (classifier.empty()) return abstract ? plainAbstract_ : plain_;
   const auto b = badges_.find(classifier);
