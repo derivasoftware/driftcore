@@ -13,7 +13,7 @@ package driftcore@drift {
     @requirement REQ-00177-1                 // every operation of parse is a member of a class (DS-374)
 
     requirement REQ-00008-3 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The parser shall read every .ds file under a directory into a tree, in any order, marking the files that do not parse or are not UTF-8
       text:
@@ -38,7 +38,7 @@ package driftcore@drift {
         own, no longer DriftSpec's.
       tags: parse, workspace
       verification VER-00348-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm every file of the language under a folder is read in path order, other files left, and one that does not parse or is not UTF-8 marked where it stops
         method: test
         tests:
@@ -48,7 +48,7 @@ package driftcore@drift {
 
 
     requirement REQ-00080-3 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The parser shall say where a syntax error sits and what the grammar takes there
       text:
@@ -69,7 +69,7 @@ package driftcore@drift {
         sits are the language's table, not the core's, so driftcause says them in its own.
       tags: parse, syntax, manual
       verification VER-00349-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm a syntax error says what the grammar takes where it sits
         method: test
         tests:
@@ -95,7 +95,7 @@ package driftcore@drift {
         Owner, 2026-11-24 (DS-366, DS-374): every module has its architecture decisions and patterns, and its rules
         check that they hold; parse is the first level of the engine and leans on no other module.
       verification VER-00350-1 {
-        status: draft
+        status: approved
         title: ds check of driftcore's design holds the rule that parse depends on no module of the core but text
         method: analysis
         text: The rule is part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).
@@ -115,7 +115,7 @@ package driftcore@drift {
         Owner, 2026-11-24 (DS-374): describing a syntax error was four functions hidden in the parser's file; a
         free function means a responsibility is missing.
       verification VER-00351-1 {
-        status: draft
+        status: approved
         title: ds check of driftcore's design holds the rule that parse declares no function
         method: analysis
         text: The rule is part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).

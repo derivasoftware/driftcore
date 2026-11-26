@@ -8,7 +8,7 @@
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
   requirement REQ-00311-1 {
-    status: draft
+    status: approved
     @refines SREQ-00021-1
     title: A document shall be described once into the sink it is lent, as structure and as presentation, knowing no technology, and a writer of what is no description shall be reached through one interface with the options it is given
     text:
@@ -24,7 +24,7 @@ package driftcore@drift {
       stays there; this is the part of it the core holds (DS-502, Owner 2026-11-26).
     tags: format, emit, driftcore
     verification VER-00352-1 {
-      status: draft
+      status: approved
       title: Integration tests confirm a description says its document once into the sink it is lent, and a packed text is base64 that comes back whole
       method: test
       tests:

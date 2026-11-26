@@ -13,7 +13,7 @@ package driftcore@drift {
   // every sink of emit and every description of format realise it: the package's, not the module's (DS-399)
   requirement REQ-00204-1 {
     tags: architecture, emit, format
-    status: draft
+    status: approved
     @refines REQ-00311-1
     title: A sink of emit shall write the half of a description its technology writes, structure or presentation, skip the other, and fail NotImplemented naming the document when it accepted nothing of it
     text:
@@ -32,7 +32,7 @@ package driftcore@drift {
       half it does not write, so a description knows no technology; the description, which is abstract, ends by
       naming its document to the sink, so no description can leave the check out.
     verification VER-00346-1 {
-      status: draft
+      status: approved
       title: Integration tests confirm one description is written as its structure in JSON and as its presentation in text, and a sink that accepted nothing of a document fails NotImplemented naming it
       method: test
       tests:
@@ -44,7 +44,7 @@ package driftcore@drift {
   // a text already written in a sink's technology, the bridge from a drawing to the sink (DS-474)
   requirement REQ-00300-1 {
     tags: architecture, emit, render
-    status: draft
+    status: approved
     @refines REQ-00311-1
     title: A sink of emit shall write a text already written in its technology as it is, once per document, and a sink whose technology the text is not in shall fail NotImplemented
     text:
@@ -59,7 +59,7 @@ package driftcore@drift {
       DS-474 (coordinator, 2026-11-25): see-design draws, so the drawing must reach the sink its door lends
       without the door drawing; a verbatim text joins the presentation half until DS-463 describes the figure.
     verification VER-00347-1 {
-      status: draft
+      status: approved
       title: Integration tests confirm a verbatim text is written as it is in text and refused in JSON
       method: test
       tests:
@@ -76,7 +76,7 @@ package driftcore@drift {
     // ---- what emit is, as requirements and the rules that hold them (DS-397) --------------------------------------
     requirement REQ-00202-3 {
       tags: architecture, emit, format
-      status: draft
+      status: approved
       @refines REQ-00311-1
       title: A sink of emit shall be made only by emit's SinkFactory, by the name of its technology, for the doors that ask for an output, and every other module shall reach it through its interface
       text:
@@ -94,7 +94,7 @@ package driftcore@drift {
         document axis; it grows a maker by technology rather than handing the technologies to a catalogue of pairs.
         Revision 3 (DS-399): text is the second technology, and its parent is revised (REQ-00106-4).
       verification VER-00344-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm every technology is made by its name by SinkFactory, and one with no sink fails NotImplemented naming what there is
         method: test
         tests:
@@ -104,7 +104,7 @@ package driftcore@drift {
 
     requirement REQ-00203-3 {
       tags: architecture, emit
-      status: draft
+      status: approved
       @refines REQ-00311-1
       title: The emit module shall depend on no other module of the engine
       text:
@@ -116,7 +116,7 @@ package driftcore@drift {
         another module would make it know what it writes. Revision 2 (DS-398): its parent is revised.
         Revision 3 (DS-399): a sink takes the presentation half too, and its parent is revised (REQ-00106-4).
       verification VER-00345-1 {
-        status: draft
+        status: approved
         title: ds check of driftcore's design holds the rule that emit depends on no other module of the core
         method: analysis
         text: The rule is part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).
