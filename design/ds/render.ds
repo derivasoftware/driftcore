@@ -1,10 +1,11 @@
-// LLD of the render namespace (ds::render): the render-IR drawn. A language projects its diagrams into the IR (DriftSpec's
+// LLD of the render namespace (drift::core::render): the render-IR drawn. A language projects its diagrams into the IR (DriftSpec's
 // projectors stay DriftSpec's); the IR is laid out once and drawn twice, as SVG and as terminal text, wrapping to a
 // width. Layout projects the IR into a graph for the layout module's layered engine and reads the places back (DS-392).
 // The words the IR names its nodes, edges and diagrams by are the language's, read through the Notation it hands the
 // drawing (DS-499). Moved from DriftSpec's design/ds/render.ds (DS-511).
 
-package driftcore@ds {
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
 
 
   module render {
@@ -39,9 +40,9 @@ package driftcore@ds {
       title: Integration tests confirm the drawings draw a document, a box and a sequence, in the theme handed to them, the same at every draw
       method: test
       tests:
-        tests/integration/ds/theme/test_theme_drawings.cpp::TestThemeDrawings.ADrawingCarriesTheStyleSheetItsThemeWrites
-        tests/integration/ds/theme/test_theme_drawings.cpp::TestThemeDrawings.ASequenceCarriesWhatItsThemeAddsForSequences
-        tests/integration/ds/theme/test_theme_drawings.cpp::TestThemeDrawings.TheTerminalDrawingColoursEachRoleAsItsThemeSays
+        tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ADrawingCarriesTheStyleSheetItsThemeWrites
+        tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ASequenceCarriesWhatItsThemeAddsForSequences
+        tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.TheTerminalDrawingColoursEachRoleAsItsThemeSays
     }
 
     // ---- the IR: what a diagram prints, in the plantuml family's vocabulary ----
@@ -191,23 +192,23 @@ package driftcore@ds {
     // what draws a diagram: the SVG and the terminal drawings (DS-464)
     definition draws(c) {
       title: c is one of the drawings, which draw a composed figure
-      if c = driftcore@ds@render::Svg
-      if c = driftcore@ds@render::Text
+      if c = driftcore@drift@core::render::Svg
+      if c = driftcore@drift@core::render::Text
     }
 
     // what places a diagram, below the drawings: a composer, render's box projection, the sequence projection (DS-464)
     definition places(x) {
       title: x composes a figure, or projects the IR into what the layout's engines place
-      if x inherits driftcore@ds@render::IComposer
-      if x = driftcore@ds@render::Layout
-      if x = driftcore@ds@render::SequenceProjection
-      if x = driftcore@ds@render::TableProjection
+      if x inherits driftcore@drift@core::render::IComposer
+      if x = driftcore@drift@core::render::Layout
+      if x = driftcore@drift@core::render::SequenceProjection
+      if x = driftcore@drift@core::render::TableProjection
     }
 
     rule the-drawings-place-nothing {
       title: no drawing depends on a composer or a projection, so a drawing reaches what places only through IComposer
       @requirement REQ-00217-2
-      for class c in driftcore@ds@render, class x in driftcore@ds@render
+      for class c in driftcore@drift@core::render, class x in driftcore@drift@core::render
       where draws(c), places(x)
       never depends(c, x)
     }
@@ -215,16 +216,16 @@ package driftcore@ds {
     rule the-drawings-know-no-layout {
       title: no drawing depends on the layout module, so where a diagram's parts land is the engines', below the drawing
       @requirement REQ-00217-2
-      for class c in driftcore@ds@render
+      for class c in driftcore@drift@core::render
       where draws(c)
-      never depends(c, x), x in driftcore@ds@layout
+      never depends(c, x), x in driftcore@drift@core::layout
     }
 
     rule render-operations-belong-to-classes {
       title: no function is written in render's module, so every operation of render is a member of a class
       @requirement REQ-00214-2
-      for function f in driftcore@ds@render
-      never f in driftcore@ds@render
+      for function f in driftcore@drift@core::render
+      never f in driftcore@drift@core::render
     }
 
     dataclass Point {
@@ -805,25 +806,26 @@ package driftcore@ds {
       -> out_sink.endRecord()
     }
   }
+  }
 }
 
 // The render box drawn inside, names only: every class of the namespace.
 diagram CL_RenderNamespace {
   kind: class
-  include: driftcore@ds@render::*
+  include: driftcore@drift@core::render::*
   hide: fields, methods
 }
 
 // Two views, one per intent: the IR a language writes, and the drawing of it (REQ-00007-2).
 diagram CL_RenderIr {
   kind: class
-  include: driftcore@ds@render::IrNode, driftcore@ds@render::IrEdge, driftcore@ds@render::IrDocument, driftcore@ds@render::IrTable, driftcore@ds@render::IrRow, driftcore@ds@render::IrCell
+  include: driftcore@drift@core::render::IrNode, driftcore@drift@core::render::IrEdge, driftcore@drift@core::render::IrDocument, driftcore@drift@core::render::IrTable, driftcore@drift@core::render::IrRow, driftcore@drift@core::render::IrCell
   show: ownership
 }
 
 diagram CL_RenderDrawing {
   kind: class
-  include: driftcore@ds@render::Point, driftcore@ds@render::Rect, driftcore@ds@render::Route, driftcore@ds@render::Placed, driftcore@ds@render::LayoutResult, driftcore@ds@render::Metrics, driftcore@ds@render::Svg, driftcore@ds@render::Text, driftcore@ds@render::TextPen, driftcore@ds@render::ChangeMark
+  include: driftcore@drift@core::render::Point, driftcore@drift@core::render::Rect, driftcore@drift@core::render::Route, driftcore@drift@core::render::Placed, driftcore@drift@core::render::LayoutResult, driftcore@drift@core::render::Metrics, driftcore@drift@core::render::Svg, driftcore@drift@core::render::Text, driftcore@drift@core::render::TextPen, driftcore@drift@core::render::ChangeMark
   show: ownership
   hide: fields
 }

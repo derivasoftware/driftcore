@@ -1,5 +1,5 @@
 // The HLD of driftcore: the language-independent core of the drift tools, cut out of DriftSpec. One box, the C++
-// library; the namespaces inside it are its modules (driftcore@ds@text::Utf8 is ds::text::Utf8). Each module's
+// library; the namespaces inside it are its modules (driftcore@drift@core::text::Utf8 is drift::core::text::Utf8). Each module's
 // LLD is its file under design/ds/, moved from DriftSpec's with the requirements it answers to (DS-502), or new in
 // driftcore with its own (finding, DS-522).
 
@@ -20,20 +20,22 @@ package driftcore {
     tags: architecture, driftcore
   }
 
-  package ds {                              // the library: one namespace per module
-    @requirement SREQ-00021-1
-    module parse { }
-    module text { }
-    module emit { }
-    module format { }
-    module layout { }
-    module render { }
-    module theme { }
-    module finding { }
+  package drift {                           // the drift family's one root namespace (Owner, 2026-11-26, DS-529)
+    module core {                           // the library, drift::core: one namespace per module
+      @requirement SREQ-00021-1
+      module parse { }
+      module text { }
+      module emit { }
+      module format { }
+      module layout { }
+      module render { }
+      module theme { }
+      module finding { }
+    }
   }
 }
 
-package driftcore@ds {
+package driftcore@drift {
   // What it is to depend, said once for every rule of the core (a definition of a package is in scope in its
   // modules): through a member that owns, refers to or uses, or through a behaviour that uses. As DriftSpec says it.
   definition depends(a, b) {

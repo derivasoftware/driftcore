@@ -1,9 +1,10 @@
-// LLD of the theme namespace (ds::theme, DS-393): the one source of style. Every colour, the font and how it measures,
+// LLD of the theme namespace (drift::core::theme, DS-393): the one source of style. Every colour, the font and how it measures,
 // light and dark, and the terminal's palette, held once; one writer per form puts them where that form reads it. The
 // colours by kind are the language's palette, handed to the theme (DS-509). Moved from DriftSpec's design/ds/theme.ds
 // (DS-511); the writers of DriftSpec's pages move with DriftSpec's adoption in 0.3.
 
-package driftcore@ds {
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
   // its home is the package: the theme module holds the theme, render the drawings that are handed it
   requirement REQ-00231-2 {
     status: draft
@@ -35,10 +36,10 @@ package driftcore@ds {
       text: DS-393, the first merge request (drawings); the unit tests of the theme pin each writer to the stylesheet Svg.cpp held at 0.1.74, DriftSpec's palette handed in (DS-509).
       method: test
       tests:
-        tests/integration/ds/theme/test_theme_drawings.cpp::TestThemeDrawings.ADrawingCarriesTheStyleSheetItsThemeWrites
-        tests/integration/ds/theme/test_theme_drawings.cpp::TestThemeDrawings.ASequenceCarriesWhatItsThemeAddsForSequences
-        tests/integration/ds/theme/test_theme_drawings.cpp::TestThemeDrawings.TheTerminalDrawingColoursEachRoleAsItsThemeSays
-        tests/integration/ds/theme/test_theme_drawings.cpp::TestThemeDrawings.ABoxGrowsByTheThemesAdvanceForEachCharacter
+        tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ADrawingCarriesTheStyleSheetItsThemeWrites
+        tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ASequenceCarriesWhatItsThemeAddsForSequences
+        tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.TheTerminalDrawingColoursEachRoleAsItsThemeSays
+        tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ABoxGrowsByTheThemesAdvanceForEachCharacter
     }
 
     // How text measures on one sink: the advance of a character and the height of a line, in that sink's units. A plain
@@ -197,10 +198,11 @@ package driftcore@ds {
     }
 
   }
+  }
 }
 
 diagram CL_ThemeNamespace {
   kind: class
-  include: driftcore@ds@theme::*
+  include: driftcore@drift@core::theme::*
   show: ownership
 }

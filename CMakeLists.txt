@@ -72,7 +72,7 @@ endif()
 
 # ---- the core ----------------------------------------------------------------
 file(GLOB_RECURSE driftcore_SOURCES CONFIGURE_DEPENDS
-     ${CMAKE_CURRENT_SOURCE_DIR}/src/ds/*.cpp)
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/*.cpp)
 add_library(driftcore STATIC ${driftcore_SOURCES})
 add_library(driftcore::driftcore ALIAS driftcore)
 target_include_directories(driftcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)

@@ -21,9 +21,9 @@ const char* nameOf(ds::parse::Field field) {
   return names[static_cast<std::size_t>(field)];
 }
 
-std::shared_ptr<const ds::parse::Language> language() {
-  static const std::shared_ptr<const ds::parse::Language> kLanguage = [] {
-    auto made = std::make_shared<ds::parse::Language>();
+std::shared_ptr<const drift::core::parse::Language> language() {
+  static const std::shared_ptr<const drift::core::parse::Language> kLanguage = [] {
+    auto made = std::make_shared<drift::core::parse::Language>();
     made->grammar = tree_sitter_driftspec();
     made->extension = ".ds";
     made->places = {{"class_body", "in a class"},        {"member_body", "in the body of a member"},
@@ -36,7 +36,7 @@ std::shared_ptr<const ds::parse::Language> language() {
     made->elsewhere = "at the top of the file";
     for (std::size_t i = 0; i <= static_cast<std::size_t>(ds::parse::Field::visibility); ++i)
       made->fields.emplace_back(nameOf(static_cast<ds::parse::Field>(i)));
-    return std::shared_ptr<const ds::parse::Language>(made);
+    return std::shared_ptr<const drift::core::parse::Language>(made);
   }();
   return kLanguage;
 }
