@@ -28,13 +28,10 @@ struct ParsedFile {
 class Parser {
  public:
   explicit Parser(std::shared_ptr<const Language> language);
-  ~Parser();
-  Parser(const Parser&) = delete;
-  Parser& operator=(const Parser&) = delete;
 
   /// The grammar this parser reads with: its symbols name the kinds of node (DS-355). A parsed file carries it
   /// in its tree, so what reads a file is given it with the file and nothing reaches for it (DS-374).
-  const TSLanguage& language() const { return *ts_parser_language(parser_); }
+  const TSLanguage& language() const { return *ts_parser_language(parser_.get()); }
   /// A text read into a tree. A text that is not UTF-8 is read no further (DS-411): the file comes back marked at its
   /// first byte that is not part of a character, with the empty tree and no text, so nothing of it reaches the model.
   ParsedFile parseText(const std::string& path, const std::string& text);
@@ -47,7 +44,8 @@ class Parser {
 
  private:
   std::shared_ptr<const Language> language_;
-  TSParser* parser_;
+  /// The tree-sitter parser, freed with it: a parser is moved, never copied, with no destructor of its own to write.
+  std::unique_ptr<TSParser, void (*)(TSParser*)> parser_;
 };
 
 }  // namespace parse
