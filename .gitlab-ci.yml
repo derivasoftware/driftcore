@@ -1,0 +1,69 @@
+# CI for driftcore, the drift tools' language-independent core. The shared pattern (one-pipeline workflow
+# rules, rebase-gate, version-bump, the cmake+gtest job, the C++ evidence job and the argos-diagnose gate) lives
+# in deriva/infra/ci-templates, as for DriftSpec; this file carries only driftcore's knobs.
+
+include:
+  - project: deriva/infra/ci-templates
+    ref: main
+    file:
+      - /templates/base.yml
+      - /templates/cpp.yml
+      - /templates/argos-gate.yml
+
+variables:
+  # The runners share one host: a compile takes at most two processes unless a job says more.
+  CMAKE_BUILD_PARALLEL_LEVEL: "2"
+  # The execution evidence: cpp-evidence builds driftcore for evidence from outside, runs every test once and
+  # hands the reach record to the gate, which requires it. With it argos counts driftcore's code as
+  # driftcore's own, verified by driftcore's tests; DriftSpec, which takes driftcore as a library, no longer
+  # counts it (its sources sit in DriftSpec's _deps, outside DriftSpec's source roots).
+  ARGOS_EVIDENCE: "1"
+
+# A compiler cache, as DriftSpec's (DS-314, DS-482): the runners share one host and keep $HOME, so ccache (a
+# static release, fetched once per runner) keeps the objects of every build and a change recompiles only what
+# it touches. The cache is driftcore's own, independent of the folder (runner slot) a job runs in: the
+# sources' paths are made relative, and the evidence template names a fixed profile path (argos-test-gtest
+# 0.0.28, DDEV-1565), which ccache would otherwise hash with the build folder.
+.ccache:
+  before_script:
+    - |
+      CCACHE_HOME="$HOME/.cache/ccache-4.10.2"
+      (
+        flock -x 200
+        if [ ! -x "$CCACHE_HOME/ccache" ]; then
+          mkdir -p "$CCACHE_HOME"
+          curl -fsSL https://github.com/ccache/ccache/releases/download/v4.10.2/ccache-4.10.2-linux-x86_64.tar.xz |
+            tar -xJ --strip-components=1 -C "$CCACHE_HOME"
+        fi
+      ) 200>/tmp/ccache-4.10.2.install.lock
+      # driftcore is small: a few hundred objects per build, so a cache of its own a fraction of DriftSpec's
+      export CCACHE_DIR="$HOME/.cache/ccache/${CCACHE_NAME:-$CI_PROJECT_NAME}" CCACHE_MAXSIZE="${CCACHE_SIZE:-2G}"
+      export CCACHE_BASEDIR="$CI_PROJECT_DIR" CCACHE_NOHASHDIR=1
+      export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$CI_PROJECT_DIR/=" CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$CI_PROJECT_DIR/="
+      export CMAKE_C_COMPILER_LAUNCHER="$CCACHE_HOME/ccache" CMAKE_CXX_COMPILER_LAUNCHER="$CCACHE_HOME/ccache"
+      # this job's own counters: the cache is shared by the jobs running at once
+      export CCACHE_STATSLOG="$CI_PROJECT_DIR/ccache-stats.log"
+  after_script:
+    - CCACHE_STATSLOG="$CI_PROJECT_DIR/ccache-stats.log" "$HOME/.cache/ccache-4.10.2/ccache" --show-log-stats || true
+
+# The Release build and every gtest executable, each with its junit report (ci-templates' cpp-test). extends:
+# replaces the template's list, so .on-mr is named again: without it the job loses its rules and runs on every
+# pipeline (DriftSpec's cpp-test does, for that reason).
+cpp-test:
+  extends: [.on-mr, .ccache]
+
+# The evidence build (ci-templates' cpp-evidence): instrumented from outside by argos-test-gtest's helper, at
+# -O2 with a fixed profile path (0.0.29, DDEV-1564 and DDEV-1565), every test run once on its own, the reach
+# record handed to the gate. Its objects keep a cache of their own, so they do not evict cpp-test's.
+cpp-evidence:
+  extends: [.ccache]
+  variables:
+    CMAKE_BUILD_PARALLEL_LEVEL: "4"
+    ARGOS_EVIDENCE_JOBS: "4"
+    ARGOS_TEST_GTEST_SPEC: "argos-test-gtest>=0.0.29"
+    CCACHE_NAME: $CI_PROJECT_NAME-evidence
+    CCACHE_SIZE: 2G
+
+# The gate reads the reach record cpp-evidence hands it (the artefact lives one hour).
+argos-diagnose:
+  needs: [cpp-test, cpp-evidence]
