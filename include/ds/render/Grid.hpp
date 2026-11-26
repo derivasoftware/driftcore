@@ -46,8 +46,9 @@ class Grid {
   /// The grid as lines of text, coloured with ANSI codes when asked.
   std::string dump(bool color) const;
 
-  /// The border of `r`, its corners rounded or square (a box rounded, a note or a container square).
-  void frame(const Rect& r, bool rounded, std::string_view color);
+  /// The border of `r`, its corners rounded or square (a box rounded, a note or a container square), its sides dashed
+  /// when asked (DS-524).
+  void frame(const Rect& r, bool rounded, std::string_view color, bool dashed = false);
   /// Blanks `r`: what a box covers is not drawn through.
   void clear(const Rect& r);
 
@@ -147,18 +148,20 @@ inline std::string_view Grid::glyphOf(const Cell& c) const {
   return long_[index];
 }
 
-inline void Grid::frame(const Rect& r, bool rounded, std::string_view color) {
+inline void Grid::frame(const Rect& r, bool rounded, std::string_view color, bool dashed) {
+  const char* across = dashed ? "\xE2\x94\x84" : "\xE2\x94\x80";  // ┄ ─
+  const char* down = dashed ? "\xE2\x94\x86" : "\xE2\x94\x82";    // ┆ │
   const char* tl = rounded ? "\xE2\x95\xAD" : "\xE2\x94\x8C";  // ╭ ┌
   const char* tr = rounded ? "\xE2\x95\xAE" : "\xE2\x94\x90";  // ╮ ┐
   const char* bl = rounded ? "\xE2\x95\xB0" : "\xE2\x94\x94";  // ╰ └
   const char* br = rounded ? "\xE2\x95\xAF" : "\xE2\x94\x98";  // ╯ ┘
   for (int x = r.x + 1; x < r.x + r.w - 1; ++x) {
-    put(x, r.y, "\xE2\x94\x80", color);
-    put(x, r.y + r.h - 1, "\xE2\x94\x80", color);
+    put(x, r.y, across, color);
+    put(x, r.y + r.h - 1, across, color);
   }
   for (int y = r.y + 1; y < r.y + r.h - 1; ++y) {
-    put(r.x, y, "\xE2\x94\x82", color);
-    put(r.x + r.w - 1, y, "\xE2\x94\x82", color);
+    put(r.x, y, down, color);
+    put(r.x + r.w - 1, y, down, color);
   }
   put(r.x, r.y, tl, color);
   put(r.x + r.w - 1, r.y, tr, color);

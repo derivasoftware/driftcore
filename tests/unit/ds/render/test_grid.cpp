@@ -53,4 +53,13 @@ TEST(TestGrid, AGridPastedKeepsItsGlyphsAndColours) {
 
 TEST(TestGrid, AGridTooLargeToHoldAsTextIsRefused) { EXPECT_THROW(ds::render::Grid(0, 0, 100000, 100000), std::length_error); }
 
+/// A frame's sides are dashed when asked, its corners as they are (DS-524).
+TEST(TestGrid, AFrameAskedDashedDrawsItsSidesDashed) {
+  ds::render::Grid g(0, 0, 4, 3);
+  g.frame(ds::render::Rect{0, 0, 4, 3}, true, "", true);
+  const std::string drawn = g.dump(false);
+  EXPECT_NE(drawn.find("\xE2\x95\xAD\xE2\x94\x84\xE2\x94\x84\xE2\x95\xAE"), std::string::npos) << drawn;  // ╭┄┄╮
+  EXPECT_NE(drawn.find("\xE2\x94\x86"), std::string::npos) << drawn;                                          // ┆
+}
+
 }  // namespace

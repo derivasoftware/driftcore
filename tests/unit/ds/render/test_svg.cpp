@@ -41,3 +41,31 @@ TEST(TestSvg, AnEdgeIsDrawnAsTheNotationSaysItsKindIs) {
 }
 
 }  // namespace
+
+#include "support_causal_notation.hpp"
+
+namespace {
+
+/// A capsule its notation badges carries its badge; a node with no letter none; a tip at each end turns round at the
+/// source, with its markers defined only in such a drawing (DS-524).
+TEST(TestSvg, ACapsuleCarriesItsBadgeANodeWithNoLetterNoneAndAnEdgeItsTipAtEachEnd) {
+  const ds::render::Notation n = causalNotation();
+  const std::string svg = ds::render::Svg(kTheme, n).render(ds::render::IrDocument::parse(causalDocument()));
+  const std::size_t x = svg.find("data-id=\"X\""), u = svg.find("data-id=\"U\"");
+  ASSERT_NE(x, std::string::npos);
+  ASSERT_NE(u, std::string::npos);
+  const std::string node = svg.substr(x, svg.find("</g>", x) - x), latent = svg.substr(u, svg.find("</g>", u) - u);
+  EXPECT_NE(node.find(">E</text>"), std::string::npos) << node;  // the exposure's badge, on its capsule
+  EXPECT_EQ(node.find("class=\"pr-head\""), std::string::npos) << node;  // a capsule has no head band
+  EXPECT_EQ(latent.find("pr-badge"), std::string::npos) << latent;  // no role, no badge
+  EXPECT_NE(latent.find("class=\"pr-latent"), std::string::npos) << latent;  // the stylesheet dashes it by its class
+  EXPECT_NE(svg.find("marker-start=\"url(#"), std::string::npos);
+  EXPECT_NE(svg.find("arrow-start\" viewBox"), std::string::npos);
+  EXPECT_NE(svg.find("orient=\"auto-start-reverse\""), std::string::npos);
+  // a drawing with no such edge is written as it was: no markers turned round
+  const std::string kin = ds::render::Svg(kTheme, driftspec::notation()).render(ds::render::IrDocument::parse(kBaseAndChild));
+  EXPECT_EQ(kin.find("auto-start-reverse"), std::string::npos);
+  EXPECT_EQ(kin.find("marker-start"), std::string::npos);
+}
+
+}  // namespace

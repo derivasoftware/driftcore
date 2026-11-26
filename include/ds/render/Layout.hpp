@@ -103,6 +103,9 @@ struct Route {
 struct LayoutResult {
   std::vector<Placed> placed;      ///< every node of the document that could be placed
   std::map<size_t, Route> routes;  ///< by edge index; absent when an end was not placed
+  /// The canvas (DS-524): the least rectangle holding every placed box, every route and the origin, so several
+  /// documents laid out apart can share one frame. Edge labels are the drawing's, outside it.
+  Rect bounds;
 };
 
 /// The layout of a document in one table of metrics (DS-185).
@@ -127,6 +130,8 @@ class Layout {
  private:
   /// The longest of `lines`, in characters as written (DS-477).
   static size_t longest(const std::vector<std::string>& lines);
+  /// The least rectangle holding the origin and everything `result` placed and routed (DS-524).
+  static Rect boundsOf(const LayoutResult& result);
 
   Metrics m_;
   const Notation& notation_;

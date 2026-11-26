@@ -144,6 +144,19 @@ std::string Svg::markers(const std::string& px) {
          "class=\"pr-open\" d=\"M1,1 L11,6 L1,11\"/></marker>\n";
 }
 
+std::string Svg::startMarkers(const std::string& px) {
+  std::string out = markers(px);
+  // diamond-filled before diamond: each id is replaced whole, up to its closing quote
+  for (const char* name : {"tri", "diamond-filled", "diamond", "arrow"}) {
+    const std::string id = "id=\"" + px + name + "\"";
+    const std::size_t at = out.find(id);
+    if (at != std::string::npos) out.replace(at, id.size(), "id=\"" + px + name + "-start\"");
+  }
+  for (std::size_t at = out.find("orient=\"auto\""); at != std::string::npos; at = out.find("orient=\"auto\"", at + 1))
+    out.replace(at, 13, "orient=\"auto-start-reverse\"");
+  return out;
+}
+
 /// Split on top-level commas: generics and parentheses stay whole.
 std::vector<std::string> Svg::splitParams(const std::string& text) {
   std::vector<std::string> out;
@@ -265,16 +278,18 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
           << text::escapeXml("\xC2\xAB" + n.stereotype + "\xC2\xBB") << "</text>";
       ty += M.LINE_H;
     }
-    if (state) {  // its name in the middle, as the capsule is drawn round it
+    if (state && !notation_.isBadged(n.kind)) {  // its name in the middle, as the capsule is drawn round it
       out << "<text class=\"pr-header\" x=\"" << r.x + r.w / 2 << "\" y=\"" << ty << "\" text-anchor=\"middle\">"
           << text::escapeXml(n.label) << "</text>";
-    } else {
+    } else {  // a box, or a capsule its notation badges (DS-524): its badge, when its letter is one, then its name
       const std::string letter = notation_.badgeOf(n.classifier, n.abstract.value_or(false));
-      out << "<circle class=\"pr-badge\" cx=\"" << r.x + M.PAD_X + 7 << "\" cy=\"" << ty - 4 << "\" r=\"7\"/>";
-      out << "<text class=\"pr-badge-text\" x=\"" << r.x + M.PAD_X + 7 << "\" y=\"" << ty - 0.5 << "\" text-anchor=\"middle\">"
-          << text::escapeXml(letter) << "</text>";
-      out << "<text class=\"pr-header\" x=\"" << r.x + M.PAD_X + M.BADGE_W << "\" y=\"" << ty << "\">" << text::escapeXml(n.label)
-          << "</text>";
+      if (!letter.empty()) {
+        out << "<circle class=\"pr-badge\" cx=\"" << r.x + M.PAD_X + 7 << "\" cy=\"" << ty - 4 << "\" r=\"7\"/>";
+        out << "<text class=\"pr-badge-text\" x=\"" << r.x + M.PAD_X + 7 << "\" y=\"" << ty - 0.5 << "\" text-anchor=\"middle\">"
+            << text::escapeXml(letter) << "</text>";
+      }
+      out << "<text class=\"pr-header\" x=\"" << r.x + M.PAD_X + (letter.empty() ? 0 : M.BADGE_W) << "\" y=\"" << ty << "\">"
+          << text::escapeXml(n.label) << "</text>";
     }
     ty += M.LINE_H;
     for (size_t s = 0; s < n.sections.size(); ++s) {
@@ -331,7 +346,9 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
     for (size_t i = 0; i < points.size(); ++i) d += (i == 0 ? "M" : " L") + num(points[i].x) + "," + num(points[i].y);
   }
   const std::string marker = markerOf(style.svg);
-  const std::string markerAttr = marker.empty() ? "" : " marker-end=\"url(#" + px + marker + ")\"";
+  std::string markerAttr = marker.empty() ? "" : " marker-end=\"url(#" + px + marker + ")\"";
+  // a tip at each end: the one at the source points out of it, its marker turned round (DS-524)
+  if (style.bothEnds && !marker.empty()) markerAttr = " marker-start=\"url(#" + px + marker + "-start)\"" + markerAttr;
   EdgeMarkup out;
   if (!e.label.empty() && route.label) {  // where the router put it: on the curve, clear of the boxes (DS-443)
     // on the outer side of its curve: a label left of the line between the ends grows to the left, away from it
@@ -708,7 +725,10 @@ std::string Svg::draw(const Figure& figure) const {
   out << "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"" << vx << " " << vy << " " << vw << " " << vh << "\" width=\"" << vw
       << "\" height=\"" << vh << "\" style=\"max-width:100%;height:auto\" class=\"pr-diagram\" role=\"img\">\n";
   if (!doc.title.empty()) out << "<title>" << text::escapeXml(doc.title) << "</title>\n";
-  out << "<style>" << style_ << "</style>\n<defs>" << markers(px) << "</defs>\n";
+  // the tips turned round for an edge's source, only in a drawing that has an edge with a tip at each end (DS-524)
+  bool bothEnds = false;
+  for (const auto& e : doc.edges) bothEnds |= notation_.edgeOf(e.kind).bothEnds;
+  out << "<style>" << style_ << "</style>\n<defs>" << markers(px) << (bothEnds ? startMarkers(px) : "") << "</defs>\n";
   for (const auto& s : containers) out << s << "\n";
   for (const auto& s : paths) out << s << "\n";
   for (const auto& s : leaves) out << s << "\n";

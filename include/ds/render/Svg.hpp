@@ -36,6 +36,8 @@ class Svg {
   static std::string idPrefix(const std::string& title);
   /// The arrowheads and diamonds every drawing defines once, their ids under `px`.
   static std::string markers(const std::string& px);
+  /// The same, each turned round for the source of an edge with a tip at each end, ids ending in -start (DS-524).
+  static std::string startMarkers(const std::string& px);
   /// Split on top-level commas: generics and parentheses stay whole.
   static std::vector<std::string> splitParams(const std::string& text);
   /// A type as the engine colours it.

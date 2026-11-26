@@ -41,6 +41,16 @@ Notation& Notation::curved(const std::string& diagramKind) {
   return *this;
 }
 
+Notation& Notation::badged(const std::string& kind) {
+  badged_.insert(kind);
+  return *this;
+}
+
+Notation& Notation::dashed(const std::string& kind) {
+  dashed_.insert(kind);
+  return *this;
+}
+
 std::string Notation::badgeOf(const std::string& classifier, bool abstract) const {
   if (classifier.empty()) return abstract ? plainAbstract_ : plain_;
   const auto b = badges_.find(classifier);

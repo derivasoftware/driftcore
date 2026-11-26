@@ -103,18 +103,20 @@ void Text::box(Grid& g, const Placed& p) const {
   }
   const auto change = n.refs.find("change");
   const std::string changeColor = change == n.refs.end() ? "" : pen.changeMarkOf(change->second).colour;
-  g.frame(r, true, changeColor);
+  g.frame(r, true, changeColor, notation_.isDashed(n.kind));  // dashed where the notation says (DS-524)
   int y = r.y + M.PAD_Y;
   if (!n.stereotype.empty()) g.text(r.x + M.PAD_X, y++, "\xC2\xAB" + n.stereotype + "\xC2\xBB", kMuted);
   const std::string badge = notation_.badgeOf(n.classifier, n.abstract.value_or(false));  // the same letter as the SVG
-  if (shape == Notation::Shape::capsule) {                                              // a capsule carries no badge (DS-442)
+  // a capsule carries no badge (DS-442) unless its notation badges it; an empty letter is no badge (DS-524)
+  const bool noSlot = (shape == Notation::Shape::capsule && !notation_.isBadged(n.kind)) || (badge.empty() && change == n.refs.end());
+  if (noSlot) {
   } else if (change != n.refs.end()) {
     const std::string mark = pen.changeMarkOf(change->second).mark;
     g.text(r.x + M.PAD_X, y, mark, changeColor);
   } else {
     g.text(r.x + M.PAD_X, y, badge, pen.badgeColour(n.classifier, n.abstract.value_or(false)));
   }
-  g.text(r.x + M.PAD_X + (shape == Notation::Shape::capsule ? 0 : M.BADGE_W), y, n.label, change == n.refs.end() ? kName : changeColor);
+  g.text(r.x + M.PAD_X + (noSlot ? 0 : M.BADGE_W), y, n.label, change == n.refs.end() ? kName : changeColor);
   ++y;
   // only class members are tokenised; an artefact's title is prose and stays plain
   const bool members = !n.sectionKinds.empty();
@@ -221,6 +223,10 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
   } else {
     const std::string m = marker(style.text, head.x - before.x, head.y - before.y);
     if (!m.empty()) g.put(head.x, head.y, m, edgeColor);
+    if (style.bothEnds && !m.empty()) {  // and at the source, pointing out of it (DS-524)
+      const Point after = pts[1];
+      g.put(tail.x, tail.y, marker(style.text, tail.x - after.x, tail.y - after.y), edgeColor);
+    }
   }
   if (!e.label.empty() || change != e.refs.end()) {
     size_t best = 0;

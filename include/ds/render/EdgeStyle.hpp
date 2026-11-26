@@ -20,6 +20,7 @@ struct EdgeStyle {
   bool dashed = false;            ///< its line in text is dashed (SVG dashes by the stylesheet)
   bool hierarchy = false;         ///< it goes up a hierarchy: the layout puts its target above its source
   bool atSource = false;          ///< its tip sits on its source, the whole that holds the other end
+  bool bothEnds = false;          ///< it has its tip at each end, the one at its source pointing out of it (DS-524)
 };
 
 }  // namespace render
