@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
-#include <atomic>
 #include <filesystem>
+#include <random>
 #include <fstream>
 #include <stdexcept>
 #include <string>
@@ -19,9 +19,11 @@ namespace {
 class TestReadingAFolder : public ::testing::Test {
  protected:
   void SetUp() override {
-    static std::atomic<int> n{0};
-    dir_ = std::filesystem::temp_directory_path() /
-           ("driftcore-reading-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + "-" + std::to_string(n++));
+    // a folder of its own per test and per process: the evidence build runs each test alone, beside other jobs on the
+    // same host, and a seed and a counter alone named the same folder in every process (DS-512)
+    dir_ = std::filesystem::temp_directory_path() / ("driftcore-reading-" +
+                                                     std::string(::testing::UnitTest::GetInstance()->current_test_info()->name()) +
+                                                     "-" + std::to_string(std::random_device{}()));
     std::filesystem::create_directories(dir_ / "inner");
     write("b.ds", "package shop { }\n");
     write("inner/a.ds", "package shop {\n  module store { }\n}\n");
