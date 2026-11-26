@@ -227,9 +227,9 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
   const IrNode& n = *p.node;
   const Rect& r = p.rect;
   const Notation::Shape shape = notation_.shapeOf(n.kind);
-  std::string classes = "pr-" + n.kind;
+  std::string classes = notation_.classesOf(n.kind);
   if (shape == Notation::Shape::capsule) classes += " pr-box";  // a capsule is a box with round ends: it takes a box's frame (DS-442)
-  if (!n.classifier.empty()) classes += " pr-classifier-" + n.classifier;
+  if (!n.classifier.empty()) classes += " " + notation_.classifierClassOf(n.classifier);
   if (!n.stereotype.empty()) {
     std::string st;
     for (char c : n.stereotype) st += std::isalnum(static_cast<unsigned char>(c)) ? c : '-';
@@ -303,7 +303,7 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
       const std::string offered = s < n.sectionKinds.size() && !notation_.holdsMembers(n.sectionKinds[s]) ? n.sectionKinds[s] : "";
       for (const auto& line : section) {
         if (!offered.empty()) {
-          out << "<g class=\"pr-offered pr-classifier-" << offered << "\"><circle class=\"pr-badge\" cx=\"" << r.x + M.PAD_X + 6
+          out << "<g class=\"pr-offered " << notation_.classifierClassOf(offered) << "\"><circle class=\"pr-badge\" cx=\"" << r.x + M.PAD_X + 6
               << "\" cy=\"" << ty - 4 << "\" r=\"6\"/><text class=\"pr-badge-text\" x=\"" << r.x + M.PAD_X + 6 << "\" y=\"" << ty - 1
               << "\" text-anchor=\"middle\">" << text::escapeXml(notation_.badgeOf(offered, false)) << "</text></g>";
           out << "<text x=\"" << r.x + M.PAD_X + M.BADGE_W << "\" y=\"" << ty << "\">" << text::escapeXml(line) << "</text>";

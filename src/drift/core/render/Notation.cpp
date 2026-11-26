@@ -57,6 +57,21 @@ Notation& Notation::leastWidth(int units) {
   return *this;
 }
 
+Notation& Notation::kindClasses(const std::string& kind, const std::string& classes) {
+  kindClasses_[kind] = classes;
+  return *this;
+}
+
+Notation& Notation::classifierPrefix(const std::string& prefix) {
+  classifierPrefix_ = prefix;
+  return *this;
+}
+
+std::string Notation::classesOf(const std::string& kind) const {
+  const auto c = kindClasses_.find(kind);
+  return c == kindClasses_.end() ? "pr-" + kind : c->second;
+}
+
 std::string Notation::badgeOf(const std::string& classifier, bool abstract) const {
   if (classifier.empty()) return abstract ? plainAbstract_ : plain_;
   const auto b = badges_.find(classifier);
