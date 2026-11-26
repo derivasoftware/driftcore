@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <map>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -21,6 +22,7 @@ struct Routing {
   std::vector<std::pair<int, int>> ends;              ///< by edge: the boxes it joins, from and to, or -1
   std::map<std::size_t, std::vector<Waypoint>> ways;  ///< by edge: the points a long edge passes, upper to lower
   std::map<int, Band> bands;                          ///< by box: the gap under its layer
+  std::set<std::size_t> outside;                      ///< the edges that order no layer (DS-525)
 };
 
 }  // namespace layout

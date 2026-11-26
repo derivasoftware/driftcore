@@ -86,6 +86,31 @@ Layering Layerer::of(const Component& c, const std::vector<Rect>& rel) const {
     predA[e.second].push_back(prev);
     chain[e] = dummies;
   }
+  // an edge that orders no layer crosses the layers between its ends like a long edge: its dummies keep it off the
+  // nodes there and order it with the rest (DS-525)
+  std::map<std::size_t, std::vector<int>> bowChain;
+  for (const auto& e : c.bows) {
+    int top = local[e.upper], bottom = local[e.lower];
+    if (layer[top] > layer[bottom]) std::swap(top, bottom);
+    if (layer[top] == layer[bottom]) continue;
+    int prev = top;
+    std::vector<int> dummies;
+    for (int l = layer[top] + 1; l < layer[bottom]; ++l) {
+      const int d = total++;
+      succA.push_back({});
+      predA.push_back({});
+      layer.push_back(l);
+      widths.push_back(S.channel);
+      heights.push_back(0);
+      succA[prev].push_back(d);
+      predA[d].push_back(prev);
+      dummies.push_back(d);
+      prev = d;
+    }
+    succA[prev].push_back(bottom);
+    predA[bottom].push_back(prev);
+    bowChain[e.edge] = dummies;
+  }
   std::vector<std::vector<int>> rows(depth + 1);
   for (int v = 0; v < total; ++v) rows[layer[v]].push_back(v);  // model order first, dummies after
   Layering L;
@@ -98,6 +123,7 @@ Layering Layerer::of(const Component& c, const std::vector<Rect>& rel) const {
   L.succA = std::move(succA);
   L.predA = std::move(predA);
   L.chain = std::move(chain);
+  L.bowChain = std::move(bowChain);
   L.total = total;
   L.rows = std::move(rows);
   return L;

@@ -14,6 +14,9 @@ struct Edge {
   std::size_t from = none;
   std::size_t to = none;
   bool upward = false;  ///< the to box sits above the from box: a base above what inherits from it
+  /// it orders the layers; one that does not (a symmetric relation) still joins its ends' component, crosses the
+  /// layers between them like a long edge and is routed, but bends no hierarchy (DS-525)
+  bool layers = true;
 };
 
 }  // namespace layout

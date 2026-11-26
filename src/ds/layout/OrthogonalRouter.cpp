@@ -23,6 +23,7 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
   std::map<int, std::vector<End>> ends;
   std::vector<std::pair<int, int>> pairs(routing.ends.size(), {-1, -1});
   std::vector<bool> verticalEdge(routing.ends.size(), true);
+  std::vector<bool> under(routing.ends.size(), false);
   for (size_t i = 0; i < routing.ends.size(); ++i) {
     const int f = routing.ends[i].first;
     const int t = routing.ends[i].second;
@@ -33,7 +34,12 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     const auto way = routing.ways.find(i);
     const int firstX = way == routing.ways.end() ? b.x + b.w / 2 : way->second.front().x;
     const int lastX = way == routing.ways.end() ? a.x + a.w / 2 : way->second.back().x;
-    if (b.y + b.h <= a.y) {
+    if (routing.outside.count(i) && blocked(routing.boxes, f, t)) {
+      // an edge that orders no layer, between two boxes of one row with another between them: round underneath (DS-525)
+      under[i] = true;
+      ends[f].push_back({i, true, 1, b.x + b.w / 2});
+      ends[t].push_back({i, false, 1, a.x + a.w / 2});
+    } else if (b.y + b.h <= a.y) {
       ends[f].push_back({i, true, 0, way == routing.ways.end() ? firstX : way->second.back().x});
       ends[t].push_back({i, false, 1, way == routing.ways.end() ? lastX : way->second.front().x});
     } else if (a.y + a.h <= b.y) {
@@ -110,7 +116,12 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     // the first jog lives in the gap under the upper node's layer; later ones under each dummy's layer
     const int upperNode = a.y <= b.y ? pairs[i].first : pairs[i].second;
     const auto band = routing.bands.find(upperNode);
-    if (way != routing.ways.end() && verticalEdge[i]) {
+    if (under[i]) {  // down from the one, along the gap under their row, up into the other
+      const auto below = routing.bands.find(pairs[i].first);
+      pts.push_back(a);
+      if (below != routing.bands.end()) jog(a.x, b.x, below->second.top, below->second.bottom);
+      pts.push_back(b);
+    } else if (way != routing.ways.end() && verticalEdge[i]) {
       const bool downwards = a.y <= b.y;
       const Point top = downwards ? a : b;
       const Point bottom = downwards ? b : a;
@@ -184,6 +195,19 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     for (const Point& p : r.second) to.points.push_back({static_cast<double>(p.x), static_cast<double>(p.y)});
   }
   return routes;
+}
+
+bool OrthogonalRouter::blocked(const std::vector<Rect>& boxes, int f, int t) {
+  const Rect& a = boxes[f];
+  const Rect& b = boxes[t];
+  if (a.y >= b.y + b.h || b.y >= a.y + a.h) return false;  // not in one row
+  const int left = std::min(a.x + a.w, b.x + b.w), right = std::max(a.x, b.x);
+  for (int k = 0; k < static_cast<int>(boxes.size()); ++k) {
+    const Rect& r = boxes[k];
+    if (k == f || k == t || r.w == 0) continue;
+    if (r.x < right && r.x + r.w > left && r.y < a.y + a.h && r.y + r.h > a.y) return true;
+  }
+  return false;
 }
 
 }  // namespace layout

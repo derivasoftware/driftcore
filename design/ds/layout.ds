@@ -24,6 +24,7 @@ package driftcore@ds {
     @requirement REQ-00210-2                 // the layout places boxes, knowing nothing of what they stand for (DS-392)
     @requirement REQ-00212-2                 // nor of render (DS-392)
     @requirement REQ-00213-2                 // whoever places reaches the engines through their interfaces (DS-392)
+    @requirement REQ-00321-1                 // an edge that orders no layer is placed and routed anyway (DS-525)
     requirement REQ-00210-2 {
       tags: layout, render
       status: draft
@@ -96,6 +97,30 @@ package driftcore@ds {
       @requirement REQ-00212-2
       for class c in driftcore@ds@layout
       never depends(c, x), x in driftcore@ds@render
+    }
+
+    requirement REQ-00321-1 {
+      tags: layout, render, driftcause
+      status: draft
+      @refines REQ-00210-2
+      title: The layout shall route an edge that orders no layer between the boxes it joins, each box keeping its row and its place in it
+      text:
+        A language may say of an edge kind that it orders no layer: a symmetric relation such as a latent confounder
+        or an association. Such an edge keeps its ends in one component and crosses the layers between them like a
+        long edge, so it is ordered with the rest and kept off the boxes there; between two boxes of one row with
+        another between them it goes round underneath. Every box keeps the row it has without the edge and its place
+        in that row; a gap may widen by the lane the edge's own jog runs in, as for any edge crossing it.
+      rationale:
+        driftcause roadmap C4 (DS-515, DS-525; PLAN.md U2): causa draws a bidirected edge without bending the
+        hierarchy, and its drawings keep causa's rows only when the core's layout does the same.
+      verification VER-00368-1 {
+        status: draft
+        title: Integration tests confirm causa's fixture keeps its rows with and without its bidirected edges, as causa draws it, that the same edges ordering the layers bend them, and that each is routed, the one inside a row underneath
+        method: test
+        tests:
+          tests/integration/ds/render/test_edges_outside_layers.cpp::TestEdgesOutsideLayers.AnEdgeThatOrdersNoLayerKeepsEveryBoxInItsRowAndTheRowsAreCausas
+          tests/integration/ds/render/test_edges_outside_layers.cpp::TestEdgesOutsideLayers.AnEdgeThatOrdersNoLayerIsRoutedAndGoesRoundWhatLiesBetween
+      }
     }
 
     rule render-places-through-iengine {
@@ -393,6 +418,7 @@ package driftcore@ds {
     // a dummy in every layer a long edge crosses
     class Layerer {
       @requirement REQ-00210-2
+      @requirement REQ-00321-1
       - owns spacing_: Spacing
       + Layerer(spacing: Spacing)
       + of(c: Component, rel: std::vector<Rect>) -> Layering
@@ -426,10 +452,12 @@ package driftcore@ds {
     // a lane of its own in the gap it turns in
     class OrthogonalRouter : IRouter {
       @requirement REQ-00210-2
+      @requirement REQ-00321-1
       - owns spacing_: Spacing
       + OrthogonalRouter(spacing: Spacing)
       + route(routing: Routing) -> std::map<std::size_t, Route>
       + lanes() -> bool
+      - static blocked(boxes: std::vector<Rect>, f: int, t: int) -> bool   // another box between two of one row (DS-525)
     }
 
     // routes as smooth curves, a state diagram's (DS-443): through the layering's waypoints, borders facing the next
@@ -477,6 +505,7 @@ package driftcore@ds {
       + succA: std::vector<std::vector<int>>
       + predA: std::vector<std::vector<int>>
       + chain: std::map<std::pair<int, int>, std::vector<int>>
+      + bowChain: std::map<std::size_t, std::vector<int>>   // by edge: the dummies of one that orders no layer (DS-525)
       + total: int
       + rows: std::vector<std::vector<int>>
       + rowY: std::vector<int>
@@ -495,6 +524,7 @@ package driftcore@ds {
       + sink: int                             // a constant: the pseudo node below
       + nodes: std::vector<int>
       + owns many edges: std::vector<Projected>
+      + owns many bows: std::vector<Projected>              // the edges that order no layer (DS-525)
       + ways: std::map<std::size_t, std::vector<Waypoint>>
       + bands: std::map<int, Band>
       + w: int
@@ -528,6 +558,7 @@ package driftcore@ds {
       + ends: std::vector<std::pair<int, int>>
       + ways: std::map<std::size_t, std::vector<Waypoint>>
       + bands: std::map<int, Band>
+      + outside: std::set<std::size_t>        // the edges that order no layer, taken round what lies between (DS-525)
     }
 
     dataclass Point {                        // a point of the layered engine, in whole units
@@ -592,6 +623,7 @@ package driftcore@ds {
       + from: std::size_t                     // none when the end is no box of the graph
       + to: std::size_t
       + upward: bool                          // the to box sits above the from box: a base above what inherits
+      + layers: bool                          // it orders the layers; one that does not is routed anyway (DS-525)
       + none: std::size_t                     // a constant: the end of an edge that is no box of the graph
     }
 

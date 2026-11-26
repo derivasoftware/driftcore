@@ -337,6 +337,7 @@ package driftcore@ds {
       + hierarchy: bool                      // its target above its source
       + atSource: bool                       // its tip sits on its source, the whole
       + bothEnds: bool                       // a tip at each end, the source's pointing out of it (DS-524)
+      + outsideLayers: bool                  // it orders no layer, routed between them anyway (DS-525)
     }
 
     class BoxesSvgComposer : IComposer {
