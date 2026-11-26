@@ -21,7 +21,7 @@ Notation& Notation::shape(const std::string& kind, Shape shape) {
   return *this;
 }
 
-Notation& Notation::edge(const std::string& kind, const Edge& edge) {
+Notation& Notation::edge(const std::string& kind, const EdgeStyle& edge) {
   edges_[kind] = edge;
   return *this;
 }
@@ -52,7 +52,7 @@ Notation::Shape Notation::shapeOf(const std::string& kind) const {
   return s == shapes_.end() ? Shape::plain : s->second;
 }
 
-const Notation::Edge& Notation::edgeOf(const std::string& kind) const {
+const EdgeStyle& Notation::edgeOf(const std::string& kind) const {
   const auto e = edges_.find(kind);
   return e == edges_.end() ? plainEdge_ : e->second;
 }

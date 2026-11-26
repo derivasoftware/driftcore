@@ -6,7 +6,7 @@ namespace ds {
 namespace theme {
 
 Palette::Palette(std::vector<Token> tokens, std::map<std::string, std::vector<Token>> pages, std::string drawingStyleSheet,
-                 std::vector<Badge> badges, std::string abstractBadge, std::set<std::string> abstractKinds)
+                 std::vector<KindBadge> badges, std::string abstractBadge, std::set<std::string> abstractKinds)
     : tokens_(std::move(tokens)),
       pages_(std::move(pages)),
       drawingStyleSheet_(std::move(drawingStyleSheet)),

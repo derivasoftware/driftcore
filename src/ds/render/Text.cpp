@@ -147,7 +147,7 @@ void Text::container(Grid& g, const Placed& p) const {
 }
 
 /// The glyph of `tip` on an edge that enters its end moving in (dx, dy).
-std::string Text::marker(Notation::Tip tip, int dx, int dy) {
+std::string Text::marker(EdgeTip tip, int dx, int dy) {
   if (tip == Notation::Tip::triangle)
     return dy < 0 ? "\xE2\x96\xB3" : dy > 0 ? "\xE2\x96\xBD" : dx < 0 ? "\xE2\x97\x81" : "\xE2\x96\xB7";  // △ ▽ ◁ ▷
   if (tip == Notation::Tip::diamondFilled) return "\xE2\x97\x86";                                         // ◆

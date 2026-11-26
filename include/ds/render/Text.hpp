@@ -114,7 +114,7 @@ class Text {
   /// A container: its frame and its label.
   void container(Grid& g, const Placed& p) const;
   /// The glyph of `tip` on an edge that enters its end moving in (dx, dy).
-  static std::string marker(Notation::Tip tip, int dx, int dy);
+  static std::string marker(EdgeTip tip, int dx, int dy);
   /// An edge along its route, its marker at the end it enters.
   void edge(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId) const;
   /// A sequence where its figure placed it: lifelines as columns, messages as rows.

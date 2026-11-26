@@ -6,4 +6,6 @@ taken from the group's registry as a check-time tool only).
 - `ds/<module>.ds`: each module's design, moved from DriftSpec's with the requirements it answers to (DS-502 for
   parse, text, emit and format). Its requirements keep their ids and DriftSpec retires them when it consumes
   driftcore; their verifications are driftcore's own, over the tests that moved with the code.
-- render, layout and theme follow from their owner (tab 7).
+- `ds/render.ds`, `ds/layout.ds`, `ds/theme.ds` (DS-511): render, layout and theme, with the Notation (DS-499) and the
+  Palette (DS-509) a language hands them. The projection of DriftSpec's model into the IR (its projectors, the export),
+  the scene, and the writers of DriftSpec's pages stay DriftSpec's.

@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "ds/theme/KindBadge.hpp"
 #include "ds/theme/Token.hpp"
 
 namespace ds {
@@ -18,21 +19,18 @@ namespace theme {
 /// by kind.
 class Palette {
  public:
-  /// A kind's badge in a terminal: its SGR parameter ("" for the terminal's own colour).
-  struct Badge {
-    std::string kind;  ///< the classifier the IR names; "" for a box that names none
-    std::string sgr;
-  };
+  using Badge = KindBadge;
+
 
   Palette(std::vector<Token> tokens, std::map<std::string, std::vector<Token>> pages, std::string drawingStyleSheet,
-          std::vector<Badge> badges, std::string abstractBadge, std::set<std::string> abstractKinds);
+          std::vector<KindBadge> badges, std::string abstractBadge, std::set<std::string> abstractKinds);
   /// A palette that names no language's kind.
   static Palette plain();
 
   const std::vector<Token>& tokens() const { return tokens_; }
   const std::map<std::string, std::vector<Token>>& pages() const { return pages_; }
   const std::string& drawingStyleSheet() const { return drawingStyleSheet_; }
-  const std::vector<Badge>& badges() const { return badges_; }
+  const std::vector<KindBadge>& badges() const { return badges_; }
   /// The badge colour of an abstract box of one of abstractKinds().
   const std::string& abstractBadge() const { return abstractBadge_; }
   const std::set<std::string>& abstractKinds() const { return abstractKinds_; }
@@ -41,7 +39,7 @@ class Palette {
   std::vector<Token> tokens_;
   std::map<std::string, std::vector<Token>> pages_;
   std::string drawingStyleSheet_;
-  std::vector<Badge> badges_;
+  std::vector<KindBadge> badges_;
   std::string abstractBadge_;
   std::set<std::string> abstractKinds_;
 };

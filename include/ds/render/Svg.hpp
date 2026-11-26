@@ -52,7 +52,7 @@ class Svg {
   /// An edge along its route: its path, and its label apart.
   EdgeMarkup emitEdge(const IrEdge& e, const Route& route, const std::string& px) const;
   /// The id of the marker an SVG tip is drawn with (markers() defines each), "" for none.
-  static std::string markerOf(Notation::Tip tip);
+  static std::string markerOf(EdgeTip tip);
   /// A node's or an edge's named references as data-ref-<key> attributes.
   static std::string dataAttrs(const std::map<std::string, std::string>& refs);
   /// A sequence: lifelines as lanes, messages as rows, and its interaction in the SVG. The drawing carries its own
