@@ -1,0 +1,302 @@
+// LLD of the parse namespace (ds::parse): every .ds file of a workspace read
+// into a tree-sitter tree (SREQ-00001-1). The tree-sitter C API is borrowed
+// through the extern catalogue; its names stay as the code writes them.
+
+package driftcore@ds {
+
+
+
+  module parse {
+    @requirement REQ-00008-3
+    @requirement REQ-00176-1                 // parse reads syntax and knows no model (DS-374)
+    @requirement REQ-00177-1                 // every operation of parse is a member of a class (DS-374)
+
+    requirement REQ-00008-3 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The parser shall read every .ds file under a directory into a tree, in any order, marking the files that do not parse or are not UTF-8
+      text:
+        A directory is walked recursively; every .ds file is read whole and
+        parsed with the DriftSpec grammar into a tree that lives as long as
+        the parsed file. A file with a syntax error is still returned, marked,
+        so the workspace loads whole and the error is reported once at the
+        file. A file is UTF-8 text: one whose bytes are not is returned marked
+        at its first byte that is not part of a character, on its line and at
+        its column in bytes, both counted from 1 as a syntax error's are, and
+        is read no further: no text and the empty tree, so nothing of it
+        reaches the model and the error is reported once at that byte
+        (E-ENCODING). Text is parsed the same way without a file.
+      rationale:
+        Loading never fails on one file; the model absorbs the rest and says
+        which file did not parse. Revision 2 (DS-411, Owner 2026-11-24): a
+        file with one Latin-1 byte checked clean, while ds export and every
+        JSON output failed on it naming no file or line. The encoding is
+        checked where a file is read, so every command says the same at the
+        same place and no writer is handed text that is not UTF-8.
+        Revision moved to driftcore (DS-502, Owner 2026-11-26): the text as it was; its parent is driftcore's
+        own, no longer DriftSpec's.
+      tags: parse, workspace
+      verification VER-00348-1 {
+        status: draft
+        title: Integration tests confirm every file of the language under a folder is read in path order, other files left, and one that does not parse or is not UTF-8 marked where it stops
+        method: test
+        tests:
+          tests/integration/ds/parse/test_reading_a_folder.cpp::TestReadingAFolder.EveryFileOfTheLanguageIsReadInPathOrderAndABrokenOneIsMarkedWhereItStops
+      }
+    }
+
+
+    requirement REQ-00080-2 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The parser shall say where a syntax error sits and what the grammar takes there
+      text:
+        The detail of a syntax error names the declaration it is in (in a
+        module, in a class, in a sequence...) and the words the grammar takes
+        at that place, read from the parse state: its keywords, an annotation
+        when it takes one, a field when it takes key: value. A block the
+        parser had to close early says what it would have taken. When the
+        parser has lost its place the list is left out, rather than naming
+        the whole language.
+      rationale:
+        Owner, 2026-11-06 (DS-79): a newcomer agent wrote a design in three
+        attempts with the manual, and two of them were spent on syntax errors
+        that said what was wrong but not what was allowed.
+        Revision moved to driftcore (DS-502, Owner 2026-11-26): the text as it was; its parent is driftcore's
+        own, no longer DriftSpec's.
+      tags: parse, syntax, manual
+      verification VER-00349-1 {
+        status: draft
+        title: Integration tests confirm a syntax error says what the grammar takes where it sits
+        method: test
+        tests:
+          tests/integration/ds/parse/test_syntax_errors.cpp::TestSyntaxErrors.AWordTheGrammarDoesNotTakeNamesWhatTheModuleTakes
+          tests/integration/ds/parse/test_syntax_errors.cpp::TestSyntaxErrors.ADeclarationAnInterfaceDoesNotHoldNamesWhatItHolds
+      }
+    }
+
+
+    // ---- what parse is, as requirements and the rules that hold them (DS-374) ---------------------------------------
+    requirement REQ-00176-1 {
+      tags: architecture, parse
+      status: approved
+      @refines REQ-00008-3
+      title: The parser shall read the syntax of a file and know nothing of the model
+      text:
+        Parsing reads text into a tree, says where a syntax error is and what the grammar takes there, and reads a
+        node's fields and text for whoever binds it. No class of the module depends on the model: what the tree
+        means is the binder's.
+      rationale:
+        Owner, 2026-11-24 (DS-366, DS-374): every module has its architecture decisions and patterns, and its rules
+        check that they hold; parse is the first level of the engine and leans on no other module.
+      verification VER-00350-1 {
+        status: draft
+        title: ds check of driftcore's design holds the rule that parse depends on no module of the core but text
+        method: analysis
+        text: The rule is part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).
+      }
+    }
+
+    requirement REQ-00177-1 {
+      tags: architecture, parse
+      status: approved
+      @refines REQ-00008-3
+      title: Every operation of parse shall be a member of the class whose responsibility it is
+      text:
+        Reading a text into a tree is the Parser's, finding and describing the first syntax error is the
+        SyntaxError's, what the grammar takes in a parse state is the Lookahead's and reading a node of a tree is
+        the TreeReader's. A function of the module would be a responsibility no class names.
+      rationale:
+        Owner, 2026-11-24 (DS-374): describing a syntax error was four functions hidden in the parser's file; a
+        free function means a responsibility is missing.
+      verification VER-00351-1 {
+        status: draft
+        title: ds check of driftcore's design holds the rule that parse declares no function
+        method: analysis
+        text: The rule is part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).
+      }
+    }
+
+    // ---- the principles of parse, as rules (DS-374) -----------------------------------------------------------
+    rule parse-depends-only-on-text {
+      title: no class of parse depends on a module of the core but text, so parsing reads syntax and what it means is the tool's
+      @requirement REQ-00176-1
+      for class c in driftcore@ds@parse
+      never depends(c, x), x in driftcore@ds, not x in driftcore@ds@parse, not x in driftcore@ds@text
+    }
+
+    rule parse-operations-belong-to-classes {
+      title: no function is written in the module of parse, so every operation of parse is a member of a class
+      @requirement REQ-00177-1
+      for function f in driftcore@ds@parse
+      never f in driftcore@ds@parse
+    }
+
+    dataclass ParsedFile {                   // one file read: its path, text, tree and whether it parsed
+      @requirement REQ-00008-3
+      @requirement REQ-00080-2
+      + path: std::string
+      + text: std::string
+      + owns tree: std::shared_ptr<TSTree>
+      + hasSyntaxErrors: bool
+      + hasEncodingError: bool               // a byte that is not part of a UTF-8 character: read no further (DS-411)
+      + errorLine: int                       // where it stops parsing, or its first byte that is not UTF-8 (SREQ-00002-1: a finding at its place)
+      + errorColumn: int                     // counted in bytes, from 1
+      + errorDetail: std::string             // where it sits and what the grammar takes there (REQ-00080-2), or the byte
+      + shares language: std::shared_ptr<const Language>   // the language it was read in: its grammar and its fields (driftcore)
+    }
+
+    // a language the core reads, handed to it by the tool (driftcore, DS-502): the core names no language
+    dataclass Language {
+      @requirement REQ-00008-3
+      + grammar: TSLanguage                  // the tree-sitter grammar
+      + extension: std::string               // with its dot: ".ds"
+      + fields: std::vector<std::string>     // the grammar's field names, at the place of each value of the language's enum
+    }
+
+    class Parser {                           // the tree-sitter parser with the language it is handed
+      @requirement REQ-00008-3
+      - shares language_: std::shared_ptr<const Language>
+      - owns parser_: std::unique_ptr<TSParser, void (*)(TSParser*)>   // freed with it: moved, never copied
+      + Parser(language: std::shared_ptr<const Language>)
+      + language() -> TSLanguage             // the grammar it reads with; a parsed file carries it in its tree (DS-374)
+      + parseText(path: std::string, text: std::string) -> ParsedFile   // a text that is not UTF-8 is read no further (DS-411)
+      + parseFile(path: std::string) -> ParsedFile
+      + parseDirectory(directory: std::string) -> std::vector<ParsedFile>
+      + expectedAt(text: std::string, line: int, column: int) -> std::vector<std::string> {
+        @requirement REQ-00080-2                 // what the grammar takes at a place: what an editor completes with
+      }
+    }
+
+    class SyntaxError {                      // the first place a tree does not parse, where it sits and what the grammar takes there (DS-374)
+      @requirement REQ-00080-2
+      - refs text_: std::string
+      + SyntaxError(text: std::string)
+      + place(node: TSNode, file: ParsedFile) -> bool
+      - static contextOf(node: TSNode) -> std::string     // the nearest declaration around it, in the reader's words
+      - static expectedAt(node: TSNode) -> std::string    // what the grammar takes where it starts; "" when recovery lost its place
+    }
+
+    class Lookahead {                        // what the grammar takes in one parse state: an error's hint and an editor's completion (DS-374)
+      @requirement REQ-00080-2
+      - keywords_: std::vector<std::string>
+      - annotation_: bool
+      - field_: bool
+      + Lookahead(language: TSLanguage, state: TSStateId)
+      + keywords() -> std::vector<std::string>
+      + words() -> std::vector<std::string>
+    }
+
+    // Most of parsing is the tree-sitter C API, whose functions the design does not declare: what
+    // is left of parseText is the file it fills and, when the tree has an error, where it is. A text
+    // that is not UTF-8 is marked at its first such byte and read no further (DS-411): its file has
+    // no text and the empty tree, so nothing of it reaches the model.
+    sequence Parser::parseText {
+      -> text::Utf8::invalidAt(text) -> bad
+      local file: ParsedFile
+      opt the text is not UTF-8 {
+        // its line and its column in bytes, from 1, as a syntax error's
+        return file
+      }
+      opt the tree has an error {
+        local root: TSNode
+        local error: SyntaxError
+        self -> error.place(root, file) -> placed
+      }
+      return file
+    }
+
+    // An error node may wrap a whole block: a narrower error inside it is found first.
+    sequence SyntaxError::place {
+      opt the node is an error {
+        loop each child with an error {
+          self -> place(child, file) -> found
+          opt the child placed it {
+            return true
+          }
+        }
+      }
+      opt the node is an error or a missing token {
+        self -> contextOf(node) -> where
+        self -> expectedAt(node) -> takes
+        return true
+      }
+      opt nothing under the node has an error {
+        return false
+      }
+      loop each child {
+        self -> place(child, file) -> found
+        opt the child placed it {
+          return true
+        }
+      }
+      return false
+    }
+
+    // The file cannot be opened: it throws, and nothing comes back.
+    sequence Parser::parseFile {
+      opt the file cannot be opened / unreadable {
+        return
+      }
+      -> parseText(path, text) -> file
+      return file
+    }
+
+    // The directory does not exist: walking it throws before any file is read. One file
+    // cannot be opened: the exception goes up and no file comes back.
+    sequence Parser::parseDirectory {
+      local paths: std::vector<std::string>
+      opt the directory does not exist / no-directory {
+        return
+      }
+      loop each entry under the directory, recursively {
+        opt a regular file ending in .ds {
+        }
+      }
+      // the paths are sorted here, so the order of the files is the order of the paths
+      local files: std::vector<ParsedFile>
+      loop each path {
+        alt the file cannot be opened / unreadable {
+          -> parseFile(path) / unreadable
+          return
+        } else {
+          -> parseFile(path) -> file
+        }
+      }
+      return files
+    }
+
+    dataclass Span {                         // where a node is written in its file: lines and columns from 1, its end included
+      @requirement REQ-00008-3
+      + line: int
+      + column: int
+      + endLine: int
+      + endColumn: int
+    }
+    class TreeReader {                       // the syntax tree of one parsed file, read; it knows no model (DS-354)
+      @requirement REQ-00008-3
+      - refs file_: ParsedFile
+      - ids_: std::vector<TSFieldId>         // each field's id in the grammar of the file, resolved by the language's names
+      + TreeReader(file: ParsedFile)
+      + static is(node: TSNode, type: char) -> bool
+      + child<Field>(node: TSNode, field: Field) -> TSNode           // Field: the language's own enum of fields
+      + childrenNamed<Field>(node: TSNode, field: Field) -> std::vector<TSNode>
+      + fieldText<Field>(node: TSNode, field: Field) -> std::string
+      + textOf(node: TSNode) -> std::string
+      + static spanOf(node: TSNode) -> Span
+      + root() -> TSNode
+      + file() -> ParsedFile
+      + language() -> TSLanguage                  // the grammar the file was parsed with, as its tree carries it (DS-374)
+      - idOf(field: std::size_t) -> TSFieldId
+      - childrenAt(node: TSNode, id: TSFieldId) -> std::vector<TSNode>
+      - static resolve(language: TSLanguage, names: std::vector<std::string>) -> std::vector<TSFieldId>   // each field's id, by its name
+    }
+
+  }
+}
+
+diagram CL_ParseNamespace {
+  kind: class
+  include: driftcore@ds@parse::*
+  show: ownership
+}
