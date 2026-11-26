@@ -664,6 +664,12 @@ std::string Svg::draw(const Figure& figure) const {
     }
   }
   if (lay.placed.empty()) extend(0, 0), extend(10, 10);
+  if (figure.canvas) {  // the frame the caller gives, whatever this drawing holds: a pair drawn alike (DS-549)
+    minX = figure.canvas->x;
+    minY = figure.canvas->y;
+    maxX = figure.canvas->x + figure.canvas->w;
+    maxY = figure.canvas->y + figure.canvas->h;
+  }
 
   const std::string px = idPrefix(doc.title);
   std::vector<std::string> containers, leaves;
