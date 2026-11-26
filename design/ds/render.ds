@@ -38,6 +38,29 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00341-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A language's notation shall name the CSS classes its nodes carry in SVG, driftcore's names when it names none
+      text:
+        A node is drawn with the classes of its kind and of its classifier: pr-<kind> and pr-classifier-<classifier>,
+        unless the notation names others. A language whose stylesheet selects its own classes names, per kind, the
+        classes a node of it carries, and the prefix of a classifier's class; its stylesheet then colours the drawing.
+        A notation that names none draws exactly as before.
+      rationale:
+        driftcause M13b (DS-559, DS-562): causa's stylesheet (driftcause M12, causa's byte for byte) colours pr-role-<role>
+        and pr-node, and driftcore's names left dc's drawings grey.
+      tags: render, svg, driftcore
+      verification VER-00401-1 {
+        status: draft
+        title: Integration tests confirm a notation's class names are drawn, and a notation naming none draws driftcore's
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_notation_classes.cpp::TestNotationClasses.ANodeCarriesTheClassesItsNotationNames
+          tests/integration/drift/core/render/test_notation_classes.cpp::TestNotationClasses.ANotationThatNamesNoneDrawsDriftcoresClasses
+      }
+    }
+
     requirement REQ-00340-1 {
       status: draft
       @refines SREQ-00021-1
@@ -340,6 +363,7 @@ package driftcore@drift {
     // language fills one Notation where it starts and hands it to what draws. A word it does not hold is drawn plainly.
     class Notation {
       @requirement REQ-00007-2
+      @requirement REQ-00341-1
       - badges_: std::map<std::string, std::string>
       - plain_: std::string
       - plainAbstract_: std::string
@@ -352,6 +376,8 @@ package driftcore@drift {
       - badged_: std::set<std::string>       // the node kinds that carry their badge whatever their shape (DS-524)
       - dashed_: std::set<std::string>       // the node kinds whose frame is dashed in text (DS-524)
       - leastWidth_: int                     // the least width of a node with no stereotype, in the drawing's units (DS-546)
+      - kindClasses_: std::map<std::string, std::string>   // the CSS classes a node of a kind carries in place of pr-<kind> (DS-562)
+      - classifierPrefix_: std::string       // the prefix of a classifier's CSS class, pr-classifier- unless set (DS-562)
       + badge(classifier: std::string, letter: std::string) -> Notation
       + plainBadge(letter: std::string, abstractLetter: std::string) -> Notation
       + shape(kind: std::string, shape: Shape) -> Notation
@@ -362,6 +388,8 @@ package driftcore@drift {
       + badged(kind: std::string) -> Notation
       + dashed(kind: std::string) -> Notation
       + leastWidth(units: int) -> Notation
+      + kindClasses(kind: std::string, classes: std::string) -> Notation
+      + classifierPrefix(prefix: std::string) -> Notation
       + badgeOf(classifier: std::string, abstract: bool) -> std::string   // its letter, the plain one, or its initial
       + shapeOf(kind: std::string) -> Shape                               // plain for a kind it does not hold
       + edgeOf(kind: std::string) -> EdgeStyle                            // a text arrow, no SVG tip, for one it does not hold
@@ -372,6 +400,8 @@ package driftcore@drift {
       + isBadged(kind: std::string) -> bool
       + isDashed(kind: std::string) -> bool
       + leastWidthOf() -> int
+      + classesOf(kind: std::string) -> std::string                       // the classes it names, or pr-<kind>
+      + classifierClassOf(classifier: std::string) -> std::string         // its prefix and the classifier
     }
 
     // the tips the core draws at an edge's end

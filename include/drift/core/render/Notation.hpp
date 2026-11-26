@@ -55,6 +55,11 @@ class Notation {
   /// The least width of a node with no stereotype, in the drawing's units (cells in text, pixels in SVG): 16 unless
   /// the language says otherwise (DS-546). A node with a stereotype is as wide as its stereotype and 16 more.
   Notation& leastWidth(int units);
+  /// The CSS classes a node of `kind` carries in the SVG, in place of driftcore's pr-<kind> (DS-562): a language whose
+  /// stylesheet names its own classes (causa's pr-node, pr-latent) asks for them here.
+  Notation& kindClasses(const std::string& kind, const std::string& classes);
+  /// The prefix of the CSS class a node's classifier gives it, in place of driftcore's pr-classifier- (DS-562).
+  Notation& classifierPrefix(const std::string& prefix);
 
   /// The badge of a box of `classifier`: the notation's letter, the plain one when it has none, or else its initial in
   /// upper case. An empty letter is no badge: none is drawn and no room is kept for it (DS-524).
@@ -67,6 +72,10 @@ class Notation {
   bool isBadged(const std::string& kind) const { return badged_.count(kind) > 0; }
   bool isDashed(const std::string& kind) const { return dashed_.count(kind) > 0; }
   int leastWidthOf() const { return leastWidth_; }
+  /// The classes a node of `kind` carries: those the notation names, or pr-<kind>.
+  std::string classesOf(const std::string& kind) const;
+  /// The class a node of `classifier` carries: the notation's prefix and the classifier.
+  std::string classifierClassOf(const std::string& classifier) const { return classifierPrefix_ + classifier; }
   /// Whether a diagram holding a node of `kind` is a sequence.
   bool isLane(const std::string& kind) const { return shapeOf(kind) == Shape::lane; }
 
@@ -83,6 +92,8 @@ class Notation {
   std::set<std::string> badged_;
   std::set<std::string> dashed_;
   int leastWidth_ = 16;
+  std::map<std::string, std::string> kindClasses_;
+  std::string classifierPrefix_ = "pr-classifier-";
 };
 
 }  // namespace render
