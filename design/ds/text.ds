@@ -3,12 +3,12 @@
 
 package driftcore@ds {
   module text {
-    @requirement REQ-00178-1                 // text depends on no other module of the engine (DS-374)
-    @requirement REQ-00179-1                 // text holds no state (DS-374)
+    @requirement REQ-00178-2                 // text depends on no other module of the engine (DS-374)
+    @requirement REQ-00179-2                 // text holds no state (DS-374)
     // ---- what text is, as requirements and the rules that hold them (DS-374) ----------------------------------------
-    requirement REQ-00178-1 {
+    requirement REQ-00178-2 {
       tags: architecture, text
-      status: approved
+      status: draft
       @refines SREQ-00021-1
       title: The text module shall depend on no other module of the engine
       text:
@@ -17,6 +17,8 @@ package driftcore@ds {
       rationale:
         Owner, 2026-11-24 (DS-344, DS-374): text is a module of functions by design, the one level under every other;
         a dependence on another module would make it a level of its own.
+        Revision moved to driftcore (DS-502, Owner 2026-11-26): the text as it was; its parent is driftcore's
+        own, no longer DriftSpec's.
       verification VER-00341-1 {
         status: draft
         title: ds check of driftcore's design holds the rule that text depends on no other module of the core
@@ -25,9 +27,9 @@ package driftcore@ds {
       }
     }
 
-    requirement REQ-00179-1 {
+    requirement REQ-00179-2 {
       tags: architecture, text
-      status: approved
+      status: draft
       @refines SREQ-00021-1
       title: The text module shall hold no state
       text:
@@ -36,6 +38,8 @@ package driftcore@ds {
       rationale:
         Owner, 2026-11-24 (DS-344, DS-374): a module of functions is sound only while it holds nothing; state would
         need a class that owns it and says why.
+        Revision moved to driftcore (DS-502, Owner 2026-11-26): the text as it was; its parent is driftcore's
+        own, no longer DriftSpec's.
       verification VER-00342-1 {
         status: draft
         title: ds check of driftcore's design holds the rule that text keeps no attribute: it holds no state
@@ -47,35 +51,35 @@ package driftcore@ds {
     // ---- the principles of text, as rules (DS-374) ------------------------------------------------------------
     rule text-depends-on-no-engine-module {
       title: a function of text depends on nothing of the engine outside text, so every module may use it and it uses none
-      @requirement REQ-00178-1
+      @requirement REQ-00178-2
       for function f in driftcore@ds@text
       never depends(f, x), x in driftcore@ds, not x in driftcore@ds@text
     }
 
     rule text-holds-no-state {
       title: no attribute is written in the module of text, so its functions answer from what they are given
-      @requirement REQ-00179-1
+      @requirement REQ-00179-2
       for attribute a in driftcore@ds@text
       never a in driftcore@ds@text
     }
 
     // a list written in a field, taken apart and put back (DS-185); the name says the items are trimmed
     function splitTrimmed(text: std::string, sep: char) -> std::vector<std::string> {
-      @requirement REQ-00178-1
+      @requirement REQ-00178-2
     }
     function join(items: std::vector<std::string>, sep: std::string) -> std::string {    // sep between every two, an empty item included
-      @requirement REQ-00178-1
+      @requirement REQ-00178-2
     }
     function linesOf(label: std::string) -> std::vector<std::string>                    // a new line or a written \n ends one
     function trimWhitespace(text: std::string_view) -> std::string_view {                 // spaces, tabs and new lines at either end
-      @requirement REQ-00178-1
+      @requirement REQ-00178-2
     }
     function trimSpaces(text: std::string_view) -> std::string_view                     // only spaces at either end
     function base64(data: unsigned char, size: std::size_t) -> std::string {
-      @requirement REQ-00178-1
+      @requirement REQ-00178-2
     }
     function fromBase64(text: std::string) -> std::string {
-      @requirement REQ-00178-1
+      @requirement REQ-00178-2
     }
     function escapeXml(text: std::string) -> std::string                               // & < > " as entities
     function characters(text: std::string) -> std::size_t                             // each UTF-8 code point once (DS-390)
@@ -85,7 +89,7 @@ package driftcore@ds {
     requirement REQ-00201-1 {
       tags: text, encoding
       status: approved
-      @refines REQ-00008-2
+      @refines REQ-00008-3
       title: The text module shall find the first byte of a text that is not part of a well-formed UTF-8 character
       text:
         UTF-8 as the Unicode standard writes it (table 3-7): ASCII and every well-formed character of two, three
@@ -93,7 +97,7 @@ package driftcore@ds {
         0xFF), and the lead of a character cut short, written in an overlong form, a surrogate or above U+10FFFF
         stop it, at that byte. One pass over the bytes, and nothing allocated.
       rationale:
-        Owner, 2026-11-24 (DS-411): the parser holds each file to UTF-8 before it reads it (REQ-00008-2), and
+        Owner, 2026-11-24 (DS-411): the parser holds each file to UTF-8 before it reads it (REQ-00008-3), and
         telling where a text stops being UTF-8 is text work, the member of a named class of text. One pass with
         no allocation keeps a valid design as fast to read as before.
       verification VER-00343-1 {

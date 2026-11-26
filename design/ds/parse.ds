@@ -7,12 +7,12 @@ package driftcore@ds {
 
 
   module parse {
-    @requirement REQ-00008-2
+    @requirement REQ-00008-3
     @requirement REQ-00176-1                 // parse reads syntax and knows no model (DS-374)
     @requirement REQ-00177-1                 // every operation of parse is a member of a class (DS-374)
 
-    requirement REQ-00008-2 {
-      status: approved
+    requirement REQ-00008-3 {
+      status: draft
       @refines SREQ-00021-1
       title: The parser shall read every .ds file under a directory into a tree, in any order, marking the files that do not parse or are not UTF-8
       text:
@@ -33,6 +33,8 @@ package driftcore@ds {
         JSON output failed on it naming no file or line. The encoding is
         checked where a file is read, so every command says the same at the
         same place and no writer is handed text that is not UTF-8.
+        Revision moved to driftcore (DS-502, Owner 2026-11-26): the text as it was; its parent is driftcore's
+        own, no longer DriftSpec's.
       tags: parse, workspace
       verification VER-00348-1 {
         status: draft
@@ -44,8 +46,8 @@ package driftcore@ds {
     }
 
 
-    requirement REQ-00080-1 {
-      status: approved
+    requirement REQ-00080-2 {
+      status: draft
       @refines SREQ-00021-1
       title: The parser shall say where a syntax error sits and what the grammar takes there
       text:
@@ -60,6 +62,8 @@ package driftcore@ds {
         Owner, 2026-11-06 (DS-79): a newcomer agent wrote a design in three
         attempts with the manual, and two of them were spent on syntax errors
         that said what was wrong but not what was allowed.
+        Revision moved to driftcore (DS-502, Owner 2026-11-26): the text as it was; its parent is driftcore's
+        own, no longer DriftSpec's.
       tags: parse, syntax, manual
       verification VER-00349-1 {
         status: draft
@@ -76,7 +80,7 @@ package driftcore@ds {
     requirement REQ-00176-1 {
       tags: architecture, parse
       status: approved
-      @refines REQ-00008-2
+      @refines REQ-00008-3
       title: The parser shall read the syntax of a file and know nothing of the model
       text:
         Parsing reads text into a tree, says where a syntax error is and what the grammar takes there, and reads a
@@ -96,7 +100,7 @@ package driftcore@ds {
     requirement REQ-00177-1 {
       tags: architecture, parse
       status: approved
-      @refines REQ-00008-2
+      @refines REQ-00008-3
       title: Every operation of parse shall be a member of the class whose responsibility it is
       text:
         Reading a text into a tree is the Parser's, finding and describing the first syntax error is the
@@ -129,8 +133,8 @@ package driftcore@ds {
     }
 
     dataclass ParsedFile {                   // one file read: its path, text, tree and whether it parsed
-      @requirement REQ-00008-2
-      @requirement REQ-00080-1
+      @requirement REQ-00008-3
+      @requirement REQ-00080-2
       + path: std::string
       + text: std::string
       + owns tree: std::shared_ptr<TSTree>
@@ -138,20 +142,20 @@ package driftcore@ds {
       + hasEncodingError: bool               // a byte that is not part of a UTF-8 character: read no further (DS-411)
       + errorLine: int                       // where it stops parsing, or its first byte that is not UTF-8 (SREQ-00002-1: a finding at its place)
       + errorColumn: int                     // counted in bytes, from 1
-      + errorDetail: std::string             // where it sits and what the grammar takes there (REQ-00080-1), or the byte
+      + errorDetail: std::string             // where it sits and what the grammar takes there (REQ-00080-2), or the byte
       + shares language: std::shared_ptr<const Language>   // the language it was read in: its grammar and its fields (driftcore)
     }
 
     // a language the core reads, handed to it by the tool (driftcore, DS-502): the core names no language
     dataclass Language {
-      @requirement REQ-00008-2
+      @requirement REQ-00008-3
       + grammar: TSLanguage                  // the tree-sitter grammar
       + extension: std::string               // with its dot: ".ds"
       + fields: std::vector<std::string>     // the grammar's field names, at the place of each value of the language's enum
     }
 
     class Parser {                           // the tree-sitter parser with the language it is handed
-      @requirement REQ-00008-2
+      @requirement REQ-00008-3
       - shares language_: std::shared_ptr<const Language>
       - owns parser_: std::unique_ptr<TSParser, void (*)(TSParser*)>   // freed with it: moved, never copied
       + Parser(language: std::shared_ptr<const Language>)
@@ -160,12 +164,12 @@ package driftcore@ds {
       + parseFile(path: std::string) -> ParsedFile
       + parseDirectory(directory: std::string) -> std::vector<ParsedFile>
       + expectedAt(text: std::string, line: int, column: int) -> std::vector<std::string> {
-        @requirement REQ-00080-1                 // what the grammar takes at a place: what an editor completes with
+        @requirement REQ-00080-2                 // what the grammar takes at a place: what an editor completes with
       }
     }
 
     class SyntaxError {                      // the first place a tree does not parse, where it sits and what the grammar takes there (DS-374)
-      @requirement REQ-00080-1
+      @requirement REQ-00080-2
       - refs text_: std::string
       + SyntaxError(text: std::string)
       + place(node: TSNode, file: ParsedFile) -> bool
@@ -174,7 +178,7 @@ package driftcore@ds {
     }
 
     class Lookahead {                        // what the grammar takes in one parse state: an error's hint and an editor's completion (DS-374)
-      @requirement REQ-00080-1
+      @requirement REQ-00080-2
       - keywords_: std::vector<std::string>
       - annotation_: bool
       - field_: bool
@@ -263,14 +267,14 @@ package driftcore@ds {
     }
 
     dataclass Span {                         // where a node is written in its file: lines and columns from 1, its end included
-      @requirement REQ-00008-2
+      @requirement REQ-00008-3
       + line: int
       + column: int
       + endLine: int
       + endColumn: int
     }
     class TreeReader {                       // the syntax tree of one parsed file, read; it knows no model (DS-354)
-      @requirement REQ-00008-2
+      @requirement REQ-00008-3
       - refs file_: ParsedFile
       - ids_: std::vector<TSFieldId>         // each field's id in the grammar of the file, resolved by the language's names
       + TreeReader(file: ParsedFile)
