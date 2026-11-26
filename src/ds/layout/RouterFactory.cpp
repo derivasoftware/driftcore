@@ -10,9 +10,5 @@ std::unique_ptr<IRouter> RouterFactory::orthogonal(const Spacing& spacing) { ret
 
 std::unique_ptr<IRouter> RouterFactory::curved(const Spacing& spacing) { return std::make_unique<CurvedRouter>(spacing); }
 
-std::unique_ptr<IRouter> RouterFactory::of(const std::string& kind, const Spacing& spacing) {
-  return kind == "state" ? curved(spacing) : orthogonal(spacing);
-}
-
 }  // namespace layout
 }  // namespace ds

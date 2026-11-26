@@ -4,6 +4,7 @@
 #include <string>
 #include <utility>
 
+#include "driftspec/Notation.hpp"
 #include "ds/render/BoxesSvgComposer.hpp"
 #include "ds/render/BoxesTextComposer.hpp"
 #include "ds/render/ComposerFactory.hpp"
@@ -41,18 +42,18 @@ ds::render::IrDocument twoBoxes() {
 /// The one place that names the composers (DS-400), by kind and technology.
 TEST(TestComposerFactory, EachKindAndTechnologyHasItsComposerAndAnyOtherIsRefused) {
   const ds::render::Metrics m = ds::render::Metrics::svg(kTheme.measures(ds::theme::Sink::svg));
-  const auto svg = ds::render::ComposerFactory::of("boxes", "svg", m);
+  const auto svg = ds::render::ComposerFactory::of("boxes", "svg", m, driftspec::notation());
   EXPECT_NE(dynamic_cast<const ds::render::BoxesSvgComposer*>(svg.get()), nullptr);
-  const auto text = ds::render::ComposerFactory::of("boxes", "text", m);
+  const auto text = ds::render::ComposerFactory::of("boxes", "text", m, driftspec::notation());
   EXPECT_NE(dynamic_cast<const ds::render::BoxesTextComposer*>(text.get()), nullptr);
-  EXPECT_THROW(ds::render::ComposerFactory::of("boxes", "png", m), std::invalid_argument);
-  const auto sequenceSvg = ds::render::ComposerFactory::of("sequence", "svg", m);
+  EXPECT_THROW(ds::render::ComposerFactory::of("boxes", "png", m, driftspec::notation()), std::invalid_argument);
+  const auto sequenceSvg = ds::render::ComposerFactory::of("sequence", "svg", m, driftspec::notation());
   EXPECT_NE(dynamic_cast<const ds::render::SequenceComposer*>(sequenceSvg.get()), nullptr);
-  const auto sequenceText = ds::render::ComposerFactory::of("sequence", "text", m);
+  const auto sequenceText = ds::render::ComposerFactory::of("sequence", "text", m, driftspec::notation());
   EXPECT_NE(dynamic_cast<const ds::render::SequenceComposer*>(sequenceText.get()), nullptr);
-  const auto table = ds::render::ComposerFactory::of("table", "text", m);
+  const auto table = ds::render::ComposerFactory::of("table", "text", m, driftspec::notation());
   EXPECT_NE(dynamic_cast<const ds::render::TableComposer*>(table.get()), nullptr);
-  EXPECT_THROW(ds::render::ComposerFactory::of("table", "png", m), std::invalid_argument);
+  EXPECT_THROW(ds::render::ComposerFactory::of("table", "png", m, driftspec::notation()), std::invalid_argument);
 }
 
 }  // namespace

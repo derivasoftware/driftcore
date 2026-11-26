@@ -23,19 +23,12 @@ struct IrNode {
   std::string href;
   std::string part;                         ///< the part of the drawing it belongs to, in a drawing made of several (DS-245)
   std::optional<bool> abstract;             ///< said of a class or an interface, either way; of anything else not said (DS-418)
-  std::map<std::string, std::string> refs;  ///< named references (emitted as data-ref-<key>); not `refs`: a modifier keyword in DriftSpec
+  std::map<std::string, std::string> refs;  ///< named references (emitted as data-ref-<key>)
   std::vector<std::vector<std::string>> sections;
   std::vector<std::string> sectionKinds;
   std::pair<int, int> span{-1, -1};                   ///< frame: first and last sequence row
   std::vector<std::pair<int, std::string>> dividers;  ///< frame: else sections
-
-  /// Whether a section of a box holds members, written as signatures: attributes or methods. Any other kind of
-  /// section holds the names of what a closed box offers, all of that kind (DS-244): "class", "interface", ...
-  static bool holdsMembers(const std::string& sectionKind);
-
-  /// The letter a node's badge carries, the same in every drawing (DS-118): by its classifier, A for an
-  /// abstract class with none, the classifier's first letter for one the table does not name.
-  static std::string badgeOf(const std::string& classifier, bool abstract);
+  // which sections hold members and the letter a badge carries are the language's: Notation (driftcore L4, L6)
 };
 
 /// One relation of a render-IR document.

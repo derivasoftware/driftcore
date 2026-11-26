@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "driftspec/Notation.hpp"
 #include "ds/render/Ir.hpp"
 #include "ds/render/Layout.hpp"
 #include "ds/theme/Theme.hpp"
@@ -27,7 +28,7 @@ IrNode box(const std::string& id, const std::string& label, std::vector<std::vec
 
 TEST(TestLayout, ABoxIsAsWideAsItsLongestLineAndAsTallAsItsLines) {
   const Metrics m = Metrics::text(kTheme.measures(ds::theme::Sink::text));
-  const Layout layout(m);
+  const Layout layout(m, driftspec::notation());
   const auto narrow = layout.sizeOf(box("a", "A"));
   const auto wide = layout.sizeOf(box("b", "B", {{"+ aMuchLongerMemberThanTheName()"}}));
   EXPECT_GT(wide.w, narrow.w);
@@ -37,7 +38,7 @@ TEST(TestLayout, ABoxIsAsWideAsItsLongestLineAndAsTallAsItsLines) {
 TEST(TestLayout, EveryNodeIsPlacedAndTheSameDocumentPlacesTheSameWay) {
   IrDocument doc;
   doc.nodes = {box("a", "A"), box("b", "B")};
-  const Layout layout(Metrics::svg(kTheme.measures(ds::theme::Sink::svg)));
+  const Layout layout(Metrics::svg(kTheme.measures(ds::theme::Sink::svg)), driftspec::notation());
   const auto first = layout.place(doc);
   const auto again = layout.place(doc);
   ASSERT_EQ(first.placed.size(), 2u);

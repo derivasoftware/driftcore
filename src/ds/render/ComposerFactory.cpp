@@ -10,11 +10,12 @@
 namespace ds {
 namespace render {
 
-std::unique_ptr<IComposer> ComposerFactory::of(const std::string& kind, const std::string& technology, const Metrics& metrics) {
-  if (kind == "boxes" && technology == "svg") return std::make_unique<BoxesSvgComposer>(metrics);
-  if (kind == "boxes" && technology == "text") return std::make_unique<BoxesTextComposer>(metrics);
+std::unique_ptr<IComposer> ComposerFactory::of(const std::string& kind, const std::string& technology, const Metrics& metrics,
+                                               const Notation& notation) {
+  if (kind == "boxes" && technology == "svg") return std::make_unique<BoxesSvgComposer>(metrics, notation);
+  if (kind == "boxes" && technology == "text") return std::make_unique<BoxesTextComposer>(metrics, notation);
   if (kind == "sequence" && (technology == "svg" || technology == "text"))
-    return std::make_unique<SequenceComposer>(metrics);  // one engine, the sink's metrics
+    return std::make_unique<SequenceComposer>(metrics, notation);  // one engine, the sink's metrics
   if (kind == "table" && (technology == "svg" || technology == "text"))
     return std::make_unique<TableComposer>(metrics);  // one engine, the sink's metrics
   throw std::invalid_argument("no composer of " + kind + " drawn in " + technology);

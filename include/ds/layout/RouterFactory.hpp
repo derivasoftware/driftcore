@@ -18,8 +18,6 @@ class RouterFactory {
   /// The router that runs edges as smooth curves through the layering's waypoints, a box's relation with itself a loop
   /// beside it, each label on its curve clear of the boxes (DS-443): a state diagram's.
   static std::unique_ptr<IRouter> curved(const Spacing& spacing);
-  /// The router a diagram of `kind` is drawn with (DS-443): a state diagram's curved, any other's orthogonal.
-  static std::unique_ptr<IRouter> of(const std::string& kind, const Spacing& spacing);
 };
 
 }  // namespace layout

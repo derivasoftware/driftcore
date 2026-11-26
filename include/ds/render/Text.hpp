@@ -6,6 +6,7 @@
 #include <string>
 
 #include "ds/emit/Sink.hpp"
+#include "ds/render/Notation.hpp"
 #include "ds/render/Figure.hpp"
 #include "ds/render/Ir.hpp"
 #include "ds/render/Layout.hpp"
@@ -93,8 +94,9 @@ struct TextPen {
 
 class Text {
  public:
-  /// Draws in `theme`: its measures in cells and its terminal palette (DS-393).
-  explicit Text(const theme::Theme& theme);
+  /// Draws in `theme`: its measures in cells and its terminal palette (DS-393). It reads the language's words by
+  /// `notation`, which outlives it (driftcore L4 to L7).
+  Text(const theme::Theme& theme, const Notation& notation);
 
   /// With `color`, ANSI colours follow the SVG palette roles (name, type, visibility).
   /// `maxWidth` in columns (0 = unbounded): the drawing wraps to it.
@@ -116,8 +118,8 @@ class Text {
   void box(Grid& g, const Placed& p) const;
   /// A container: its frame and its label.
   void container(Grid& g, const Placed& p) const;
-  /// The marker glyph for an edge that enters its target moving in (dx, dy).
-  static std::string marker(const std::string& kind, int dx, int dy);
+  /// The glyph of `tip` on an edge that enters its end moving in (dx, dy).
+  static std::string marker(Notation::Tip tip, int dx, int dy);
   /// An edge along its route, its marker at the end it enters.
   void edge(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId) const;
   /// A sequence where its figure placed it: lifelines as columns, messages as rows.
@@ -125,7 +127,7 @@ class Text {
   /// The boxes and edges of a figure, where it placed them.
   Grid classGrid(const Figure& figure) const;
   /// Whether a node of the document is a lifeline.
-  static bool isSequence(const IrDocument& doc);
+  bool isSequence(const IrDocument& doc) const;
   /// The grid keeps a one-cell margin on each side: the layout gets the rest.
   static int contentWidth(int maxWidth);
   /// A drawing that is a table (DS-251): a row of headings, a rule under it, and a row for each of its rows; a
@@ -135,6 +137,7 @@ class Text {
   Grid partsGrid(const IrDocument& doc, int maxWidth) const;
 
   const TextPen pen_;
+  const Notation& notation_;
 };
 
 }  // namespace render

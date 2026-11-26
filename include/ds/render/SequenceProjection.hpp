@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "ds/layout/SequenceGraph.hpp"
+#include "ds/render/Notation.hpp"
 #include "ds/render/Ir.hpp"
 
 namespace ds {
@@ -18,7 +19,8 @@ namespace render {
 /// each lane, message and block stands for is kept beside the graph, in the same order, pointing into the document.
 class SequenceProjection {
  public:
-  explicit SequenceProjection(const IrDocument& doc);
+  /// The lanes of `doc`, reading which of its nodes are lifelines and which are actors by `notation`.
+  SequenceProjection(const IrDocument& doc, const Notation& notation);
 
   const layout::SequenceGraph& graph() const { return graph_; }
   const std::vector<const IrNode*>& lanes() const { return lanes_; }            ///< the lifeline of each lane

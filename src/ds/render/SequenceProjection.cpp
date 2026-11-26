@@ -7,13 +7,13 @@
 namespace ds {
 namespace render {
 
-SequenceProjection::SequenceProjection(const IrDocument& doc) {
+SequenceProjection::SequenceProjection(const IrDocument& doc, const Notation& notation) {
   std::map<std::string, size_t>& laneOf = laneOf_;
   for (const auto& n : doc.nodes) {
-    if (n.kind != "lifeline") continue;
+    if (!notation.isLane(n.kind)) continue;
     laneOf[n.id] = lanes_.size();
     lanes_.push_back(&n);
-    graph_.lanes.push_back({n.label.size(), n.classifier == "actor"});
+    graph_.lanes.push_back({n.label.size(), notation.isActor(n.classifier)});
   }
   for (const auto& e : doc.edges) {
     if (e.kind == "message" && laneOf.count(e.from) && laneOf.count(e.to)) messages_.push_back(&e);

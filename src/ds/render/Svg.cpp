@@ -19,9 +19,21 @@
 namespace ds {
 namespace render {
 
-const std::map<std::string, std::string> Svg::kMarkerByKind = {
-    {"inheritance", "tri"},     {"realization", "tri"},  {"composition", "diamond-filled"},
-    {"aggregation", "diamond"}, {"dependency", "arrow"}, {"association", "arrow"}};
+std::string Svg::markerOf(Notation::Tip tip) {
+  switch (tip) {
+    case Notation::Tip::triangle:
+      return "tri";
+    case Notation::Tip::diamondFilled:
+      return "diamond-filled";
+    case Notation::Tip::diamond:
+      return "diamond";
+    case Notation::Tip::arrow:
+      return "arrow";
+    case Notation::Tip::none:
+      break;
+  }
+  return "";
+}
 
 const char* const Svg::kSeqScript = R"JS(
 (function () {
@@ -199,8 +211,9 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
   const Metrics& M = metrics_;
   const IrNode& n = *p.node;
   const Rect& r = p.rect;
+  const Notation::Shape shape = notation_.shapeOf(n.kind);
   std::string classes = "pr-" + n.kind;
-  if (n.kind == "state") classes += " pr-box";  // a state is a box with round ends: it takes a box's frame (DS-442)
+  if (shape == Notation::Shape::capsule) classes += " pr-box";  // a capsule is a box with round ends: it takes a box's frame (DS-442)
   if (!n.classifier.empty()) classes += " pr-classifier-" + n.classifier;
   if (!n.stereotype.empty()) {
     std::string st;
@@ -214,10 +227,10 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
   out << "<g id=\"" << px << text::escapeXml(n.id) << "\" data-id=\"" << text::escapeXml(n.id) << "\" class=\"" << classes << "\""
       << dataAttrs(n.refs) << ">";
   if (!n.title.empty()) out << "<title>" << text::escapeXml(n.title) << "</title>";
-  if (n.kind == "container") {
+  if (shape == Notation::Shape::container) {
     out << "<rect x=\"" << r.x << "\" y=\"" << r.y << "\" width=\"" << r.w << "\" height=\"" << r.h << "\" rx=\"6\"/>";
     out << "<text class=\"pr-header\" x=\"" << r.x + 10 << "\" y=\"" << r.y + 15 << "\">" << text::escapeXml(n.label) << "</text>";
-  } else if (n.kind == "note") {
+  } else if (shape == Notation::Shape::note) {
     const int f = M.NOTE_FOLD;
     out << "<path d=\"M" << r.x << "," << r.y << " H" << r.x + r.w - f << " L" << r.x + r.w << "," << r.y + f << " V" << r.y + r.h << " H"
         << r.x << " Z\"/>";
@@ -227,10 +240,10 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
       out << "<text x=\"" << r.x + M.PAD_X << "\" y=\"" << r.y + M.PAD_X + 12 + static_cast<int>(i) * M.LINE_H << "\">"
           << text::escapeXml(lines[i]) << "</text>";
     }
-  } else if (n.kind == "initial" || n.kind == "final") {
+  } else if (shape == Notation::Shape::start || shape == Notation::Shape::end) {
     // where a machine starts, UML's filled dot; where it ends, a bullseye (DS-442). Their colour is the text's token
     const int cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-    if (n.kind == "initial") {
+    if (shape == Notation::Shape::start) {
       out << "<circle cx=\"" << cx << "\" cy=\"" << cy << "\" r=\"7\" style=\"fill: var(--pr-text)\"/>";
     } else {
       out << "<circle cx=\"" << cx << "\" cy=\"" << cy << "\" r=\"9\" style=\"fill: none; stroke: var(--pr-text); stroke-width: 1.5\"/>"
@@ -238,7 +251,7 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
     }
   } else {
     // a state is a capsule: round ends, no head band and no badge (DS-442); a box keeps its corners and its band
-    const bool state = n.kind == "state";
+    const bool state = shape == Notation::Shape::capsule;
     const int rad = state ? (n.sections.empty() ? r.h / 2 : 10) : 4;
     out << "<rect x=\"" << r.x << "\" y=\"" << r.y << "\" width=\"" << r.w << "\" height=\"" << r.h << "\" rx=\"" << rad << "\"/>";
     int ty = r.y + M.PAD_X + 12;
@@ -256,7 +269,7 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
       out << "<text class=\"pr-header\" x=\"" << r.x + r.w / 2 << "\" y=\"" << ty << "\" text-anchor=\"middle\">"
           << text::escapeXml(n.label) << "</text>";
     } else {
-      const std::string letter = IrNode::badgeOf(n.classifier, n.abstract.value_or(false));
+      const std::string letter = notation_.badgeOf(n.classifier, n.abstract.value_or(false));
       out << "<circle class=\"pr-badge\" cx=\"" << r.x + M.PAD_X + 7 << "\" cy=\"" << ty - 4 << "\" r=\"7\"/>";
       out << "<text class=\"pr-badge-text\" x=\"" << r.x + M.PAD_X + 7 << "\" y=\"" << ty - 0.5 << "\" text-anchor=\"middle\">"
           << text::escapeXml(letter) << "</text>";
@@ -270,12 +283,12 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
       out << "<line class=\"pr-sep\" x1=\"" << r.x << "\" y1=\"" << sepY << "\" x2=\"" << r.x + r.w << "\" y2=\"" << sepY << "\"/>";
       ty += M.SECTION_GAP;
       // what a closed box offers, all of one kind: each name with the badge a box of its own would carry (DS-244)
-      const std::string offered = s < n.sectionKinds.size() && !IrNode::holdsMembers(n.sectionKinds[s]) ? n.sectionKinds[s] : "";
+      const std::string offered = s < n.sectionKinds.size() && !notation_.holdsMembers(n.sectionKinds[s]) ? n.sectionKinds[s] : "";
       for (const auto& line : section) {
         if (!offered.empty()) {
           out << "<g class=\"pr-offered pr-classifier-" << offered << "\"><circle class=\"pr-badge\" cx=\"" << r.x + M.PAD_X + 6
               << "\" cy=\"" << ty - 4 << "\" r=\"6\"/><text class=\"pr-badge-text\" x=\"" << r.x + M.PAD_X + 6 << "\" y=\"" << ty - 1
-              << "\" text-anchor=\"middle\">" << text::escapeXml(IrNode::badgeOf(offered, false)) << "</text></g>";
+              << "\" text-anchor=\"middle\">" << text::escapeXml(notation_.badgeOf(offered, false)) << "</text></g>";
           out << "<text x=\"" << r.x + M.PAD_X + M.BADGE_W << "\" y=\"" << ty << "\">" << text::escapeXml(line) << "</text>";
           ty += M.LINE_H;
           continue;
@@ -297,10 +310,11 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
   return n.href.empty() ? g : "<a href=\"" + text::escapeXml(n.href) + "\" class=\"pr-link\">" + g + "</a>";
 }
 
-EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string& px) {
+EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string& px) const {
   std::vector<Point> points = route.points;
-  // the diamond sits on the whole, the edge's source: draw from the part so the end marker lands there
-  if (e.kind == "composition" || e.kind == "aggregation") std::reverse(points.begin(), points.end());
+  const Notation::Edge& style = notation_.edgeOf(e.kind);
+  // a tip that sits on the source (the whole): draw from the other end so the end marker lands there
+  if (style.atSource) std::reverse(points.begin(), points.end());
   std::string d;
   if (route.curve && points.size() > 2) {
     // a smooth curve through every point (DS-443): Catmull-Rom, each stretch a cubic Bezier, the ends held
@@ -316,8 +330,8 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
   } else {
     for (size_t i = 0; i < points.size(); ++i) d += (i == 0 ? "M" : " L") + num(points[i].x) + "," + num(points[i].y);
   }
-  const auto marker = kMarkerByKind.find(e.kind);
-  const std::string markerAttr = marker == kMarkerByKind.end() ? "" : " marker-end=\"url(#" + px + marker->second + ")\"";
+  const std::string marker = markerOf(style.svg);
+  const std::string markerAttr = marker.empty() ? "" : " marker-end=\"url(#" + px + marker + ")\"";
   EdgeMarkup out;
   if (!e.label.empty() && route.label) {  // where the router put it: on the curve, clear of the boxes (DS-443)
     // on the outer side of its curve: a label left of the line between the ends grows to the left, away from it
@@ -428,13 +442,13 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
   for (const Lane& l : lanes) {
     const IrNode& n = *l.node;
     const int hx = l.cx - l.headW / 2, hy = MARGIN;
-    out << "<g class=\"pr-lifeline" << (n.classifier == "actor" ? " pr-actor" : "") << "\" data-id=\"" << text::escapeXml(n.id) << "\""
+    out << "<g class=\"pr-lifeline" << (notation_.isActor(n.classifier) ? " pr-actor" : "") << "\" data-id=\"" << text::escapeXml(n.id) << "\""
         << dataAttrs(n.refs) << ">";
     if (!n.title.empty()) out << "<title>" << text::escapeXml(n.title) << "</title>";
     out << "<line class=\"pr-lifeline-line\" x1=\"" << l.cx << "\" y1=\"" << hy + HEAD_H << "\" x2=\"" << l.cx << "\" y2=\"" << bottomY - 10
         << "\" data-y2=\"" << bottomY - 10 << "\"/>";
     std::string head;
-    if (n.classifier == "actor") {
+    if (notation_.isActor(n.classifier)) {
       const int cx = l.cx, top = hy;
       head = "<g class=\"pr-lifeline-head\"><circle cx=\"" + num(cx) + "\" cy=\"" + num(top + 6) + "\" r=\"5\"/><path d=\"M" + num(cx) +
              "," + num(top + 11) + " V" + num(top + 22) + " M" + num(cx - 8) + "," + num(top + 15) + " H" + num(cx + 8) + " M" + num(cx) +
@@ -583,22 +597,23 @@ std::string Svg::besideEachOther(const std::vector<std::pair<std::string, std::s
   return out.str();
 }
 
-Svg::Svg(const theme::Theme& theme)
+Svg::Svg(const theme::Theme& theme, const Notation& notation)
     : metrics_(Metrics::svg(theme.measures(theme::Sink::svg))),
+      notation_(notation),
       style_(theme::ThemeWriterFactory::of().at("svg")->write(theme)),
       sequenceStyle_(theme::ThemeWriterFactory::of().at("sequence")->write(theme)) {}
 
 std::string Svg::render(const IrDocument& doc, int maxWidth) const {
-  if (doc.table && !doc.table->columns.empty()) return draw(ComposerFactory::of("table", "svg", metrics_)->compose(doc, maxWidth));
+  if (doc.table && !doc.table->columns.empty()) return draw(ComposerFactory::of("table", "svg", metrics_, notation_)->compose(doc, maxWidth));
   if (!doc.parts.empty()) {
     std::vector<std::pair<std::string, std::string>> drawings;
     for (const auto& name : doc.parts) drawings.push_back({name, render(doc.part(name), maxWidth)});
     return besideEachOther(drawings, maxWidth);
   }
   for (const auto& n : doc.nodes) {
-    if (n.kind == "lifeline") return draw(ComposerFactory::of("sequence", "svg", metrics_)->compose(doc, maxWidth));
+    if (notation_.isLane(n.kind)) return draw(ComposerFactory::of("sequence", "svg", metrics_, notation_)->compose(doc, maxWidth));
   }
-  return draw(ComposerFactory::of("boxes", "svg", metrics_)->compose(doc, maxWidth));
+  return draw(ComposerFactory::of("boxes", "svg", metrics_, notation_)->compose(doc, maxWidth));
 }
 
 std::string Svg::draw(const Figure& figure) const {
@@ -639,7 +654,7 @@ std::string Svg::draw(const Figure& figure) const {
   // paint order: outer containers first, then edges, then leaves, then labels
   std::vector<const Placed*> frames;
   for (const auto& p : lay.placed) {
-    if (p.node->kind == "container") frames.push_back(&p);
+    if (notation_.shapeOf(p.node->kind) == Notation::Shape::container) frames.push_back(&p);
   }
   std::stable_sort(frames.begin(), frames.end(), [&](const Placed* a, const Placed* b) {
     int da = 0, db = 0;
@@ -649,7 +664,7 @@ std::string Svg::draw(const Figure& figure) const {
   });
   for (const Placed* f : frames) containers.push_back(emitNode(*f, px));
   for (const auto& p : lay.placed) {
-    if (p.node->kind != "container") leaves.push_back(emitNode(p, px));
+    if (notation_.shapeOf(p.node->kind) != Notation::Shape::container) leaves.push_back(emitNode(p, px));
   }
   std::vector<std::string> paths, labels, missing;
   for (size_t i = 0; i < doc.edges.size(); ++i) {

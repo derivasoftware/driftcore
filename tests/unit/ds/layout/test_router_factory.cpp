@@ -23,12 +23,4 @@ TEST(TestRouterFactory, TheCurvedRouterIsHandedOutAsARouterThatNeedsNoLanes) {
   EXPECT_FALSE(router->lanes());
 }
 
-/// A diagram's kind picks its router (DS-443): a state diagram's curved, any other's orthogonal.
-TEST(TestRouterFactory, AStateDiagramIsRoutedCurvedAndAnyOtherOrthogonal) {
-  const ds::layout::Spacing s;
-  EXPECT_NE(dynamic_cast<const ds::layout::CurvedRouter*>(ds::layout::RouterFactory::of("state", s).get()), nullptr);
-  EXPECT_NE(dynamic_cast<const ds::layout::OrthogonalRouter*>(ds::layout::RouterFactory::of("class", s).get()), nullptr);
-  EXPECT_NE(dynamic_cast<const ds::layout::OrthogonalRouter*>(ds::layout::RouterFactory::of("", s).get()), nullptr);
-}
-
 }  // namespace

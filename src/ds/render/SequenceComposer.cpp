@@ -16,7 +16,7 @@ namespace render {
 Figure SequenceComposer::compose(const IrDocument& input, int) const {
   Figure figure;
   figure.source = &input;  // drawn as it is: the layout points into it
-  SequenceProjection projection(input);
+  SequenceProjection projection(input, notation_);
   SequenceLayout s;
   if (projection.lanes().empty()) {
     figure.sequence = std::move(s);
