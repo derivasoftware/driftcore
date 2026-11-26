@@ -675,3 +675,9 @@ package driftcore@drift {
   }
   }
 }
+
+diagram CL_LayoutNamespace {
+  kind: class
+  include: driftcore@drift@core::layout::*
+  show: ownership
+}
