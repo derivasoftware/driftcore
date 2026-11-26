@@ -25,7 +25,7 @@ class TestSyntaxError : public ::testing::Test {
     ParsedFile file = parser.parseText("x.ds", text);
     file.errorLine = file.errorColumn = 0;
     file.errorDetail.clear();
-    const bool found = SyntaxError(file.text).place(ts_tree_root_node(file.tree.get()), file);
+    const bool found = SyntaxError(file.text, *driftspec::language()).place(ts_tree_root_node(file.tree.get()), file);
     return {found, file};
   }
 };
@@ -59,6 +59,36 @@ TEST_F(TestSyntaxError, ItDescribesAFileAsTheParserDoes) {
   EXPECT_EQ(placed.file.errorLine, parsed.errorLine);
   EXPECT_EQ(placed.file.errorColumn, parsed.errorColumn);
   EXPECT_EQ(placed.file.errorDetail, parsed.errorDetail);
+}
+
+/// The words come from the language the text was read in, not from the core (DS-523): another table gives other words,
+/// the nearest node it names wins, and a language with no word for elsewhere says nothing there.
+TEST_F(TestSyntaxError, WhereAnErrorSitsIsSaidInTheWordsOfItsLanguage) {
+  ds::parse::Language other = *driftspec::language();
+  other.places = {{"package", "dans un paquet"}};
+  other.elsewhere = "";
+  const auto detail = [&](const std::string& text) {
+    ParsedFile file = parser.parseText("x.ds", text);
+    file.errorDetail.clear();
+    EXPECT_TRUE(SyntaxError(file.text, other).place(ts_tree_root_node(file.tree.get()), file));
+    return file.errorDetail;
+  };
+  // inside a module inside a package: the module has no words here, so the package's are the nearest
+  const std::string nested = detail("package a {\n  module m {\n    bogus here\n  }\n}\n");
+  EXPECT_NE(nested.find("` dans un paquet"), std::string::npos) << nested;
+  EXPECT_EQ(nested.find("in a module"), std::string::npos) << nested;
+  const std::string top = detail("bogus\n");
+  EXPECT_EQ(top.rfind("unexpected `bogus`", 0), 0u) << top;
+  EXPECT_EQ(top.find("at the top"), std::string::npos) << top;
+  EXPECT_EQ(top.find("` "), std::string::npos) << top;  // no word, no space before it
+}
+
+/// DriftSpec's own table, the fixture's, says what the core said before it held no words (DS-523).
+TEST_F(TestSyntaxError, DriftSpecsTableKeepsItsWords) {
+  const ds::parse::Language& ds = *driftspec::language();
+  EXPECT_EQ(ds.places.size(), 14u);
+  EXPECT_EQ(ds.places.front(), std::make_pair(std::string("class_body"), std::string("in a class")));
+  EXPECT_EQ(ds.elsewhere, "at the top of the file");
 }
 
 }  // namespace

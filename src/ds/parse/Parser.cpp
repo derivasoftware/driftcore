@@ -53,7 +53,7 @@ ParsedFile Parser::parseText(const std::string& path, const std::string& text) {
   TSTree* raw = ts_parser_parse_string(parser_.get(), nullptr, read.c_str(), static_cast<uint32_t>(read.size()));
   file.tree = std::shared_ptr<TSTree>(raw, ts_tree_delete);
   file.hasSyntaxErrors = ts_node_has_error(ts_tree_root_node(raw));
-  if (file.hasSyntaxErrors && !SyntaxError(read).place(ts_tree_root_node(raw), file)) {
+  if (file.hasSyntaxErrors && !SyntaxError(read, *language_).place(ts_tree_root_node(raw), file)) {
     file.errorLine = 1;  // an error the walk cannot place: the file, as before
     file.errorColumn = 1;
   }
