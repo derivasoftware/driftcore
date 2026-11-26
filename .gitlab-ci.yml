@@ -13,6 +13,9 @@ include:
 variables:
   # The runners share one host: a compile takes at most two processes unless a job says more.
   CMAKE_BUILD_PARALLEL_LEVEL: "2"
+  # driftcore's version ({"version": "x.y.z"}), which CMake reads too (DS-498). Branch mode, ci-templates'
+  # default: each merge request bumps it once, and version-bump checks that it did.
+  VERSION_MANIFEST: version.json
   # The execution evidence: cpp-evidence builds driftcore for evidence from outside, runs every test once and
   # hands the reach record to the gate, which requires it. With it argos counts driftcore's code as
   # driftcore's own, verified by driftcore's tests; DriftSpec, which takes driftcore as a library, no longer
