@@ -1,0 +1,148 @@
+// LLD of the finding namespace (ds::finding, DS-522, driftcore N3): a language's findings catalogue, its codes, its
+// rows and its severities as data. DriftSpec's catalogue (the Metamodel's codes and severities, DS-379, DS-386) over
+// one closed Code enum and one closed Severity enum, opened: the language hands the core its Code enum, its row (the
+// core's columns, or a row derived from them) and its severity table. The reference page a tool prints from its
+// catalogue is the tool's own (causa's findings.md); the catalogue only exposes its rows. DriftSpec's catalogue stays
+// DriftSpec's until DriftSpec takes this one.
+
+package driftcore@ds {
+  // its home is the package: the finding module holds the catalogue, a language's tool hands it its rows
+  requirement REQ-00304-1 {
+    status: draft
+    @refines SREQ-00021-1
+    title: The core shall make every finding of a language from that language's catalogue, one row per code in the order of its codes over a severity table the language hands it, and refuse a catalogue it cannot read
+    text:
+      A language declares its codes as an enum whose last value is last_, and hands the core one row per code, in
+      that order: the printed code, the severity, what it means and how to fix it, and whatever more the language
+      says of a code in a row it derives from the core's. Its severities are data: a table of rows, each with its
+      name, whether it fails the check, whether its findings are kept apart and how an editor shows it; a severity
+      is a place in that table, never an enum, so a language adds a severity such as note, which informs and fails
+      nothing, as one row. The core offers DriftSpec's table (error, warning, coverage). A catalogue is checked when
+      it is made: a code with no row, two rows of one code or of one printed code, a row out of the order of the
+      codes, or a row whose severity the table does not hold stops it, with a message that names the row. A
+      finding is made by the catalogue from its code, its message, where it is and, when it is about one, its
+      subject: its printed code and its severity are its row's, and its severity's name is read from the table.
+    rationale:
+      driftcause's long pole (DS-522, roadmap C1, seam N3): causa's 33 codes carry a phase and a message form, and a
+      severity note DriftSpec does not have; DriftSpec's catalogue sits in its Metamodel on one closed enum
+      (LEAKS.md section 2). The shape is drifttask-mini's seam C (Catalogue over a tool's Code enum), with the
+      severities opened into a table and the row opened by derivation.
+    tags: architecture, findings, driftcore
+  }
+
+  module finding {
+    @requirement REQ-00304-1                 // the catalogue depends on no other module of the core
+    verification VER-00327-1 {
+      status: draft
+      @requirement REQ-00304-1
+      title: Integration tests confirm a fixture language's catalogue over three severities of its own, one of them note, with a row derived from the core's, finds rows by code and by printed code, makes findings with and without a subject, refuses a missing row, a row out of order and a severity outside its table, and that the standard table is DriftSpec's
+      text: DS-522. The fixture language (tests/integration/ds/finding/FixtureLanguage.hpp) has the severities error, warning and note and a row with a phase.
+      method: test
+      tests:
+        tests/integration/ds/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ALanguagesCatalogueHoldsItsRowsAndItsSeverities
+        tests/integration/ds/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ARowIsFoundByItsCodeAndByItsPrintedCode
+        tests/integration/ds/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.AFindingTakesItsCodeAndSeverityFromItsRow
+        tests/integration/ds/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACatalogueMissingARowIsNotMade
+        tests/integration/ds/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACatalogueWithARowOutOfOrderIsNotMade
+        tests/integration/ds/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACatalogueNamingASeverityOutsideItsTableIsNotMade
+        tests/integration/ds/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACatalogueThatPrintsTwoCodesAlikeIsNotMade
+        tests/integration/ds/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ALanguageMayTakeTheCoresRowAndDriftSpecsSeverities
+    }
+
+    // A severity: its place in the language's table. A language names its own as constants; what one means is its row.
+    class SeverityId <<==, !=>> {
+      @requirement REQ-00304-1
+      - index_: std::size_t
+      + SeverityId(index: std::size_t)
+      + index() -> std::size_t
+      operator ==(other: SeverityId) -> bool
+      operator !=(other: SeverityId) -> bool
+    }
+
+    // what one severity means (DriftSpec's SeveritySpec, its id the row's place)
+    dataclass SeverityRow {
+      @requirement REQ-00304-1
+      + name: std::string
+      + fails: bool
+      + keptApart: bool
+      + editor: std::string                  // error, warning, information or hint
+    }
+
+    // A language's severities, checked when made: at least one, each named, no two of one name.
+    class SeverityTable {
+      @requirement REQ-00304-1
+      - owns many rows_: std::vector<SeverityRow>
+      + SeverityTable(rows: std::vector<SeverityRow>)
+      + static standard() -> SeverityTable   // DriftSpec's: error, warning, coverage
+      + rows() -> std::vector<SeverityRow>
+      + size() -> std::size_t
+      + holds(id: SeverityId) -> bool
+      + rowOf(id: SeverityId) -> SeverityRow // one it does not hold is a logic error (std::out_of_range)
+      - check() -> void                      // at least one row, each named, no two of one name
+    }
+
+    // The columns of every language's row, over its Code enum; a language that says more derives its row from it.
+    dataclass CodeRow<Code> {
+      @requirement REQ-00304-1
+      + id: Code
+      + code: std::string                    // as it is printed: E-SYNTAX
+      + severity: SeverityId
+      + meaning: std::string
+      + fix: std::string
+    }
+
+    // where something was read from, 1-based (DriftSpec's model::Location)
+    dataclass Location {
+      @requirement REQ-00304-1
+      + file: std::string
+      + line: int
+      + column: int
+      + endLine: int                         // the place right after its last character; 0 when not known (DS-172)
+      + endColumn: int
+    }
+
+    // one finding, made by Catalogue::finding; its severity's name is the table's, never copied here
+    dataclass Finding {
+      @requirement REQ-00304-1
+      + code: std::string
+      + severity: SeverityId
+      + message: std::string
+      + owns location: Location
+      + subject: std::string                 // the entity it is about, by identity; "" for a file or a word (DS-426)
+    }
+
+    // One language's catalogue: one Row per value of Code in its order (Code::last_ its last), checked when made. Row is
+    // CodeRow<Code> unless the language derives its own. Header-only, as a template.
+    class Catalogue<Code, Row> {
+      @requirement REQ-00304-1
+      - owns many rows_: std::vector<Row>
+      - owns severities_: SeverityTable
+      + Catalogue(rows: std::vector<Row>, severities: SeverityTable)
+      + rows() -> std::vector<Row>
+      + rowOf(code: Code) -> Row             // one slot, by its place in Code
+      + codeOf(code: std::string) -> Row     // by its printed code; nullptr when it holds none
+      + severities() -> SeverityTable
+      + severityOf(severity: SeverityId) -> SeverityRow
+      + finding(code: Code, message: std::string, location: Location, subject: std::string) -> Finding   // the one maker of a finding
+      - static indexOf(code: Code) -> std::size_t
+      - static codeCount() -> std::size_t
+      - after(index: std::size_t) -> std::string   // the code of the row before a place, to name a code it lacks
+      - checkEveryCodeHasOneRow() -> void    // a row per code, no code twice, no printed code twice
+      - checkOrder() -> void                 // each row at its code's place
+      - checkSeverities() -> void            // each row's severity one the table holds
+    }
+
+    rule finding-depends-on-no-engine-module {
+      title: nothing of finding depends on a module of the core outside finding, so a language takes its catalogue alone
+      @requirement REQ-00304-1
+      for class c in driftcore@ds@finding
+      never depends(c, x), x in driftcore@ds, not x in driftcore@ds@finding
+    }
+  }
+}
+
+diagram CL_FindingNamespace {
+  kind: class
+  include: driftcore@ds@finding::*
+  show: ownership
+}

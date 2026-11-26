@@ -9,3 +9,6 @@ taken from the group's registry as a check-time tool only).
 - `ds/render.ds`, `ds/layout.ds`, `ds/theme.ds` (DS-511): render, layout and theme, with the Notation (DS-499) and the
   Palette (DS-509) a language hands them. The projection of DriftSpec's model into the IR (its projectors, the export),
   the scene, and the writers of DriftSpec's pages stay DriftSpec's.
+- `ds/finding.ds` (DS-522): the findings catalogue a language hands its codes, its rows and its severity table, new in
+  driftcore with its requirement REQ-00304-1 and its verification VER-00327-1. DriftSpec's own catalogue stays in its
+  Metamodel until DriftSpec takes this one.

@@ -1,0 +1,105 @@
+#ifndef DRIFTSPEC_FINDING_CATALOGUE_HPP
+#define DRIFTSPEC_FINDING_CATALOGUE_HPP
+
+#include <cstddef>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "ds/finding/CodeRow.hpp"
+#include "ds/finding/Finding.hpp"
+#include "ds/finding/Location.hpp"
+#include "ds/finding/SeverityId.hpp"
+#include "ds/finding/SeverityRow.hpp"
+#include "ds/finding/SeverityTable.hpp"
+
+namespace ds {
+namespace finding {
+
+/// One language's findings catalogue (driftcore N3, DS-522; DriftSpec's Metamodel catalogue, DS-379, over the
+/// language's Code enum). One row per value of Code, in Code's order, `Code::last_` the language's last code, so a row
+/// is read by its code's place. Checked when made: a code with no row, two rows of one code or of one printed code, a
+/// row out of Code's order, or a row whose severity the table does not hold throws std::invalid_argument naming it.
+/// Row is CodeRow<Code> or a row the language derives from it.
+template <class Code, class Row = CodeRow<Code>>
+class Catalogue {
+ public:
+  Catalogue(std::vector<Row> rows, const SeverityTable& severities) : rows_(std::move(rows)), severities_(severities) {
+    checkEveryCodeHasOneRow();
+    checkOrder();
+    checkSeverities();
+  }
+
+  const std::vector<Row>& rows() const { return rows_; }
+  /// The row of `code`: one slot, by its place in Code.
+  const Row& rowOf(Code code) const { return rows_[indexOf(code)]; }
+  /// The row whose printed code is `code`, or nullptr when the catalogue has none.
+  const Row* codeOf(const std::string& code) const {
+    for (const Row& row : rows_)
+      if (row.code == code) return &row;
+    return nullptr;
+  }
+  const SeverityTable& severities() const { return severities_; }
+  const SeverityRow& severityOf(SeverityId severity) const { return severities_.rowOf(severity); }
+  /// The one maker of a finding: its printed code and its severity are its row's.
+  Finding finding(Code code, std::string message, Location location, std::string subject = "") const {
+    const Row& row = rowOf(code);
+    return {row.code, row.severity, std::move(message), std::move(location), std::move(subject)};
+  }
+
+ private:
+  static std::size_t indexOf(Code code) { return static_cast<std::size_t>(code); }
+  static std::size_t codeCount() { return indexOf(Code::last_) + 1; }
+
+  // the code of the row before a place, to name a code the catalogue lacks (it has no row to name it by)
+  std::string after(std::size_t index) const {
+    for (std::size_t i = index; i-- > 0;)
+      for (const Row& row : rows_)
+        if (indexOf(row.id) == i) return " (after " + row.code + ")";
+    return " (the first)";
+  }
+
+  void checkEveryCodeHasOneRow() const {
+    const std::size_t count = codeCount();
+    std::vector<const Row*> byCode(count, nullptr);
+    for (const Row& row : rows_) {
+      if (indexOf(row.id) >= count)
+        throw std::invalid_argument("the catalogue's row " + row.code + " names a Code past Code::last_");
+      const Row*& slot = byCode[indexOf(row.id)];
+      if (slot != nullptr)
+        throw std::invalid_argument("the catalogue has two rows for one Code: " + slot->code + " and " + row.code);
+      slot = &row;
+    }
+    for (std::size_t i = 0; i < count; ++i)
+      if (byCode[i] == nullptr)
+        throw std::invalid_argument("the catalogue has no row for Code value " + std::to_string(i) + after(i));
+    for (std::size_t i = 0; i < rows_.size(); ++i)
+      for (std::size_t j = i + 1; j < rows_.size(); ++j)
+        if (rows_[i].code == rows_[j].code)
+          throw std::invalid_argument("the catalogue prints two codes as " + rows_[i].code);
+  }
+
+  void checkOrder() const {
+    for (std::size_t i = 0; i < rows_.size(); ++i)
+      if (indexOf(rows_[i].id) != i)
+        throw std::invalid_argument("the catalogue is out of the order of Code at " + rows_[i].code + ": it is row " +
+                                    std::to_string(i) + ", its Code value is " + std::to_string(indexOf(rows_[i].id)));
+  }
+
+  void checkSeverities() const {
+    for (const Row& row : rows_)
+      if (!severities_.holds(row.severity))
+        throw std::invalid_argument("the catalogue's row " + row.code + " names severity " +
+                                    std::to_string(row.severity.index()) + ", outside its table of " +
+                                    std::to_string(severities_.size()) + " severities");
+  }
+
+  std::vector<Row> rows_;
+  SeverityTable severities_;
+};
+
+}  // namespace finding
+}  // namespace ds
+
+#endif  // DRIFTSPEC_FINDING_CATALOGUE_HPP

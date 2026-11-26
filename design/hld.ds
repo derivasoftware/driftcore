@@ -1,6 +1,7 @@
 // The HLD of driftcore: the language-independent core of the drift tools, cut out of DriftSpec. One box, the C++
 // library; the namespaces inside it are its modules (driftcore@ds@text::Utf8 is ds::text::Utf8). Each module's
-// LLD is its file under design/ds/, moved from DriftSpec's with the requirements it answers to (DS-502).
+// LLD is its file under design/ds/, moved from DriftSpec's with the requirements it answers to (DS-502), or new in
+// driftcore with its own (finding, DS-522).
 
 package driftcore {
   language: cpp
@@ -28,6 +29,7 @@ package driftcore {
     module layout { }
     module render { }
     module theme { }
+    module finding { }
   }
 }
 
