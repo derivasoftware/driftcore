@@ -1,0 +1,124 @@
+#include <gtest/gtest.h>
+
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "FixtureLanguage.hpp"
+#include "drift/core/finding/Catalogue.hpp"
+
+namespace {
+
+using drift::core::finding::Location;
+using fixture::Code;
+using fixture::Severity;
+
+// the message a catalogue's construction throws, or "" when it is made
+std::string whyNotMade(std::vector<fixture::Row> rows) {
+  try {
+    fixture::Catalogue catalogue(std::move(rows), fixture::Language::severities());
+  } catch (const std::invalid_argument& error) {
+    return error.what();
+  }
+  return "";
+}
+
+/// A language's catalogue (the fixture language: three severities of its own, one of them note) holds its rows, with the column its own row adds, and its own severity table.
+TEST(TestFindingsCatalogue, ALanguagesCatalogueHoldsItsRowsAndItsSeverities) {
+  const fixture::Catalogue catalogue(fixture::Language::rows(), fixture::Language::severities());
+  ASSERT_EQ(catalogue.rows().size(), 3U);
+  EXPECT_EQ(catalogue.rows()[2].code, "N-HINT");
+  EXPECT_EQ(catalogue.rows()[2].phase, fixture::Phase::checking);
+  EXPECT_EQ(catalogue.severities().size(), 3U);
+  const drift::core::finding::SeverityRow& note = catalogue.severityOf(Severity::note);
+  EXPECT_EQ(note.name, "note");
+  EXPECT_FALSE(note.fails);  // a note informs and fails nothing
+  EXPECT_TRUE(catalogue.severityOf(Severity::error).fails);
+}
+
+/// rowOf reads a code's row by its place; codeOf finds a row by its printed code, or says there is none.
+TEST(TestFindingsCatalogue, ARowIsFoundByItsCodeAndByItsPrintedCode) {
+  const fixture::Catalogue catalogue(fixture::Language::rows(), fixture::Language::severities());
+  EXPECT_EQ(catalogue.rowOf(Code::W_ODD).code, "W-ODD");
+  EXPECT_EQ(catalogue.rowOf(Code::W_ODD).phase, fixture::Phase::checking);
+  EXPECT_EQ(catalogue.rowOf(Code::E_BROKEN).severity, Severity::error);
+  const fixture::Row* found = catalogue.codeOf("N-HINT");
+  ASSERT_NE(found, nullptr);
+  EXPECT_EQ(found->id, Code::N_HINT);
+  EXPECT_EQ(found, &catalogue.rowOf(Code::N_HINT));
+  EXPECT_EQ(catalogue.codeOf("W-UNKNOWN"), nullptr);
+  EXPECT_EQ(catalogue.codeOf(""), nullptr);
+}
+
+/// A finding takes its printed code and its severity from its code's row; its subject is "" unless it is given one.
+TEST(TestFindingsCatalogue, AFindingTakesItsCodeAndSeverityFromItsRow) {
+  const fixture::Catalogue catalogue(fixture::Language::rows(), fixture::Language::severities());
+  const drift::core::finding::Finding plain = catalogue.finding(Code::N_HINT, "say it better", Location{"a.fx", 3, 5, 3, 9});
+  EXPECT_EQ(plain.code, "N-HINT");
+  EXPECT_EQ(plain.severity, Severity::note);
+  EXPECT_EQ(catalogue.severityOf(plain.severity).name, "note");
+  EXPECT_EQ(plain.message, "say it better");
+  EXPECT_EQ(plain.location.file, "a.fx");
+  EXPECT_EQ(plain.location.line, 3);
+  EXPECT_EQ(plain.location.column, 5);
+  EXPECT_EQ(plain.location.endColumn, 9);
+  EXPECT_EQ(plain.subject, "");
+
+  const drift::core::finding::Finding about = catalogue.finding(Code::E_BROKEN, "it is broken", Location{"b.fx", 1, 1}, "p@m::C");
+  EXPECT_EQ(about.code, "E-BROKEN");
+  EXPECT_EQ(about.severity, Severity::error);
+  EXPECT_EQ(about.subject, "p@m::C");
+  EXPECT_EQ(about.location.endLine, 0);
+}
+
+/// A code the catalogue has no row for stops it being made, naming where the row is missing.
+TEST(TestFindingsCatalogue, ACatalogueMissingARowIsNotMade) {
+  std::vector<fixture::Row> rows = fixture::Language::rows();
+  rows.erase(rows.begin() + 1);
+  EXPECT_EQ(whyNotMade(rows), "the catalogue has no row for Code value 1 (after E-BROKEN)");
+  rows = fixture::Language::rows();
+  rows.pop_back();
+  EXPECT_EQ(whyNotMade(rows), "the catalogue has no row for Code value 2 (after W-ODD)");
+  rows = fixture::Language::rows();
+  rows.push_back(rows[0]);
+  EXPECT_EQ(whyNotMade(rows), "the catalogue has two rows for one Code: E-BROKEN and E-BROKEN");
+}
+
+/// A row out of Code's order stops the catalogue being made: a code's row is read by its place.
+TEST(TestFindingsCatalogue, ACatalogueWithARowOutOfOrderIsNotMade) {
+  std::vector<fixture::Row> rows = fixture::Language::rows();
+  std::swap(rows[0], rows[1]);
+  EXPECT_EQ(whyNotMade(rows), "the catalogue is out of the order of Code at W-ODD: it is row 0, its Code value is 1");
+}
+
+/// A row whose severity the language's table does not hold stops the catalogue being made.
+TEST(TestFindingsCatalogue, ACatalogueNamingASeverityOutsideItsTableIsNotMade) {
+  std::vector<fixture::Row> rows = fixture::Language::rows();
+  rows[1].severity = drift::core::finding::SeverityId{3};
+  EXPECT_EQ(whyNotMade(rows), "the catalogue's row W-ODD names severity 3, outside its table of 3 severities");
+}
+
+/// Two codes printed alike could not be told apart by codeOf: the catalogue is not made.
+TEST(TestFindingsCatalogue, ACatalogueThatPrintsTwoCodesAlikeIsNotMade) {
+  std::vector<fixture::Row> rows = fixture::Language::rows();
+  rows[2].code = "W-ODD";
+  EXPECT_EQ(whyNotMade(rows), "the catalogue prints two codes as W-ODD");
+}
+
+/// The core's own table is DriftSpec's: a language that keeps DriftSpec's severities and says nothing more of a code
+/// than the core's columns takes both, and its findings are DriftSpec's.
+TEST(TestFindingsCatalogue, ALanguageMayTakeTheCoresRowAndDriftSpecsSeverities) {
+  std::vector<drift::core::finding::CodeRow<Code>> rows;
+  for (const fixture::Row& row : fixture::Language::rows()) rows.push_back(row);
+  const drift::core::finding::Catalogue<Code> catalogue(rows, drift::core::finding::SeverityTable::standard());
+  const drift::core::finding::Finding found = catalogue.finding(Code::N_HINT, "covered", Location{"c.fx", 2, 1});
+  const drift::core::finding::SeverityRow& coverage = catalogue.severityOf(found.severity);
+  EXPECT_EQ(coverage.name, "coverage");
+  EXPECT_FALSE(coverage.fails);
+  EXPECT_TRUE(coverage.keptApart);
+  EXPECT_EQ(coverage.editor, "information");
+  EXPECT_TRUE(catalogue.severityOf(catalogue.rowOf(Code::E_BROKEN).severity).fails);
+}
+
+}  // namespace

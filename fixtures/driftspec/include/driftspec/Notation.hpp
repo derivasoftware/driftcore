@@ -1,15 +1,15 @@
 #ifndef DRIFTSPEC_NOTATION_HPP
 #define DRIFTSPEC_NOTATION_HPP
 
-#include "ds/render/Notation.hpp"
+#include "drift/core/render/Notation.hpp"
 
 namespace driftspec {
 
 /// DriftSpec's words as the core draws them (driftcore L4 to L7), for the core's tests: the badge of each classifier,
 /// the shape of each node kind its IR writes, how each edge kind is drawn, the actor, the sections that hold members and
 /// the state diagram's curves. DriftSpec itself gives the same table to what it draws.
-inline const ds::render::Notation& notation() {
-  using N = ds::render::Notation;
+inline const drift::core::render::Notation& notation() {
+  using N = drift::core::render::Notation;
   static const N n = [] {
     N t;
     t.badge("class", "C").badge("interface", "I").badge("enum", "E").badge("dataclass", "D").badge("function", "f");

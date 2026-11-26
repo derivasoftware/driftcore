@@ -1,11 +1,12 @@
-// LLD of the format namespace (ds::format), the frame driftcore holds (DS-502): every output of a tool is a
+// LLD of the format namespace (drift::core::format), the frame driftcore holds (DS-502): every output of a tool is a
 // document, and what is written and how it is written are two axes. A document describes itself once (ADescription)
 // into the sink it is lent, as structure and as presentation, and knows no technology; a technology is a sink of
 // emit. What is no description is a writer behind IFormat<its document>, given its options. The descriptions and
 // the writers of a tool's documents (DriftSpec's scene, report, answers, IR, layout, cells and viewer page) are the
 // tool's, built on this frame.
 
-package driftcore@ds {
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
   requirement REQ-00311-1 {
     status: draft
     @refines SREQ-00021-1
@@ -27,8 +28,8 @@ package driftcore@ds {
       title: Integration tests confirm a description says its document once into the sink it is lent, and a packed text is base64 that comes back whole
       method: test
       tests:
-        tests/integration/ds/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.OneDescriptionIsWrittenAsItsStructureInJsonAndAsItsPresentationInText
-        tests/integration/ds/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.APackedTextIsBase64ThatComesBackWhole
+        tests/integration/drift/core/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.OneDescriptionIsWrittenAsItsStructureInJsonAndAsItsPresentationInText
+        tests/integration/drift/core/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.APackedTextIsBase64ThatComesBackWhole
     }
   }
 
@@ -37,7 +38,7 @@ package driftcore@ds {
     rule no-format-uses-another {
       title: descriptions and writers are siblings: none uses another; what two of them need goes in common
       @requirement REQ-00311-1
-      for class a in driftcore@ds@format, class b in driftcore@ds@format
+      for class a in driftcore@drift@core::format, class b in driftcore@drift@core::format
       where a != b, a inherits x, b inherits y
       never depends(a, b)
     }
@@ -45,23 +46,23 @@ package driftcore@ds {
     rule common-classes-know-no-format {
       title: what the writers share knows none of them, nor any description (DS-397)
       @requirement REQ-00311-1
-      for class c in driftcore@ds@format::common
-      never depends(c, x), x in driftcore@ds@format, not x in driftcore@ds@format::common
+      for class c in driftcore@drift@core::format::common
+      never depends(c, x), x in driftcore@drift@core::format, not x in driftcore@drift@core::format::common
     }
 
     rule descriptions-know-no-technology {
       title: a description names nothing of emit but the interface of the sinks, so it knows no technology and makes no sink of its own (DS-398)
       @requirement REQ-00311-1
-      for class d in driftcore@ds@format, class t in driftcore@ds@emit
-      where d inherits driftcore@ds@format::ADescription, t != driftcore@ds@emit::ISink
+      for class d in driftcore@drift@core::format, class t in driftcore@drift@core::emit
+      where d inherits driftcore@drift@core::format::ADescription, t != driftcore@drift@core::emit::ISink
       never depends(d, t)
     }
 
     rule format-operations-belong-to-classes {
       title: no function is written in the format module, so every operation of format is a member of a class (DS-398)
       @requirement REQ-00311-1
-      for function f in driftcore@ds@format
-      never f in driftcore@ds@format
+      for function f in driftcore@drift@core::format
+      never f in driftcore@drift@core::format
     }
 
     // ---- what is written: each document described once, knowing no technology ----------------
@@ -114,9 +115,10 @@ package driftcore@ds {
       }
     }
   }
+  }
 }
 
 diagram CL_Format {
   kind: class
-  include: driftcore@ds@format::*
+  include: driftcore@drift@core::format::*
 }

@@ -1,8 +1,9 @@
-// LLD of the parse namespace (ds::parse): every .ds file of a workspace read
+// LLD of the parse namespace (drift::core::parse): every .ds file of a workspace read
 // into a tree-sitter tree (SREQ-00001-1). The tree-sitter C API is borrowed
 // through the extern catalogue; its names stay as the code writes them.
 
-package driftcore@ds {
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
 
 
 
@@ -41,7 +42,7 @@ package driftcore@ds {
         title: Integration tests confirm every file of the language under a folder is read in path order, other files left, and one that does not parse or is not UTF-8 marked where it stops
         method: test
         tests:
-          tests/integration/ds/parse/test_reading_a_folder.cpp::TestReadingAFolder.EveryFileOfTheLanguageIsReadInPathOrderAndABrokenOneIsMarkedWhereItStops
+          tests/integration/drift/core/parse/test_reading_a_folder.cpp::TestReadingAFolder.EveryFileOfTheLanguageIsReadInPathOrderAndABrokenOneIsMarkedWhereItStops
       }
     }
 
@@ -72,10 +73,10 @@ package driftcore@ds {
         title: Integration tests confirm a syntax error says what the grammar takes where it sits
         method: test
         tests:
-          tests/integration/ds/parse/test_syntax_errors.cpp::TestSyntaxErrors.AWordTheGrammarDoesNotTakeNamesWhatTheModuleTakes
-          tests/integration/ds/parse/test_syntax_errors.cpp::TestSyntaxErrors.ADeclarationAnInterfaceDoesNotHoldNamesWhatItHolds
-          tests/unit/ds/parse/test_syntax_error.cpp::TestSyntaxError.WhereAnErrorSitsIsSaidInTheWordsOfItsLanguage
-          tests/unit/ds/parse/test_syntax_error.cpp::TestSyntaxError.DriftSpecsTableKeepsItsWords
+          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AWordTheGrammarDoesNotTakeNamesWhatTheModuleTakes
+          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.ADeclarationAnInterfaceDoesNotHoldNamesWhatItHolds
+          tests/unit/drift/core/parse/test_syntax_error.cpp::TestSyntaxError.WhereAnErrorSitsIsSaidInTheWordsOfItsLanguage
+          tests/unit/drift/core/parse/test_syntax_error.cpp::TestSyntaxError.DriftSpecsTableKeepsItsWords
       }
     }
 
@@ -125,15 +126,15 @@ package driftcore@ds {
     rule parse-depends-only-on-text {
       title: no class of parse depends on a module of the core but text, so parsing reads syntax and what it means is the tool's
       @requirement REQ-00176-1
-      for class c in driftcore@ds@parse
-      never depends(c, x), x in driftcore@ds, not x in driftcore@ds@parse, not x in driftcore@ds@text
+      for class c in driftcore@drift@core::parse
+      never depends(c, x), x in driftcore@drift@core, not x in driftcore@drift@core::parse, not x in driftcore@drift@core::text
     }
 
     rule parse-operations-belong-to-classes {
       title: no function is written in the module of parse, so every operation of parse is a member of a class
       @requirement REQ-00177-1
-      for function f in driftcore@ds@parse
-      never f in driftcore@ds@parse
+      for function f in driftcore@drift@core::parse
+      never f in driftcore@drift@core::parse
     }
 
     dataclass ParsedFile {                   // one file read: its path, text, tree and whether it parsed
@@ -300,10 +301,11 @@ package driftcore@ds {
     }
 
   }
+  }
 }
 
 diagram CL_ParseNamespace {
   kind: class
-  include: driftcore@ds@parse::*
+  include: driftcore@drift@core::parse::*
   show: ownership
 }

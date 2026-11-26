@@ -1,4 +1,4 @@
-// LLD of the emit namespace (ds::emit, DS-394, DS-397, DS-398, DS-399): what a document is written into, at the bottom
+// LLD of the emit namespace (drift::core::emit, DS-394, DS-397, DS-398, DS-399): what a document is written into, at the bottom
 // of the engine like text. A sink takes, in the order a description gives them, the two halves the description says
 // once: the structure (records of named fields, lists and values) and the presentation (paragraphs, and tables of
 // rows), and a text already written in its technology, a drawing, as it is (DS-474). It writes the half its technology
@@ -8,7 +8,8 @@
 // nlohmann until it stops reading its own output back (DS-418). A pair of a document and a technology ds does not write
 // fails NotImplemented, and so does a sink that accepted nothing of the document it was handed.
 
-package driftcore@ds {
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
   // every sink of emit and every description of format realise it: the package's, not the module's (DS-399)
   requirement REQ-00204-1 {
     tags: architecture, emit, format
@@ -35,8 +36,8 @@ package driftcore@ds {
       title: Integration tests confirm one description is written as its structure in JSON and as its presentation in text, and a sink that accepted nothing of a document fails NotImplemented naming it
       method: test
       tests:
-        tests/integration/ds/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.OneDescriptionIsWrittenAsItsStructureInJsonAndAsItsPresentationInText
-        tests/integration/ds/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.ADocumentASinkAcceptedNothingOfFailsNotImplementedNamingIt
+        tests/integration/drift/core/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.OneDescriptionIsWrittenAsItsStructureInJsonAndAsItsPresentationInText
+        tests/integration/drift/core/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.ADocumentASinkAcceptedNothingOfFailsNotImplementedNamingIt
     }
   }
 
@@ -62,7 +63,7 @@ package driftcore@ds {
       title: Integration tests confirm a verbatim text is written as it is in text and refused in JSON
       method: test
       tests:
-        tests/integration/ds/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.AVerbatimTextIsWrittenAsItIsInTextAndRefusedInJson
+        tests/integration/drift/core/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.AVerbatimTextIsWrittenAsItIsInTextAndRefusedInJson
     }
   }
 
@@ -97,7 +98,7 @@ package driftcore@ds {
         title: Integration tests confirm every technology is made by its name by SinkFactory, and one with no sink fails NotImplemented naming what there is
         method: test
         tests:
-          tests/integration/ds/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.EachTechnologyIsMadeByItsNameAndOneWithNoSinkFailsNamingWhatThereIs
+          tests/integration/drift/core/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.EachTechnologyIsMadeByItsNameAndOneWithNoSinkFailsNamingWhatThereIs
       }
     }
 
@@ -126,27 +127,27 @@ package driftcore@ds {
     rule sinks-are-reached-through-their-interface {
       title: no module but emit itself depends on a sink of emit, so a door asks SinkFactory for one and every writer is lent one through its interface
       @requirement REQ-00202-3
-      for module b in driftcore@ds, class t in driftcore@ds@emit
-      where b != driftcore@ds@emit, t inherits i
+      for module b in driftcore@drift@core, class t in driftcore@drift@core::emit
+      where b != driftcore@drift@core::emit, t inherits i
       never depends(x, t), x in b
     }
 
     rule emit-depends-on-no-engine-module {
       title: nothing of emit depends on anything of the engine outside emit, so every module may write into a sink and a sink uses none
       @requirement REQ-00203-3
-      for class c in driftcore@ds@emit
-      never depends(c, x), x in driftcore@ds, not x in driftcore@ds@emit
+      for class c in driftcore@drift@core::emit
+      never depends(c, x), x in driftcore@drift@core, not x in driftcore@drift@core::emit
     }
 
     definition verbatim-call(y) {
       title: y is a message that hands a sink a verbatim text
-      if y calls driftcore@ds@emit::ISink::verbatim
+      if y calls driftcore@drift@core::emit::ISink::verbatim
     }
 
     rule a-verbatim-text-is-handed-once {
       title: no behaviour hands a sink two verbatim texts, so a text already written in the sink's technology is the whole of its document
       @requirement REQ-00300-1
-      for class c in driftcore@ds
+      for class c in driftcore@drift@core
       never m in c, s behaviour-of m, a in s, b in s, a != b, verbatim-call(a), verbatim-call(b)
     }
 
@@ -303,9 +304,10 @@ package driftcore@ds {
       return sink
     }
   }
+  }
 }
 
 diagram CL_Emit {
   kind: class
-  include: driftcore@ds@emit::*
+  include: driftcore@drift@core::emit::*
 }

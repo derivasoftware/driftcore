@@ -1,7 +1,7 @@
 #ifndef DRIFTSPEC_PALETTE_HPP
 #define DRIFTSPEC_PALETTE_HPP
 
-#include "ds/theme/Palette.hpp"
+#include "drift/core/theme/Palette.hpp"
 
 namespace driftspec {
 
@@ -91,8 +91,8 @@ inline const char* const kDrawingStyleSheet = R"CSS(
 
 /// DriftSpec's palette (driftcore L8), for the core's tests: its tokens and its pages' tokens, the stylesheet its
 /// drawings carry with a rule per kind, and each kind's badge in a terminal. DriftSpec itself hands the theme the same.
-inline const ds::theme::Palette& palette() {
-  using ds::theme::Palette;
+inline const drift::core::theme::Palette& palette() {
+  using drift::core::theme::Palette;
   static const Palette p(
       {
       {"text", "#1e293b", "#e2e8f0"},

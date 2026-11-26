@@ -1,7 +1,8 @@
-// LLD of the text namespace (ds::text, DS-344): what every module of the engine splits, joins, trims and escapes,
+// LLD of the text namespace (drift::core::text, DS-344): what every module of the engine splits, joins, trims and escapes,
 // in one place instead of a copy in each. None of it knows the model.
 
-package driftcore@ds {
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
   module text {
     @requirement REQ-00178-2                 // text depends on no other module of the engine (DS-374)
     @requirement REQ-00179-2                 // text holds no state (DS-374)
@@ -52,15 +53,15 @@ package driftcore@ds {
     rule text-depends-on-no-engine-module {
       title: a function of text depends on nothing of the engine outside text, so every module may use it and it uses none
       @requirement REQ-00178-2
-      for function f in driftcore@ds@text
-      never depends(f, x), x in driftcore@ds, not x in driftcore@ds@text
+      for function f in driftcore@drift@core::text
+      never depends(f, x), x in driftcore@drift@core, not x in driftcore@drift@core::text
     }
 
     rule text-holds-no-state {
       title: no attribute is written in the module of text, so its functions answer from what they are given
       @requirement REQ-00179-2
-      for attribute a in driftcore@ds@text
-      never a in driftcore@ds@text
+      for attribute a in driftcore@drift@core::text
+      never a in driftcore@drift@core::text
     }
 
     // a list written in a field, taken apart and put back (DS-185); the name says the items are trimmed
@@ -105,7 +106,7 @@ package driftcore@ds {
         title: Integration tests confirm the first byte of a text that is not UTF-8 is found once by text, marked by the parser at its line and column, and refused by the JSON sink
         method: test
         tests:
-          tests/integration/ds/parse/test_reading_a_folder.cpp::TestReadingAFolder.ATextThatIsNotUtf8IsFoundAtItsFirstSuchByteByTheParserAndRefusedByTheJsonSink
+          tests/integration/drift/core/parse/test_reading_a_folder.cpp::TestReadingAFolder.ATextThatIsNotUtf8IsFoundAtItsFirstSuchByteByTheParserAndRefusedByTheJsonSink
       }
     }
 
@@ -117,5 +118,6 @@ package driftcore@ds {
       // a surrogate or above U+10FFFF
       + static invalidAt(text: std::string_view) -> std::size_t
     }
+  }
   }
 }
