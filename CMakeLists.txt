@@ -1,89 +1,123 @@
-cmake_minimum_required(VERSION 3.20)
-project(driftcore LANGUAGES C CXX)
+cmake_minimum_required(VERSION 3.21) # PROJECT_IS_TOP_LEVEL
 
 # driftcore: the language-independent core of the drift tools, cut out of
-# DriftSpec as a proof of concept (text, emit, layout, theme, render's drawing
-# half, format's frame, parse). Namespace ds:: kept on purpose: the copy is
-# DriftSpec's code, and every change it needed is its own commit.
+# DriftSpec (text, emit, layout, theme, render's drawing half, format's frame,
+# parse). It builds on its own and as a subproject of a tool (DriftSpec takes it
+# with FetchContent): namespaced targets, DRIFTCORE_ options, no global settings,
+# its tests only when it is the top-level project.
+file(READ "${CMAKE_CURRENT_LIST_DIR}/VERSION" driftcore_version)
+string(STRIP "${driftcore_version}" driftcore_version)
+project(
+  driftcore
+  VERSION ${driftcore_version}
+  DESCRIPTION "The language-independent core of the drift tools"
+  LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-if(NOT CMAKE_BUILD_TYPE)
-  set(CMAKE_BUILD_TYPE Debug)
+option(DRIFTCORE_BUILD_TESTS "Build and register driftcore's tests"
+       ${PROJECT_IS_TOP_LEVEL})
+option(DRIFTCORE_WARNINGS "Compile driftcore's own sources with warnings"
+       ${PROJECT_IS_TOP_LEVEL})
+
+if(PROJECT_IS_TOP_LEVEL AND NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE
+      Debug
+      CACHE STRING "" FORCE)
 endif()
-add_compile_options(
-  $<$<COMPILE_LANGUAGE:CXX>:-Wall> $<$<COMPILE_LANGUAGE:CXX>:-Wextra>
-  $<$<COMPILE_LANGUAGE:CXX>:-Wpedantic>)
 
+# ---- third party: the lowest layer pins them -----------------------------------
+# A consumer that declares one of these before adding driftcore wins (the first
+# FetchContent declaration does); otherwise it takes driftcore's pins.
+# FETCHCONTENT_SOURCE_DIR_<NAME> builds from an existing checkout, offline.
 include(FetchContent)
-# The same pins as DriftSpec. FETCHCONTENT_SOURCE_DIR_<NAME> may point at an
-# existing checkout to build offline.
 FetchContent_Declare(
   tree_sitter
   GIT_REPOSITORY https://github.com/tree-sitter/tree-sitter.git
-  GIT_TAG v0.25.3)
+  GIT_TAG v0.25.3
+  GIT_SHALLOW TRUE)
 FetchContent_Declare(
   nlohmann_json
-  URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
-FetchContent_Declare(
-  googletest
-  GIT_REPOSITORY https://github.com/google/googletest.git
-  GIT_TAG v1.14.0)
+  URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+  URL_HASH
+    SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_Declare(
   miniz
   GIT_REPOSITORY https://github.com/richgel999/miniz.git
-  GIT_TAG 3.0.2)
-set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+  GIT_TAG 3.0.2
+  GIT_SHALLOW TRUE)
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5) # miniz still declares an old minimum
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_FUZZERS OFF CACHE BOOL "" FORCE)
 set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(INSTALL_PROJECT OFF CACHE BOOL "" FORCE)
-set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(nlohmann_json googletest miniz)
-FetchContent_GetProperties(tree_sitter)
-if(NOT tree_sitter_POPULATED)
-  FetchContent_Populate(tree_sitter)
+FetchContent_MakeAvailable(nlohmann_json miniz)
+
+# the tree-sitter runtime, one target for the core and every grammar a tool
+# hands it; a consumer that already defines it is reused
+if(NOT TARGET driftcore_tree_sitter)
+  FetchContent_GetProperties(tree_sitter)
+  if(NOT tree_sitter_POPULATED)
+    FetchContent_Populate(tree_sitter)
+  endif()
+  add_library(driftcore_tree_sitter STATIC
+              ${tree_sitter_SOURCE_DIR}/lib/src/lib.c)
+  target_include_directories(
+    driftcore_tree_sitter
+    PUBLIC ${tree_sitter_SOURCE_DIR}/lib/include
+    PRIVATE ${tree_sitter_SOURCE_DIR}/lib/src)
+  add_library(driftcore::tree_sitter ALIAS driftcore_tree_sitter)
 endif()
-add_library(tree_sitter_runtime STATIC ${tree_sitter_SOURCE_DIR}/lib/src/lib.c)
-target_include_directories(
-  tree_sitter_runtime
-  PUBLIC ${tree_sitter_SOURCE_DIR}/lib/include
-  PRIVATE ${tree_sitter_SOURCE_DIR}/lib/src)
 
 # ---- the core ----------------------------------------------------------------
-file(GLOB_RECURSE driftcore_SOURCES CONFIGURE_DEPENDS src/ds/*.cpp)
+file(GLOB_RECURSE driftcore_SOURCES CONFIGURE_DEPENDS
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/ds/*.cpp)
 add_library(driftcore STATIC ${driftcore_SOURCES})
-target_include_directories(driftcore PUBLIC include)
+add_library(driftcore::driftcore ALIAS driftcore)
+target_include_directories(driftcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(driftcore PUBLIC cxx_std_17)
 target_link_libraries(
   driftcore
-  PUBLIC tree_sitter_runtime nlohmann_json::nlohmann_json
+  PUBLIC driftcore::tree_sitter nlohmann_json::nlohmann_json
   PRIVATE miniz)
+if(DRIFTCORE_WARNINGS AND NOT MSVC)
+  target_compile_options(driftcore PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
-# ---- a language for the tests: DriftSpec, a fixture ----------------------------
-# The core names no language: a language hands the parser its grammar, its
-# extension and its field names (parse::Language). parse's tests read DriftSpec,
-# so DriftSpec's half of that seam lives here as a fixture.
-add_library(driftspec_language STATIC fixtures/driftspec/grammar/src/parser.c
-                                       fixtures/driftspec/grammar/src/scanner.c
-                                       fixtures/driftspec/src/Language.cpp)
-target_include_directories(driftspec_language
-                           PRIVATE fixtures/driftspec/grammar/src
-                           PUBLIC fixtures/driftspec/include)
-target_link_libraries(driftspec_language PUBLIC driftcore)
+# ---- tests: only when asked, by default when driftcore is the top level ---------
+if(DRIFTCORE_BUILD_TESTS)
+  FetchContent_Declare(
+    googletest
+    GIT_REPOSITORY https://github.com/google/googletest.git
+    GIT_TAG v1.14.0
+    GIT_SHALLOW TRUE)
+  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(googletest)
 
-# ---- tests -------------------------------------------------------------------
-enable_testing()
-file(GLOB_RECURSE driftcore_TESTS CONFIGURE_DEPENDS "tests/*/test_*.cpp")
-foreach(test_src IN LISTS driftcore_TESTS)
-  get_filename_component(test_name ${test_src} NAME_WE)
-  add_executable(${test_name} ${test_src})
-  target_link_libraries(${test_name} PRIVATE driftcore driftspec_language
-                                             GTest::gtest_main)
-  target_compile_definitions(
-    ${test_name}
-    PRIVATE
-      DRIFTSPEC_CORPUS_DIR="${CMAKE_SOURCE_DIR}/fixtures/driftspec/tests/corpus"
-      DRIFTSPEC_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-  add_test(NAME ${test_name} COMMAND ${test_name})
-endforeach()
+  # The core names no language: a language hands the parser its grammar, its
+  # extension and its field names (parse::Language). parse's tests read
+  # DriftSpec, so DriftSpec's half of that seam is a fixture of the tests only.
+  set(fixture ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/driftspec)
+  add_library(driftcore_fixture_driftspec STATIC
+              ${fixture}/grammar/src/parser.c ${fixture}/grammar/src/scanner.c
+              ${fixture}/src/Language.cpp)
+  target_include_directories(
+    driftcore_fixture_driftspec
+    PRIVATE ${fixture}/grammar/src
+    PUBLIC ${fixture}/include)
+  target_link_libraries(driftcore_fixture_driftspec PUBLIC driftcore)
+
+  enable_testing()
+  file(GLOB_RECURSE driftcore_TESTS CONFIGURE_DEPENDS
+       ${CMAKE_CURRENT_SOURCE_DIR}/tests/*/test_*.cpp)
+  foreach(test_src IN LISTS driftcore_TESTS)
+    get_filename_component(test_name ${test_src} NAME_WE)
+    add_executable(${test_name} ${test_src})
+    target_link_libraries(${test_name} PRIVATE driftcore driftcore_fixture_driftspec
+                                               GTest::gtest_main)
+    target_compile_definitions(
+      ${test_name}
+      PRIVATE DRIFTSPEC_CORPUS_DIR="${fixture}/tests/corpus"
+              DRIFTSPEC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME ${test_name} COMMAND ${test_name})
+  endforeach()
+endif()

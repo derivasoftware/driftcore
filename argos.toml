@@ -1,0 +1,29 @@
+# Argos repository configuration for driftcore.
+#
+# [project].asil NA: the Owner Protocol's autonomous loop applies; the coordinator merges on green.
+
+[project]
+asil = "NA"
+
+# The design, the requirements, the verifications and the constraints are written in DriftSpec, under design/
+# (each module's design follows from DriftSpec's own, module by module).
+[requirements]
+driftspec = ["design"]
+
+[verifications]
+driftspec = ["design"]
+
+[constraints]
+driftspec = ["design"]
+
+[design]
+driftspec = ["design"]
+
+# The core is C++ under src/ and include/. fixtures/ (DriftSpec's grammar and language, for parse's tests) is
+# a language the tests read, not one of driftcore's units.
+[sources]
+cpp = ["src", "include"]
+
+# GoogleTest executables named test_*, under tests/unit/<package>/ and tests/integration/<package>/.
+[tests]
+gtest = ["tests"]
