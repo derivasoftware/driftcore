@@ -10,21 +10,13 @@
 namespace ds {
 namespace parse {
 
-std::string SyntaxError::contextOf(TSNode node) {
-  static const std::pair<const char*, const char*> kWhere[] = {
-      {"class_body", "in a class"},        {"member_body", "in the body of a member"},
-      {"module", "in a module"},           {"package", "in a package"},
-      {"interface", "in an interface"},    {"operation", "in an operation"},
-      {"sequence", "in a sequence"},       {"state", "in a state machine"},
-      {"requirement", "in a requirement"}, {"verification", "in a verification"},
-      {"constraint", "in a constraint"},   {"usecase", "in a use case"},
-      {"diagram", "in a diagram"},         {"source_file", "at the top of the file"}};
+std::string SyntaxError::contextOf(TSNode node) const {
   for (TSNode n = ts_node_parent(node); !ts_node_is_null(n); n = ts_node_parent(n)) {
     const std::string type = ts_node_type(n);
-    for (const auto& w : kWhere)
-      if (type == w.first) return w.second;
+    for (const auto& place : language_.places)
+      if (type == place.first) return " " + place.second;
   }
-  return "at the top of the file";
+  return language_.elsewhere.empty() ? "" : " " + language_.elsewhere;
 }
 
 std::string SyntaxError::expectedAt(TSNode node) {
@@ -51,7 +43,7 @@ bool SyntaxError::place(TSNode node, ParsedFile& file) const {
     file.errorLine = static_cast<int>(at.row) + 1;
     file.errorColumn = static_cast<int>(at.column) + 1;
     if (missing) {
-      file.errorDetail = std::string("missing `") + ts_node_type(node) + "` " + contextOf(node);
+      file.errorDetail = std::string("missing `") + ts_node_type(node) + "`" + contextOf(node);
       const std::string expected = expectedAt(node);  // the parser closed early: what was written there is not taken
       if (!expected.empty()) file.errorDetail += ", which takes " + expected;
     } else {
@@ -62,7 +54,7 @@ bool SyntaxError::place(TSNode node, ParsedFile& file) const {
         while (cut > 0 && (static_cast<unsigned char>(snippet[cut]) & 0xC0) == 0x80) --cut;
         snippet = snippet.substr(0, cut) + "...";
       }
-      file.errorDetail = "unexpected `" + snippet + "` " + contextOf(node);
+      file.errorDetail = "unexpected `" + snippet + "`" + contextOf(node);
       const std::string expected = expectedAt(node);
       if (!expected.empty()) file.errorDetail += "; it takes " + expected;
     }

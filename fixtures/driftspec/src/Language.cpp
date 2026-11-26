@@ -26,6 +26,14 @@ std::shared_ptr<const ds::parse::Language> language() {
     auto made = std::make_shared<ds::parse::Language>();
     made->grammar = tree_sitter_driftspec();
     made->extension = ".ds";
+    made->places = {{"class_body", "in a class"},        {"member_body", "in the body of a member"},
+                    {"module", "in a module"},           {"package", "in a package"},
+                    {"interface", "in an interface"},    {"operation", "in an operation"},
+                    {"sequence", "in a sequence"},       {"state", "in a state machine"},
+                    {"requirement", "in a requirement"}, {"verification", "in a verification"},
+                    {"constraint", "in a constraint"},   {"usecase", "in a use case"},
+                    {"diagram", "in a diagram"},         {"source_file", "at the top of the file"}};
+    made->elsewhere = "at the top of the file";
     for (std::size_t i = 0; i <= static_cast<std::size_t>(ds::parse::Field::visibility); ++i)
       made->fields.emplace_back(nameOf(static_cast<ds::parse::Field>(i)));
     return std::shared_ptr<const ds::parse::Language>(made);
