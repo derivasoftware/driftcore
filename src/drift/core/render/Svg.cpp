@@ -6,6 +6,7 @@
 #include <map>
 #include <regex>
 #include <sstream>
+#include <stdexcept>
 #include <vector>
 
 #include "drift/core/render/ComposerFactory.hpp"
@@ -405,7 +406,8 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
   const SequenceLayout& s = *figure.sequence;
   const Metrics& M = metrics_;
   const std::string& style = style_;
-  const std::string& sequenceStyle = sequenceStyle_;
+  if (!sequence_.second.empty()) throw std::logic_error(sequence_.second);
+  const std::string& sequenceStyle = sequence_.first;
   const int HEAD_H = s.headHeight, MARGIN = s.margin, SELF_W = s.selfWidth, FRAME_HEAD = 22;
   const std::vector<Lane>& lanes = s.lanes;
   const std::map<std::string, size_t>& laneOf = s.laneOf;
@@ -619,7 +621,15 @@ Svg::Svg(const theme::Theme& theme, const Notation& notation)
     : metrics_(Metrics::svg(theme.measures(theme::Sink::svg))),
       notation_(notation),
       style_(theme::ThemeWriterFactory::of().at("svg")->write(theme)),
-      sequenceStyle_(theme::ThemeWriterFactory::of().at("sequence")->write(theme)) {}
+      sequence_(sequenceStyleOf(theme)) {}
+
+std::pair<std::string, std::string> Svg::sequenceStyleOf(const theme::Theme& theme) {
+  try {
+    return {theme::ThemeWriterFactory::of().at("sequence")->write(theme), ""};
+  } catch (const std::logic_error& e) {
+    return {"", e.what()};
+  }
+}
 
 std::string Svg::render(const IrDocument& doc, int maxWidth) const {
   if (doc.table && !doc.table->columns.empty()) return draw(ComposerFactory::of("table", "svg", metrics_, notation_)->compose(doc, maxWidth));
