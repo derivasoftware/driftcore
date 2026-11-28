@@ -1,6 +1,7 @@
 # CI for driftcore, the drift tools' language-independent core. The shared pattern (one-pipeline workflow
-# rules, rebase-gate, version-bump, the cmake+gtest job, the C++ evidence job and the argos-diagnose gate) lives
-# in deriva/infra/ci-templates, as for DriftSpec; this file carries only driftcore's knobs.
+# rules, rebase-gate, version-bump, the cmake+gtest job, the C++ evidence job, the pre-commit gate and the
+# argos-diagnose gate) lives in deriva/infra/ci-templates, as for DriftSpec; this file carries only driftcore's
+# knobs.
 
 include:
   - project: deriva/infra/ci-templates
@@ -8,6 +9,7 @@ include:
     file:
       - /templates/base.yml
       - /templates/cpp.yml
+      - /templates/precommit.yml
       - /templates/argos-gate.yml
 
 variables:
@@ -72,8 +74,9 @@ cpp-evidence:
 # written in DriftSpec (argos.toml), and the fleet's plugins carry no DriftSpec reader: the gate installs it, as
 # DriftSpec's own gate does, with the driftspec package it reads through, the one DriftSpec's main publishes to
 # the group's index (DriftSpec's gate takes the wheel its pipeline builds instead).
+# the gate waits for pre-commit too (DS-607), as DriftSpec's: a merge request whose hooks fail is not diagnosed
 argos-diagnose:
-  needs: [cpp-test, cpp-evidence]
+  needs: [cpp-test, cpp-evidence, pre-commit]
   script:
     - pip install --no-deps --upgrade "argos-design-driftspec" "driftspec"
     - !reference [.argos-diagnose-gate, script]

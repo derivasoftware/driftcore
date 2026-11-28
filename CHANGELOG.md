@@ -7,11 +7,16 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.25 (unreleased)
+
+- CI runs the pre-commit hooks (ci-templates' pre-commit job) on every merge request, and the argos gate waits
+  for them (DS-607, !25)
+
 ## 0.1.24 (unreleased)
 
 - A release on every pipeline: release-build makes the source archive, its SHA-256, the release notes and the
   changelog, and on main release-publish uploads them to this project's package registry, once per version;
-  RELEASING.md says the version and changelog rules and what a consumer pins (DS-611)
+  RELEASING.md says the version and changelog rules and what a consumer pins (DS-611, !24)
 
 ## 0.1.23 (unreleased)
 
