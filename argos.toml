@@ -19,7 +19,7 @@ driftspec = ["design"]
 [design]
 driftspec = ["design"]
 
-# The core is C++ under src/ and include/. fixtures/ (DriftSpec's grammar and language, for parse's tests) is
+# The core is C++ under src/ and include/. fixtures/ (sketch, the tests' own language: its grammar, notation, palette) is
 # a language the tests read, not one of driftcore's units.
 [sources]
 cpp = ["src", "include"]

@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <string>
 
-#include "driftspec/Palette.hpp"
+#include "sketch/Palette.hpp"
 #include "drift/core/theme/Theme.hpp"
 
 namespace {
@@ -12,15 +12,15 @@ namespace {
 /// The one source of style (DS-393): a token by its name, the font and how it measures on each sink, and the terminal's
 /// palette with the colour a host that paints cells gives each code.
 TEST(TestTheme, ATokenIsFoundByItsNameWithItsLightAndDarkValues) {
-  const drift::core::theme::Theme theme{driftspec::palette()};
-  EXPECT_EQ(theme.token("text").light, "#1d1d1d");  // driftspec's: the playground's foreground (DS-490)
-  EXPECT_EQ(theme.token("text").dark, "#e9e9e9");
+  const drift::core::theme::Theme theme{sketch::palette()};
+  EXPECT_EQ(theme.token("text").light, "#2067fb");  // the language's (sketch's)
+  EXPECT_EQ(theme.token("text").dark, "#00f118");
   EXPECT_EQ(theme.token("stroke-width").dark, "");  // the same in a dark page
   EXPECT_THROW(theme.token("no-such-token"), std::logic_error);
 }
 
 TEST(TestTheme, TheFontMeasuresInPixelsOnAPageAndInCellsInATerminal) {
-  const drift::core::theme::Theme theme{driftspec::palette()};
+  const drift::core::theme::Theme theme{sketch::palette()};
   EXPECT_EQ(theme.font().sizePx, 12);
   EXPECT_EQ(theme.measures(drift::core::theme::Sink::svg).advance, 8);
   EXPECT_EQ(theme.measures(drift::core::theme::Sink::svg).lineHeight, 18);
@@ -31,7 +31,7 @@ TEST(TestTheme, TheFontMeasuresInPixelsOnAPageAndInCellsInATerminal) {
 /// The colour a host that paints cells gives each terminal code: the light value of the first role that names it, a
 /// drawing token of the language's palette.
 TEST(TestTheme, EveryTerminalCodeHasTheColourOfItsFirstRole) {
-  const drift::core::theme::Theme theme{driftspec::palette()};
+  const drift::core::theme::Theme theme{sketch::palette()};
   const auto& c = theme.cellColours();
   const auto rgb = [&theme](const char* token) {
     return static_cast<std::uint32_t>(std::stoul(theme.token(token).light.substr(1), nullptr, 16));
@@ -42,7 +42,7 @@ TEST(TestTheme, EveryTerminalCodeHasTheColourOfItsFirstRole) {
   EXPECT_EQ(c.at("31"), rgb("vis-private"));
   EXPECT_EQ(c.at("33"), rgb("vis-protected"));
   EXPECT_EQ(c.at("35"), rgb("badge-abstract"));
-  EXPECT_EQ(c.at("2"), 0x6a6a6au);  // driftspec's muted, the playground's (DS-490)
+  EXPECT_EQ(c.at("2"), 0xb1a56au);  // sketch's muted
   EXPECT_EQ(c.size(), 6u);
   EXPECT_EQ(theme.sgr(drift::core::theme::Role::changed), "33");
 }

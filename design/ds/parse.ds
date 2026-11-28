@@ -68,13 +68,13 @@ package driftcore@drift {
         own, no longer DriftSpec's. Revision 3 (DS-523, the driftcause roadmap's C2): the words of where an error
         sits are the language's table, not the core's, so driftcause says them in its own.
       tags: parse, syntax, manual
-      verification VER-00349-2 {
-        status: approved
+      verification VER-00349-3 {
+        status: draft
         title: Integration tests confirm a syntax error says where it sits, in the words of the language it was read in, and what the grammar takes there
         method: test
         tests:
-          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AWordTheGrammarDoesNotTakeNamesWhatTheModuleTakes
-          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.ADeclarationAnInterfaceDoesNotHoldNamesWhatItHolds
+          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AWordTheGrammarDoesNotTakeNamesWhatTheGroupTakes
+          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.ADeclarationABoxDoesNotHoldNamesWhatItHolds
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.WhereAnErrorSitsIsSaidInTheWordsOfTheLanguageItWasReadIn
       }
     }

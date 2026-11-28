@@ -3,7 +3,7 @@
 #include <string>
 #include <utility>
 
-#include "driftspec/Palette.hpp"
+#include "sketch/Palette.hpp"
 #include "drift/core/render/Figure.hpp"
 #include "drift/core/render/Ir.hpp"
 #include "drift/core/render/Layout.hpp"
@@ -12,7 +12,7 @@
 namespace {
 
 /// The style the drawings are written in, made once for the file (DS-393).
-const drift::core::theme::Theme kTheme{driftspec::palette()};
+const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::IrNode box(const std::string& id, const std::string& label) {
   drift::core::render::IrNode n;

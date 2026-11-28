@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "driftspec/Notation.hpp"
+#include "sketch/Notation.hpp"
 #include "drift/core/render/Ir.hpp"
 #include "drift/core/render/Svg.hpp"
 #include "drift/core/theme/Palette.hpp"
@@ -29,7 +29,7 @@ class TestThemeWithoutSequences : public ::testing::Test {
 };
 
 TEST_F(TestThemeWithoutSequences, AThemeWithNoSequencePaletteDrawsAGraph) {
-  const std::string svg = drift::core::render::Svg(theme_, driftspec::notation())
+  const std::string svg = drift::core::render::Svg(theme_, sketch::notation())
                               .render(drift::core::render::IrDocument::parse(
                                   R"J({"ir": 1, "title": "Kin", "kind": "class",
                                        "nodes": [{"id": "p@m::Base", "kind": "box", "label": "Base", "classifier": "class"},
@@ -41,7 +41,7 @@ TEST_F(TestThemeWithoutSequences, AThemeWithNoSequencePaletteDrawsAGraph) {
 }
 
 TEST_F(TestThemeWithoutSequences, AThemeWithNoSequencePaletteRefusesASequence) {
-  const drift::core::render::Svg drawing(theme_, driftspec::notation());
+  const drift::core::render::Svg drawing(theme_, sketch::notation());
   const auto sequence = drift::core::render::IrDocument::parse(
       R"J({"ir": 1, "title": "s", "nodes": [{"id": "a", "kind": "lifeline", "label": "a"}, {"id": "b", "kind": "lifeline", "label": "b"}],
           "edges": [{"from": "a", "to": "b", "kind": "message", "label": "go", "order": 0}]})J");

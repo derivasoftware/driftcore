@@ -1,9 +1,9 @@
 # Pre-commit hooks scaffolded by argos init --language cpp (REQ-00469-1), as DriftSpec's (DS-606), without its
 # clang-format and cmake-format: driftcore's sources keep the formatting they were cut out of DriftSpec with.
 # Extend as the project's toolchain grows; the default set keeps `pre-commit run --all-files` green.
-# The fixture's generated parser sources are tree-sitter's, not ours; the fixture's theme references are what
-# driftspec's ds_theme writes, byte for byte (DS-592): no hook may rewrite their whitespace.
-exclude: ^(fixtures/driftspec/grammar/src/|fixtures/driftspec/tests/theme/.*\.css$)
+# The fixture's generated parser sources are tree-sitter's, not ours; the fixture's theme references are what the
+# theme wrote from sketch's palette, byte for byte (DS-646): no hook may rewrite their whitespace.
+exclude: ^(fixtures/sketch/grammar/src/|fixtures/sketch/tests/theme/.*\.css$)
 repos:
   - repo: local
     hooks:

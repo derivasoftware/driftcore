@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "driftspec/Notation.hpp"
+#include "sketch/Notation.hpp"
 #include "drift/core/render/Notation.hpp"
 
 namespace {
@@ -10,20 +10,20 @@ using Tip = drift::core::render::Notation::Tip;
 
 /// The badge a node carries is the language's letter, the same in the SVG and in the text drawing (DS-118).
 TEST(TestNotation, EachClassifierHasTheBadgeLetterTheLanguageGivesIt) {
-  const drift::core::render::Notation& n = driftspec::notation();
-  EXPECT_EQ(n.badgeOf("function", false), "f");
-  EXPECT_EQ(n.badgeOf("interface", true), "I");
-  EXPECT_EQ(n.badgeOf("constraint", false), "K");
-  EXPECT_EQ(n.badgeOf("", true), "A");  // an abstract class names no classifier
-  EXPECT_EQ(n.badgeOf("", false), "C");
-  EXPECT_EQ(n.badgeOf("usecase", false), "U");  // one the table does not name: its first letter
+  const drift::core::render::Notation& n = sketch::notation();
+  EXPECT_EQ(n.badgeOf("dial", false), "d");
+  EXPECT_EQ(n.badgeOf("gauge", true), "G");
+  EXPECT_EQ(n.badgeOf("widget", false), "W");
+  EXPECT_EQ(n.badgeOf("", true), "X");  // an abstract box names no classifier
+  EXPECT_EQ(n.badgeOf("", false), "B");
+  EXPECT_EQ(n.badgeOf("lever", false), "L");  // one the table does not name: its first letter
 }
 
 TEST(TestNotation, ASectionHoldsMembersWhenTheLanguageSaysItDoes) {
-  const drift::core::render::Notation& n = driftspec::notation();
-  EXPECT_TRUE(n.holdsMembers("attributes"));
-  EXPECT_TRUE(n.holdsMembers("methods"));
-  for (const char* offered : {"package", "namespace", "interface", "class", "dataclass", "enum", "function"})
+  const drift::core::render::Notation& n = sketch::notation();
+  EXPECT_TRUE(n.holdsMembers("fields"));
+  EXPECT_TRUE(n.holdsMembers("actions"));
+  for (const char* offered : {"attributes", "methods", "group", "widget", "gauge", "dial"})
     EXPECT_FALSE(n.holdsMembers(offered)) << offered;  // a compartment of a closed box: names, all of that kind
 }
 
@@ -41,9 +41,9 @@ TEST(TestNotation, AWordTheNotationDoesNotHoldIsDrawnPlainly) {
   EXPECT_FALSE(none.routesCurved("state"));
 }
 
-/// What a language says of its words is what the drawing reads: DriftSpec's shapes, edges, actor and curves.
+/// What a language says of its words is what the drawing reads: its shapes, edges, actor and curves.
 TEST(TestNotation, EachWordIsDrawnAsTheLanguageSays) {
-  const drift::core::render::Notation& n = driftspec::notation();
+  const drift::core::render::Notation& n = sketch::notation();
   EXPECT_EQ(n.shapeOf("initial"), Shape::start);
   EXPECT_EQ(n.shapeOf("state"), Shape::capsule);
   EXPECT_TRUE(n.isLane("lifeline"));
@@ -53,8 +53,8 @@ TEST(TestNotation, EachWordIsDrawnAsTheLanguageSays) {
   EXPECT_TRUE(n.edgeOf("composition").atSource);
   EXPECT_EQ(n.edgeOf("aggregation").svg, Tip::diamond);
   EXPECT_EQ(n.edgeOf("attachment").text, Tip::none);
-  EXPECT_TRUE(n.routesCurved("state"));  // a state diagram's edges are curves (DS-443)
-  EXPECT_FALSE(n.routesCurved("class"));
+  EXPECT_TRUE(n.routesCurved("flow"));  // a flow diagram's edges are curves (DS-443)
+  EXPECT_FALSE(n.routesCurved("state"));
 }
 
 }  // namespace
@@ -71,7 +71,7 @@ TEST(TestNotation, ANodeKindIsBadgedOrDashedOnlyWhenTheLanguageSaysSo) {
   EXPECT_TRUE(n.isBadged("latent"));
   EXPECT_TRUE(n.isDashed("latent"));
   EXPECT_FALSE(n.isDashed("node"));
-  EXPECT_FALSE(driftspec::notation().isBadged("state"));  // DriftSpec's capsule keeps no badge
+  EXPECT_FALSE(sketch::notation().isBadged("state"));  // sketch's capsule keeps no badge
   drift::core::render::EdgeStyle bidirected;
   EXPECT_FALSE(bidirected.bothEnds);
   n.edge("bidirected", {Tip::arrow, Tip::arrow, true, false, false, true});
@@ -82,7 +82,7 @@ TEST(TestNotation, ANodeKindIsBadgedOrDashedOnlyWhenTheLanguageSaysSo) {
 TEST(TestNotation, TheLeastWidthOfANodeWithNoStereotypeIsTheLanguages) {
   drift::core::render::Notation n;
   EXPECT_EQ(n.leastWidthOf(), 16);
-  EXPECT_EQ(driftspec::notation().leastWidthOf(), 16);  // DriftSpec keeps it
+  EXPECT_EQ(sketch::notation().leastWidthOf(), 16);  // sketch keeps it
   n.leastWidth(0);
   EXPECT_EQ(n.leastWidthOf(), 0);
 }

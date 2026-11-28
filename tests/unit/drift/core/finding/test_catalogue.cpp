@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "drift/core/finding/Catalogue.hpp"
-#include "driftspec/Severities.hpp"
+#include "sketch/Severities.hpp"
 
 namespace {
 
@@ -23,7 +23,7 @@ std::vector<Row> rows() {
 
 /// rowOf is one slot by the code's place; codeOf searches the printed codes and answers nullptr for none.
 TEST(TestCatalogue, RowOfAndCodeOfReadTheSameRows) {
-  const Catalogue catalogue(rows(), driftspec::severities());
+  const Catalogue catalogue(rows(), sketch::severities());
   EXPECT_EQ(&catalogue.rowOf(Code::B), &catalogue.rows()[1]);
   EXPECT_EQ(catalogue.codeOf("E-A"), &catalogue.rowOf(Code::A));
   EXPECT_EQ(catalogue.codeOf("E-C"), nullptr);
@@ -32,7 +32,7 @@ TEST(TestCatalogue, RowOfAndCodeOfReadTheSameRows) {
 
 /// finding copies the row's printed code and severity id, and moves in what it is handed.
 TEST(TestCatalogue, FindingIsMadeFromTheRowOfItsCode) {
-  const Catalogue catalogue(rows(), driftspec::severities());
+  const Catalogue catalogue(rows(), sketch::severities());
   const drift::core::finding::Finding a = catalogue.finding(Code::B, "m", Location{"f", 1, 2});
   EXPECT_EQ(a.code, "W-B");
   EXPECT_EQ(a.severity, SeverityId{1});
@@ -53,10 +53,10 @@ TEST(TestCatalogue, TheCatalogueKeepsItsOwnTable) {
 TEST(TestCatalogue, RowsThatAreNotOnePerCodeAreRefused) {
   std::vector<Row> more = rows();
   more.push_back({static_cast<Code>(2), "W-C", SeverityId{1}, "c", "fix c"});
-  EXPECT_THROW(Catalogue(more, driftspec::severities()), std::invalid_argument);
+  EXPECT_THROW(Catalogue(more, sketch::severities()), std::invalid_argument);
   std::vector<Row> twice = rows();
   twice[1].id = Code::A;
-  EXPECT_THROW(Catalogue(twice, driftspec::severities()), std::invalid_argument);
+  EXPECT_THROW(Catalogue(twice, sketch::severities()), std::invalid_argument);
 }
 
 }  // namespace

@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "driftspec/Notation.hpp"
+#include "sketch/Notation.hpp"
 #include "drift/core/render/Ir.hpp"
 #include "drift/core/render/SequenceProjection.hpp"
 
@@ -36,7 +36,7 @@ TEST(TestSequenceProjection, TheLifelinesMessagesAndFramesBecomeTheGraphInOrder)
   alt.dividers = {{1, "else"}};
   doc.nodes = {node("a", "lifeline", "User", "actor"), alt, node("b", "lifeline", "Shop", "participant")};
   doc.edges = {message("b", "b", "check()", 1), message("a", "b", "buy()", 0), message("a", "nobody", "lost()", 2)};
-  const drift::core::render::SequenceProjection p(doc, driftspec::notation());
+  const drift::core::render::SequenceProjection p(doc, sketch::notation());
   const drift::core::layout::SequenceGraph& g = p.graph();
   ASSERT_EQ(g.lanes.size(), 2u);
   EXPECT_TRUE(g.lanes[0].actor);

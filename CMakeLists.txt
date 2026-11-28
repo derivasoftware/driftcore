@@ -96,17 +96,18 @@ if(DRIFTCORE_BUILD_TESTS)
   FetchContent_MakeAvailable(googletest)
 
   # The core names no language: a language hands the parser its grammar, its
-  # extension and its field names (parse::Language). parse's tests read
-  # DriftSpec, so DriftSpec's half of that seam is a fixture of the tests only.
-  set(fixture ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/driftspec)
-  add_library(driftcore_fixture_driftspec STATIC
-              ${fixture}/grammar/src/parser.c ${fixture}/grammar/src/scanner.c
-              ${fixture}/src/Language.cpp ${fixture}/src/Palette.cpp)
+  # extension and its field names (parse::Language), the renderer its notation
+  # and the theme its palette. The tests read sketch, a language of their own
+  # (DS-646), a fixture of the tests only.
+  set(fixture ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/sketch)
+  add_library(driftcore_fixture_sketch STATIC
+              ${fixture}/grammar/src/parser.c ${fixture}/src/Language.cpp
+              ${fixture}/src/Palette.cpp)
   target_include_directories(
-    driftcore_fixture_driftspec
+    driftcore_fixture_sketch
     PRIVATE ${fixture}/grammar/src
     PUBLIC ${fixture}/include)
-  target_link_libraries(driftcore_fixture_driftspec PUBLIC driftcore)
+  target_link_libraries(driftcore_fixture_sketch PUBLIC driftcore)
 
   enable_testing()
   file(GLOB_RECURSE driftcore_TESTS CONFIGURE_DEPENDS
@@ -114,12 +115,12 @@ if(DRIFTCORE_BUILD_TESTS)
   foreach(test_src IN LISTS driftcore_TESTS)
     get_filename_component(test_name ${test_src} NAME_WE)
     add_executable(${test_name} ${test_src})
-    target_link_libraries(${test_name} PRIVATE driftcore driftcore_fixture_driftspec
+    target_link_libraries(${test_name} PRIVATE driftcore driftcore_fixture_sketch
                                                GTest::gtest_main)
     target_compile_definitions(
       ${test_name}
-      PRIVATE DRIFTSPEC_CORPUS_DIR="${fixture}/tests/corpus"
-              DRIFTSPEC_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+      PRIVATE SKETCH_CORPUS_DIR="${fixture}/tests/corpus"
+              DRIFTCORE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME ${test_name} COMMAND ${test_name})
   endforeach()
 endif()

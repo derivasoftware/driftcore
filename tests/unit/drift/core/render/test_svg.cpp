@@ -2,8 +2,8 @@
 
 #include <string>
 
-#include "driftspec/Notation.hpp"
-#include "driftspec/Palette.hpp"
+#include "sketch/Notation.hpp"
+#include "sketch/Palette.hpp"
 #include "drift/core/render/Ir.hpp"
 #include "drift/core/render/Notation.hpp"
 #include "drift/core/render/Svg.hpp"
@@ -11,7 +11,7 @@
 
 namespace {
 
-const drift::core::theme::Theme kTheme{driftspec::palette()};
+const drift::core::theme::Theme kTheme{sketch::palette()};
 const char* const kBaseAndChild = R"({"ir":1,"title":"Kin","kind":"class",
   "nodes":[{"id":"p@m::Base","kind":"box","label":"Base","classifier":"class"},
            {"id":"p@m::Child","kind":"box","label":"Child","classifier":"class"}],
@@ -19,7 +19,7 @@ const char* const kBaseAndChild = R"({"ir":1,"title":"Kin","kind":"class",
 
 /// A box diagram is one SVG: its stylesheet, every box by its identity and classifier, the edge ending in its tip.
 TEST(TestSvg, ADiagramIsOneSvgWithItsStyleItsBoxesAndItsEdges) {
-  const std::string svg = drift::core::render::Svg(kTheme, driftspec::notation()).render(drift::core::render::IrDocument::parse(kBaseAndChild));
+  const std::string svg = drift::core::render::Svg(kTheme, sketch::notation()).render(drift::core::render::IrDocument::parse(kBaseAndChild));
   EXPECT_EQ(svg.rfind("<svg", 0), 0u) << svg.substr(0, 80);
   EXPECT_NE(svg.find("<style>"), std::string::npos);
   EXPECT_NE(svg.find("data-id=\"p@m::Base\" class=\"pr-box pr-classifier-class\""), std::string::npos);
@@ -28,7 +28,7 @@ TEST(TestSvg, ADiagramIsOneSvgWithItsStyleItsBoxesAndItsEdges) {
 
 /// The same document is drawn the same way at every draw, its ids stable.
 TEST(TestSvg, ItIsDeterministic) {
-  const drift::core::render::Svg svg(kTheme, driftspec::notation());
+  const drift::core::render::Svg svg(kTheme, sketch::notation());
   const auto doc = drift::core::render::IrDocument::parse(kBaseAndChild);
   EXPECT_EQ(svg.render(doc), svg.render(doc));
 }
@@ -63,7 +63,7 @@ TEST(TestSvg, ACapsuleCarriesItsBadgeANodeWithNoLetterNoneAndAnEdgeItsTipAtEachE
   EXPECT_NE(svg.find("arrow-start\" viewBox"), std::string::npos);
   EXPECT_NE(svg.find("orient=\"auto-start-reverse\""), std::string::npos);
   // a drawing with no such edge is written as it was: no markers turned round
-  const std::string kin = drift::core::render::Svg(kTheme, driftspec::notation()).render(drift::core::render::IrDocument::parse(kBaseAndChild));
+  const std::string kin = drift::core::render::Svg(kTheme, sketch::notation()).render(drift::core::render::IrDocument::parse(kBaseAndChild));
   EXPECT_EQ(kin.find("auto-start-reverse"), std::string::npos);
   EXPECT_EQ(kin.find("marker-start"), std::string::npos);
 }

@@ -3,8 +3,8 @@
 #include <string>
 #include <utility>
 
-#include "driftspec/Palette.hpp"
-#include "driftspec/Notation.hpp"
+#include "sketch/Palette.hpp"
+#include "sketch/Notation.hpp"
 #include "drift/core/render/BoxesTextComposer.hpp"
 #include "drift/core/render/Ir.hpp"
 #include "drift/core/render/Layout.hpp"
@@ -13,7 +13,7 @@
 namespace {
 
 /// The style the drawings are written in, made once for the file (DS-393).
-const drift::core::theme::Theme kTheme{driftspec::palette()};
+const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::IrNode box(const std::string& id, const std::string& label) {
   drift::core::render::IrNode n;
@@ -40,11 +40,11 @@ drift::core::render::IrDocument twoBoxes() {
 TEST(TestBoxesTextComposer, EveryBoxIsPlacedInCellsAndAMovedFigureKeepsItsPlaces) {
   const drift::core::render::Metrics m = drift::core::render::Metrics::text(kTheme.measures(drift::core::theme::Sink::text));
   const drift::core::render::IrDocument doc = twoBoxes();
-  drift::core::render::Figure figure = drift::core::render::BoxesTextComposer(m, driftspec::notation()).compose(doc, 40);
+  drift::core::render::Figure figure = drift::core::render::BoxesTextComposer(m, sketch::notation()).compose(doc, 40);
   ASSERT_EQ(figure.layout.placed.size(), 2u);
   EXPECT_EQ(figure.layout.routes.size(), 1u);
   const drift::core::render::IrDocument bundled = doc.bundled();  // what the layout's places point into
-  const drift::core::render::LayoutResult direct = drift::core::render::Layout(m, driftspec::notation()).place(bundled, 40);
+  const drift::core::render::LayoutResult direct = drift::core::render::Layout(m, sketch::notation()).place(bundled, 40);
   EXPECT_EQ(figure.layout.placed[1].rect.y, direct.placed[1].rect.y);
   const drift::core::render::Figure moved = std::move(figure);
   EXPECT_EQ(moved.layout.placed[0].node, &moved.document().nodes[0]);

@@ -1,0 +1,70 @@
+
+  .pr-diagram { font-family: var(--pr-font, "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Menlo, Consolas, ui-monospace, monospace); font-size: 12px;
+    --pr-text: #2067fb; --pr-muted: #b1a56a; --pr-stroke: #d6d248; --pr-edge: #0d7a19; --pr-box-fill: #1a32d0; --pr-container-fill: #c6c64c; --pr-container-stroke: #537076;
+    --pr-note-fill: #4fd5d3; --pr-note-stroke: #cc039f; --pr-head-class: #5ec080; --pr-head-abstract: #b8abed;
+    --pr-badge-class: #2e1198; --pr-badge-abstract: #600fd7;
+    --pr-name: #9ee429; --pr-type: #5f4aef; --pr-param: #f6d1d7; --pr-punct: #3e501f;
+    --pr-vis-public: #136687; --pr-vis-private: #ec1a5b; --pr-vis-protected: #c2fcb4; --pr-vis-package: #8cc315;
+    --pr-port-in: #61d4c5; --pr-port-out: #594e1e; --pr-focus: #de9d8e; --pr-dimmed: .25;
+    --pr-stroke-width: 1; --pr-container-stroke-width: 1; --pr-edge-width: 1; --pr-edge-hit: 12; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pr-diagram { --pr-text: #00f118; --pr-muted: #319f4a; --pr-stroke: #131c16; --pr-edge: #518cf6; --pr-box-fill: #d400c8; --pr-container-fill: #bfc5f6; --pr-container-stroke: #a70e69;
+    --pr-note-fill: #979350; --pr-note-stroke: #523c6b; --pr-head-class: #6aa350; --pr-head-abstract: #76fb41;
+    --pr-badge-class: #55f30d; --pr-badge-abstract: #f6ef76;
+    --pr-name: #5d2f67; --pr-type: #1e2b44; --pr-param: #58e1c7; --pr-punct: #0cf41e; --pr-vis-public: #5302a4; --pr-vis-private: #570131; --pr-vis-protected: #e2116f; --pr-vis-package: #fa2d67; --pr-port-in: #f6752a; --pr-port-out: #a0ceb4; --pr-focus: #93eb5c; --pr-dimmed: .3; } }
+  [data-theme="dark"] .pr-diagram { --pr-text: #00f118; --pr-muted: #319f4a; --pr-stroke: #131c16; --pr-edge: #518cf6; --pr-box-fill: #d400c8; --pr-container-fill: #bfc5f6; --pr-container-stroke: #a70e69;
+    --pr-note-fill: #979350; --pr-note-stroke: #523c6b; --pr-head-class: #6aa350; --pr-head-abstract: #76fb41;
+    --pr-badge-class: #55f30d; --pr-badge-abstract: #f6ef76;
+    --pr-name: #5d2f67; --pr-type: #1e2b44; --pr-param: #58e1c7; --pr-punct: #0cf41e; --pr-vis-public: #5302a4; --pr-vis-private: #570131; --pr-vis-protected: #e2116f; --pr-vis-package: #fa2d67; --pr-port-in: #f6752a; --pr-port-out: #a0ceb4; --pr-focus: #93eb5c; --pr-dimmed: .3; }
+  .pr-diagram text { fill: var(--pr-text); }
+  .pr-diagram rect, .pr-diagram line.pr-sep { shape-rendering: crispEdges; }
+  .pr-diagram rect, .pr-diagram path, .pr-diagram line { vector-effect: non-scaling-stroke; }
+  .pr-diagram .pr-box > rect { fill: var(--pr-box-fill); stroke: var(--pr-stroke); stroke-width: var(--pr-stroke-width); }
+  .pr-diagram .pr-head { fill: var(--pr-head-class); stroke: none; }
+  .pr-diagram .pr-abstract .pr-head { fill: var(--pr-head-abstract); }
+  .pr-diagram .pr-badge { fill: var(--pr-badge-class); }
+  .pr-diagram .pr-abstract .pr-badge { fill: var(--pr-badge-abstract); }
+  .pr-diagram .pr-badge-text { fill: var(--pr-box-fill); font-size: 9.5px; font-weight: 700; }
+  .pr-diagram .pr-offered .pr-badge-text { font-size: 8.5px; }
+  .pr-diagram .pr-header { font-weight: 700; fill: var(--pr-name); }
+  .pr-diagram .pr-abstract .pr-header { font-style: italic; }
+  .pr-diagram .pr-stereo { fill: var(--pr-muted); font-size: 10.5px; }
+  .pr-diagram .pr-sep { stroke: var(--pr-stroke); }
+  .pr-diagram .pr-name { fill: var(--pr-name); }
+  .pr-diagram .pr-type { fill: var(--pr-type); }
+  .pr-diagram .pr-param { fill: var(--pr-param); }
+  .pr-diagram .pr-punct { fill: var(--pr-punct); }
+  .pr-diagram .pr-static { text-decoration: underline; }
+  .pr-diagram .pr-abstract-member { font-style: italic; }
+  .pr-diagram .pr-vis-public { fill: var(--pr-vis-public); }
+  .pr-diagram .pr-vis-private { fill: var(--pr-vis-private); }
+  .pr-diagram .pr-vis-protected { fill: var(--pr-vis-protected); }
+  .pr-diagram .pr-vis-package { fill: var(--pr-vis-package); }
+  .pr-diagram .pr-container > rect { fill: var(--pr-container-fill); stroke: var(--pr-container-stroke); stroke-width: var(--pr-container-stroke-width); }
+  .pr-diagram .pr-container > .pr-header { fill: var(--pr-muted); font-weight: 600; font-size: 11px; letter-spacing: .4px; }
+  .pr-diagram .pr-note path { fill: var(--pr-note-fill); stroke: var(--pr-note-stroke); }
+  .pr-diagram .pr-notice rect { fill: var(--pr-container-fill); stroke: var(--pr-muted); stroke-dasharray: 5 3; }
+  .pr-diagram .pr-notice text { fill: var(--pr-muted); font-style: italic; }
+  .pr-diagram .pr-edge { stroke: var(--pr-edge); stroke-width: var(--pr-edge-width); fill: none; pointer-events: none; }
+  .pr-diagram .pr-edge-hit { stroke: transparent; stroke-width: var(--pr-edge-hit, 12); fill: none; pointer-events: stroke; }
+  .pr-diagram .pr-edge-label { fill: var(--pr-muted); font-size: 11px; paint-order: stroke; stroke: var(--pr-box-fill); stroke-width: 3px; stroke-linejoin: round; }
+  .pr-diagram marker path { fill: var(--pr-box-fill); stroke: var(--pr-edge); }
+  .pr-diagram marker .pr-filled { fill: var(--pr-edge); }
+  .pr-diagram marker .pr-open { fill: none; }
+  .pr-diagram { --pr-added: #f03b97; --pr-removed: #dd495b; --pr-changed: #d80311; --pr-renamed: #0c5a37; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pr-diagram { --pr-added: #fed31d; --pr-removed: #56f5a2; --pr-changed: #e40c8a; --pr-renamed: #531b36; } }
+  [data-theme="dark"] .pr-diagram { --pr-added: #fed31d; --pr-removed: #56f5a2; --pr-changed: #e40c8a; --pr-renamed: #531b36; }
+  .pr-diagram .pr-change-added > rect { stroke: var(--pr-added); stroke-width: 2; }
+  .pr-diagram .pr-change-added .pr-header { fill: var(--pr-added); }
+  .pr-diagram .pr-change-removed > rect { stroke: var(--pr-removed); stroke-dasharray: 5 3; }
+  .pr-diagram .pr-change-removed text { fill: var(--pr-removed); opacity: .8; }
+  .pr-diagram .pr-change-removed .pr-head { fill: none; }
+  .pr-diagram .pr-change-changed > rect { stroke: var(--pr-changed); stroke-width: 2; }
+  .pr-diagram .pr-change-changed .pr-header { fill: var(--pr-changed); }
+  .pr-diagram .pr-change-renamed > rect { stroke: var(--pr-renamed); stroke-width: 2; }
+  .pr-diagram .pr-change-renamed .pr-header { fill: var(--pr-renamed); }
+  .pr-diagram .pr-edge-change-added { stroke: var(--pr-added); stroke-width: 2; }
+  .pr-diagram .pr-edge-change-removed { stroke: var(--pr-removed); stroke-dasharray: 3 3; }
+  .pr-diagram .pr-edge-change-added + text, .pr-diagram .pr-edge-change-removed + text { font-weight: 700; }
+  .pr-diagram .pr-edge-change-changed { stroke: var(--pr-changed); stroke-width: 2; } .pr-diagram .pr-edge-change-renamed { stroke: var(--pr-renamed); stroke-width: 2; }
+  .pr-diagram .pr-classifier-widget .pr-badge { fill: var(--pr-badge-widget); }
+  .pr-diagram { --pr-badge-widget: #ac3dd6; }

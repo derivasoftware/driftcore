@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "driftspec/Language.hpp"
+#include "sketch/Language.hpp"
 #include "drift/core/parse/Lookahead.hpp"
 #include "drift/core/parse/Parser.hpp"
 
@@ -16,13 +16,13 @@ using drift::core::parse::Lookahead;
 /// a field when it takes those.
 class TestLookahead : public ::testing::Test {
  protected:
-  drift::core::parse::Parser parser{driftspec::language()};
+  drift::core::parse::Parser parser{sketch::language()};
 };
 
 TEST_F(TestLookahead, AtTheTopOfAFileTheGrammarTakesItsDeclarations) {
   const Lookahead top(parser.language(), 1);
   const std::vector<std::string>& keywords = top.keywords();
-  EXPECT_NE(std::find(keywords.begin(), keywords.end(), "package"), keywords.end());
+  EXPECT_NE(std::find(keywords.begin(), keywords.end(), "group"), keywords.end());
   EXPECT_TRUE(std::is_sorted(keywords.begin(), keywords.end()));
   EXPECT_EQ(std::adjacent_find(keywords.begin(), keywords.end()), keywords.end());
 }
@@ -41,7 +41,7 @@ TEST_F(TestLookahead, TheWordsAreTheKeywordsThenAnAnnotationAndAField) {
 
 TEST_F(TestLookahead, WhatTheParserCompletesWithIsWhatTheStateAfterTheLastTokenTakes) {
   // an empty file: the last thing before the place is the empty root, and the state after it is what comes next
-  const drift::core::parse::ParsedFile empty = parser.parseText("x.ds", "");
+  const drift::core::parse::ParsedFile empty = parser.parseText("x.sk", "");
   const TSStateId after = ts_node_next_parse_state(ts_tree_root_node(empty.tree.get()));
   EXPECT_EQ(parser.expectedAt("", 0, 0), Lookahead(parser.language(), after).words());
 }

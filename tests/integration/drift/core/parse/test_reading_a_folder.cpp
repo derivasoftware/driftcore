@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "driftspec/Language.hpp"
+#include "sketch/Language.hpp"
 #include "drift/core/emit/SinkFactory.hpp"
 #include "drift/core/parse/Parser.hpp"
 #include "drift/core/text/Utf8.hpp"
@@ -25,17 +25,17 @@ class TestReadingAFolder : public ::testing::Test {
                                                      std::string(::testing::UnitTest::GetInstance()->current_test_info()->name()) +
                                                      "-" + std::to_string(std::random_device{}()));
     std::filesystem::create_directories(dir_ / "inner");
-    write("b.ds", "package shop { }\n");
-    write("inner/a.ds", "package shop {\n  module store { }\n}\n");
-    write("c.ds", "package broken {\n  module }\n");
-    write("d.ds", "package latin { title: caf\xe9 }\n");  // é in Latin-1: no UTF-8
+    write("b.sk", "group shop { }\n");
+    write("inner/a.sk", "group shop {\n  group store { }\n}\n");
+    write("c.sk", "group broken {\n  group }\n");
+    write("d.sk", "group latin { title: caf\xe9 }\n");  // é in Latin-1: no UTF-8
     write("notes.txt", "not the language's\n");
   }
   void TearDown() override { std::filesystem::remove_all(dir_); }
   void write(const std::string& name, const std::string& text) { std::ofstream(dir_ / name, std::ios::binary) << text; }
 
   std::filesystem::path dir_;
-  drift::core::parse::Parser parser{driftspec::language()};
+  drift::core::parse::Parser parser{sketch::language()};
 };
 
 /// Every file of the language's extension under a folder is read into a tree, in path order, and loading never fails
@@ -45,21 +45,21 @@ TEST_F(TestReadingAFolder, EveryFileOfTheLanguageIsReadInPathOrderAndABrokenOneI
   ASSERT_EQ(files.size(), 4u);  // notes.txt is no file of the language
   std::vector<std::string> names;
   for (const auto& f : files) names.push_back(std::filesystem::path(f.path).lexically_relative(dir_).generic_string());
-  EXPECT_EQ(names, (std::vector<std::string>{"b.ds", "c.ds", "d.ds", "inner/a.ds"}));
+  EXPECT_EQ(names, (std::vector<std::string>{"b.sk", "c.sk", "d.sk", "inner/a.sk"}));
   EXPECT_FALSE(files[0].hasSyntaxErrors);
   EXPECT_TRUE(files[1].hasSyntaxErrors);
   EXPECT_EQ(files[1].errorLine, 2);
   EXPECT_TRUE(files[2].hasEncodingError);
   EXPECT_FALSE(files[3].hasSyntaxErrors);
-  for (const auto& f : files) EXPECT_EQ(f.language, driftspec::language());  // each carries the language it was read in
+  for (const auto& f : files) EXPECT_EQ(f.language, sketch::language());  // each carries the language it was read in
 }
 
 /// The first byte of a text that is not part of a well-formed UTF-8 character is found once, by text: the parser marks
 /// the file at its line and column, and the JSON sink refuses the text (REQ-00201-1).
 TEST_F(TestReadingAFolder, ATextThatIsNotUtf8IsFoundAtItsFirstSuchByteByTheParserAndRefusedByTheJsonSink) {
-  const std::string latin = "package latin { title: caf\xe9 }\n";
+  const std::string latin = "group latin { title: caf\xe9 }\n";
   EXPECT_EQ(drift::core::text::Utf8::invalidAt(latin), latin.find('\xe9'));
-  const auto file = parser.parseText("d.ds", latin);
+  const auto file = parser.parseText("d.sk", latin);
   EXPECT_TRUE(file.hasEncodingError);
   EXPECT_EQ(file.errorLine, 1);
   EXPECT_EQ(file.errorColumn, static_cast<int>(latin.find('\xe9')) + 1);
