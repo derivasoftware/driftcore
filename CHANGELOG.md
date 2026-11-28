@@ -7,6 +7,11 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.26 (unreleased)
+
+- CI's argos gate runs argos-design-driftspec and the driftspec reader at exact versions from
+  ci/argos-plugins.txt, the one place to bump them, instead of whatever a runner held (DS-645)
+
 ## 0.1.25 (unreleased)
 
 - CI runs the pre-commit hooks (ci-templates' pre-commit job) on every merge request, and the argos gate waits
