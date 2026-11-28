@@ -7,6 +7,12 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.27 (unreleased)
+
+- The tests read a neutral language of their own, sketch (`fixtures/sketch`: a dozen-rule grammar, its notation,
+  palette and severities); DriftSpec's fixture leaves driftcore, so driftspec's look and words have one source,
+  driftspec, proven by its own identity gate. Tests and fixtures only: the library is unchanged (DS-646, !27)
+
 ## 0.1.26 (unreleased)
 
 - CI's argos gate runs argos-design-driftspec and the driftspec reader at exact versions from

@@ -1,3 +1,0 @@
-driftspec's theme as its own ds_theme writes it on driftspec main f1222061 (one file per form: ds_theme <form>),
-the reference the core's tests pin the fixture's palette to (DS-592). Rewrite them from a newer driftspec main
-together with src/Palette.cpp.

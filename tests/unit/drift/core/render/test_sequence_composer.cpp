@@ -3,8 +3,8 @@
 #include <string>
 #include <utility>
 
-#include "driftspec/Palette.hpp"
-#include "driftspec/Notation.hpp"
+#include "sketch/Palette.hpp"
+#include "sketch/Notation.hpp"
 #include "drift/core/render/Ir.hpp"
 #include "drift/core/render/Layout.hpp"
 #include "drift/core/render/SequenceComposer.hpp"
@@ -13,7 +13,7 @@
 namespace {
 
 /// The style the drawings are written in, made once for the file (DS-393).
-const drift::core::theme::Theme kTheme{driftspec::palette()};
+const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::IrNode lifeline(const std::string& id, const std::string& label) {
   drift::core::render::IrNode n;
@@ -54,7 +54,7 @@ drift::core::render::IrDocument twoLanes() {
 /// A sequence composed for SVG (DS-400, DS-464): its lanes, rows and frames in pixels, pointing into the document.
 TEST(TestSequenceComposer, InSvgTheLanesRowsAndFramesAreComposedInPixels) {
   const drift::core::render::Metrics m = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
-  const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, driftspec::notation()).compose(twoLanes(), 0);
+  const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, sketch::notation()).compose(twoLanes(), 0);
   ASSERT_TRUE(figure.sequence.has_value());
   const drift::core::render::SequenceLayout& s = *figure.sequence;
   ASSERT_EQ(s.lanes.size(), 2u);
@@ -80,7 +80,7 @@ TEST(TestSequenceComposer, InSvgTheLanesRowsAndFramesAreComposedInPixels) {
 /// A sequence with no lifeline is composed empty, and the drawing says what it has.
 TEST(TestSequenceComposer, NoLifelineComposesNoLane) {
   const drift::core::render::Metrics m = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
-  const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, driftspec::notation()).compose(drift::core::render::IrDocument(), 0);
+  const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, sketch::notation()).compose(drift::core::render::IrDocument(), 0);
   ASSERT_TRUE(figure.sequence.has_value());
   EXPECT_TRUE(figure.sequence->lanes.empty());
 }
@@ -89,7 +89,7 @@ TEST(TestSequenceComposer, NoLifelineComposesNoLane) {
 /// given the three rows a terminal draws them in.
 TEST(TestSequenceComposer, InATerminalTheSameProportionsAreCellsAndTheMarksGetTheirLeastRoom) {
   const drift::core::render::Metrics m = drift::core::render::Metrics::text(kTheme.measures(drift::core::theme::Sink::text));
-  const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, driftspec::notation()).compose(twoLanes(), 0);
+  const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, sketch::notation()).compose(twoLanes(), 0);
   ASSERT_TRUE(figure.sequence.has_value());
   const drift::core::render::SequenceLayout& s = *figure.sequence;
   ASSERT_EQ(s.lanes.size(), 2u);

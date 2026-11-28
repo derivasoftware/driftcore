@@ -1,3 +1,0 @@
-:root{--bg:#f4f6f8;--panel:#fff;--fg:#1b2129;--muted:#5a6573;--line:#d5dbe2;--accent:#d9822b;--ok:#2f8a4a;--err:#c2410c;--warn:#a16207;--info:#0e7490;--sel:#2f62c9;--on-sel:#fff;
- font-family:system-ui,"Segoe UI",sans-serif;font-size:13px;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#12161b;--panel:#1a2027;--fg:#e4e9ef;--muted:#9aa6b4;--line:#2f3943;--accent:#f0a35a;--ok:#6cc68a;--err:#f08a5d;--warn:#e3b341;--info:#5cc8d9;--sel:#7aa2f2;color-scheme:dark}}

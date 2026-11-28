@@ -2,8 +2,8 @@
 
 #include <algorithm>
 
-#include "driftspec/Palette.hpp"
-#include "driftspec/Notation.hpp"
+#include "sketch/Palette.hpp"
+#include "sketch/Notation.hpp"
 #include "drift/core/render/Ir.hpp"
 #include "drift/core/render/Layout.hpp"
 #include "drift/core/theme/Theme.hpp"
@@ -11,7 +11,7 @@
 namespace {
 
 /// The style the drawings are written in, made once for the file (DS-393).
-const drift::core::theme::Theme kTheme{driftspec::palette()};
+const drift::core::theme::Theme kTheme{sketch::palette()};
 
 using drift::core::render::IrDocument;
 using drift::core::render::IrNode;
@@ -31,7 +31,7 @@ IrNode box(const std::string& id, const std::string& label, std::vector<std::vec
 
 TEST(TestLayout, ABoxIsAsWideAsItsLongestLineAndAsTallAsItsLines) {
   const Metrics m = Metrics::text(kTheme.measures(drift::core::theme::Sink::text));
-  const Layout layout(m, driftspec::notation());
+  const Layout layout(m, sketch::notation());
   const auto narrow = layout.sizeOf(box("a", "A"));
   const auto wide = layout.sizeOf(box("b", "B", {{"+ aMuchLongerMemberThanTheName()"}}));
   EXPECT_GT(wide.w, narrow.w);
@@ -41,7 +41,7 @@ TEST(TestLayout, ABoxIsAsWideAsItsLongestLineAndAsTallAsItsLines) {
 TEST(TestLayout, EveryNodeIsPlacedAndTheSameDocumentPlacesTheSameWay) {
   IrDocument doc;
   doc.nodes = {box("a", "A"), box("b", "B")};
-  const Layout layout(Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg)), driftspec::notation());
+  const Layout layout(Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg)), sketch::notation());
   const auto first = layout.place(doc);
   const auto again = layout.place(doc);
   ASSERT_EQ(first.placed.size(), 2u);
@@ -61,7 +61,7 @@ TEST(TestLayout, TheBoundsHoldTheOriginAndEveryBoxAndRoute) {
   e.to = "b";
   e.kind = "inheritance";
   doc.edges = {e};
-  const auto lay = Layout(Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg)), driftspec::notation()).place(doc);
+  const auto lay = Layout(Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg)), sketch::notation()).place(doc);
   const drift::core::render::Rect& b = lay.bounds;
   EXPECT_LE(b.x, 0);
   EXPECT_LE(b.y, 0);

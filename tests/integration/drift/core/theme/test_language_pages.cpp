@@ -1,36 +1,32 @@
 #include <gtest/gtest.h>
 
-#include <fstream>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 
-#include "driftspec/Palette.hpp"
 #include "drift/core/theme/Theme.hpp"
 #include "drift/core/theme/Writers.hpp"
+#include "sketch/Palette.hpp"
 
 namespace {
 
-std::string driftspecWrites(const std::string& form) {
-  std::ifstream in(std::string(DRIFTSPEC_SOURCE_DIR) + "/fixtures/driftspec/tests/theme/" + form + ".css", std::ios::binary);
-  std::ostringstream text;
-  text << in.rdbuf();
-  return text.str();
-}
-
-/// A language's look is its data (DS-592): handed DriftSpec's palette, every form the theme's writers write (the
-/// drawing, the sequence, and each of DriftSpec's pages) is what driftspec's own ds_theme writes, byte for byte; the
-/// pages are the ones the language hands, and a theme with none writes none.
-TEST(TestLanguagePages, EveryFormWrittenFromDriftSpecsPaletteIsWhatDriftSpecWrites) {
-  const drift::core::theme::Theme theme{driftspec::palette()};
+/// A language's look is its data (DS-592, DS-646): handed a language's palette, the theme writes its drawing in that
+/// language's tokens and rules, and a writer for each page the language hands, with that page's tokens. A theme with
+/// no page writes none.
+TEST(TestLanguagePages, EveryFormIsWrittenFromTheLanguagesPalette) {
+  const drift::core::theme::Theme theme{sketch::palette()};
   const auto writers = drift::core::theme::ThemeWriterFactory::of(theme);
-  ASSERT_EQ(writers.size(), 7u);
-  for (const char* form : {"svg", "sequence", "viewer", "viewer-night", "live", "playground", "design-page"}) {
-    ASSERT_TRUE(writers.count(form)) << form;
-    const std::string expected = driftspecWrites(form);
-    ASSERT_FALSE(expected.empty()) << form;
-    EXPECT_EQ(writers.at(form)->write(theme), expected) << form;
+  ASSERT_EQ(writers.size(), 3u);
+  const std::string svg = writers.at("svg")->write(theme);
+  EXPECT_NE(svg.find(".pr-classifier-widget .pr-badge"), std::string::npos);  // the language's own rule
+  EXPECT_NE(svg.find(theme.token("badge-widget").light), std::string::npos);  // in its own colours
+  EXPECT_NE(svg.find(theme.token("text").dark), std::string::npos);
+  EXPECT_EQ(svg.find("{{"), std::string::npos);
+  const std::string panel = writers.at("panel")->write(theme);
+  for (const auto& t : theme.page("panel")) {
+    EXPECT_NE(panel.find("--" + t.name + ": " + t.light), std::string::npos) << t.name;
+    EXPECT_NE(panel.find("--" + t.name + ": " + (t.dark.empty() ? t.light : t.dark)), std::string::npos) << t.name;
   }
+  EXPECT_EQ(panel.find("{{"), std::string::npos);
 }
 
 TEST(TestLanguagePages, ALanguageWithNoPageOfItsOwnHasNoPageWriter) {
@@ -38,7 +34,7 @@ TEST(TestLanguagePages, ALanguageWithNoPageOfItsOwnHasNoPageWriter) {
   const auto writers = drift::core::theme::ThemeWriterFactory::of(plain);
   EXPECT_EQ(writers.size(), 2u);
   EXPECT_TRUE(writers.count("svg") && writers.count("sequence"));
-  EXPECT_THROW(drift::core::theme::PageVariables("viewer").write(plain), std::logic_error);
+  EXPECT_THROW(drift::core::theme::PageVariables("panel").write(plain), std::logic_error);
 }
 
 }  // namespace

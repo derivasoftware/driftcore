@@ -3,8 +3,8 @@
 #include <string>
 #include <utility>
 
-#include "driftspec/Palette.hpp"
-#include "driftspec/Notation.hpp"
+#include "sketch/Palette.hpp"
+#include "sketch/Notation.hpp"
 #include "drift/core/render/BoxesSvgComposer.hpp"
 #include "drift/core/render/Ir.hpp"
 #include "drift/core/render/Layout.hpp"
@@ -13,7 +13,7 @@
 namespace {
 
 /// The style the drawings are written in, made once for the file (DS-393).
-const drift::core::theme::Theme kTheme{driftspec::palette()};
+const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::IrNode box(const std::string& id, const std::string& label) {
   drift::core::render::IrNode n;
@@ -39,11 +39,11 @@ drift::core::render::IrDocument twoBoxes() {
 TEST(TestBoxesSvgComposer, EveryBoxIsPlacedInPixelsAsTheLayoutPlacesIt) {
   const drift::core::render::Metrics m = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
   const drift::core::render::IrDocument doc = twoBoxes();
-  const drift::core::render::Figure figure = drift::core::render::BoxesSvgComposer(m, driftspec::notation()).compose(doc, 0);
+  const drift::core::render::Figure figure = drift::core::render::BoxesSvgComposer(m, sketch::notation()).compose(doc, 0);
   ASSERT_EQ(figure.layout.placed.size(), 2u);
   EXPECT_EQ(figure.layout.routes.size(), 1u);
   const drift::core::render::IrDocument bundled = doc.bundled();  // what the layout's places point into
-  const drift::core::render::LayoutResult direct = drift::core::render::Layout(m, driftspec::notation()).place(bundled, 0, true);
+  const drift::core::render::LayoutResult direct = drift::core::render::Layout(m, sketch::notation()).place(bundled, 0, true);
   for (std::size_t i = 0; i < direct.placed.size(); ++i) {
     EXPECT_EQ(figure.layout.placed[i].node->id, direct.placed[i].node->id);
     EXPECT_EQ(figure.layout.placed[i].rect.x, direct.placed[i].rect.x);

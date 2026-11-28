@@ -1,0 +1,8 @@
+group store {
+  group shelf {
+    box Bin : Crate { }
+    box Crate {
+      note: one crate, one line
+    }
+  }
+}

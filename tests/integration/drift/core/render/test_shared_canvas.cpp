@@ -4,8 +4,8 @@
 #include <regex>
 #include <string>
 
-#include "driftspec/Notation.hpp"
-#include "driftspec/Palette.hpp"
+#include "sketch/Notation.hpp"
+#include "sketch/Palette.hpp"
 #include "drift/core/render/ComposerFactory.hpp"
 #include "drift/core/render/Figure.hpp"
 #include "drift/core/render/Ir.hpp"
@@ -19,7 +19,7 @@ using drift::core::render::Figure;
 using drift::core::render::IrDocument;
 using drift::core::render::Rect;
 
-const drift::core::theme::Theme kTheme{driftspec::palette()};
+const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::IrNode box(const std::string& id) {
   drift::core::render::IrNode n;
@@ -74,12 +74,12 @@ Rect unionOf(const Rect& a, const Rect& b) {
 class TestSharedCanvas : public ::testing::Test {
  protected:
   const drift::core::render::Metrics metrics = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
-  const drift::core::render::Svg svg{kTheme, driftspec::notation()};
+  const drift::core::render::Svg svg{kTheme, sketch::notation()};
   const IrDocument g0 = first();
   const IrDocument g1 = variant();
 
   Figure compose(const IrDocument& doc) const {
-    return drift::core::render::ComposerFactory::of("boxes", "svg", metrics, driftspec::notation())->compose(doc, 0);
+    return drift::core::render::ComposerFactory::of("boxes", "svg", metrics, sketch::notation())->compose(doc, 0);
   }
 };
 

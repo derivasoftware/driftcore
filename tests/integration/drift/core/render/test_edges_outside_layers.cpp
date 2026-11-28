@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "driftspec/Palette.hpp"
+#include "sketch/Palette.hpp"
 #include "drift/core/render/Ir.hpp"
 #include "drift/core/render/Layout.hpp"
 #include "drift/core/render/Notation.hpp"
@@ -45,7 +45,7 @@ const char* const kWageWithBows = R"({"ir":1,"title":"wage-bows","kind":"dag","n
   {"from":"wage","to":"union","kind":"directed"},{"from":"region","to":"exper","kind":"undirected"},
   {"from":"parent_educ","to":"wage","kind":"bidirected"},{"from":"ability","to":"region","kind":"bidirected"}]})";
 
-const drift::core::theme::Theme kTheme{driftspec::palette()};
+const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::LayoutResult placed(const drift::core::render::IrDocument& doc) {
   static const drift::core::render::Notation notation = causal();

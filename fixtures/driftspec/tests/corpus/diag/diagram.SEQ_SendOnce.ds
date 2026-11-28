@@ -1,5 +1,0 @@
-diagram SEQ_SendOnce {
-  kind: sequence
-  include: ds@lsp::SendOnce
-  show: returns
-}

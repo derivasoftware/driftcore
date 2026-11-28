@@ -4,8 +4,8 @@
 #include <string>
 #include <utility>
 
-#include "driftspec/Palette.hpp"
-#include "driftspec/Notation.hpp"
+#include "sketch/Palette.hpp"
+#include "sketch/Notation.hpp"
 #include "drift/core/render/BoxesSvgComposer.hpp"
 #include "drift/core/render/BoxesTextComposer.hpp"
 #include "drift/core/render/ComposerFactory.hpp"
@@ -18,7 +18,7 @@
 namespace {
 
 /// The style the drawings are written in, made once for the file (DS-393).
-const drift::core::theme::Theme kTheme{driftspec::palette()};
+const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::IrNode box(const std::string& id, const std::string& label) {
   drift::core::render::IrNode n;
@@ -43,18 +43,18 @@ drift::core::render::IrDocument twoBoxes() {
 /// The one place that names the composers (DS-400), by kind and technology.
 TEST(TestComposerFactory, EachKindAndTechnologyHasItsComposerAndAnyOtherIsRefused) {
   const drift::core::render::Metrics m = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
-  const auto svg = drift::core::render::ComposerFactory::of("boxes", "svg", m, driftspec::notation());
+  const auto svg = drift::core::render::ComposerFactory::of("boxes", "svg", m, sketch::notation());
   EXPECT_NE(dynamic_cast<const drift::core::render::BoxesSvgComposer*>(svg.get()), nullptr);
-  const auto text = drift::core::render::ComposerFactory::of("boxes", "text", m, driftspec::notation());
+  const auto text = drift::core::render::ComposerFactory::of("boxes", "text", m, sketch::notation());
   EXPECT_NE(dynamic_cast<const drift::core::render::BoxesTextComposer*>(text.get()), nullptr);
-  EXPECT_THROW(drift::core::render::ComposerFactory::of("boxes", "png", m, driftspec::notation()), std::invalid_argument);
-  const auto sequenceSvg = drift::core::render::ComposerFactory::of("sequence", "svg", m, driftspec::notation());
+  EXPECT_THROW(drift::core::render::ComposerFactory::of("boxes", "png", m, sketch::notation()), std::invalid_argument);
+  const auto sequenceSvg = drift::core::render::ComposerFactory::of("sequence", "svg", m, sketch::notation());
   EXPECT_NE(dynamic_cast<const drift::core::render::SequenceComposer*>(sequenceSvg.get()), nullptr);
-  const auto sequenceText = drift::core::render::ComposerFactory::of("sequence", "text", m, driftspec::notation());
+  const auto sequenceText = drift::core::render::ComposerFactory::of("sequence", "text", m, sketch::notation());
   EXPECT_NE(dynamic_cast<const drift::core::render::SequenceComposer*>(sequenceText.get()), nullptr);
-  const auto table = drift::core::render::ComposerFactory::of("table", "text", m, driftspec::notation());
+  const auto table = drift::core::render::ComposerFactory::of("table", "text", m, sketch::notation());
   EXPECT_NE(dynamic_cast<const drift::core::render::TableComposer*>(table.get()), nullptr);
-  EXPECT_THROW(drift::core::render::ComposerFactory::of("table", "png", m, driftspec::notation()), std::invalid_argument);
+  EXPECT_THROW(drift::core::render::ComposerFactory::of("table", "png", m, sketch::notation()), std::invalid_argument);
 }
 
 }  // namespace

@@ -47,8 +47,9 @@ cmake --build build -j4
 (cd build && ctest -j4)
 ```
 
-parse's tests read DriftSpec files: DriftSpec's grammar and its half of the parser seam are a fixture of the
-tests (`fixtures/driftspec`), never part of the library.
+The tests read a language of their own, sketch (`fixtures/sketch`): a small grammar, its notation, its palette
+and its severities, the language's half of every seam, never part of the library. No tool's look or words are copied
+here; each tool proves its own drawing in its own build (DS-646).
 
 ## Licence
 

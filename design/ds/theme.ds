@@ -1,7 +1,7 @@
 // LLD of the theme namespace (drift::core::theme, DS-393): the one source of style. Every colour, the font and how it measures,
 // light and dark, and the terminal's palette, held once; one writer per form puts them where that form reads it. The
 // colours by kind are the language's palette, handed to the theme (DS-509). Moved from DriftSpec's design/ds/theme.ds
-// (DS-511). A page's stylesheet is the language's too (DS-592): the core fills it, DriftSpec's pages are DriftSpec's.
+// (DS-511). A page's stylesheet is the language's too (DS-592): the core fills it, a language's pages are its own.
 
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
@@ -29,11 +29,11 @@ package driftcore@drift {
   }
 
   module theme {
-    verification VER-00367-1 {
-      status: approved
+    verification VER-00367-2 {
+      status: draft
       @requirement REQ-00231-2
       title: Integration tests confirm the SVG carries the stylesheets its theme writes, the terminal drawing colours each role as the theme says, and boxes are sized by the theme's measures
-      text: DS-393, the first merge request (drawings); the unit tests of the theme pin each writer to the stylesheet Svg.cpp held at 0.1.74, DriftSpec's palette handed in (DS-509).
+      text: DS-393, the first merge request (drawings); the unit tests of the theme pin each writer to what it wrote when the tests' own language, sketch, was made (DS-646), sketch's palette handed in (DS-509).
       method: test
       tests:
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ADrawingCarriesTheStyleSheetItsThemeWrites
@@ -42,14 +42,14 @@ package driftcore@drift {
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ABoxGrowsByTheThemesAdvanceForEachCharacter
     }
 
-    verification VER-00402-1 {
+    verification VER-00402-2 {
       status: draft
       @requirement REQ-00231-2
-      title: Integration tests confirm each page's variables are the stylesheet and tokens the language's palette hands, and DriftSpec's palette writes what driftspec writes
-      text: DS-592. The fixture's palette is driftspec main's look (f1222061); every form the theme writes from it (the drawing, the sequence, and the viewer, night viewer, live, playground and design pages) is pinned to what driftspec's own ds_theme writes, byte for byte. A theme whose language hands no page stylesheet has no page writer, and asking for one is a logic error.
+      title: Integration tests confirm a theme writes its drawing in its language's tokens and rules and one page writer for each page the language hands, with that page's tokens, and none for a language with no page
+      text: DS-592, DS-646. The tests' own language, sketch (fixtures/sketch), hands one page, "panel", and a rule by its own kind; driftspec's look is driftspec's, proven by driftspec's identity gate, not by a copy here.
       method: test
       tests:
-        tests/integration/drift/core/theme/test_language_pages.cpp::TestLanguagePages.EveryFormWrittenFromDriftSpecsPaletteIsWhatDriftSpecWrites
+        tests/integration/drift/core/theme/test_language_pages.cpp::TestLanguagePages.EveryFormIsWrittenFromTheLanguagesPalette
         tests/integration/drift/core/theme/test_language_pages.cpp::TestLanguagePages.ALanguageWithNoPageOfItsOwnHasNoPageWriter
     }
 
