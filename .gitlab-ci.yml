@@ -77,3 +77,21 @@ argos-diagnose:
   script:
     - pip install --no-deps --upgrade "argos-design-driftspec" "driftspec"
     - !reference [.argos-diagnose-gate, script]
+
+# Every version has its changelog entry (DS-605): the version version.json names has its `## x.y.z` section in
+# CHANGELOG.md with one line or more, so each merge request, which bumps the version once, also says what changed.
+changelog:
+  stage: pre-check
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - |
+      python3 - <<'PY'
+      import json, re, sys
+      version = json.load(open("version.json"))["version"]
+      text = open("CHANGELOG.md", encoding="utf-8").read()
+      m = re.search(rf"^## {re.escape(version)}\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+      if not m or not re.search(r"^- \S", m.group(1), re.M):
+          sys.exit(f"CHANGELOG.md has no entry for {version}: add '## {version} (unreleased)' with a line saying what changed")
+      print(f"CHANGELOG.md: {version} has its entry")
+      PY

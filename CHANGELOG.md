@@ -1,0 +1,99 @@
+# Changelog
+
+driftcore's versions, newest first. Every merge request bumps `version.json` once (ci-templates' `version-bump`)
+and adds its line here under that version (the `changelog` job checks it). A line says what changed for a
+consumer of driftcore, then the card and the merge request.
+
+Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
+then a consumer takes driftcore by name from main.
+
+## 0.1.21 (unreleased)
+
+- A changelog, backfilled with every version so far from its merge request, and a CI job that fails a version
+  without its entry (DS-605)
+
+## 0.1.20 (2026-11-28)
+
+- A language hands its pages' stylesheets, and the DriftSpec fixture takes driftspec main's look (C1) (DS-592, !20)
+
+## 0.1.19 (2026-11-26)
+
+- VER-00349 verifies the language's syntax-error words with an integration test (DS-567, !19)
+
+## 0.1.18 (2026-11-26)
+
+- The layout module gets its class diagram (DS-566, !18)
+
+## 0.1.17 (2026-11-26)
+
+- Approve every draft requirement and verification of driftcore's design (DS-565, !17)
+
+## 0.1.16 (2026-11-26)
+
+- A language's Notation names the CSS classes its nodes get (after !15) (DS-562, !16)
+
+## 0.1.15 (2026-11-26)
+
+- A theme with no sequence palette draws its graphs (DS-560, !15)
+
+## 0.1.14 (2026-11-26)
+
+- Svg::draw frames a box drawing by its figure's canvas when one is given (DS-549, !14)
+
+## 0.1.13 (2026-11-26)
+
+- The least width of a node without stereotype is the language's Notation setting (default 16, as now) (DS-546, !13)
+
+## 0.1.12 (2026-11-26)
+
+- Driftcore's namespace is drift::core, its headers under include/drift/core/ (DS-529, !12)
+
+## 0.1.11 (2026-11-26)
+
+- An edge that orders no layer is placed and routed anyway (DS-525, !11)
+
+## 0.1.10 (2026-11-26)
+
+- The notation's rest (tips at both ends, capsule badges, no badge, dashed frames) and a shared canvas (DS-524, !10)
+
+## 0.1.9 (2026-11-26)
+
+- A findings catalogue per language, with its codes, row type and severities as data (DS-522, !9)
+
+## 0.1.8 (2026-11-26)
+
+- Where a syntax error sits is said in its language's words (DS-523, !8)
+
+## 0.1.7 (2026-11-26)
+
+- Unit tests for IrDocument, Metrics, Svg, Text and TextPen (DS-512, !7)
+
+## 0.1.6 (2026-11-26)
+
+- The design of render, layout and theme, with Notation and Palette (DS-511, !6)
+
+## 0.1.5 (2026-11-26)
+
+- Each kind's colour is the language's palette, handed to the theme (LEAKS L8) (DS-509, !5)
+
+## 0.1.4 (2026-11-26)
+
+- Drawing reads a language's words through a Notation it is handed (LEAKS L4 to L7) (DS-499, !4)
+
+## 0.1.3 (2026-11-26)
+
+- The design of parse, text, emit and format moves from DriftSpec, with its requirements (DS-502, !3)
+
+## 0.1.2 (2026-11-26)
+
+- Driftcore's CI: cpp-test, cpp-evidence and the argos gate over ci-templates (DS-500, !2)
+
+## 0.1.1 (2026-11-26)
+
+- Driftcore versions through version.json, the manifest ci-templates reads (DS-498, !1)
+
+## 0.1.0 (2026-11-26)
+
+- DriftSpec's language-free core copied verbatim from driftspec 15030bd and built as a standalone library with
+  its own CMake; what still named DriftSpec reported as leaks (LEAKS.md), and the parser seam opened: a
+  language hands the core its grammar, extension and fields
