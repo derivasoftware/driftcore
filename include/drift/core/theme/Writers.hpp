@@ -36,7 +36,7 @@ class SequenceStyleSheet : public IThemeWriter {
 };
 
 /// A page's variables (DS-592): the stylesheet the language hands for the page, with the page's tokens put in. The
-/// page is the language's (DriftSpec's viewer, its live page, its playground); the core keeps only the filling.
+/// page is the language's (a viewer, a live page, a playground); the core keeps only the filling.
 class PageVariables : public IThemeWriter {
  public:
   explicit PageVariables(std::string page);

@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 
+#include "driftspec/Severities.hpp"
 #include "FixtureLanguage.hpp"
 #include "drift/core/finding/Catalogue.hpp"
 
@@ -106,12 +107,12 @@ TEST(TestFindingsCatalogue, ACatalogueThatPrintsTwoCodesAlikeIsNotMade) {
   EXPECT_EQ(whyNotMade(rows), "the catalogue prints two codes as W-ODD");
 }
 
-/// The core's own table is DriftSpec's: a language that keeps DriftSpec's severities and says nothing more of a code
-/// than the core's columns takes both, and its findings are DriftSpec's.
+/// A language that takes another's severities (DriftSpec's, handed as data) and says nothing more of a code than the
+/// core's columns: its findings are as DriftSpec's.
 TEST(TestFindingsCatalogue, ALanguageMayTakeTheCoresRowAndDriftSpecsSeverities) {
   std::vector<drift::core::finding::CodeRow<Code>> rows;
   for (const fixture::Row& row : fixture::Language::rows()) rows.push_back(row);
-  const drift::core::finding::Catalogue<Code> catalogue(rows, drift::core::finding::SeverityTable::standard());
+  const drift::core::finding::Catalogue<Code> catalogue(rows, driftspec::severities());
   const drift::core::finding::Finding found = catalogue.finding(Code::N_HINT, "covered", Location{"c.fx", 2, 1});
   const drift::core::finding::SeverityRow& coverage = catalogue.severityOf(found.severity);
   EXPECT_EQ(coverage.name, "coverage");

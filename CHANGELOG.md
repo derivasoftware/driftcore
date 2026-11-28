@@ -7,6 +7,12 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.22 (unreleased)
+
+- driftcore names no DriftSpec in its code: `SeverityTable::standard()` (DriftSpec's error, warning, coverage)
+  leaves the core for the DriftSpec fixture as `driftspec::severities()`; a language hands its own table. The
+  public headers that lacked a doc comment get one (DS-600, !22)
+
 ## 0.1.21 (unreleased)
 
 - A changelog, backfilled with every version so far from its merge request, and a CI job that fails a version

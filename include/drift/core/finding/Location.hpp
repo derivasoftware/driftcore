@@ -7,7 +7,7 @@ namespace drift {
 namespace core {
 namespace finding {
 
-/// Where something was read from: the file, where it starts and where it ends, 1-based (DriftSpec's model::Location).
+/// Where something was read from: the file, where it starts and where it ends, 1-based.
 struct Location {
   std::string file;
   int line = 0;

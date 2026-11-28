@@ -10,15 +10,6 @@ namespace finding {
 
 SeverityTable::SeverityTable(std::vector<SeverityRow> rows) : rows_(std::move(rows)) { check(); }
 
-// DriftSpec's severity table, as Metamodel::buildSeverities writes it (DS-379, DS-386)
-SeverityTable SeverityTable::standard() {
-  return SeverityTable({
-      {"error", true, false, "error"},
-      {"warning", false, false, "warning"},
-      {"coverage", false, true, "information"},
-  });
-}
-
 const SeverityRow& SeverityTable::rowOf(SeverityId id) const {
   if (!holds(id))
     throw std::out_of_range("severity " + std::to_string(id.index()) + " is outside a table of " +

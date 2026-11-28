@@ -18,8 +18,8 @@ namespace drift {
 namespace core {
 namespace finding {
 
-/// One language's findings catalogue (driftcore N3, DS-522; DriftSpec's Metamodel catalogue, DS-379, over the
-/// language's Code enum). One row per value of Code, in Code's order, `Code::last_` the language's last code, so a row
+/// One language's findings catalogue (driftcore N3, DS-522, DS-379), over the language's Code
+/// enum. One row per value of Code, in Code's order, `Code::last_` the language's last code, so a row
 /// is read by its code's place. Checked when made: a code with no row, two rows of one code or of one printed code, a
 /// row out of Code's order, or a row whose severity the table does not hold throws std::invalid_argument naming it.
 /// Row is CodeRow<Code> or a row the language derives from it.

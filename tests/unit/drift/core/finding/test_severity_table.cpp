@@ -3,16 +3,18 @@
 #include <stdexcept>
 
 #include "drift/core/finding/SeverityTable.hpp"
+#include "driftspec/Severities.hpp"
 
 namespace {
 
 using drift::core::finding::SeverityId;
 using drift::core::finding::SeverityTable;
 
-/// standard() is DriftSpec's table (DS-379, DS-386): error fails, warning does not, coverage is kept apart and an
+/// A table holds its rows as the language hands them, in order: DriftSpec's (DS-379, DS-386), error fails, warning
+/// does not, coverage is kept apart and an
 /// editor shows it as information.
-TEST(TestSeverityTable, TheStandardTableIsDriftSpecs) {
-  const SeverityTable table = SeverityTable::standard();
+TEST(TestSeverityTable, ATableHoldsTheLanguagesRowsInOrder) {
+  const SeverityTable table = driftspec::severities();
   ASSERT_EQ(table.size(), 3U);
   const auto& rows = table.rows();
   EXPECT_EQ(rows[0].name, "error");

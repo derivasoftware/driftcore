@@ -9,7 +9,7 @@ namespace drift {
 namespace core {
 namespace finding {
 
-/// The columns every language's catalogue row has (DriftSpec's CodeSpec, DS-379), over the language's Code enum. A
+/// The columns every language's catalogue row has (DS-379), over the language's Code enum. A
 /// language that says more of a code derives its row from it: `struct CauseRow : CodeRow<Code> { Phase phase;
 /// std::string messageForm; };`, and its catalogue is a Catalogue<Code, CauseRow>.
 template <class Code>

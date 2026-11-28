@@ -88,6 +88,8 @@ struct TextPen {
   }
 };
 
+/// The terminal drawing of a diagram's IR (DS-393): boxes, edges and sequences in character cells, coloured by the
+/// theme's terminal palette.
 class Text {
  public:
   /// Draws in `theme`: its measures in cells and its terminal palette (DS-393). It reads the language's words by

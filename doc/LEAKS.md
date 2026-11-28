@@ -32,7 +32,7 @@ and the open core (DS-167) have to turn into an interface.
 | Piece | Lines | What ties it | The interface it needs |
 |---|---:|---|---|
 | format's IR, layout and cells descriptions | ~250 | declared in `Descriptions.hpp` beside scene, report and answers | split the header: a pure file move, no logic |
-| ~~the findings catalogue~~ | ~400 | `model::Code`, one closed enum; severities and rows inside `Metamodel` | **closed (DS-522, 0.1.8):** `ds::finding` (`include/ds/finding/`, design `design/ds/finding.ds`): `Catalogue<Code, Row>` over the language's Code enum and a row derived from `CodeRow<Code>`, the severities a `SeverityTable` of rows (`SeverityTable::standard()` is DriftSpec's). DriftSpec's own catalogue stays in its `Metamodel` until it takes this one |
+| ~~the findings catalogue~~ | ~400 | `model::Code`, one closed enum; severities and rows inside `Metamodel` | **closed (DS-522, 0.1.8):** `ds::finding` (`include/ds/finding/`, design `design/ds/finding.ds`): `Catalogue<Code, Row>` over the language's Code enum and a row derived from `CodeRow<Code>`, the severities a `SeverityTable` of rows (DriftSpec's own table is its data: the fixture's `driftspec::severities()`, DS-600). DriftSpec's own catalogue stays in its `Metamodel` until it takes this one |
 | the rule engine (Facts, Solver, Evaluator, RuleValidator, Strata, Variables) | ~1,000 | typed on `model::Model`, `Formula`, `Literal` | a graph of entities and relations the engine reads, and the rule language's AST in the core |
 | query's Pattern and Walk | ~300 | `model` entities and scopes | the same graph |
 | service: IUseCase, Outcome | 46 clean | the use cases and `api::Workspace` on model, check, scene | the composition root: a language registers its use cases and its workspace |
