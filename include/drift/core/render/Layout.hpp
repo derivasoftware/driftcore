@@ -76,11 +76,13 @@ struct Metrics {
   }
 };
 
+/// A point of the drawing, in the sink's units.
 struct Point {
   int x = 0;
   int y = 0;
 };
 
+/// A rectangle of the drawing: its top-left corner, its width and its height, in the sink's units.
 struct Rect {
   int x = 0;
   int y = 0;
@@ -101,6 +103,7 @@ struct Route {
   std::optional<Point> label;  ///< where its label goes, when the router chose it
 };
 
+/// What placing a document gives: each box where it goes, each edge's route, and the canvas holding them.
 struct LayoutResult {
   std::vector<Placed> placed;      ///< every node of the document that could be placed
   std::map<size_t, Route> routes;  ///< by edge index; absent when an end was not placed
@@ -125,7 +128,7 @@ class Layout {
   /// drawing adapts to the screen instead of asking the reader to pan.
   /// Deterministic: same document, metrics and width, same coordinates.
   /// With `asItsKind` the edges run as the document's kind is drawn: as curves when the notation routes that kind so
-  /// (DriftSpec's state diagram, DS-443). Otherwise orthogonal, as a terminal draws every kind.
+  /// (a state diagram, DS-443). Otherwise orthogonal, as a terminal draws every kind.
   LayoutResult place(const IrDocument& doc, int maxWidth = 0, bool asItsKind = false) const;
 
  private:

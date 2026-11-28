@@ -12,7 +12,7 @@ it reads. It was cut out of DriftSpec, unchanged, and DriftSpec is its first con
 | `layout` | geometry: engines that place nested boxes, sequences and tables, and route the edges |
 | `render` | a diagram's IR composed for a technology and drawn as SVG or as terminal text |
 | `theme` | the one theme every drawing and page takes its colours and measures from |
-| `finding` | a language's findings catalogue: one row per code of its `Code` enum (the core's columns, or a row it derives from them), checked when made, over a severity table the language hands it (`SeverityTable::standard()` is DriftSpec's); the one maker of a finding |
+| `finding` | a language's findings catalogue: one row per code of its `Code` enum (the core's columns, or a row it derives from them), checked when made, over a severity table the language hands it; the one maker of a finding |
 
 The namespace is `drift::core::` (each module a namespace under it, `drift::core::render`), its headers under
 `include/drift/core/`: the drift family has one root namespace, `drift::`, one child per tool (`drift::core`,

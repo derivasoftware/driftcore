@@ -7,11 +7,11 @@ namespace drift {
 namespace core {
 namespace finding {
 
-/// What one severity means (DriftSpec's SeveritySpec, DS-379, its id the row's place in the table).
+/// What one severity means (DS-379): its id is the row's place in the table.
 struct SeverityRow {
   std::string name;    ///< as it is printed: error, warning, note
   bool fails;          ///< a finding of it fails the check
-  bool keptApart;      ///< its findings are reported apart from the others (DriftSpec's coverage)
+  bool keptApart;      ///< its findings are reported apart from the others (a language's coverage)
   std::string editor;  ///< how an editor shows it: error, warning, information or hint
 };
 
