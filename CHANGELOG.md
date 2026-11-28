@@ -7,6 +7,11 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.23 (unreleased)
+
+- driftcore runs DriftSpec's pre-commit hooks (the argos init --language cpp scaffold) without its clang-format
+  and cmake-format; the fixture's generated parser and its theme references are left as they are (DS-606, !23)
+
 ## 0.1.22 (unreleased)
 
 - driftcore names no DriftSpec in its code: `SeverityTable::standard()` (DriftSpec's error, warning, coverage)
