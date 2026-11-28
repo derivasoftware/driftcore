@@ -78,7 +78,7 @@ cpp-evidence:
 argos-diagnose:
   needs: [cpp-test, cpp-evidence, pre-commit]
   script:
-    - pip install --no-deps --upgrade "argos-design-driftspec" "driftspec"
+    - pip install --no-deps -r ci/argos-plugins.txt  # the plugin and the reader, pinned (DS-645)
     - !reference [.argos-diagnose-gate, script]
 
 # Every version has its changelog entry (DS-605): the version version.json names has its `## x.y.z` section in
