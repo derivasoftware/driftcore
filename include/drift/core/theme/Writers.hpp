@@ -35,55 +35,26 @@ class SequenceStyleSheet : public IThemeWriter {
   static const char* const kStylesheet;  ///< where each value goes; the values are the theme's (DS-477)
 };
 
-/// The viewer page's variables (viewer/scene.html): its light palette and its dark one.
-class ViewerVariables : public IThemeWriter {
+/// A page's variables (DS-592): the stylesheet the language hands for the page, with the page's tokens put in. The
+/// page is the language's (DriftSpec's viewer, its live page, its playground); the core keeps only the filling.
+class PageVariables : public IThemeWriter {
  public:
+  explicit PageVariables(std::string page);
+  /// A page the theme has no stylesheet or no tokens for is a logic error.
   std::string write(const Theme& theme) const override;
+  const std::string& page() const { return page_; }
 
  private:
-  static const char* const kStylesheet;  ///< where each value goes; the values are the theme's (DS-477)
-};
-
-/// The viewer's night theme (viewer/themes/night.css), a stylesheet a reader lays over the viewer.
-class ViewerNightVariables : public IThemeWriter {
- public:
-  std::string write(const Theme& theme) const override;
-
- private:
-  static const char* const kStylesheet;  ///< where each value goes; the values are the theme's (DS-477)
-};
-
-/// The live page's variables (python/driftspec/live_page.py): light, and dark when the system is.
-class LivePageVariables : public IThemeWriter {
- public:
-  std::string write(const Theme& theme) const override;
-
- private:
-  static const char* const kStylesheet;  ///< where each value goes; the values are the theme's (DS-477)
-};
-
-/// The playground's variables (playground/web/index.html): dark first, and light when a page sets it.
-class PlaygroundVariables : public IThemeWriter {
- public:
-  std::string write(const Theme& theme) const override;
-
- private:
-  static const char* const kStylesheet;  ///< where each value goes; the values are the theme's (DS-477)
-};
-
-/// The design page's variables (tools/design_page.py): light, and dark twice, as the SVG's.
-class DesignPageVariables : public IThemeWriter {
- public:
-  std::string write(const Theme& theme) const override;
-
- private:
-  static const char* const kStylesheet;  ///< where each value goes; the values are the theme's (DS-477)
+  std::string page_;
 };
 
 /// The one place that names the writers, by the form they write: "svg", "sequence", and each page by its name.
 class ThemeWriterFactory {
  public:
+  /// The drawing's writers: "svg" and "sequence".
   static std::map<std::string, std::unique_ptr<IThemeWriter>> of();
+  /// The drawing's writers and one PageVariables for each page `theme` has a stylesheet for, by the page's name.
+  static std::map<std::string, std::unique_ptr<IThemeWriter>> of(const Theme& theme);
 };
 
 }  // namespace theme

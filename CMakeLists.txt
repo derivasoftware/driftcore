@@ -101,7 +101,7 @@ if(DRIFTCORE_BUILD_TESTS)
   set(fixture ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/driftspec)
   add_library(driftcore_fixture_driftspec STATIC
               ${fixture}/grammar/src/parser.c ${fixture}/grammar/src/scanner.c
-              ${fixture}/src/Language.cpp)
+              ${fixture}/src/Language.cpp ${fixture}/src/Palette.cpp)
   target_include_directories(
     driftcore_fixture_driftspec
     PRIVATE ${fixture}/grammar/src
