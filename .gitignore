@@ -1,3 +1,4 @@
 build/
 .argos/
 CMakeUserPresets.json
+dist/
