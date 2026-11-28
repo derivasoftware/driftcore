@@ -95,3 +95,66 @@ changelog:
           sys.exit(f"CHANGELOG.md has no entry for {version}: add '## {version} (unreleased)' with a line saying what changed")
       print(f"CHANGELOG.md: {version} has its entry")
       PY
+
+# A release (DS-611, the Owner's rule: GitLab's own package registry, releases only; no tag, no GitHub, no
+# public step: driftcore's first tag goes out with DriftSpec 0.3). release-build makes on every pipeline what
+# the version in version.json would publish, so each merge request proves its release: the source archive
+# driftcore-<v>.tar.gz (git archive of the commit, prefix driftcore-<v>/), its .sha256, the release notes
+# (that version's CHANGELOG.md section) and CHANGELOG.md. release-publish, on main only, uploads them to this
+# project's generic package registry as driftcore/<v>; a final version only (X.Y.Z), and never twice: a
+# version already there is left as it is (a published version is immutable). RELEASING.md says the rest.
+.release-files:
+  script:
+    - |
+      set -euo pipefail
+      V=$(python3 -c 'import json; print(json.load(open("version.json"))["version"])')
+      if ! printf '%s' "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+        echo "version '$V' is not a final X.Y.Z release: nothing to release"; exit 1
+      fi
+      rm -rf dist && mkdir dist
+      git archive --format=tar.gz --prefix="driftcore-$V/" -o "dist/driftcore-$V.tar.gz" HEAD
+      (cd dist && sha256sum "driftcore-$V.tar.gz" > "driftcore-$V.tar.gz.sha256")
+      python3 - "$V" <<'PY'
+      import re, sys
+      v = sys.argv[1]
+      text = open("CHANGELOG.md", encoding="utf-8").read()
+      m = re.search(rf"^## {re.escape(v)}\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+      if not m or not re.search(r"^- \S", m.group(1), re.M):
+          sys.exit(f"CHANGELOG.md has no entry for {v}")
+      open(f"dist/RELEASE-NOTES-{v}.md", "w", encoding="utf-8").write(f"# driftcore {v}\n\n{m.group(1).strip()}\n")
+      PY
+      cp CHANGELOG.md dist/CHANGELOG.md
+      echo "$V" > dist/VERSION
+      ls -l dist
+
+release-build:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - !reference [.release-files, script]
+  artifacts:
+    paths: [dist/]
+    expire_in: 30 days
+
+release-publish:
+  stage: deploy
+  interruptible: false
+  needs: [release-build]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - |
+      set -euo pipefail
+      V=$(cat dist/VERSION)
+      BASE="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/driftcore/${V}"
+      # the instance's bot filter wants an explicit User-Agent (package-registry gotcha); the job token can read
+      # and write the project's generic packages
+      if curl -fsS -o /dev/null -A ci-release -H "JOB-TOKEN: ${CI_JOB_TOKEN}" "$BASE/driftcore-$V.tar.gz"; then
+        echo "driftcore $V is already in the registry: a published version is not published again"; exit 0
+      fi
+      for f in "driftcore-$V.tar.gz" "driftcore-$V.tar.gz.sha256" "RELEASE-NOTES-$V.md" CHANGELOG.md; do
+        curl -fsS -A ci-release -H "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "dist/$f" "$BASE/$f"; echo
+      done
+      echo "published driftcore $V: $BASE/"
