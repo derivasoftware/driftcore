@@ -68,7 +68,8 @@ class Theme {
  public:
   /// The plain theme: Palette::plain(), naming no language's kind.
   Theme();
-  /// The theme a language draws in: its tokens, pages, drawing stylesheet and badge colours (driftcore L8).
+  /// The theme a language draws in: its tokens, pages, drawing stylesheet, badge colours and its pages' stylesheets
+  /// (driftcore L8, DS-592).
   explicit Theme(const Palette& palette);
 
   const std::vector<Token>& tokens() const { return tokens_; }
@@ -82,6 +83,11 @@ class Theme {
   /// The tokens of a page, in its own vocabulary (DS-393): viewer, viewer-night, live, playground, design-page. A page the
   /// theme lacks is a logic error.
   const std::vector<Token>& page(const std::string& name) const;
+  /// A page's stylesheet, before its values are put in (DS-592); a page the language hands no stylesheet for is a logic
+  /// error.
+  const std::string& pageStyleSheet(const std::string& name) const;
+  /// Every page's stylesheet the language hands, by the page's name.
+  const std::map<std::string, std::string>& pageStyleSheets() const { return pageStyleSheets_; }
   /// A token by its name; a name the theme lacks is a logic error.
   const Token& token(const std::string& name) const;
   const Font& font() const { return font_; }
@@ -98,6 +104,7 @@ class Theme {
  private:
   std::vector<Token> tokens_;
   std::map<std::string, std::vector<Token>> pages_;
+  std::map<std::string, std::string> pageStyleSheets_;
   std::string drawingStyleSheet_;
   std::map<std::string, std::string> badges_;
   std::string abstractBadge_;

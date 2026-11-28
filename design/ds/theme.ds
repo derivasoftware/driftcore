@@ -1,7 +1,7 @@
 // LLD of the theme namespace (drift::core::theme, DS-393): the one source of style. Every colour, the font and how it measures,
 // light and dark, and the terminal's palette, held once; one writer per form puts them where that form reads it. The
 // colours by kind are the language's palette, handed to the theme (DS-509). Moved from DriftSpec's design/ds/theme.ds
-// (DS-511); the writers of DriftSpec's pages move with DriftSpec's adoption in 0.3.
+// (DS-511). A page's stylesheet is the language's too (DS-592): the core fills it, DriftSpec's pages are DriftSpec's.
 
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
@@ -40,6 +40,17 @@ package driftcore@drift {
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ASequenceCarriesWhatItsThemeAddsForSequences
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.TheTerminalDrawingColoursEachRoleAsItsThemeSays
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ABoxGrowsByTheThemesAdvanceForEachCharacter
+    }
+
+    verification VER-00402-1 {
+      status: draft
+      @requirement REQ-00231-2
+      title: Integration tests confirm each page's variables are the stylesheet and tokens the language's palette hands, and DriftSpec's palette writes what driftspec writes
+      text: DS-592. The fixture's palette is driftspec main's look (f1222061); every form the theme writes from it (the drawing, the sequence, and the viewer, night viewer, live, playground and design pages) is pinned to what driftspec's own ds_theme writes, byte for byte. A theme whose language hands no page stylesheet has no page writer, and asking for one is a logic error.
+      method: test
+      tests:
+        tests/integration/drift/core/theme/test_language_pages.cpp::TestLanguagePages.EveryFormWrittenFromDriftSpecsPaletteIsWhatDriftSpecWrites
+        tests/integration/drift/core/theme/test_language_pages.cpp::TestLanguagePages.ALanguageWithNoPageOfItsOwnHasNoPageWriter
     }
 
     // How text measures on one sink: the advance of a character and the height of a line, in that sink's units. A plain
@@ -87,7 +98,8 @@ package driftcore@drift {
     }
 
     // What a language brings to the theme (DS-509): its tokens and its pages' tokens, the stylesheet every drawing carries,
-    // each kind's badge colour in a terminal and the kinds whose abstract box wears the abstract badge.
+    // each kind's badge colour in a terminal, the kinds whose abstract box wears the abstract badge, and the stylesheet
+    // of each of its pages by the page's name (DS-592; none for a language with no page of its own).
     class Palette {
       @requirement REQ-00231-2
       - owns many tokens_: std::vector<Token>
@@ -96,7 +108,8 @@ package driftcore@drift {
       - owns many badges_: std::vector<KindBadge>
       - abstractBadge_: std::string
       - abstractKinds_: std::set<std::string>
-      + Palette(tokens: std::vector<Token>, pages: std::map<std::string, std::vector<Token>>, drawingStyleSheet: std::string, badges: std::vector<KindBadge>, abstractBadge: std::string, abstractKinds: std::set<std::string>)
+      - pageStyleSheets_: std::map<std::string, std::string>
+      + Palette(tokens: std::vector<Token>, pages: std::map<std::string, std::vector<Token>>, drawingStyleSheet: std::string, badges: std::vector<KindBadge>, abstractBadge: std::string, abstractKinds: std::set<std::string>, pageStyleSheets: std::map<std::string, std::string>)   // pageStyleSheets defaults to none
       + static plain() -> Palette               // plantuml-render's contract with no rule, token or badge by kind
       + tokens() -> std::vector<Token>
       + pages() -> std::map<std::string, std::vector<Token>>
@@ -104,6 +117,7 @@ package driftcore@drift {
       + badges() -> std::vector<KindBadge>
       + abstractBadge() -> std::string
       + abstractKinds() -> std::set<std::string>
+      + pageStyleSheets() -> std::map<std::string, std::string>
     }
 
     // A kind's badge in a terminal: the classifier the IR names ("" for a box that names none) and its SGR parameter.
@@ -118,6 +132,7 @@ package driftcore@drift {
       @requirement REQ-00231-2
       - owns many tokens_: std::vector<Token>
       - owns many pages_: std::map<std::string, std::vector<Token>>   // each page's variables, in its own vocabulary
+      - pageStyleSheets_: std::map<std::string, std::string>   // where each page's values go: the language's (DS-592)
       - drawingStyleSheet_: std::string        // where each value goes in every drawing: the language's (DS-509)
       - badges_: std::map<std::string, std::string>   // each kind's badge colour in a terminal, by its classifier
       - abstractBadge_: std::string
@@ -133,6 +148,8 @@ package driftcore@drift {
       + abstractBadge() -> std::string
       + abstractKinds() -> std::set<std::string>
       + page(name: std::string) -> std::vector<Token>   // a page it lacks is a logic error
+      + pageStyleSheet(name: std::string) -> std::string   // a page the language hands no stylesheet for is a logic error
+      + pageStyleSheets() -> std::map<std::string, std::string>
       + token(name: std::string) -> Token     // a name it lacks is a logic error
       + font() -> Font
       + measures(sink: Sink) -> Measures
@@ -162,39 +179,20 @@ package driftcore@drift {
       - kStylesheet: const char*        // where each value goes; the values are the theme's
     }
 
-    class ViewerVariables : IThemeWriter {               // the viewer page's variables (viewer/scene.html): light, and dark when the system is
+    // A page's variables (DS-592): the stylesheet the language hands for the page, the page's tokens put in. The page is
+    // the language's (DriftSpec's viewer, live page, playground); the core keeps only the filling.
+    class PageVariables : IThemeWriter {
       @requirement REQ-00231-2
-      + write(theme: Theme) -> std::string
-      - kStylesheet: const char*        // where each value goes; the values are the theme's
-    }
-
-    class ViewerNightVariables : IThemeWriter {               // the viewer's night theme (viewer/themes/night.css), a stylesheet a reader lays over the viewer
-      @requirement REQ-00231-2
-      + write(theme: Theme) -> std::string
-      - kStylesheet: const char*        // where each value goes; the values are the theme's
-    }
-
-    class LivePageVariables : IThemeWriter {               // the live page's variables (python/driftspec/live_page.py): light, and dark when the system is
-      @requirement REQ-00231-2
-      + write(theme: Theme) -> std::string
-      - kStylesheet: const char*        // where each value goes; the values are the theme's
-    }
-
-    class PlaygroundVariables : IThemeWriter {               // the playground's variables (playground/web/index.html): dark first, light where a page sets it
-      @requirement REQ-00231-2
-      + write(theme: Theme) -> std::string
-      - kStylesheet: const char*        // where each value goes; the values are the theme's
-    }
-
-    class DesignPageVariables : IThemeWriter {               // the design page's variables (tools/design_page.py): light, and dark twice
-      @requirement REQ-00231-2
-      + write(theme: Theme) -> std::string
-      - kStylesheet: const char*        // where each value goes; the values are the theme's
+      - page_: std::string
+      + PageVariables(page: std::string)
+      + write(theme: Theme) -> std::string   // a page the theme has no stylesheet or tokens for is a logic error
+      + page() -> std::string
     }
 
     class ThemeWriterFactory {                // the one place naming the writers, by the form they write
       @requirement REQ-00231-2
-      + static of() -> std::map<std::string, std::unique_ptr<IThemeWriter>>
+      + static of() -> std::map<std::string, std::unique_ptr<IThemeWriter>>   // the drawing's: svg and sequence
+      + static of(theme: Theme) -> std::map<std::string, std::unique_ptr<IThemeWriter>>   // and a PageVariables per page the theme has a stylesheet for
     }
 
   }

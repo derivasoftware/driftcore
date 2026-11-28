@@ -7,13 +7,15 @@ namespace core {
 namespace theme {
 
 Palette::Palette(std::vector<Token> tokens, std::map<std::string, std::vector<Token>> pages, std::string drawingStyleSheet,
-                 std::vector<KindBadge> badges, std::string abstractBadge, std::set<std::string> abstractKinds)
+                 std::vector<KindBadge> badges, std::string abstractBadge, std::set<std::string> abstractKinds,
+                 std::map<std::string, std::string> pageStyleSheets)
     : tokens_(std::move(tokens)),
       pages_(std::move(pages)),
       drawingStyleSheet_(std::move(drawingStyleSheet)),
       badges_(std::move(badges)),
       abstractBadge_(std::move(abstractBadge)),
-      abstractKinds_(std::move(abstractKinds)) {}
+      abstractKinds_(std::move(abstractKinds)),
+      pageStyleSheets_(std::move(pageStyleSheets)) {}
 
 // The plain drawing: plantuml-render's contract (shared.ts STYLE) with no rule by kind. Every card's head and badge
 // take the contract's default (--pr-head-class, --pr-badge-class), an abstract one its own; an edge is drawn whole.

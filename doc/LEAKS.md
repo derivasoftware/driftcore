@@ -17,7 +17,7 @@ core lacks because it sits on DriftSpec's model.
 | L5 | `render/Layout.cpp:24,29,34,81` | `inheritance`/`realization` invert the layer direction; `initial`, `final`, `note`, `container` have their own sizes | shape and edge semantics as data on the IR (a node shape, an edge's direction) instead of DriftSpec's kind names |
 | L6 | `render/Svg.cpp`, `render/Text.cpp` (22 lines) | drawing by kind and classifier (`actor`, `lifeline`, sections `attributes`/`methods`) | the same: shape and section kinds as IR vocabulary the core defines |
 | L7 | `layout/RouterFactory.cpp:14` | a diagram of kind `state` gets curved routes | the route style as an IR field |
-| L8 | `theme/Theme.cpp`, `theme/Writers.cpp` | a colour per DriftSpec kind; writers for DriftSpec's pages (viewer, night viewer, live page, playground, design page) | the palette's kinds and the pages as the language's table; the core keeps the SVG and terminal stylesheets |
+| L8 | `theme/Theme.cpp`, `theme/Writers.cpp` | a colour per DriftSpec kind; writers for DriftSpec's pages (viewer, night viewer, live page, playground, design page) | the palette's kinds and the pages as the language's table; the core keeps the SVG and terminal stylesheets. **Closed:** the colours by kind are the language's `Palette` (DS-509); each page's stylesheet is too, filled by the core's one `PageVariables` writer (DS-592, 0.1.20) |
 | L9 | `render/Ir.hpp:26` | a comment about DriftSpec's `refs` keyword | none (cosmetic) |
 
 L1 to L3 stop a second language from compiling against the core at all. L4 to L8 let it compile but draw

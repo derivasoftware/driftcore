@@ -14,17 +14,19 @@ namespace core {
 namespace theme {
 
 /// What a language brings to the theme (driftcore, LEAKS L8): its tokens and its pages' tokens, the stylesheet every
-/// drawing carries (where each value goes, as {{name}} and {{name:dark}}; the theme puts the values in), and the colour
-/// of each kind's badge in a terminal. The theme keeps the mechanism: the filling, the font and its measures, and the
+/// drawing carries (where each value goes, as {{name}} and {{name:dark}}; the theme puts the values in), the colour
+/// of each kind's badge in a terminal, and the stylesheet of each of its pages, by the page's name (DS-592). The theme keeps the mechanism: the filling, the font and its measures, and the
 /// terminal's roles. plain() is a palette that names no language's kind: neutral tokens and a stylesheet with no rule
 /// by kind.
 class Palette {
  public:
   using Badge = KindBadge;
 
-
+  /// `pageStyleSheets` names a page's stylesheet by the page's name, written as the drawing's is; a language with no
+  /// page of its own hands none.
   Palette(std::vector<Token> tokens, std::map<std::string, std::vector<Token>> pages, std::string drawingStyleSheet,
-          std::vector<KindBadge> badges, std::string abstractBadge, std::set<std::string> abstractKinds);
+          std::vector<KindBadge> badges, std::string abstractBadge, std::set<std::string> abstractKinds,
+          std::map<std::string, std::string> pageStyleSheets = {});
   /// A palette that names no language's kind.
   static Palette plain();
 
@@ -35,6 +37,8 @@ class Palette {
   /// The badge colour of an abstract box of one of abstractKinds().
   const std::string& abstractBadge() const { return abstractBadge_; }
   const std::set<std::string>& abstractKinds() const { return abstractKinds_; }
+  /// Each page's stylesheet, before its values are put in, by the page's name.
+  const std::map<std::string, std::string>& pageStyleSheets() const { return pageStyleSheets_; }
 
  private:
   std::vector<Token> tokens_;
@@ -43,6 +47,7 @@ class Palette {
   std::vector<KindBadge> badges_;
   std::string abstractBadge_;
   std::set<std::string> abstractKinds_;
+  std::map<std::string, std::string> pageStyleSheets_;
 };
 
 }  // namespace theme

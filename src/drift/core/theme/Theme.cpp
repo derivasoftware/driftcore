@@ -11,6 +11,7 @@ Theme::Theme() : Theme(Palette::plain()) {}
 Theme::Theme(const Palette& palette)
     : tokens_(palette.tokens()),
       pages_(palette.pages()),
+      pageStyleSheets_(palette.pageStyleSheets()),
       drawingStyleSheet_(palette.drawingStyleSheet()),
       abstractBadge_(palette.abstractBadge()),
       abstractKinds_(palette.abstractKinds()),
@@ -48,6 +49,12 @@ const Token& Theme::token(const std::string& name) const {
 const std::vector<Token>& Theme::page(const std::string& name) const {
   const auto p = pages_.find(name);
   if (p == pages_.end()) throw std::logic_error("the theme has no page " + name);
+  return p->second;
+}
+
+const std::string& Theme::pageStyleSheet(const std::string& name) const {
+  const auto p = pageStyleSheets_.find(name);
+  if (p == pageStyleSheets_.end()) throw std::logic_error("the theme has no stylesheet for the page " + name);
   return p->second;
 }
 
