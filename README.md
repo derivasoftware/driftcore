@@ -35,7 +35,7 @@ operation whose behaviour its name does not say (what it throws, what it falls b
 documented where its interface declares it. Every public type is exercised by driftcore's own tests, on sketch,
 the tests' own language (`fixtures/sketch`), not on a consumer's. A change to what a consumer uses is a change
 of driftcore's API: it is designed in `design/ds/` first, and one that breaks a consumer's build or behaviour is
-`Breaking:` in its changelog line (RELEASING.md).
+`Breaking:` in its changelog line (RELEASING.md). How the core came to name no language, leak by leak, is the closed record in doc/LEAKS.md.
 
 ## Use it from a tool
 

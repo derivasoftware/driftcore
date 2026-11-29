@@ -1,64 +1,52 @@
-# driftcore: what leaked (proof of concept, step 3)
+# driftcore: what leaked, and how each leak was closed
 
-DriftSpec's language-free core, copied from driftspec origin/main `15030bd` (commit `1f8ba9d`, verbatim) and
-built standalone (`0a2b1db`): 8,049 lines in `src/` and `include/`, 81 tests. **It compiled and passed
-every test without a single source change.** The include boundary held. What follows is what still
-names DriftSpec inside the core, which is the interface a second language would need opened, and what the
-core lacks because it sits on DriftSpec's model.
+A closed record. driftcore was copied verbatim from DriftSpec (driftspec origin/main `15030bd`, driftcore `1f8ba9d`,
+2026-11-25), and it compiled and passed every test alone. What still named DriftSpec inside the copy is listed here
+as L1 to L9, with the card that closed it. The code and the design cite these names ("LEAKS L8"), so they stay.
 
-## 1. Inside the core: DriftSpec still named
+Since DS-652 (0.1.30) no file of `src/` or `include/` names DriftSpec or holds a word of its language, and driftcore's
+own tests read a language of their own, sketch (`fixtures/sketch`, DS-646), not DriftSpec. A tool hands the core what
+is its own through `parse::Language`, `render::Notation`, `theme::Palette` and `finding::SeverityTable`; README.md
+says what is public and who uses it.
 
-| # | Where | What | The interface it needs |
-|---|---|---|---|
-| L1 | `parse/Parser.cpp:17,22` | `tree_sitter_driftspec()` hard-wired; the library links DriftSpec's grammar (here a fixture) | `Parser(const TSLanguage*, extension)`: the language hands the core its grammar (drifttask's seam A) |
-| L2 | `parse/Parser.cpp:104` | `.ds` hard-wired when reading a folder | the extension, with the grammar |
-| L3 | `parse/Field.hpp` | the 57 fields of DriftSpec's grammar, as an enum TreeReader reads by id | the language supplies its field table (template or table by name; drifttask's seam B was an include-path shadow) |
-| L4 | `render/Ir.cpp:128` `badgeOf` | badge letters for DriftSpec's kinds (class C, interface I, ... requirement R) | a table of badges the language gives the renderer |
-| L5 | `render/Layout.cpp:24,29,34,81` | `inheritance`/`realization` invert the layer direction; `initial`, `final`, `note`, `container` have their own sizes | shape and edge semantics as data on the IR (a node shape, an edge's direction) instead of DriftSpec's kind names |
-| L6 | `render/Svg.cpp`, `render/Text.cpp` (22 lines) | drawing by kind and classifier (`actor`, `lifeline`, sections `attributes`/`methods`) | the same: shape and section kinds as IR vocabulary the core defines |
-| L7 | `layout/RouterFactory.cpp:14` | a diagram of kind `state` gets curved routes | the route style as an IR field |
-| L8 | `theme/Theme.cpp`, `theme/Writers.cpp` | a colour per DriftSpec kind; writers for DriftSpec's pages (viewer, night viewer, live page, playground, design page) | the palette's kinds and the pages as the language's table; the core keeps the SVG and terminal stylesheets. **Closed:** the colours by kind are the language's `Palette` (DS-509); each page's stylesheet is too, filled by the core's one `PageVariables` writer (DS-592, 0.1.20) |
-| L9 | `render/Ir.hpp:26` | a comment about DriftSpec's `refs` keyword | none (cosmetic) |
+## 1. Inside the core: what named DriftSpec, and how it was closed
 
-L1 to L3 stop a second language from compiling against the core at all. L4 to L8 let it compile but draw
-with DriftSpec's look: they are the open-core work of DS-392 and DS-394 (geometry and format), and the
-same closed tables drifttask-mini and Pablo's spike found.
+| # | What it was | How it was closed |
+|---|---|---|
+| L1 | `parse/Parser.cpp` called `tree_sitter_driftspec()`; the library linked DriftSpec's grammar | a language hands its grammar in `parse::Language` (`eab5e3a`, 2026-11-25) |
+| L2 | `.ds` hard-wired when reading a folder | the extension, in `parse::Language` (`eab5e3a`) |
+| L3 | `parse/Field.hpp`, the 57 fields of DriftSpec's grammar as the reader's enum | the language hands its field names, in the order of its own enum, and `TreeReader` reads any enum (`eab5e3a`) |
+| L4 | `render/Ir.cpp` `badgeOf`: the badge letters of DriftSpec's kinds | the badges are the language's `render::Notation` (DS-499, 0.1.4) |
+| L5 | `render/Layout.cpp`: inheritance and realization inverting layers; initial, final, note and container sized by name | shapes and edge styles in the Notation (DS-499); its rest, dashed frames and the shared canvas (DS-524); edges that order no layer (DS-525); a node's least width (DS-546) |
+| L6 | `render/Svg.cpp`, `render/Text.cpp`: drawing by DriftSpec's kinds and sections (actor, lifeline, attributes, methods) | actors, lanes and member sections in the Notation (DS-499); the CSS classes a node gets (DS-562) |
+| L7 | `layout/RouterFactory.cpp`: a diagram of kind `state` got curved routes | the diagram kinds drawn in curves are the Notation's (DS-499) |
+| L8 | `theme/Theme.cpp`, `theme/Writers.cpp`: a colour per DriftSpec kind; DriftSpec's five pages written in the core | each kind's colour is the language's `theme::Palette` (DS-509, 0.1.5); each page's stylesheet too, filled by one `PageVariables` writer (DS-592, 0.1.20); a theme with no sequence palette draws (DS-560) |
+| L9 | `render/Ir.hpp`: a comment about DriftSpec's `refs` keyword | reworded (DS-499) |
 
-## 2. Left outside: core by nature, tied to DriftSpec's model
+After the nine, five more places still held DriftSpec, found later and closed the same way:
 
-These were not copied, because their includes reach `model`. Each is what the composition root (DS-149)
-and the open core (DS-167) have to turn into an interface.
+| What it was | How it was closed |
+|---|---|
+| where a syntax error sits, said in DriftSpec's words (in a class, in a module...) | the language's table of places, `parse::Language::places` (DS-523; verified by DS-567) |
+| a completion's and a syntax error's "@annotation" and "key: value" | the language's words for its symbols, `parse::Language::symbolWords` (DS-652, 0.1.29 to 0.1.30) |
+| `finding::SeverityTable::standard()`, DriftSpec's table, and comments naming DriftSpec's types | the table is the tool's data; the comments say what the core's types are (DS-600, 0.1.21) |
+| the tests' copy of DriftSpec (its grammar, notation, palette, severities and theme outputs) | a language of the tests' own, sketch; DriftSpec proves its drawing in its own build (DS-646, 0.1.27) |
+| the parser's requirements still saying ".ds" and "the DriftSpec grammar" | REQ-00008-4 and REQ-00080-4 (DS-652, draft until the Owner approves them) |
 
-| Piece | Lines | What ties it | The interface it needs |
-|---|---:|---|---|
-| format's IR, layout and cells descriptions | ~250 | declared in `Descriptions.hpp` beside scene, report and answers | split the header: a pure file move, no logic |
-| ~~the findings catalogue~~ | ~400 | `model::Code`, one closed enum; severities and rows inside `Metamodel` | **closed (DS-522, 0.1.8):** `ds::finding` (`include/ds/finding/`, design `design/ds/finding.ds`): `Catalogue<Code, Row>` over the language's Code enum and a row derived from `CodeRow<Code>`, the severities a `SeverityTable` of rows (DriftSpec's own table is its data: the fixture's `driftspec::severities()`, DS-600). DriftSpec's own catalogue stays in its `Metamodel` until it takes this one |
-| the rule engine (Facts, Solver, Evaluator, RuleValidator, Strata, Variables) | ~1,000 | typed on `model::Model`, `Formula`, `Literal` | a graph of entities and relations the engine reads, and the rule language's AST in the core |
-| query's Pattern and Walk | ~300 | `model` entities and scopes | the same graph |
-| service: IUseCase, Outcome | 46 clean | the use cases and `api::Workspace` on model, check, scene | the composition root: a language registers its use cases and its workspace |
-| render's projectors | 1,429 | model to IR | per language by nature: the core only needs `IProjector` over the language's model, not `model::Entity` |
-| scene and the viewer page | ~1,300 | DriftSpec's perspectives and layers | the viewer-page protocol declared in the contract (drifttask's gap 1) |
+## 2. Left outside: each tool's, by design
 
-## 3. What this says
+These were not copied, because they are written against a tool's model. They stay each tool's own; the core gives
+what they need around them.
 
-- The drawing chain (text, emit, layout, theme, render's drawing half) is already a library: 8,000 lines
-  that build and test alone, as is.
-- The one thing that keeps it from serving another language at compile time is parse (L1 to L3), about
-  20 lines of change.
-- Everything else of the "core" the drift family wants (findings, rules, query, use cases, viewer) is
-  written against one model with DriftSpec's closed Kind enum. Opening the core means a model the core
-  owns (entities, relations, fields, locations) with the language's kinds as data, and DriftSpec's
-  `model` becoming its first client.
+| Piece | Where it is | What the core gives it |
+|---|---|---|
+| the findings catalogue | **in the core** since DS-522 (0.1.8): `finding::Catalogue<Code, Row>` over a tool's Code enum, its severities a `SeverityTable`; DriftSpec's catalogue moved onto it (C3) | the catalogue and the one maker of a finding |
+| format's documents (IR, layout, cells, scene, report, answers, the viewer page) | each tool's; DriftSpec keeps its own | `format::IFormat`, `Description` and the sinks of `emit` |
+| the rule engine (Facts, Solver, Evaluator, RuleValidator, Strata, Variables) | DriftSpec's, typed on its model | none yet: the generic model it would need is parked (below) |
+| query's Pattern and Walk | DriftSpec's | none yet, as the rule engine |
+| service: use cases and the workspace | each tool's composition root | none |
+| render's projectors (model to IR) | each tool's, by nature | `render::IrDocument`, the IR every drawing reads |
+| scene and the viewer page | DriftSpec's | the drawings and the page stylesheets the viewer embeds |
 
-## How to build
-
-```bash
-cd ~/code/driftcore
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release   # add -DFETCHCONTENT_SOURCE_DIR_<NAME>=... to build offline
-cmake --build build -j4 && (cd build && ctest -j4)
-```
-
-
-The generic model, the rule engine and the proof that DriftSpec's rules evaluate identically through it (steps 1 to
-4) are parked on the local branch `spike/generic-model`, until the Owner decides on the base kinds and the
-metadomain.
+The generic model, the rule engine and the proof that DriftSpec's rules evaluate identically through it are parked on
+the local branch `spike/generic-model`, until the Owner decides on the base kinds and the metadomain.

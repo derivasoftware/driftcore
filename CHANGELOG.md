@@ -7,6 +7,11 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.32 (unreleased)
+
+- doc/LEAKS.md is the closed record of what named DriftSpec in the core and the card that closed each leak (L1 to L9,
+  and five found later), with what stays each tool's by design; the README points at it. Docs only (DS-655, !32)
+
 ## 0.1.31 (unreleased)
 
 - A parsed file lists every place it does not parse (`ParsedFile::errors`, `parse::FileError`): one per error no
