@@ -12,6 +12,7 @@ namespace layout {
 class ISequenceEngine {
  public:
   virtual ~ISequenceEngine() = default;
+  /// Each lane, message, frame and divider of `graph` placed; the same graph is placed the same way every time.
   virtual SequencePlacement place(const SequenceGraph& graph) const = 0;
 };
 

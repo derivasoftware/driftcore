@@ -87,4 +87,14 @@ TEST(TestNotation, TheLeastWidthOfANodeWithNoStereotypeIsTheLanguages) {
   EXPECT_EQ(n.leastWidthOf(), 0);
 }
 
+/// A classifier's CSS class is the language's prefix and its name (DS-562): "pr-classifier-" unless the language says
+/// another.
+TEST(TestNotation, AClassifiersClassIsTheLanguagesPrefixAndItsName) {
+  drift::core::render::Notation n;
+  EXPECT_EQ(n.classifierClassOf("widget"), "pr-classifier-widget");
+  n.classifierPrefix("sk-");
+  EXPECT_EQ(n.classifierClassOf("widget"), "sk-widget");
+  EXPECT_EQ(sketch::notation().classifierClassOf("gauge"), "pr-classifier-gauge");
+}
+
 }  // namespace

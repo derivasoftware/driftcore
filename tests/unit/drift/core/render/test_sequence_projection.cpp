@@ -1,3 +1,4 @@
+#include <map>
 #include <gtest/gtest.h>
 
 #include <string>
@@ -52,6 +53,17 @@ TEST(TestSequenceProjection, TheLifelinesMessagesAndFramesBecomeTheGraphInOrder)
   ASSERT_EQ(g.blocks[0].dividers.size(), 1u);
   EXPECT_EQ(g.blocks[0].dividers[0], 1);
   EXPECT_EQ(p.blocks()[0]->id, "f0");
+}
+
+/// The lanes by id are handed over once (DS-464): what laneOf showed is taken, and the projection keeps none after.
+TEST(TestSequenceProjection, TheLanesByIdAreHandedOverOnce) {
+  drift::core::render::IrDocument doc;
+  doc.nodes = {node("a", "lifeline", "User", "actor"), node("b", "lifeline", "Shop", "participant")};
+  drift::core::render::SequenceProjection p(doc, sketch::notation());
+  EXPECT_EQ(p.laneOf().at("b"), 1u);
+  const std::map<std::string, std::size_t> lanes = p.takeLaneOf();
+  EXPECT_EQ(lanes, (std::map<std::string, std::size_t>{{"a", 0u}, {"b", 1u}}));
+  EXPECT_TRUE(p.laneOf().empty());
 }
 
 }  // namespace

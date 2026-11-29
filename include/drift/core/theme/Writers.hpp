@@ -15,6 +15,7 @@ namespace theme {
 class IThemeWriter {
  public:
   virtual ~IThemeWriter() = default;
+/// The form this writer writes, with `theme`'s values put in.
   virtual std::string write(const Theme& theme) const = 0;
 };
 

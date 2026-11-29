@@ -24,16 +24,21 @@ class ISink {
   // ---- the structure ----
   /// A record opens, as a value where the sink stands; each of its fields is named once, in byte order.
   virtual ISink& beginRecord() = 0;
+  /// The open record closes.
   virtual ISink& endRecord() = 0;
   /// The name of the next field of the open record; its value follows.
   virtual ISink& field(std::string_view name) = 0;
   /// A list opens, as a value where the sink stands.
   virtual ISink& beginList() = 0;
+  /// The open list closes.
   virtual ISink& endList() = 0;
   /// A text.
   virtual ISink& value(std::string_view text) = 0;
+  /// A whole number.
   virtual ISink& integer(std::int64_t value) = 0;
+  /// A number with a fraction (a JSON sink writes the shortest digits that read back, a value not finite as null).
   virtual ISink& number(double value) = 0;
+  /// True or false.
   virtual ISink& boolean(bool value) = 0;
   /// No value.
   virtual ISink& null() = 0;
@@ -45,6 +50,7 @@ class ISink {
   /// A row of the open table: its cells in the order of the columns. A row ends at its last cell, so it holds
   /// fewer cells than the table has columns when it has nothing for the last of them.
   virtual ISink& row(const std::vector<std::string_view>& cells) = 0;
+  /// The open table closes.
   virtual ISink& endTable() = 0;
   /// A text already written in the sink's technology, written as it is, once per document: a drawing in svg or in
   /// text, the viewer's page (DS-474). A sink whose technology the text is not in fails NotImplemented rather than skip

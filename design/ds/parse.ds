@@ -174,7 +174,7 @@ package driftcore@drift {
       }
     }
 
-    class SyntaxError {                      // the first place a tree does not parse, where it sits and what the grammar takes there (DS-374)
+    class SyntaxError {                      // internal: no consumer names it; the first place a tree does not parse, where it sits and what the grammar takes there (DS-374)
       @requirement REQ-00080-3
       - refs text_: std::string
       - refs language_: Language             // the words of where an error sits are the language's (DS-523)
@@ -184,7 +184,7 @@ package driftcore@drift {
       - static expectedAt(node: TSNode) -> std::string    // what the grammar takes where it starts; "" when recovery lost its place
     }
 
-    class Lookahead {                        // what the grammar takes in one parse state: an error's hint and an editor's completion (DS-374)
+    class Lookahead {                        // internal: no consumer names it; what the grammar takes in one parse state: an error's hint and an editor's completion (DS-374)
       @requirement REQ-00080-3
       - keywords_: std::vector<std::string>
       - annotation_: bool

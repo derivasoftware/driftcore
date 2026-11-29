@@ -19,6 +19,7 @@ struct TableSpacing {
   int linePad = 0;       ///< a row's room above and below its lines
   std::size_t wrap = 0;  ///< the characters a line of a cell holds
 
+  /// The spacing of a table drawn with characters `advance` wide and lines `lineHeight` high, scaled from the pixel spacing.
   static TableSpacing of(int advance, int lineHeight);
 };
 

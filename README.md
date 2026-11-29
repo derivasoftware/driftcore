@@ -16,7 +16,26 @@ it reads. It was cut out of DriftSpec, unchanged, and DriftSpec is its first con
 
 The namespace is `drift::core::` (each module a namespace under it, `drift::core::render`), its headers under
 `include/drift/core/`: the drift family has one root namespace, `drift::`, one child per tool (`drift::core`,
-`drift::dc` for driftcause, `drift::ds` for DriftSpec once it builds on driftcore). Owner, 2026-11-26 (DS-529).
+`drift::dc` for driftcause, `drift::ds` for DriftSpec). Owner, 2026-11-26 (DS-529).
+
+## Public API
+
+What a tool may use of driftcore is every class, struct, enum and function its headers declare under
+`include/drift/core/`, as `design/ds/` designs them, but these, which the core uses inside itself and no consumer
+names: `parse::Lookahead`, `parse::SyntaxError`, `render::Cell`, `render::EdgeMarkup`, `render::Grid` and
+`render::SeqLine`. What the consumers use today (DS-651, measured when DriftSpec's seven modules had switched):
+
+| Consumer | What it uses | Where it says so |
+|---|---|---|
+| DriftSpec | 129 of driftcore's 135 types and functions, of every module (774 entities with their members) | its design's `package driftcore`, held to driftcore's design by its `tools/check_core_surface.py` |
+| driftcause | 24 types: `finding` (Catalogue, CodeRow, Finding, Location, SeverityId, SeverityTable), `parse` (Language, ParsedFile, Parser), `render` (BoxesSvgComposer, Figure, IrDocument, IrEdge, IrNode, Metrics, Notation, Rect, Svg, Text), `theme` (IThemeWriter, Palette, Sink, Theme, Token) | its code; its design's `package driftcore` names the four modules |
+
+Every public type and function carries a doc comment, and so does every operation of an interface and every
+operation whose behaviour its name does not say (what it throws, what it falls back to); an override is
+documented where its interface declares it. Every public type is exercised by driftcore's own tests, on sketch,
+the tests' own language (`fixtures/sketch`), not on a consumer's. A change to what a consumer uses is a change
+of driftcore's API: it is designed in `design/ds/` first, and one that breaks a consumer's build or behaviour is
+`Breaking:` in its changelog line (RELEASING.md).
 
 ## Use it from a tool
 
