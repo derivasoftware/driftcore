@@ -1,3 +1,7 @@
+#include <stdexcept>
+#include <random>
+#include <fstream>
+#include <filesystem>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -101,6 +105,20 @@ TEST_F(TestParser, WhatTheGrammarTakesAtAPlaceFollowsTheTokenBeforeIt) {
   EXPECT_NE(std::find(inModule.begin(), inModule.end(), "@annotation"), inModule.end());
   const auto atTop = parser.expectedAt("", 0, 0);
   EXPECT_NE(std::find(atTop.begin(), atTop.end(), "group"), atTop.end());
+}
+
+/// A file is read whole and parsed as its text is (REQ-00008-3), its path kept; a file that cannot be read throws.
+TEST_F(TestParser, AFileIsReadWholeAndParsedAsItsText) {
+  const std::filesystem::path path =
+      std::filesystem::temp_directory_path() / ("driftcore-parse-file-" + std::to_string(std::random_device{}()) + ".sk");
+  { std::ofstream(path, std::ios::binary) << "group shop {\n  box Till { }\n}\n"; }
+  drift::core::parse::Parser parser{sketch::language()};
+  const auto file = parser.parseFile(path.string());
+  std::filesystem::remove(path);
+  EXPECT_EQ(file.path, path.string());
+  EXPECT_FALSE(file.hasSyntaxErrors);
+  EXPECT_EQ(file.text, parser.parseText("x.sk", "group shop {\n  box Till { }\n}\n").text);
+  EXPECT_THROW(parser.parseFile(path.string()), std::runtime_error);  // gone now
 }
 
 }  // namespace

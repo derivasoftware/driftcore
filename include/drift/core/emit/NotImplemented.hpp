@@ -17,7 +17,9 @@ class NotImplemented : public std::logic_error {
   /// `document` is empty when nothing at all is written in `technology`; `there` is what is written instead, and
   /// empty when the one who fails does not know it (a sink handed a document it writes nothing of, DS-399).
   NotImplemented(const std::string& document, const std::string& technology, const std::vector<std::string>& there);
+  /// The document the sink was handed.
   const std::string& document() const;
+  /// The technology of the sink that writes none of it.
   const std::string& technology() const;
 
  private:

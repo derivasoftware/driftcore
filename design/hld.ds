@@ -2,6 +2,10 @@
 // library; the namespaces inside it are its modules (driftcore@drift@core::text::Utf8 is drift::core::text::Utf8). Each module's
 // LLD is its file under design/ds/, moved from DriftSpec's with the requirements it answers to (DS-502), or new in
 // driftcore with its own (finding, DS-522).
+// Its public API is every class, struct, enum and function the LLDs design, but six the core uses inside itself and no
+// consumer names: parse's Lookahead and SyntaxError (marked internal where they are designed) and render's Cell,
+// EdgeMarkup, Grid and SeqLine (designed private to render, `-`) (DS-651). A consumer declares what it uses of the rest in its own design (DriftSpec's
+// package driftcore, held to these LLDs by its check_core_surface.py); README.md says who uses what.
 
 package driftcore {
   language: cpp

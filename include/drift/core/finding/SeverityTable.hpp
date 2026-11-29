@@ -15,6 +15,7 @@ namespace finding {
 /// made: a table with no row, or two rows of one name, throws std::invalid_argument.
 class SeverityTable {
  public:
+  /// The table of `rows`, in their order; checked as the class says.
   explicit SeverityTable(std::vector<SeverityRow> rows);
 
   const std::vector<SeverityRow>& rows() const { return rows_; }

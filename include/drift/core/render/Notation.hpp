@@ -64,13 +64,21 @@ class Notation {
   /// The badge of a box of `classifier`: the notation's letter, the plain one when it has none, or else its initial in
   /// upper case. An empty letter is no badge: none is drawn and no room is kept for it (DS-524).
   std::string badgeOf(const std::string& classifier, bool abstract) const;
+  /// How a node of `kind` is drawn; Shape::plain for a kind the notation does not name.
   Shape shapeOf(const std::string& kind) const;
+  /// How an edge of `kind` is drawn; the plain style (no tip in SVG, an arrow in text) for a kind it does not name.
   const EdgeStyle& edgeOf(const std::string& kind) const;
+  /// Whether a lane of `classifier` is drawn as an actor.
   bool isActor(const std::string& classifier) const { return actors_.count(classifier) > 0; }
+  /// Whether a section of `sectionKind` lists members (visibility, name, type), rather than names.
   bool holdsMembers(const std::string& sectionKind) const { return members_.count(sectionKind) > 0; }
+  /// Whether a diagram of `diagramKind` routes its edges as curves.
   bool routesCurved(const std::string& diagramKind) const { return curved_.count(diagramKind) > 0; }
+  /// Whether a node of `kind` carries its classifier's badge on its capsule (DS-524).
   bool isBadged(const std::string& kind) const { return badged_.count(kind) > 0; }
+  /// Whether a node of `kind` is drawn with a dashed frame (DS-524).
   bool isDashed(const std::string& kind) const { return dashed_.count(kind) > 0; }
+  /// The least width, in units, of a node with no stereotype (DS-546).
   int leastWidthOf() const { return leastWidth_; }
   /// The classes a node of `kind` carries: those the notation names, or pr-<kind>.
   std::string classesOf(const std::string& kind) const;

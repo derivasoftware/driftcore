@@ -31,7 +31,9 @@ template <typename D>
 class IFormat {
  public:
   virtual ~IFormat() = default;
+  /// The name the writer is found by in its factory's map: "html" for the viewer's page.
   virtual std::string name() const = 0;
+  /// `document` written with `options` into the sink it is lent; what it returns is the sink's result.
   virtual std::string write(const D& document, const FormatOptions& options, emit::ISink& out_sink) const = 0;
 };
 
@@ -42,6 +44,7 @@ namespace common {
 /// browser inflates with its own DecompressionStream.
 class Packing {
  public:
+  /// `text` deflated and in base64.
   static std::string pack(const std::string& text);
   /// The text a pack holds; empty when it holds none.
   static std::string unpack(const std::string& packed);

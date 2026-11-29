@@ -28,6 +28,7 @@ struct ParsedFile {
 /// Wraps the tree-sitter parser for a language it is handed (driftcore): its grammar and its files' extension.
 class Parser {
  public:
+  /// A parser of `language`, which every file it parses carries.
   explicit Parser(std::shared_ptr<const Language> language);
 
   /// The grammar this parser reads with: its symbols name the kinds of node (DS-355). A parsed file carries it
@@ -39,6 +40,7 @@ class Parser {
   /// What the grammar takes at a place of a text (0-based line and column), read from the parse state
   /// after the last token before it: its keywords, "@annotation" and "key: value" (DS-84).
   std::vector<std::string> expectedAt(const std::string& text, int line, int column);
+  /// The file at `path` read whole and parsed as parseText does; a file it cannot read throws std::runtime_error.
   ParsedFile parseFile(const std::string& path);
   /// Every file of the language's extension under `directory`, recursively, in path order.
   std::vector<ParsedFile> parseDirectory(const std::string& directory);

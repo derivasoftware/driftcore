@@ -27,6 +27,8 @@ struct Span {
 /// file was parsed with, which its tree carries (DS-374).
 class TreeReader {
  public:
+  /// A reader of `file`, which it does not keep beyond itself; each field the file's language names is resolved to its id
+  /// once, and a field the grammar lacks throws std::logic_error.
   explicit TreeReader(const ParsedFile& file) : file_(file), ids_(resolve(language(), file.language->fields)) {}
 
   /// Whether `node` is of the grammar's `type`.

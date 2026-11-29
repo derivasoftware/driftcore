@@ -7,6 +7,14 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.28 (unreleased)
+
+- What is public is said and held: the README's Public API names it (every designed type and function but six
+  internal ones) and who uses what (DriftSpec 129 of 135 types, driftcause 24); every interface operation and every
+  operation whose behaviour its name does not say gets its doc comment; the six operations a consumer uses with no
+  direct test get one (Parser::parseFile, Notation::classifierClassOf, SequenceProjection::takeLaneOf,
+  Theme::filled, Theme::terminal, FormatOptions' defaults). No API change (DS-651, !28)
+
 ## 0.1.27 (unreleased)
 
 - The tests read a neutral language of their own, sketch (`fixtures/sketch`: a dozen-rule grammar, its notation,

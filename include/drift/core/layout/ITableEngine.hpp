@@ -12,6 +12,7 @@ namespace layout {
 class ITableEngine {
  public:
   virtual ~ITableEngine() = default;
+  /// Each column, row and cell of `graph` placed; the same graph is placed the same way every time.
   virtual TablePlacement place(const TableGraph& graph) const = 0;
 };
 

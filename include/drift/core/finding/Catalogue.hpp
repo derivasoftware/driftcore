@@ -26,6 +26,7 @@ namespace finding {
 template <class Code, class Row = CodeRow<Code>>
 class Catalogue {
  public:
+  /// The catalogue of `rows` over `severities`, checked as the class says (std::invalid_argument naming what is wrong).
   Catalogue(std::vector<Row> rows, const SeverityTable& severities) : rows_(std::move(rows)), severities_(severities) {
     checkEveryCodeHasOneRow();
     checkOrder();

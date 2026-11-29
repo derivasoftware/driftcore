@@ -16,6 +16,7 @@ namespace render {
 /// machine and "·" for an empty one) is measured with its marks.
 class TableProjection {
  public:
+  /// `doc`'s table as a graph to place; `marked` writes a cell that is against as "! " before its text and an empty one as a dot, as a terminal shows them.
   TableProjection(const IrDocument& doc, bool marked);
 
   const layout::TableGraph& graph() const { return graph_; }
