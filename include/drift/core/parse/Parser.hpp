@@ -13,6 +13,14 @@ namespace core {
 namespace parse {
 
 /// One parsed file: its path, its text and the concrete syntax tree.
+/// One place a file stops being what its language takes (DS-653): where it is, 1-based, the column counted in bytes, and
+/// what is wrong there, as ParsedFile::errorDetail says it.
+struct FileError {
+  int line = 0;
+  int column = 0;
+  std::string detail;
+};
+
 struct ParsedFile {
   std::string path;
   std::string text;              ///< empty when the file is not UTF-8: none of it is read (DS-411)
@@ -22,6 +30,10 @@ struct ParsedFile {
   int errorLine = 0;              ///< where the file stops parsing, or its first byte that is not UTF-8, 1-based; 0 when it parses
   int errorColumn = 0;            ///< 1-based, counted in bytes
   std::string errorDetail;        ///< what is wrong there: unexpected `text`, missing `token`, or the byte that is not UTF-8
+  /// Every place it does not parse, one per error no other error holds, in the order of the text (DS-653), or its byte
+  /// that is not UTF-8; the first is errorLine, errorColumn and errorDetail. Empty when it parses. What a tool reports of
+  /// them (all, or the first before a cascade) is the tool's.
+  std::vector<FileError> errors;
   std::shared_ptr<const Language> language;  ///< the language it was read in: its tree's grammar and its fields (driftcore)
 };
 

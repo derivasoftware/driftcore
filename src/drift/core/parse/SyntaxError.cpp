@@ -68,6 +68,26 @@ bool SyntaxError::place(TSNode node, ParsedFile& file) const {
   return false;
 }
 
+void SyntaxError::independent(TSNode node, std::vector<TSNode>& out) {
+  if (ts_node_is_missing(node) || std::string(ts_node_type(node)) == "ERROR") {
+    out.push_back(node);  // an error holds what follows it until recovery: a narrower one inside it is its own place
+    return;
+  }
+  if (!ts_node_has_error(node)) return;
+  for (uint32_t i = 0; i < ts_node_child_count(node); ++i) independent(ts_node_child(node, i), out);
+}
+
+std::vector<FileError> SyntaxError::every(TSNode node) const {
+  std::vector<TSNode> nodes;
+  independent(node, nodes);
+  std::vector<FileError> out;
+  for (const TSNode n : nodes) {
+    ParsedFile placed;
+    if (place(n, placed)) out.push_back({placed.errorLine, placed.errorColumn, placed.errorDetail});
+  }
+  return out;
+}
+
 }  // namespace parse
 }  // namespace core
 }  // namespace drift

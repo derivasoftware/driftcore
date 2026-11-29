@@ -2,6 +2,7 @@
 #define DRIFTCORE_PARSE_SYNTAXERROR_HPP
 
 #include <string>
+#include <vector>
 
 #include "drift/core/parse/Language.hpp"
 #include "drift/core/parse/Parser.hpp"
@@ -21,10 +22,15 @@ class SyntaxError {
 
   /// Writes into `file` the place of the first error under `node` and what is wrong there; false when there is none.
   bool place(TSNode node, ParsedFile& file) const;
+  /// Every error under `node` that no other error holds, each placed as place() places it, in the order of the text
+  /// (DS-653).
+  std::vector<FileError> every(TSNode node) const;
 
  private:
   /// Where an error sits, with a space before it: the language's words for the nearest node around it it names.
   std::string contextOf(TSNode node) const;
+  /// Gathers under `node` each ERROR or MISSING node no other ERROR holds, in the order of the text.
+  static void independent(TSNode node, std::vector<TSNode>& out);
   /// What the grammar would have taken where the error starts, in its language's words, joined; "" when recovery lost
   /// its place.
   std::string expectedAt(TSNode node) const;
