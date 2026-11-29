@@ -25,9 +25,8 @@ struct Language {
   std::vector<std::pair<std::string, std::string>> places;
   std::string elsewhere;  ///< where an error sits when no ancestor is in `places`: "at the top of the file"; "" says nothing
   /// A symbol of the grammar, to the word a completion and a syntax error say for it when a place takes it, after the
-  /// keywords and in this order: {"@", "@annotation"}, {"name", "key: value"} (DS-652). Unset, the core says the two
-  /// words DriftSpec's grammar was read with before languages handed them; that fallback is transitional and goes
-  /// once every language hands its own (an empty table then says none).
+  /// keywords and in this order: {"@", "@annotation"} (DS-652). A language that hands none, unset or empty, says only
+  /// the keywords.
   std::optional<std::vector<std::pair<std::string, std::string>>> symbolWords;
 };
 

@@ -59,8 +59,8 @@ package driftcore@drift {
         words of the language it was read in, and the words the grammar takes
         at that place, read from the parse state: its keywords, then the word
         the language hands for each of its symbols the state takes, in the
-        language's order (a language that hands none is said, until every
-        language hands its own, in the two words the core said before). What
+        language's order (a language that hands none is said only in its
+        keywords). What
         an editor completes with at a place is the same list. A block the
         parser had to close early says what it would have taken. When the
         parser has lost its place the list is left out, rather than naming
@@ -165,7 +165,7 @@ package driftcore@drift {
       + fields: std::vector<std::string>     // the grammar's field names, at the place of each value of the language's enum
       + places: std::vector<std::pair<std::string, std::string>>   // a node type, to where an error inside it sits in the reader's words (DS-523)
       + elsewhere: std::string               // where an error sits when no ancestor is in places; "" says nothing
-      + symbolWords: std::optional<std::vector<std::pair<std::string, std::string>>>   // a symbol to the word a place that takes it is completed with, in order (DS-652); unset: the transitional two
+      + symbolWords: std::optional<std::vector<std::pair<std::string, std::string>>>   // a symbol to the word a place that takes it is completed with, in order (DS-652); unset or empty: only the keywords
     }
 
     class Parser {                           // the tree-sitter parser with the language it is handed
@@ -199,7 +199,7 @@ package driftcore@drift {
       + Lookahead(grammar: TSLanguage, state: TSStateId, symbolWords: std::vector<std::pair<std::string, std::string>>)
       + keywords() -> std::vector<std::string>
       + words() -> std::vector<std::string>
-      + static symbolWordsOf(language: Language) -> std::vector<std::pair<std::string, std::string>>   // the language's, or the transitional two
+      + static symbolWordsOf(language: Language) -> std::vector<std::pair<std::string, std::string>>   // the language's; none when it hands none
     }
 
     // Most of parsing is the tree-sitter C API, whose functions the design does not declare: what

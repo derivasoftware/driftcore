@@ -65,12 +65,16 @@ TEST_F(TestLookahead, TheWordsForItsSymbolsAreTheLanguagesInItsOrder) {
   EXPECT_EQ(std::find(other.begin(), other.end(), "never"), other.end());
 }
 
-/// A language that hands no table gets, for now, the two words DriftSpec's grammar was read with (transitional).
-TEST_F(TestLookahead, ALanguageThatHandsNoWordsGetsTheTransitionalOnes) {
+/// A language that hands no table, as one that hands an empty one, is completed only in its keywords (DS-652).
+TEST_F(TestLookahead, ALanguageThatHandsNoWordsIsCompletedInItsKeywordsAlone) {
   drift::core::parse::Language unset = *sketch::language();
   unset.symbolWords.reset();
-  EXPECT_EQ(Lookahead::symbolWordsOf(unset), (Words{{"@", "@annotation"}, {"name", "key: value"}}));
+  EXPECT_TRUE(Lookahead::symbolWordsOf(unset).empty());
   EXPECT_EQ(Lookahead::symbolWordsOf(*sketch::language()), sketchWords());
+  auto none = std::make_shared<drift::core::parse::Language>(unset);
+  const std::vector<std::string> words = drift::core::parse::Parser(none).expectedAt("group p {\n  \n}\n", 1, 2);
+  EXPECT_EQ(std::find(words.begin(), words.end(), "@annotation"), words.end());
+  EXPECT_EQ(std::find(words.begin(), words.end(), "key: value"), words.end());
 }
 
 TEST_F(TestLookahead, WhatTheParserCompletesWithIsWhatTheStateAfterTheLastTokenTakes) {

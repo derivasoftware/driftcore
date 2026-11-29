@@ -26,8 +26,7 @@ class Lookahead {
   /// The keywords, then the language's word for each of its symbols the state takes, each once, in the language's order.
   std::vector<std::string> words() const;
 
-  /// The words `language` hands for its symbols; for a language that hands none, the two DriftSpec's grammar was read
-  /// with before languages handed them, "@" as "@annotation" and "name" as "key: value" (transitional, DS-652).
+  /// The words `language` hands for its symbols; none when it hands none (DS-652).
   static const std::vector<std::pair<std::string, std::string>>& symbolWordsOf(const Language& language);
 
  private:
