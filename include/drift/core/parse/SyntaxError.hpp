@@ -25,8 +25,9 @@ class SyntaxError {
  private:
   /// Where an error sits, with a space before it: the language's words for the nearest node around it it names.
   std::string contextOf(TSNode node) const;
-  /// What the grammar would have taken where the error starts, joined; "" when recovery lost its place.
-  static std::string expectedAt(TSNode node);
+  /// What the grammar would have taken where the error starts, in its language's words, joined; "" when recovery lost
+  /// its place.
+  std::string expectedAt(TSNode node) const;
 
   const std::string& text_;
   const Language& language_;

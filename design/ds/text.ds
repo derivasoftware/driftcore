@@ -90,7 +90,7 @@ package driftcore@drift {
     requirement REQ-00201-1 {
       tags: text, encoding
       status: approved
-      @refines REQ-00008-3
+      @refines REQ-00008-4
       title: The text module shall find the first byte of a text that is not part of a well-formed UTF-8 character
       text:
         UTF-8 as the Unicode standard writes it (table 3-7): ASCII and every well-formed character of two, three
@@ -98,7 +98,7 @@ package driftcore@drift {
         0xFF), and the lead of a character cut short, written in an overlong form, a surrogate or above U+10FFFF
         stop it, at that byte. One pass over the bytes, and nothing allocated.
       rationale:
-        Owner, 2026-11-24 (DS-411): the parser holds each file to UTF-8 before it reads it (REQ-00008-3), and
+        Owner, 2026-11-24 (DS-411): the parser holds each file to UTF-8 before it reads it (REQ-00008-4), and
         telling where a text stops being UTF-8 is text work, the member of a named class of text. One pass with
         no allocation keeps a valid design as fast to read as before.
       verification VER-00343-1 {

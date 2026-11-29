@@ -87,7 +87,7 @@ std::vector<std::string> Parser::expectedAt(const std::string& text, int line, i
   }
   ts_tree_cursor_delete(&cursor);
   const TSStateId state = ts_node_is_null(last) ? 1 : ts_node_next_parse_state(last);
-  std::vector<std::string> words = Lookahead(*ts_tree_language(tree), state).words();
+  std::vector<std::string> words = Lookahead(*ts_tree_language(tree), state, Lookahead::symbolWordsOf(*language_)).words();
   ts_tree_delete(tree);
   return words;
 }
