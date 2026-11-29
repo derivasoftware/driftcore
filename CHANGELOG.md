@@ -7,6 +7,13 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.35 (unreleased)
+
+- After an earlier error, a syntax error names the box the text before it left it in, not an outer one the earlier
+  error closed early: `package p { module m { clas A { }  clas B { } } }` says line 4 is "in a module", where it
+  said "in a package". The depth is the text's: the opening tokens before the error less the closing ones, each box's
+  own pair. The first error of a file is said as before (DS-659, !35)
+
 ## 0.1.34 (unreleased)
 
 - driftcore's HLD declares the interface each module offers a tool, named after the module (`kind: library`,

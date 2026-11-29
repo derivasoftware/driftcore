@@ -87,4 +87,23 @@ TEST_F(TestSyntaxErrors, EveryPlaceAFileDoesNotParseIsListedInOrder) {
   EXPECT_TRUE(parser.parseText("y.sk", "group a { }\n").errors.empty());
 }
 
+/// After an earlier error, an error sits in the box the text before it left it in, not in one the earlier error closed
+/// early (DS-659): the first error's "{" was taken by the error, its "}" closed the box, and what follows is still
+/// written inside it. The first error is said as before.
+TEST_F(TestSyntaxErrors, AfterAnEarlierErrorAnErrorSitsInTheBoxTheTextLeftItIn) {
+  drift::core::parse::Parser parser{sketch::language()};
+  const auto inBox = parser.parseText("x.sk", "group p {\n  box A {\n    bad { }\n    worse { }\n  }\n}\n");
+  ASSERT_EQ(inBox.errors.size(), 3u);
+  EXPECT_EQ(inBox.errors[0].detail.rfind("unexpected `bad {` in a box", 0), 0u) << inBox.errors[0].detail;
+  EXPECT_EQ(inBox.errors[1].detail.rfind("unexpected `worse { }` in a box", 0), 0u) << inBox.errors[1].detail;
+  EXPECT_EQ(inBox.errors[2].detail.rfind("unexpected `}` in a group", 0), 0u) << inBox.errors[2].detail;  // the group's own
+  const auto inGroup = parser.parseText("y.sk", "group p {\n  group m {\n    bx A { }\n    bx B { }\n  }\n}\n");
+  ASSERT_EQ(inGroup.errors.size(), 3u);
+  EXPECT_EQ(inGroup.errors[1].detail.rfind("unexpected `bx B { }` in a group", 0), 0u) << inGroup.errors[1].detail;
+  // with no earlier error, where an error sits is the tree's, as before
+  const auto once = parser.parseText("z.sk", "group p {\n  box A {\n    bad here\n  }\n}\n");
+  ASSERT_FALSE(once.errors.empty());
+  EXPECT_NE(once.errors[0].detail.find(" in a box"), std::string::npos) << once.errors[0].detail;
+}
+
 }  // namespace
