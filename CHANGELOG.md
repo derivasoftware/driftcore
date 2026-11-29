@@ -7,6 +7,12 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.33 (unreleased)
+
+- driftcore ships the check that a consumer's declared surface is driftcore's design, `tools/check_core_surface.py`
+  (moved from driftspec, which keeps no copy): `--design` is the consumer's, `--core` defaults to the driftcore it is
+  run from. Its comparison is a ctest (`test_check_core_surface`). The README says how a consumer uses it (DS-656, !33)
+
 ## 0.1.32 (unreleased)
 
 - doc/LEAKS.md is the closed record of what named DriftSpec in the core and the card that closed each leak (L1 to L9,
