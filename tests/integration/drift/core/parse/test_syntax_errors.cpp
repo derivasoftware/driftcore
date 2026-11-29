@@ -1,3 +1,5 @@
+#include <vector>
+#include <utility>
 #include <gtest/gtest.h>
 
 #include <memory>
@@ -24,17 +26,17 @@ class TestSyntaxErrors : public ::testing::Test {
 TEST_F(TestSyntaxErrors, AWordTheGrammarDoesNotTakeNamesWhatTheGroupTakes) {
   const std::string detail = detailOf("group p {\n  group m {\n    bx A { }\n  }\n}\n");
   EXPECT_NE(detail.find("unexpected `bx A { }` in a group"), std::string::npos) << detail;
-  EXPECT_NE(detail.find("it takes box, group, @annotation"), std::string::npos) << detail;
+  EXPECT_NE(detail.find("it takes box, group, @kind value"), std::string::npos) << detail;
 }
 
 TEST_F(TestSyntaxErrors, ADeclarationABoxDoesNotHoldNamesWhatItHolds) {
   // a box is no part of a box: it takes entries and tags
   const std::string detail = detailOf("group p {\n  box b {\n    box A { }\n  }\n}\n");
   EXPECT_NE(detail.find("unexpected `box A {` in a box"), std::string::npos) << detail;
-  EXPECT_NE(detail.find("it takes @annotation"), std::string::npos) << detail;
+  EXPECT_NE(detail.find("it takes @kind value"), std::string::npos) << detail;
 }
 
-/// Where an error sits is said in the words of the language the text was read in (DS-523, REQ-00080-3): the core holds
+/// Where an error sits is said in the words of the language the text was read in (DS-523, REQ-00080-4): the core holds
 /// none of them. The fixture's table says it in its words; another table, handed to the same parser, in its own;
 /// and a language with no word for elsewhere says nothing there.
 TEST_F(TestSyntaxErrors, WhereAnErrorSitsIsSaidInTheWordsOfTheLanguageItWasReadIn) {
@@ -52,6 +54,21 @@ TEST_F(TestSyntaxErrors, WhereAnErrorSitsIsSaidInTheWordsOfTheLanguageItWasReadI
   ASSERT_TRUE(atTop.hasSyntaxErrors);
   EXPECT_EQ(atTop.errorDetail.find("at the top"), std::string::npos) << atTop.errorDetail;
   EXPECT_EQ(atTop.errorDetail.find("` "), std::string::npos) << atTop.errorDetail;  // no word, no space before it
+}
+
+/// What a place takes, beyond its keywords, is said in the words of the language the text was read in (DS-652,
+/// REQ-00080-4): sketch's word for a tag, another table's own, and none for a language that hands an empty one.
+TEST_F(TestSyntaxErrors, WhatAPlaceTakesIsSaidInTheWordsOfTheLanguageItWasReadIn) {
+  const std::string text = "group p {\n  group m {\n    bx A { }\n  }\n}\n";
+  EXPECT_NE(detailOf(text).find("it takes box, group, @kind value"), std::string::npos) << detailOf(text);
+  auto other = std::make_shared<drift::core::parse::Language>(*sketch::language());
+  other->symbolWords = std::vector<std::pair<std::string, std::string>>{{"@", "@tag name"}};
+  const auto tagged = drift::core::parse::Parser{other}.parseText("x.sk", text);
+  EXPECT_NE(tagged.errorDetail.find("it takes box, group, @tag name"), std::string::npos) << tagged.errorDetail;
+  other->symbolWords = std::vector<std::pair<std::string, std::string>>{};
+  const auto bare = drift::core::parse::Parser{other}.parseText("x.sk", text);
+  EXPECT_NE(bare.errorDetail.find("it takes box, group"), std::string::npos) << bare.errorDetail;
+  EXPECT_EQ(bare.errorDetail.find("@"), std::string::npos) << bare.errorDetail;
 }
 
 }  // namespace

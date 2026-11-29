@@ -20,10 +20,10 @@ std::string SyntaxError::contextOf(TSNode node) const {
   return language_.elsewhere.empty() ? "" : " " + language_.elsewhere;
 }
 
-std::string SyntaxError::expectedAt(TSNode node) {
+std::string SyntaxError::expectedAt(TSNode node) const {
   const TSNode before = ts_node_prev_sibling(node);
   const TSStateId state = ts_node_is_null(before) ? ts_node_parse_state(node) : ts_node_next_parse_state(before);
-  const Lookahead takes(*ts_node_language(node), state);
+  const Lookahead takes(*ts_node_language(node), state, Lookahead::symbolWordsOf(language_));
   if (takes.keywords().size() > 16) return "";  // recovery lost its place: the list would be the whole language, noise
   std::string out;
   for (const auto& w : takes.words()) out += (out.empty() ? "" : ", ") + w;

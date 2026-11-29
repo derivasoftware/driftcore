@@ -8,18 +8,19 @@ package driftcore@drift {
 
 
   module parse {
-    @requirement REQ-00008-3
+    @requirement REQ-00008-4
     @requirement REQ-00176-1                 // parse reads syntax and knows no model (DS-374)
     @requirement REQ-00177-1                 // every operation of parse is a member of a class (DS-374)
 
-    requirement REQ-00008-3 {
-      status: approved
+    requirement REQ-00008-4 {
+      status: draft
       @refines SREQ-00021-1
-      title: The parser shall read every .ds file under a directory into a tree, in any order, marking the files that do not parse or are not UTF-8
+      title: The parser shall read every file of its language under a directory into a tree, in any order, marking the files that do not parse or are not UTF-8
       text:
-        A directory is walked recursively; every .ds file is read whole and
-        parsed with the DriftSpec grammar into a tree that lives as long as
-        the parsed file. A file with a syntax error is still returned, marked,
+        A directory is walked recursively; every file with the extension of
+        the language the parser was handed is read whole and parsed with that
+        language's grammar into a tree that lives as long as the parsed file;
+        each file says the language it was read in. A file with a syntax error is still returned, marked,
         so the workspace loads whole and the error is reported once at the
         file. A file is UTF-8 text: one whose bytes are not is returned marked
         at its first byte that is not part of a character, on its line and at
@@ -35,7 +36,9 @@ package driftcore@drift {
         checked where a file is read, so every command says the same at the
         same place and no writer is handed text that is not UTF-8.
         Revision moved to driftcore (DS-502, Owner 2026-11-26): the text as it was; its parent is driftcore's
-        own, no longer DriftSpec's.
+        own, no longer DriftSpec's. Revision 4 (DS-652): the text says what the parser has done since the
+        language is handed to it (driftcore L1 to L3): the language's extension and grammar, not .ds and
+        DriftSpec's.
       tags: parse, workspace
       verification VER-00348-1 {
         status: approved
@@ -47,16 +50,18 @@ package driftcore@drift {
     }
 
 
-    requirement REQ-00080-3 {
-      status: approved
+    requirement REQ-00080-4 {
+      status: draft
       @refines SREQ-00021-1
       title: The parser shall say where a syntax error sits and what the grammar takes there
       text:
         The detail of a syntax error names the declaration it is in, in the
-        words of the language it was read in (DriftSpec's: in a module, in a
-        class, in a sequence...), and the words the grammar takes
-        at that place, read from the parse state: its keywords, an annotation
-        when it takes one, a field when it takes key: value. A block the
+        words of the language it was read in, and the words the grammar takes
+        at that place, read from the parse state: its keywords, then the word
+        the language hands for each of its symbols the state takes, in the
+        language's order (a language that hands none is said, until every
+        language hands its own, in the two words the core said before). What
+        an editor completes with at a place is the same list. A block the
         parser had to close early says what it would have taken. When the
         parser has lost its place the list is left out, rather than naming
         the whole language.
@@ -66,9 +71,10 @@ package driftcore@drift {
         that said what was wrong but not what was allowed.
         Revision moved to driftcore (DS-502, Owner 2026-11-26): the text as it was; its parent is driftcore's
         own, no longer DriftSpec's. Revision 3 (DS-523, the driftcause roadmap's C2): the words of where an error
-        sits are the language's table, not the core's, so driftcause says them in its own.
+        sits are the language's table, not the core's, so driftcause says them in its own. Revision 4 (DS-652): so
+        are the words a place takes beyond its keywords (DriftSpec's "@annotation" and "key: value" were the core's).
       tags: parse, syntax, manual
-      verification VER-00349-3 {
+      verification VER-00349-4 {
         status: draft
         title: Integration tests confirm a syntax error says where it sits, in the words of the language it was read in, and what the grammar takes there
         method: test
@@ -76,6 +82,7 @@ package driftcore@drift {
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AWordTheGrammarDoesNotTakeNamesWhatTheGroupTakes
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.ADeclarationABoxDoesNotHoldNamesWhatItHolds
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.WhereAnErrorSitsIsSaidInTheWordsOfTheLanguageItWasReadIn
+          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.WhatAPlaceTakesIsSaidInTheWordsOfTheLanguageItWasReadIn
       }
     }
 
@@ -84,7 +91,7 @@ package driftcore@drift {
     requirement REQ-00176-1 {
       tags: architecture, parse
       status: approved
-      @refines REQ-00008-3
+      @refines REQ-00008-4
       title: The parser shall read the syntax of a file and know nothing of the model
       text:
         Parsing reads text into a tree, says where a syntax error is and what the grammar takes there, and reads a
@@ -104,7 +111,7 @@ package driftcore@drift {
     requirement REQ-00177-1 {
       tags: architecture, parse
       status: approved
-      @refines REQ-00008-3
+      @refines REQ-00008-4
       title: Every operation of parse shall be a member of the class whose responsibility it is
       text:
         Reading a text into a tree is the Parser's, finding and describing the first syntax error is the
@@ -137,8 +144,8 @@ package driftcore@drift {
     }
 
     dataclass ParsedFile {                   // one file read: its path, text, tree and whether it parsed
-      @requirement REQ-00008-3
-      @requirement REQ-00080-3
+      @requirement REQ-00008-4
+      @requirement REQ-00080-4
       + path: std::string
       + text: std::string
       + owns tree: std::shared_ptr<TSTree>
@@ -146,22 +153,23 @@ package driftcore@drift {
       + hasEncodingError: bool               // a byte that is not part of a UTF-8 character: read no further (DS-411)
       + errorLine: int                       // where it stops parsing, or its first byte that is not UTF-8 (SREQ-00002-1: a finding at its place)
       + errorColumn: int                     // counted in bytes, from 1
-      + errorDetail: std::string             // where it sits and what the grammar takes there (REQ-00080-3), or the byte
+      + errorDetail: std::string             // where it sits and what the grammar takes there (REQ-00080-4), or the byte
       + shares language: std::shared_ptr<const Language>   // the language it was read in: its grammar and its fields (driftcore)
     }
 
     // a language the core reads, handed to it by the tool (driftcore, DS-502): the core names no language
     dataclass Language {
-      @requirement REQ-00008-3
+      @requirement REQ-00008-4
       + grammar: TSLanguage                  // the tree-sitter grammar
       + extension: std::string               // with its dot: ".ds"
       + fields: std::vector<std::string>     // the grammar's field names, at the place of each value of the language's enum
       + places: std::vector<std::pair<std::string, std::string>>   // a node type, to where an error inside it sits in the reader's words (DS-523)
       + elsewhere: std::string               // where an error sits when no ancestor is in places; "" says nothing
+      + symbolWords: std::optional<std::vector<std::pair<std::string, std::string>>>   // a symbol to the word a place that takes it is completed with, in order (DS-652); unset: the transitional two
     }
 
     class Parser {                           // the tree-sitter parser with the language it is handed
-      @requirement REQ-00008-3
+      @requirement REQ-00008-4
       - shares language_: std::shared_ptr<const Language>
       - owns parser_: std::unique_ptr<TSParser, void (*)(TSParser*)>   // freed with it: moved, never copied
       + Parser(language: std::shared_ptr<const Language>)
@@ -170,28 +178,28 @@ package driftcore@drift {
       + parseFile(path: std::string) -> ParsedFile
       + parseDirectory(directory: std::string) -> std::vector<ParsedFile>
       + expectedAt(text: std::string, line: int, column: int) -> std::vector<std::string> {
-        @requirement REQ-00080-3                 // what the grammar takes at a place: what an editor completes with
+        @requirement REQ-00080-4                 // what the grammar takes at a place: what an editor completes with
       }
     }
 
     class SyntaxError {                      // internal: no consumer names it; the first place a tree does not parse, where it sits and what the grammar takes there (DS-374)
-      @requirement REQ-00080-3
+      @requirement REQ-00080-4
       - refs text_: std::string
       - refs language_: Language             // the words of where an error sits are the language's (DS-523)
       + SyntaxError(text: std::string, language: Language)
       + place(node: TSNode, file: ParsedFile) -> bool
       - contextOf(node: TSNode) -> std::string            // the language's words for the nearest node around it it names
-      - static expectedAt(node: TSNode) -> std::string    // what the grammar takes where it starts; "" when recovery lost its place
+      - expectedAt(node: TSNode) -> std::string           // what the grammar takes where it starts, in its language's words; "" when recovery lost its place
     }
 
     class Lookahead {                        // internal: no consumer names it; what the grammar takes in one parse state: an error's hint and an editor's completion (DS-374)
-      @requirement REQ-00080-3
+      @requirement REQ-00080-4
       - keywords_: std::vector<std::string>
-      - annotation_: bool
-      - field_: bool
-      + Lookahead(language: TSLanguage, state: TSStateId)
+      - symbols_: std::vector<std::string>   // the language's words for the symbols the state takes, in its order (DS-652)
+      + Lookahead(grammar: TSLanguage, state: TSStateId, symbolWords: std::vector<std::pair<std::string, std::string>>)
       + keywords() -> std::vector<std::string>
       + words() -> std::vector<std::string>
+      + static symbolWordsOf(language: Language) -> std::vector<std::pair<std::string, std::string>>   // the language's, or the transitional two
     }
 
     // Most of parsing is the tree-sitter C API, whose functions the design does not declare: what
@@ -274,14 +282,14 @@ package driftcore@drift {
     }
 
     dataclass Span {                         // where a node is written in its file: lines and columns from 1, its end included
-      @requirement REQ-00008-3
+      @requirement REQ-00008-4
       + line: int
       + column: int
       + endLine: int
       + endColumn: int
     }
     class TreeReader {                       // the syntax tree of one parsed file, read; it knows no model (DS-354)
-      @requirement REQ-00008-3
+      @requirement REQ-00008-4
       - refs file_: ParsedFile
       - ids_: std::vector<TSFieldId>         // each field's id in the grammar of the file, resolved by the language's names
       + TreeReader(file: ParsedFile)

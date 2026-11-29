@@ -7,6 +7,14 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.29 (unreleased)
+
+- A language hands the words a place that takes one of its symbols is completed with and named in a syntax error
+  (`parse::Language::symbolWords`, after the keywords and in its order); a language that hands none still gets
+  DriftSpec's two ("@annotation", "key: value"), a transitional fallback that goes once DriftSpec hands its own.
+  REQ-00008-4 and REQ-00080-4 (draft, the Owner's to approve) say the parser reads the language it is handed, not
+  .ds and DriftSpec. No consumer's output changes (DS-652, !29)
+
 ## 0.1.28 (unreleased)
 
 - What is public is said and held: the README's Public API names it (every designed type and function but six

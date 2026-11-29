@@ -102,12 +102,12 @@ TEST_F(TestParser, WhatTheGrammarTakesAtAPlaceFollowsTheTokenBeforeIt) {
   drift::core::parse::Parser parser{sketch::language()};
   const auto inModule = parser.expectedAt("group p {\n  group m {\n    \n  }\n}\n", 2, 4);
   EXPECT_NE(std::find(inModule.begin(), inModule.end(), "box"), inModule.end());
-  EXPECT_NE(std::find(inModule.begin(), inModule.end(), "@annotation"), inModule.end());
+  EXPECT_NE(std::find(inModule.begin(), inModule.end(), "@kind value"), inModule.end());
   const auto atTop = parser.expectedAt("", 0, 0);
   EXPECT_NE(std::find(atTop.begin(), atTop.end(), "group"), atTop.end());
 }
 
-/// A file is read whole and parsed as its text is (REQ-00008-3), its path kept; a file that cannot be read throws.
+/// A file is read whole and parsed as its text is (REQ-00008-4), its path kept; a file that cannot be read throws.
 TEST_F(TestParser, AFileIsReadWholeAndParsedAsItsText) {
   const std::filesystem::path path =
       std::filesystem::temp_directory_path() / ("driftcore-parse-file-" + std::to_string(std::random_device{}()) + ".sk");
