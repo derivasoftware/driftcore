@@ -1,8 +1,10 @@
 #include "drift/core/parse/SyntaxError.hpp"
 
+#include <cctype>
 #include <cstdint>
 #include <string>
 #include <utility>
+#include <set>
 #include <vector>
 
 #include "drift/core/parse/Lookahead.hpp"
@@ -11,12 +13,103 @@ namespace drift {
 namespace core {
 namespace parse {
 
-std::string SyntaxError::contextOf(TSNode node) const {
-  for (TSNode n = ts_node_parent(node); !ts_node_is_null(n); n = ts_node_parent(n)) {
-    const std::string type = ts_node_type(n);
-    for (const auto& place : language_.places)
-      if (type == place.first) return " " + place.second;
+const std::string* SyntaxError::placeOf(TSNode node) const {
+  const std::string type = ts_node_type(node);
+  for (const auto& place : language_.places)
+    if (type == place.first) return &place.second;
+  return nullptr;
+}
+
+// The tokens a box opens and closes with, its own (DS-659): the last anonymous child it ends at, and the first anonymous
+// child before it that is no word (the "{" after a box's name); none for a node that is no box.
+bool SyntaxError::delimiters(TSNode node, std::string& opener, std::string& closer) {
+  const uint32_t count = ts_node_child_count(node);
+  if (!ts_node_is_named(node) || count < 2) return false;
+  const TSNode last = ts_node_child(node, count - 1);
+  if (ts_node_is_named(last) || ts_node_is_missing(last)) return false;
+  closer = ts_node_type(last);
+  for (uint32_t i = 0; i + 1 < count; ++i) {
+    const TSNode c = ts_node_child(node, i);
+    const std::string type = ts_node_type(c);
+    if (!ts_node_is_named(c) && type != closer && !type.empty() && !std::isalpha(static_cast<unsigned char>(type[0]))) {
+      opener = type;
+      return true;
+    }
   }
+  return false;
+}
+
+// Every pair of tokens a box of the tree opens and closes with.
+void SyntaxError::pairsUnder(TSNode node, std::set<std::pair<std::string, std::string>>& out) {
+  std::string opener, closer;
+  if (std::string(ts_node_type(node)) != "ERROR" && delimiters(node, opener, closer)) out.insert({opener, closer});
+  for (uint32_t i = 0; i < ts_node_child_count(node); ++i) pairsUnder(ts_node_child(node, i), out);
+}
+
+// The boxes the text opened before `at`: each opening token of a pair less each closing one, over every token that ends
+// before it, errors included (an error takes the "{" it was written with).
+int SyntaxError::depthBefore(TSNode node, uint32_t at, const std::set<std::pair<std::string, std::string>>& pairs) {
+  if (ts_node_start_byte(node) >= at) return 0;
+  if (ts_node_child_count(node) == 0) {
+    const std::string type = ts_node_type(node);
+    for (const auto& p : pairs) {
+      if (type == p.first) return 1;
+      if (type == p.second) return -1;
+    }
+    return 0;
+  }
+  int out = 0;
+  for (uint32_t i = 0; i < ts_node_child_count(node); ++i) out += depthBefore(ts_node_child(node, i), at, pairs);
+  return out;
+}
+
+// After an earlier error, the box the text before `node` left it in (DS-659): from the root, the last box that starts
+// before it at each level, as many levels down as the text opened; named by the deepest node the language has words
+// for on the way. Null when the text opened none, or the tree has fewer boxes than that.
+const std::string* SyntaxError::meantPlace(TSNode node) const {
+  TSNode root = node;
+  for (TSNode p = ts_node_parent(root); !ts_node_is_null(p); p = ts_node_parent(p)) root = p;
+  std::set<std::pair<std::string, std::string>> pairs;
+  pairsUnder(root, pairs);
+  const uint32_t at = ts_node_start_byte(node);
+  int depth = depthBefore(root, at, pairs);
+  const std::string* words = nullptr;
+  for (TSNode current = root; depth > 0;) {
+    TSNode next = {};
+    for (uint32_t i = 0; i < ts_node_named_child_count(current); ++i) {
+      const TSNode c = ts_node_named_child(current, i);
+      if (ts_node_start_byte(c) < at && std::string(ts_node_type(c)) != "ERROR" && !ts_node_is_missing(c)) next = c;
+    }
+    if (ts_node_is_null(next)) return nullptr;
+    std::string opener, closer;
+    if (delimiters(next, opener, closer)) --depth;
+    if (const std::string* w = placeOf(next)) words = w;
+    current = next;
+  }
+  return words;
+}
+
+// Whether an error stands before `node` in the text: what an earlier error left behind may have closed a box early.
+bool SyntaxError::errorBefore(TSNode node) {
+  TSNode root = node;
+  for (TSNode p = ts_node_parent(root); !ts_node_is_null(p); p = ts_node_parent(p)) root = p;
+  const uint32_t at = ts_node_start_byte(node);
+  std::vector<TSNode> stack{root};
+  while (!stack.empty()) {
+    const TSNode n = stack.back();
+    stack.pop_back();
+    if (ts_node_start_byte(n) >= at || (!ts_node_has_error(n) && !ts_node_is_missing(n))) continue;
+    if ((std::string(ts_node_type(n)) == "ERROR" || ts_node_is_missing(n)) && ts_node_end_byte(n) <= at) return true;
+    for (uint32_t i = 0; i < ts_node_child_count(n); ++i) stack.push_back(ts_node_child(n, i));
+  }
+  return false;
+}
+
+std::string SyntaxError::contextOf(TSNode node) const {
+  if (errorBefore(node))
+    if (const std::string* meant = meantPlace(node)) return " " + *meant;  // after an earlier error (DS-659)
+  for (TSNode n = ts_node_parent(node); !ts_node_is_null(n); n = ts_node_parent(n))
+    if (const std::string* words = placeOf(n)) return " " + *words;
   return language_.elsewhere.empty() ? "" : " " + language_.elsewhere;
 }
 

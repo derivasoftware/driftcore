@@ -67,7 +67,9 @@ package driftcore@drift {
         the whole language. A file lists every place it does not parse, one
         per error no other error holds, in the order of the text, the first
         being the one it is marked at; which of them a tool reports is the
-        tool's.
+        tool's. After an earlier error, an error sits in the box the text
+        before it left it in (the opening tokens before it less the closing
+        ones), not in one the earlier error closed early.
       rationale:
         Owner, 2026-11-06 (DS-79): a newcomer agent wrote a design in three
         attempts with the manual, and two of them were spent on syntax errors
@@ -87,6 +89,7 @@ package driftcore@drift {
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.WhereAnErrorSitsIsSaidInTheWordsOfTheLanguageItWasReadIn
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.WhatAPlaceTakesIsSaidInTheWordsOfTheLanguageItWasReadIn
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.EveryPlaceAFileDoesNotParseIsListedInOrder
+          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AfterAnEarlierErrorAnErrorSitsInTheBoxTheTextLeftItIn
       }
     }
 
@@ -203,6 +206,12 @@ package driftcore@drift {
       + every(node: TSNode) -> std::vector<FileError>     // each error under node no other error holds, placed as place() does, in order (DS-653)
       - static independent(node: TSNode, out: std::vector<TSNode>) -> void
       - contextOf(node: TSNode) -> std::string            // the language's words for the nearest node around it it names
+      - placeOf(node: TSNode) -> std::string              // the language's words for a node of its type; none when it names none
+      - meantPlace(node: TSNode) -> std::string           // after an earlier error, the box the text before node left it in (DS-659)
+      - static errorBefore(node: TSNode) -> bool
+      - static delimiters(node: TSNode, opener: std::string, closer: std::string) -> bool   // the tokens a box opens and closes with, its own
+      - static pairsUnder(node: TSNode, out: std::set<std::pair<std::string, std::string>>) -> void
+      - static depthBefore(node: TSNode, at: uint32_t, pairs: std::set<std::pair<std::string, std::string>>) -> int
       - expectedAt(node: TSNode) -> std::string           // what the grammar takes where it starts, in its language's words; "" when recovery lost its place
     }
 
