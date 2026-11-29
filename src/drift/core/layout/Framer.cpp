@@ -105,8 +105,20 @@ int Framer::ancestorIn(int node, int frameParent) const {
   return node;
 }
 
+int Framer::memberIn(int node, int frameParent) const {
+  const int kid = ancestorIn(node, frameParent);
+  if (kid < 0 || nodes_[kid]->arrangement != Frame::Arrangement::Lane) return kid;
+  return kid == node ? -1 : ancestorIn(node, kid);
+}
+
 void Framer::frame(int parent, int available) {
   const std::vector<int>& kids = parent < 0 ? roots_ : children_[parent];
+  for (int k : kids) {
+    if (nodes_[k]->arrangement == Frame::Arrangement::Lane) {
+      lanes(parent, available);
+      return;
+    }
+  }
   const int inner = available > 0 ? std::max(S.channel * 8, available - 2 * S.containerPad) : 0;
   for (int k : kids) {
     if (nodes_[k]->arrangement == Frame::Arrangement::Layered) {
@@ -224,6 +236,128 @@ void Framer::frame(int parent, int available) {
     const int labelW = static_cast<int>(nodes_[parent]->label) + 20;
     rel_[parent].w = std::max(contentW, labelW) + 2 * S.containerPad;
     rel_[parent].h = contentH + S.containerLabelH + S.containerPad / 2 + S.containerPad;
+  }
+}
+
+void Framer::lanes(int parent, int available) {
+  const std::vector<int>& kids = parent < 0 ? roots_ : children_[parent];
+  const int inner = available > 0 ? std::max(S.channel * 8, available - 2 * S.containerPad) : 0;
+  // the members: every lane's kids, its column the lane's; a kid of the frame that is no lane, a column after them
+  std::vector<int> lanesOf;
+  std::map<int, int> columnOf;
+  bool others = false;
+  Component c;
+  const auto size = [&](int k, int room) {
+    if (nodes_[k]->arrangement == Frame::Arrangement::Layered) {
+      frame(k, room);
+    } else {
+      rel_[k] = Rect{0, 0, static_cast<int>(nodes_[k]->w), static_cast<int>(nodes_[k]->h)};
+    }
+  };
+  for (int k : kids)
+    if (nodes_[k]->arrangement == Frame::Arrangement::Lane) lanesOf.push_back(k);
+  const int count = static_cast<int>(lanesOf.size());
+  for (int k : kids) {
+    if (nodes_[k]->arrangement == Frame::Arrangement::Lane) {
+      const int column = static_cast<int>(std::find(lanesOf.begin(), lanesOf.end(), k) - lanesOf.begin());
+      for (int m : children_[k]) {
+        size(m, 0);
+        columnOf[m] = column;
+        c.nodes.push_back(m);
+      }
+    } else {
+      size(k, inner);
+      columnOf[k] = count;
+      others = true;
+      c.nodes.push_back(k);
+    }
+  }
+  // the edges between members, as a frame projects them onto its kids
+  std::set<int> nearTop, nearBottom;
+  for (size_t i = 0; i < edges_.size(); ++i) {
+    const Edge& e = edges_[i];
+    const int f = nodeAt(e.from);
+    const int t = nodeAt(e.to);
+    if (f < 0 || t < 0) continue;
+    const int a = memberIn(f, parent);
+    const int b = memberIn(t, parent);
+    const bool inA = ancestorIn(f, parent) >= 0, inB = ancestorIn(t, parent) >= 0;
+    if (a >= 0 && b >= 0 && a != b) {
+      if (e.layers)
+        c.edges.push_back(e.upward ? Projected{b, a, i} : Projected{a, b, i});
+      else
+        c.bows.push_back(Projected{a, b, i});
+    } else if (!e.layers) {
+      continue;
+    } else if (a >= 0 && !inB) {
+      (e.upward ? nearTop : nearBottom).insert(a);
+    } else if (b >= 0 && !inA) {
+      (e.upward ? nearBottom : nearTop).insert(b);
+    }
+  }
+  bool source = false, sink = false;
+  for (int k : std::vector<int>(c.nodes)) {
+    if (nearTop.count(k)) {
+      c.edges.push_back({Component::source, k, std::numeric_limits<size_t>::max()});
+      source = true;
+    }
+    if (nearBottom.count(k) && !nearTop.count(k)) {
+      c.edges.push_back({k, Component::sink, std::numeric_limits<size_t>::max()});
+      sink = true;
+    }
+  }
+  if (source) c.nodes.push_back(Component::source);
+  if (sink) c.nodes.push_back(Component::sink);
+
+  // layered as one graph, each node in its lane's column; a dummy of a long edge in the column of the end above it
+  Layering L = Layerer(S).of(c, rel_);
+  L.column.assign(L.total, -1);
+  for (int v = 0; v < L.real; ++v)
+    if (c.nodes[v] >= 0) L.column[v] = columnOf[c.nodes[v]];
+  for (int d = L.real; d < L.total; ++d) {
+    L.column[d] = L.predA[d].empty() ? -1 : L.column[L.predA[d].front()];
+    for (int w = d; L.column[d] < 0 && !L.succA[w].empty();) {  // under the pseudo source: the column of the end below
+      w = L.succA[w].front();
+      L.column[d] = L.column[w];
+    }
+    if (L.column[d] < 0) L.column[d] = 0;
+  }
+  L.columnLeast.assign(count + (others ? 1 : 0), 0);
+  for (int i = 0; i < count; ++i) L.columnLeast[i] = static_cast<int>(nodes_[lanesOf[i]]->label) + 20;
+  Orderer::order(L);
+  const Positioner positioner(S, lanes_);
+  positioner.place(L, 0);
+  positioner.apply(L, c, rel_);
+
+  // every lane a column of one height under its label; its kids inside it, the rest under the same head room
+  const int head = S.containerLabelH + S.containerPad / 2;
+  const int laneH = head + c.h + S.containerPad;
+  int contentW = 0;
+  for (int i = 0; i < count; ++i) {
+    const int lane = lanesOf[i];
+    rel_[lane] = Rect{L.columnX[i], 0, L.columnW[i], laneH};
+    for (int m : children_[lane]) rel_[m].x -= L.columnX[i] + S.containerPad;
+    contentW = std::max(contentW, L.columnX[i] + L.columnW[i]);
+  }
+  if (others) contentW = std::max(contentW, L.columnX[count] + L.columnW[count]);
+  for (int k : kids)
+    if (nodes_[k]->arrangement != Frame::Arrangement::Lane) rel_[k].y += head;
+  for (const auto& b : c.bands) {
+    bands_[b.first] = {b.second.top + head, b.second.bottom + head};
+    bandFrame_[b.first] = parent;
+  }
+  for (auto& w : c.ways) {
+    for (Waypoint& p : w.second) {
+      p.top += head;
+      p.bottom += head;
+    }
+    ways_[w.first] = w.second;
+    wayFrame_[w.first] = parent;
+  }
+  if (parent >= 0) {
+    const int labelW = static_cast<int>(nodes_[parent]->label) + 20;
+    rel_[parent].w = std::max(contentW, labelW) + 2 * S.containerPad;
+    rel_[parent].h = laneH + S.containerLabelH + S.containerPad / 2 + S.containerPad;
   }
 }
 

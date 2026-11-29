@@ -27,7 +27,11 @@ class Notation {
     end,        ///< a bullseye
     capsule,    ///< a box with round ends, no band and no badge
     lane,       ///< a lifeline: the node makes its diagram a sequence
-    plain       ///< a node of a kind the notation does not name: drawn as a box, sized without room for a badge
+    plain,      ///< a node of a kind the notation does not name: drawn as a box, sized without room for a badge
+    band,       ///< a lane band: a column holding nodes, its name at its head, beside the others (DS-664)
+    diamond,    ///< a square on its corner, its label at the centre (DS-664)
+    ring,       ///< an empty circle with a thin border, no label (DS-664)
+    boldRing    ///< an empty circle with a thick border, no label (DS-664)
   };
   /// The tips the core draws at an edge's end (EdgeStyle).
   using Tip = EdgeTip;
@@ -86,6 +90,11 @@ class Notation {
   std::string classifierClassOf(const std::string& classifier) const { return classifierPrefix_ + classifier; }
   /// Whether a diagram holding a node of `kind` is a sequence.
   bool isLane(const std::string& kind) const { return shapeOf(kind) == Shape::lane; }
+  /// Whether a node of `kind` frames the nodes it holds: a container, or a lane band (DS-664).
+  bool isFrame(const std::string& kind) const {
+    const Shape s = shapeOf(kind);
+    return s == Shape::container || s == Shape::band;
+  }
 
  private:
   std::map<std::string, std::string> badges_;

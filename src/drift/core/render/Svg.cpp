@@ -242,8 +242,10 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
   out << "<g id=\"" << px << text::escapeXml(n.id) << "\" data-id=\"" << text::escapeXml(n.id) << "\" class=\"" << classes << "\""
       << dataAttrs(n.refs) << ">";
   if (!n.title.empty()) out << "<title>" << text::escapeXml(n.title) << "</title>";
-  if (shape == Notation::Shape::container) {
-    out << "<rect x=\"" << r.x << "\" y=\"" << r.y << "\" width=\"" << r.w << "\" height=\"" << r.h << "\" rx=\"6\"/>";
+  if (shape == Notation::Shape::container || shape == Notation::Shape::band) {
+    // a lane band keeps square corners, so the next one shares its side (DS-664)
+    out << "<rect x=\"" << r.x << "\" y=\"" << r.y << "\" width=\"" << r.w << "\" height=\"" << r.h << "\""
+        << (shape == Notation::Shape::container ? " rx=\"6\"" : "") << "/>";
     out << "<text class=\"pr-header\" x=\"" << r.x + 10 << "\" y=\"" << r.y + 15 << "\">" << text::escapeXml(n.label) << "</text>";
   } else if (shape == Notation::Shape::note) {
     const int f = M.NOTE_FOLD;
@@ -255,6 +257,17 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
       out << "<text x=\"" << r.x + M.PAD_X << "\" y=\"" << r.y + M.PAD_X + 12 + static_cast<int>(i) * M.LINE_H << "\">"
           << text::escapeXml(lines[i]) << "</text>";
     }
+  } else if (shape == Notation::Shape::diamond) {  // a square on its corner, its label at the centre (DS-664)
+    const int cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    out << "<polygon points=\"" << cx << "," << r.y << " " << r.x + r.w << "," << cy << " " << cx << "," << r.y + r.h << " " << r.x << ","
+        << cy << "\"/>";
+    out << "<text class=\"pr-header\" x=\"" << cx << "\" y=\"" << cy + 4 << "\" text-anchor=\"middle\">" << text::escapeXml(n.label)
+        << "</text>";
+  } else if (shape == Notation::Shape::ring || shape == Notation::Shape::boldRing) {
+    // an empty circle, its border thin or thick; no label is written, its title is its tooltip (DS-664)
+    const int cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    out << "<circle cx=\"" << cx << "\" cy=\"" << cy << "\" r=\"" << std::min(r.w, r.h) / 2 - 1
+        << "\" style=\"fill: none; stroke: var(--pr-text); stroke-width: " << (shape == Notation::Shape::ring ? "1.5" : "3.5") << "\"/>";
   } else if (shape == Notation::Shape::start || shape == Notation::Shape::end) {
     // where a machine starts, UML's filled dot; where it ends, a bullseye (DS-442). Their colour is the text's token
     const int cx = r.x + r.w / 2, cy = r.y + r.h / 2;
@@ -688,7 +701,7 @@ std::string Svg::draw(const Figure& figure) const {
   // paint order: outer containers first, then edges, then leaves, then labels
   std::vector<const Placed*> frames;
   for (const auto& p : lay.placed) {
-    if (notation_.shapeOf(p.node->kind) == Notation::Shape::container) frames.push_back(&p);
+    if (notation_.isFrame(p.node->kind)) frames.push_back(&p);
   }
   std::stable_sort(frames.begin(), frames.end(), [&](const Placed* a, const Placed* b) {
     int da = 0, db = 0;
@@ -698,7 +711,7 @@ std::string Svg::draw(const Figure& figure) const {
   });
   for (const Placed* f : frames) containers.push_back(emitNode(*f, px));
   for (const auto& p : lay.placed) {
-    if (notation_.shapeOf(p.node->kind) != Notation::Shape::container) leaves.push_back(emitNode(p, px));
+    if (!notation_.isFrame(p.node->kind)) leaves.push_back(emitNode(p, px));
   }
   std::vector<std::string> paths, labels, missing;
   for (size_t i = 0; i < doc.edges.size(); ++i) {

@@ -44,6 +44,11 @@ void Positioner::place(Layering& L, int available) const {
     }
   }
   auto centre = [&](int v) { return x[v] + widths[v] / 2; };
+  const bool inColumns = !L.column.empty();  // the kids of lanes: each in its lane's column, no pulling (DS-664)
+  if (inColumns) {
+    columns(L);
+    x = L.x;
+  }
   auto align = [&](const std::vector<std::vector<int>>& neighbours, bool down) {
     for (int l = down ? 1 : depth - 1; down ? l <= depth : l >= 0; l += down ? 1 : -1) {
       const std::vector<int>& row = rows[l];
@@ -71,7 +76,7 @@ void Positioner::place(Layering& L, int available) const {
       }
     }
   };
-  for (int it = 0; it < 3; ++it) {
+  for (int it = 0; it < 3 && !inColumns; ++it) {
     align(predA, true);
     align(succA, false);
   }
@@ -79,7 +84,7 @@ void Positioner::place(Layering& L, int available) const {
   for (int v = 0; v < total; ++v) {
     if (widths[v] > 0) minX = std::min(minX, x[v]);
   }
-  if (minX == std::numeric_limits<int>::max()) minX = 0;
+  if (minX == std::numeric_limits<int>::max() || inColumns) minX = 0;
   for (int v = 0; v < total; ++v) x[v] -= minX;
   // a layer wider than the screen wraps onto further lines, in its order
   std::vector<int> lineOf(total, 0), lineTop(total, 0), lineHeight(total, 0);
@@ -87,7 +92,7 @@ void Positioner::place(Layering& L, int available) const {
     int extent = 0;
     for (int v : rows[l]) extent = std::max(extent, x[v] + widths[v]);
     std::vector<std::vector<int>> lines;
-    if (available > 0 && extent > available) {
+    if (available > 0 && extent > available && !inColumns) {
       // real nodes wrap; a dummy (a channel one character wide) stays on the first line past
       // its end rather than starting a line below, where its vertical would cut through a node
       int cursor = 0;
@@ -162,6 +167,44 @@ void Positioner::place(Layering& L, int available) const {
   L.lineOf = std::move(lineOf);
   L.lineTop = std::move(lineTop);
   L.lineHeight = std::move(lineHeight);
+}
+
+void Positioner::columns(Layering& L) const {
+  const Spacing& S = spacing_;
+  const auto& widths = L.widths;
+  const std::size_t n = L.columnLeast.size();
+  auto gapAfter = [&](int v) { return widths[v] > 0 ? widths[v] + S.gapX : 0; };
+  // how wide the nodes of each lane are in a row, the gaps between them included
+  auto extents = [&](const std::vector<int>& row) {
+    std::vector<int> e(n, 0);
+    for (int v : row)
+      if (L.column[v] >= 0) e[L.column[v]] += gapAfter(v);
+    for (int& w : e) w = std::max(0, w - S.gapX);
+    return e;
+  };
+  std::vector<int> inner(L.columnLeast);
+  for (const auto& row : L.rows) {
+    const auto e = extents(row);
+    for (std::size_t c = 0; c < n; ++c) inner[c] = std::max(inner[c], e[c]);
+  }
+  L.columnX.assign(n, 0);
+  L.columnW.assign(n, 0);
+  for (std::size_t c = 0, at = 0; c < n; ++c) {
+    L.columnX[c] = static_cast<int>(at);
+    L.columnW[c] = inner[c] + 2 * S.containerPad;
+    at += L.columnW[c];
+  }
+  L.x.assign(L.total, 0);
+  for (const auto& row : L.rows) {
+    const auto e = extents(row);
+    std::vector<int> cursor(n);
+    for (std::size_t c = 0; c < n; ++c) cursor[c] = L.columnX[c] + S.containerPad + (inner[c] - e[c]) / 2;
+    for (int v : row) {
+      if (L.column[v] < 0) continue;  // a pseudo node takes no room
+      L.x[v] = cursor[L.column[v]];
+      cursor[L.column[v]] += gapAfter(v);
+    }
+  }
 }
 
 void Positioner::apply(Layering& L, Component& c, std::vector<Rect>& rel) const {

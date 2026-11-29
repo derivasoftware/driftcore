@@ -24,6 +24,7 @@ Packed PackingEngine::size(const Frame& frame, const Graph& graph, Placement& ou
       return tree(frame, graph, out);
     case Frame::Arrangement::Fixed:
     case Frame::Arrangement::Layered:  // layering is the layered engine's: packing keeps the frame's size
+    case Frame::Arrangement::Lane:     // so are lanes (DS-664)
       break;
   }
   return fixed(frame, graph, out);

@@ -26,6 +26,10 @@ class Positioner {
   void apply(Layering& layering, Component& c, std::vector<Rect>& rel) const;
 
  private:
+  /// Places the nodes of a layering whose nodes each have a lane (DS-664): every lane a column as wide as its widest
+  /// row and its least, side by side, each row's nodes of a lane centred in its column. Writes x and the columns.
+  void columns(Layering& layering) const;
+
   Spacing spacing_;
   bool lanes_;
 };

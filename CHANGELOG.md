@@ -7,6 +7,16 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.36 (unreleased)
+
+- A drawing draws lanes, gateways, start and end events (DS-664, !36). A notation can map a node kind to four new
+  shapes. `band` is a lane: the kids of all a frame's lanes are laid out as one graph, top to bottom, each lane a
+  column as tall as the others, side by side in the order written and at least as wide as its name, so a flow
+  between two roles crosses from one column to the next and passes through no box. `diamond` is a square on its
+  corner with its label at the centre (`<label>` in text). `ring` and `boldRing` are empty circles with a thin or a
+  thick border and no label (○ and ◎ in text). A drawing with no lane is drawn as before. The words (pool, gateway,
+  event) are the language's notation.
+
 ## 0.1.35 (unreleased)
 
 - After an earlier error, a syntax error names the box the text before it left it in, not an outer one the earlier

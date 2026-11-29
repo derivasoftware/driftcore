@@ -26,9 +26,14 @@ Rect Layout::sizeOf(const IrNode& node) const {
   const Metrics& M = m_;
   Rect r;
   const Notation::Shape shape = notation_.shapeOf(node.kind);
-  if (shape == Notation::Shape::start || shape == Notation::Shape::end) {  // a dot, a bullseye: three characters wide and a line high (DS-442)
+  if (shape == Notation::Shape::start || shape == Notation::Shape::end || shape == Notation::Shape::ring ||
+      shape == Notation::Shape::boldRing) {  // a dot, a bullseye, a ring: three characters wide and a line high (DS-442, DS-664)
     r.w = 3 * M.CHAR_W;
     r.h = M.LINE_H;
+    return r;
+  }
+  if (shape == Notation::Shape::diamond) {  // a square on its corner, as wide as its label and the room around it (DS-664)
+    r.w = r.h = static_cast<int>(node.label.size()) * M.CHAR_W + 2 * M.PAD_X;
     return r;
   }
   if (shape == Notation::Shape::note) {
@@ -83,8 +88,9 @@ LayoutResult Layout::place(const IrDocument& doc, int maxWidth, bool asItsKind) 
     const IrNode& node = doc.nodes[i];
     number[i] = next++;
     layout::Frame f;
-    if (notation_.shapeOf(node.kind) == Notation::Shape::container) {
-      f.arrangement = layout::Frame::Arrangement::Layered;
+    if (notation_.isFrame(node.kind)) {  // a lane band is a column of its parent's lanes (DS-664)
+      f.arrangement = notation_.shapeOf(node.kind) == Notation::Shape::band ? layout::Frame::Arrangement::Lane
+                                                                             : layout::Frame::Arrangement::Layered;
       f.label = static_cast<double>(static_cast<int>(node.label.size()) * m_.CHAR_W);
     } else {
       const Rect r = sizeOf(node);

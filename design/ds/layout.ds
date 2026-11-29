@@ -26,6 +26,7 @@ package driftcore@drift {
     @requirement REQ-00212-2                 // nor of render (DS-392)
     @requirement REQ-00213-2                 // whoever places reaches the engines through their interfaces (DS-392)
     @requirement REQ-00321-1                 // an edge that orders no layer is placed and routed anyway (DS-525)
+    @requirement REQ-00346-1                 // the kids of a frame's lanes layered as one graph, a column a lane (DS-664)
     requirement REQ-00210-2 {
       tags: layout, render
       status: approved
@@ -98,6 +99,34 @@ package driftcore@drift {
       @requirement REQ-00212-2
       for class c in driftcore@drift@core::layout
       never depends(c, x), x in driftcore@drift@core::render
+    }
+
+    requirement REQ-00346-1 {
+      tags: layout, render, driftproc
+      status: draft
+      @refines REQ-00210-2
+      title: The layout shall lay out the kids of a frame's lanes as one layered graph, each lane a column of one height holding its own kids, side by side
+      text:
+        A kid of a layered frame may be a lane. When the kids of a frame are lanes, the kids of every lane are layered
+        together along the edges between them, flowing top to bottom, and every lane is placed as a column: its kids
+        inside it whatever layer they fall in, the columns in the order the lanes are written with no gap between them,
+        each as tall as the tallest and at least as wide as its label, its kids under room for its label. An edge's
+        bends between layers stay in the gaps between the rows, so no edge passes through a box. A frame with no lane is
+        placed exactly as before.
+      rationale:
+        driftproc step 4 (DS-587, DS-661, DS-664): the layered engine laid each container's kids out on their own, so
+        a flow between two roles could not run from one container's row to the next. The Owner chose vertical lanes on
+        2026-11-29.
+      verification VER-00407-1 {
+        status: draft
+        title: Integration tests confirm each node is placed inside its lane's column, the columns are adjacent and of one height, the flow runs down across them, and a lane is as wide as its label
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.EachNodeIsPlacedInsideItsLanesColumn
+          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.LanesAreAdjacentColumnsOfOneHeight
+          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.TheFlowRunsTopToBottomAcrossLanes
+          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.ALaneIsAtLeastAsWideAsItsLabel
+      }
     }
 
     requirement REQ-00321-1 {
@@ -391,6 +420,7 @@ package driftcore@drift {
     // a readable aspect; then every box gets its place on the page and the router what the layering left
     class Framer {
       @requirement REQ-00210-2
+      @requirement REQ-00346-1
       - refs many nodes_: std::vector<const Frame*>
       - refs edges_: std::vector<Edge>
       - S: Spacing
@@ -413,6 +443,8 @@ package driftcore@drift {
       - ancestorIn(node: int, frameParent: int) -> int
       - frame(parent: int, available: int) -> void
       - layered(c: Component, available: int) -> void
+      - memberIn(node: int, frameParent: int) -> int        // the kid of `frameParent`, or of one of its lanes, that holds `node`, or -1 (DS-664)
+      - lanes(parent: int, available: int) -> void          // the nodes of all its lanes as one layered graph, in a column a lane (DS-664)
     }
 
     // assigns a component's layers: cycles broken in a walk over the written order, longest paths from the sources,
@@ -428,16 +460,19 @@ package driftcore@drift {
     // orders each layer to cross less: barycentre sweeps down and up, stable so the written order breaks ties
     class Orderer {
       @requirement REQ-00210-2
+      @requirement REQ-00346-1
       + static order(layering: Layering) -> void
     }
 
     // places a layered component: rows with lanes, nodes pulled under their neighbours, layers wrapped to the room
     class Positioner {
       @requirement REQ-00210-2
+      @requirement REQ-00346-1
       - owns spacing_: Spacing
       - lanes_: bool
       + Positioner(spacing: Spacing, lanes: bool)
       + place(layering: Layering, available: int) -> void
+      - columns(layering: Layering) -> void   // x of every node inside its lane's column, the columns side by side (DS-664)
       + apply(layering: Layering, c: Component, rel: std::vector<Rect>) -> void
     }
 
@@ -517,6 +552,10 @@ package driftcore@drift {
       + lineOf: std::vector<int>
       + lineTop: std::vector<int>
       + lineHeight: std::vector<int>
+      + column: std::vector<int>              // by node: the lane column it is drawn in; empty when its frame has no lanes (DS-664)
+      + columnLeast: std::vector<int>         // by column: the least width of its content, its lane's label
+      + columnX: std::vector<int>             // by column: where it starts, as the positioner places it
+      + columnW: std::vector<int>             // by column: its width
     }
 
     dataclass Component {                    // the layered placement of one connected component of a frame's kids
@@ -646,7 +685,7 @@ package driftcore@drift {
     dataclass Frame {                        // a box to pack (DS-389): its identity, how its children are arranged, and their frames
       @requirement REQ-00210-2
       + id: std::string
-      + arrangement: Arrangement               // fixed, in shelves, a tree, or layered along its edges
+      + arrangement: Arrangement               // fixed, in shelves, a tree, layered along its edges, or a lane of its parent (DS-664)
       + kids: std::vector<Frame>
       + w: double
       + h: double

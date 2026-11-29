@@ -32,6 +32,10 @@ struct Layering {
   std::vector<int> lineOf;                                ///< by node: the line of its layer it wrapped onto
   std::vector<int> lineTop;                               ///< by node: where that line starts in the layer
   std::vector<int> lineHeight;                            ///< by node: how tall that line is
+  std::vector<int> column;                                ///< by node: the lane it is placed in, -1 for none; empty when the frame has no lane (DS-664)
+  std::vector<int> columnLeast;                           ///< by lane: the least width its column's content takes
+  std::vector<int> columnX;                               ///< by lane: where its column starts
+  std::vector<int> columnW;                               ///< by lane: how wide its column is, its padding included
 };
 
 }  // namespace layout
