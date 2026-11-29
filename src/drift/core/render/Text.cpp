@@ -96,6 +96,15 @@ void Text::box(Grid& g, const Placed& p) const {
     g.text(r.x + r.w / 2, r.y, shape == Notation::Shape::start ? "\xE2\x97\x8F" : "\xE2\x97\x89", kName);  // ● ◉
     return;
   }
+  if (shape == Notation::Shape::ring || shape == Notation::Shape::boldRing) {  // an empty ring, a bold one; no label (DS-664)
+    g.text(r.x + r.w / 2, r.y + r.h / 2, shape == Notation::Shape::ring ? "\xE2\x97\x8B" : "\xE2\x97\x8E", kName);  // ○ ◎
+    return;
+  }
+  if (shape == Notation::Shape::diamond) {  // its label between angle brackets, at the centre (DS-664)
+    const std::string mark = "<" + n.label + ">";
+    g.text(r.x + std::max(0, (r.w - static_cast<int>(mark.size())) / 2), r.y + r.h / 2, mark, kName);
+    return;
+  }
   if (shape == Notation::Shape::note) {
     g.frame(r, false, kNote);
     const auto lines = text::linesOf(n.label);
@@ -340,7 +349,7 @@ Grid Text::classGrid(const Figure& figure) const {
   // outer containers first, then edges, then boxes over the edges, then the labels
   std::vector<const Placed*> frames;
   for (const auto& p : lay.placed) {
-    if (notation_.shapeOf(p.node->kind) == Notation::Shape::container) frames.push_back(&p);
+    if (notation_.isFrame(p.node->kind)) frames.push_back(&p);
   }
   std::stable_sort(frames.begin(), frames.end(),
                    [](const Placed* a, const Placed* b) { return a->rect.w * a->rect.h > b->rect.w * b->rect.h; });
@@ -350,7 +359,7 @@ Grid Text::classGrid(const Figure& figure) const {
     if (r != lay.routes.end()) edge(g, doc.edges[i], r->second, byId);
   }
   for (const auto& p : lay.placed) {
-    if (notation_.shapeOf(p.node->kind) != Notation::Shape::container) box(g, p);
+    if (!notation_.isFrame(p.node->kind)) box(g, p);
   }
   return g;
 }

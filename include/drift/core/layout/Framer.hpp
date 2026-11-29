@@ -35,8 +35,14 @@ class Framer {
   int nodeAt(std::size_t number) const;
   /// The ancestor of `node` that is a kid of `frameParent`, or -1.
   int ancestorIn(int node, int frameParent) const;
+  /// The kid of a lane of `frameParent` that holds `node`, or the kid of `frameParent` itself when that is no lane;
+  /// -1 when `node` is not under `frameParent` or is a lane (DS-664).
+  int memberIn(int node, int frameParent) const;
   /// Lays out the kids of `parent` (-1 is the root), `available` wide at most, and sizes `parent` around them.
   void frame(int parent, int available);
+  /// Lays out the kids of `parent`'s lanes as one layered graph, each lane a column of one height, side by side in the
+  /// order written, and sizes `parent` around them (DS-664). A kid of `parent` that is no lane takes a column after.
+  void lanes(int parent, int available);
   /// One connected component of a frame's kids: layered, ordered and positioned.
   void layered(Component& c, int available);
 

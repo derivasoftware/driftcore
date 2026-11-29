@@ -35,7 +35,11 @@ void Orderer::order(Layering& L) {
         }
         keyed.push_back({bary, v});
       }
-      std::stable_sort(keyed.begin(), keyed.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+      // the kids of lanes stay in their lane's column, ordered within it (DS-664)
+      std::stable_sort(keyed.begin(), keyed.end(), [&](const auto& a, const auto& b) {
+        if (!L.column.empty() && L.column[a.second] != L.column[b.second]) return L.column[a.second] < L.column[b.second];
+        return a.first < b.first;
+      });
       for (size_t i = 0; i < row.size(); ++i) row[i] = keyed[i].second;
       positions();
     }

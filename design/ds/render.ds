@@ -13,6 +13,99 @@ package driftcore@drift {
     @requirement REQ-00214-2                 // every operation of render is a member of a class (DS-372)
     @requirement REQ-00217-2                 // a drawing places nothing: it draws a figure composed below it (DS-464)
 
+    requirement REQ-00342-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A box drawing shall draw a node of a lane band kind as a column with its name at its head, holding the nodes it holds, in SVG and as text
+      text:
+        A language marks a node kind as a lane band through its notation. A lane is drawn where the layout places it
+        (REQ-00346-1), as a column the full height of the drawing with its name at its head: in SVG a square-cornered
+        rectangle, in text a frame, each beside the next. The nodes it holds are drawn inside it, and the edges over it.
+        A drawing with no lane is drawn exactly as before, byte for byte.
+      rationale:
+        driftproc step 4 (DS-587, DS-661, DS-664): a process diagram puts each activity in the lane of the role that
+        performs it, and driftproc's SREQ-00003-1 and its diagram module (REQ-00008-1) wait on driftcore drawing lanes.
+        The Owner chose vertical lanes, a column per role with the flow downwards, on 2026-11-29: it keeps the layered
+        engine's top-to-bottom flow. driftcore draws the band; the BPMN words are driftproc's notation.
+      tags: render, svg, text, driftcore
+      verification VER-00403-1 {
+        status: draft
+        title: Integration tests confirm a lane is drawn as a column with its name at its head in SVG and as text, and a drawing with no lane is unchanged
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.SvgDrawsEachLaneAsAColumnWithItsName
+          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.TextDrawsEachLaneAsAFramedColumn
+          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.ADrawingWithNoLaneIsUnchanged
+      }
+    }
+
+    requirement REQ-00343-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A box drawing shall draw a node of a diamond kind as a diamond with its label at its centre, in SVG and as text
+      text:
+        A language marks a node kind as a diamond through its notation. In SVG the node is a square turned on its corner,
+        its label (the marker a notation gives it, such as X or +) written at its centre; as text it is the label between
+        angle brackets, one line high. Edges meet it like any node. Its title is its tooltip.
+      rationale:
+        driftproc step 4 (DS-664): a process diagram's gateway is a diamond. The shape stays neutral: which marker a
+        gateway carries is driftproc's notation.
+      tags: render, svg, text, driftcore
+      verification VER-00404-1 {
+        status: draft
+        title: Integration tests confirm a diamond kind is drawn as a diamond with its label at its centre in SVG and between angle brackets as text
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_gateways_and_events.cpp::TestGatewaysAndEvents.ADiamondIsDrawnAsADiamondWithItsLabel
+          tests/integration/drift/core/render/test_gateways_and_events.cpp::TestGatewaysAndEvents.TextDrawsADiamondBetweenAngleBrackets
+      }
+    }
+
+    requirement REQ-00344-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A box drawing shall draw a node of a ring kind as a thin circle and of a bold ring kind as a thick one, labelled only by its title, in SVG and as text
+      text:
+        A language marks a node kind as a ring or a bold ring through its notation. In SVG a ring is an empty circle with
+        a thin stroke and a bold ring an empty circle with a thick one; as text a ring is ○ and a bold ring ◎, at the
+        node's centre. Neither writes its label: its title is its tooltip. The filled dot and the bullseye of a state
+        machine are drawn as before.
+      rationale:
+        driftproc step 4 (DS-664): BPMN draws a start event as a thin circle and an end event as a thick one, which the
+        state machine's filled dot and bullseye are not. The shapes stay neutral; driftproc names its events.
+      tags: render, svg, text, driftcore
+      verification VER-00405-1 {
+        status: draft
+        title: Integration tests confirm a ring is a thin empty circle, a bold ring a thick one, and as text ○ and ◎, with no label written
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_gateways_and_events.cpp::TestGatewaysAndEvents.ARingIsAThinCircleAndABoldRingAThickOne
+          tests/integration/drift/core/render/test_gateways_and_events.cpp::TestGatewaysAndEvents.TextDrawsARingAndABoldRing
+      }
+    }
+
+    requirement REQ-00345-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A box drawing shall route an edge between lanes orthogonally around the nodes it passes, never through one
+      text:
+        An edge from a node in one lane to a node in another, or to a node further down its own lane, is routed with
+        horizontal and vertical segments that pass around every node between its ends, in SVG and as text, as render
+        routes any edge (REQ-00007-2). It leaves its source and enters its target on their borders.
+      rationale:
+        driftproc step 4 (DS-664): a process's sequence flows cross lanes, and a flow drawn through an activity would
+        read as passing through it.
+      tags: render, svg, text, layout, driftcore
+      verification VER-00406-1 {
+        status: draft
+        title: Integration tests confirm an edge between lanes passes through no node, in SVG and as text
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.AnEdgeBetweenLanesPassesThroughNoNode
+          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.TextRoutesAnEdgeBetweenLanesAroundNodes
+      }
+    }
+
     requirement REQ-00312-1 {
       status: approved
       @refines SREQ-00021-1
@@ -364,6 +457,9 @@ package driftcore@drift {
     class Notation {
       @requirement REQ-00007-2
       @requirement REQ-00341-1
+      @requirement REQ-00342-1
+      @requirement REQ-00343-1
+      @requirement REQ-00344-1
       - badges_: std::map<std::string, std::string>
       - plain_: std::string
       - plainAbstract_: std::string
@@ -397,6 +493,7 @@ package driftcore@drift {
       + holdsMembers(sectionKind: std::string) -> bool
       + routesCurved(diagramKind: std::string) -> bool
       + isLane(kind: std::string) -> bool
+      + isFrame(kind: std::string) -> bool                                // a container or a lane band: it frames the nodes it holds (DS-664)
       + isBadged(kind: std::string) -> bool
       + isDashed(kind: std::string) -> bool
       + leastWidthOf() -> int
@@ -648,6 +745,9 @@ package driftcore@drift {
     // The layout itself, in one table of metrics (DS-185).
     class Layout {
       @requirement REQ-00007-2
+      @requirement REQ-00342-1
+      @requirement REQ-00343-1
+      @requirement REQ-00344-1
       - m_: Metrics
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
       + Layout(m: Metrics, notation: Notation)
@@ -676,6 +776,10 @@ package driftcore@drift {
       @requirement REQ-00231-2
       @requirement REQ-00312-1
       @requirement REQ-00340-1
+      @requirement REQ-00342-1
+      @requirement REQ-00343-1
+      @requirement REQ-00344-1
+      @requirement REQ-00345-1
       - owns metrics_: Metrics                 // in pixels, its text measured as the theme measures it
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
       - style_: std::string                    // the stylesheet every drawing carries, written from the theme
@@ -692,7 +796,7 @@ package driftcore@drift {
       - static typed(type: std::string) -> std::string
       - static memberMarkup(line: std::string) -> std::pair<std::string, std::string>   // a member's line as coloured tspans
       - static num(v: int) -> std::string                            // and a double: whole pixels
-      - emitNode(p: Placed, px: std::string) -> std::string          // a box, a container or a note where it was placed
+      - emitNode(p: Placed, px: std::string) -> std::string          // a box, a container, a lane band, a note, a diamond or a ring where it was placed
       - emitEdge(e: IrEdge, route: Route, px: std::string) -> EdgeMarkup   // drawn as the notation says its kind is
       - static markerOf(tip: EdgeTip) -> std::string                     // the id of the marker a tip is drawn with, "" for none
       - static dataAttrs(refs: std::map<std::string, std::string>) -> std::string
@@ -719,6 +823,10 @@ package driftcore@drift {
     class Text {                             // the terminal drawing, box characters and optional colour
       @requirement REQ-00007-2
       @requirement REQ-00231-2
+      @requirement REQ-00342-1
+      @requirement REQ-00343-1
+      @requirement REQ-00344-1
+      @requirement REQ-00345-1
       - owns pen_: TextPen
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
       + Text(theme: theme::Theme, notation: Notation)
@@ -727,7 +835,7 @@ package driftcore@drift {
       + cells(doc: IrDocument, maxWidth: int, out_sink: emit::ISink) -> void   // as one value where the sink lent stands (DS-397)
       - member(g: Grid, x: int, y: int, line: std::string) -> void       // a member's line: visibility and types coloured
       - box(g: Grid, p: Placed) -> void                                 // its frame, its header and its sections
-      - container(g: Grid, p: Placed) -> void                           // its frame and its label
+      - container(g: Grid, p: Placed) -> void                           // its frame and its label: a container's, or a lane band's
       - static marker(tip: EdgeTip, dx: int, dy: int) -> std::string   // the glyph of a tip entering its end moving in (dx, dy)
       - edge(g: Grid, e: IrEdge, route: Route, byId: std::map<std::string, const Placed*>) -> void
       - sequenceGrid(figure: Figure) -> Grid                            // lifelines as columns, messages as rows, where its figure placed them
