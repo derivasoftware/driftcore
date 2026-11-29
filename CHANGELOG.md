@@ -7,6 +7,12 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.31 (unreleased)
+
+- A parsed file lists every place it does not parse (`ParsedFile::errors`, `parse::FileError`): one per error no
+  other error holds, in the order of the text, or its byte that is not UTF-8; the first is the one `errorLine`,
+  `errorColumn` and `errorDetail` say, as before. Which of them a tool reports is the tool's. Additive (DS-653, !31)
+
 ## 0.1.30 (unreleased)
 
 - The core no longer knows DriftSpec's words: a language that hands no `parse::Language::symbolWords`, unset or

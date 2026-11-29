@@ -39,6 +39,7 @@ ParsedFile Parser::parseText(const std::string& path, const std::string& text) {
     std::snprintf(byte, sizeof byte, "0x%02X", static_cast<unsigned>(static_cast<unsigned char>(text[bad])));
     file.errorDetail = std::string("byte ") + byte + " is not part of a character";
     file.tree = std::shared_ptr<TSTree>(ts_parser_parse_string(parser_.get(), nullptr, "", 0), ts_tree_delete);
+    file.errors = {{file.errorLine, file.errorColumn, file.errorDetail}};
     return file;
   }
   // a file written on Windows ends its lines in CRLF: read as LF, so no text the model keeps ends in a
@@ -54,10 +55,15 @@ ParsedFile Parser::parseText(const std::string& path, const std::string& text) {
   TSTree* raw = ts_parser_parse_string(parser_.get(), nullptr, read.c_str(), static_cast<uint32_t>(read.size()));
   file.tree = std::shared_ptr<TSTree>(raw, ts_tree_delete);
   file.hasSyntaxErrors = ts_node_has_error(ts_tree_root_node(raw));
-  if (file.hasSyntaxErrors && !SyntaxError(read, *language_).place(ts_tree_root_node(raw), file)) {
+  if (!file.hasSyntaxErrors) return file;
+  const SyntaxError syntax(read, *language_);
+  if (!syntax.place(ts_tree_root_node(raw), file)) {
     file.errorLine = 1;  // an error the walk cannot place: the file, as before
     file.errorColumn = 1;
   }
+  file.errors = syntax.every(ts_tree_root_node(raw));
+  if (file.errors.empty() || file.errors.front().line != file.errorLine || file.errors.front().column != file.errorColumn)
+    file.errors.insert(file.errors.begin(), {file.errorLine, file.errorColumn, file.errorDetail});  // the first, always
   return file;
 }
 

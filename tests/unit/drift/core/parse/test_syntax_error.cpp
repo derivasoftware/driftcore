@@ -91,4 +91,16 @@ TEST_F(TestSyntaxError, TheLanguagesTableKeepsItsWords) {
   EXPECT_EQ(sk.elsewhere, "at the top of the file");
 }
 
+/// Every error no other error holds is placed, in the order of the text (DS-653): a nested error is the place of the one
+/// that holds it, not a place of its own.
+TEST_F(TestSyntaxError, EveryErrorNoOtherHoldsIsPlacedInOrder) {
+  const ParsedFile file = parser.parseText("x.sk", "group a {\n  bx A { }\n}\ngroup b {\n  box B : { }\n}\n");
+  const auto all = SyntaxError(file.text, *sketch::language()).every(ts_tree_root_node(file.tree.get()));
+  ASSERT_EQ(all.size(), 2u);
+  EXPECT_LT(all[0].line, all[1].line);
+  EXPECT_EQ(all[0].detail.rfind("unexpected `bx A", 0), 0u) << all[0].detail;
+  const ParsedFile clean = parser.parseText("y.sk", "group a { }\n");
+  EXPECT_TRUE(SyntaxError(clean.text, *sketch::language()).every(ts_tree_root_node(clean.tree.get())).empty());
+}
+
 }  // namespace

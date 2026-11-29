@@ -77,6 +77,9 @@ TEST_F(TestParser, AFileThatIsNotUtf8IsMarkedAtTheLineAndColumnOfItsFirstSuchByt
   EXPECT_EQ(file.errorLine, 3);
   EXPECT_EQ(file.errorColumn, 15);  // "    title: caf" is 14 bytes before it
   EXPECT_EQ(file.errorDetail, "byte 0xE9 is not part of a character");
+  ASSERT_EQ(file.errors.size(), 1u);  // the one place it is listed at too (DS-653)
+  EXPECT_EQ(file.errors[0].line, 3);
+  EXPECT_EQ(file.errors[0].detail, file.errorDetail);
   EXPECT_TRUE(file.text.empty());  // nothing of it reaches the model
   ASSERT_TRUE(file.tree);
   EXPECT_EQ(ts_node_child_count(ts_tree_root_node(file.tree.get())), 0u);

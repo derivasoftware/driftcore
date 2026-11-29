@@ -71,4 +71,20 @@ TEST_F(TestSyntaxErrors, WhatAPlaceTakesIsSaidInTheWordsOfTheLanguageItWasReadIn
   EXPECT_EQ(bare.errorDetail.find("@"), std::string::npos) << bare.errorDetail;
 }
 
+/// Every place a file does not parse is listed, one per error no other error holds, in the order of the text, and the
+/// first is the one errorLine, errorColumn and errorDetail say (DS-653, REQ-00080-4): two groups each broken on a
+/// line of their own give two places, a clean file none.
+TEST_F(TestSyntaxErrors, EveryPlaceAFileDoesNotParseIsListedInOrder) {
+  drift::core::parse::Parser parser{sketch::language()};
+  const auto file = parser.parseText("x.sk", "group a {\n  bx A { }\n}\ngroup b {\n  box B : { }\n}\n");
+  ASSERT_TRUE(file.hasSyntaxErrors);
+  ASSERT_EQ(file.errors.size(), 2u);
+  EXPECT_EQ(file.errors[0].line, file.errorLine);
+  EXPECT_EQ(file.errors[0].column, file.errorColumn);
+  EXPECT_EQ(file.errors[0].detail, file.errorDetail);
+  EXPECT_EQ(file.errors[0].line, 2);
+  EXPECT_EQ(file.errors[1].line, 5);
+  EXPECT_TRUE(parser.parseText("y.sk", "group a { }\n").errors.empty());
+}
+
 }  // namespace

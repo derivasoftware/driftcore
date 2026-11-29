@@ -64,7 +64,10 @@ package driftcore@drift {
         an editor completes with at a place is the same list. A block the
         parser had to close early says what it would have taken. When the
         parser has lost its place the list is left out, rather than naming
-        the whole language.
+        the whole language. A file lists every place it does not parse, one
+        per error no other error holds, in the order of the text, the first
+        being the one it is marked at; which of them a tool reports is the
+        tool's.
       rationale:
         Owner, 2026-11-06 (DS-79): a newcomer agent wrote a design in three
         attempts with the manual, and two of them were spent on syntax errors
@@ -83,6 +86,7 @@ package driftcore@drift {
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.ADeclarationABoxDoesNotHoldNamesWhatItHolds
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.WhereAnErrorSitsIsSaidInTheWordsOfTheLanguageItWasReadIn
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.WhatAPlaceTakesIsSaidInTheWordsOfTheLanguageItWasReadIn
+          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.EveryPlaceAFileDoesNotParseIsListedInOrder
       }
     }
 
@@ -143,6 +147,13 @@ package driftcore@drift {
       never f in driftcore@drift@core::parse
     }
 
+    // one place a file stops being what its language takes, 1-based, the column in bytes, and what is wrong there (DS-653)
+    dataclass FileError {
+      @requirement REQ-00080-4
+      + line: int
+      + column: int
+      + detail: std::string
+    }
     dataclass ParsedFile {                   // one file read: its path, text, tree and whether it parsed
       @requirement REQ-00008-4
       @requirement REQ-00080-4
@@ -154,6 +165,7 @@ package driftcore@drift {
       + errorLine: int                       // where it stops parsing, or its first byte that is not UTF-8 (SREQ-00002-1: a finding at its place)
       + errorColumn: int                     // counted in bytes, from 1
       + errorDetail: std::string             // where it sits and what the grammar takes there (REQ-00080-4), or the byte
+      + owns many errors: std::vector<FileError>   // every place it does not parse, one per error no other holds, in order; the first is errorLine/errorColumn/errorDetail (DS-653)
       + shares language: std::shared_ptr<const Language>   // the language it was read in: its grammar and its fields (driftcore)
     }
 
@@ -188,6 +200,8 @@ package driftcore@drift {
       - refs language_: Language             // the words of where an error sits are the language's (DS-523)
       + SyntaxError(text: std::string, language: Language)
       + place(node: TSNode, file: ParsedFile) -> bool
+      + every(node: TSNode) -> std::vector<FileError>     // each error under node no other error holds, placed as place() does, in order (DS-653)
+      - static independent(node: TSNode, out: std::vector<TSNode>) -> void
       - contextOf(node: TSNode) -> std::string            // the language's words for the nearest node around it it names
       - expectedAt(node: TSNode) -> std::string           // what the grammar takes where it starts, in its language's words; "" when recovery lost its place
     }
