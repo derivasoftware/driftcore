@@ -7,6 +7,12 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.34 (unreleased)
+
+- driftcore's HLD declares the interface each module offers a tool, named after the module (`kind: library`,
+  `driftcore@drift@core::parse::parse` and the seven others): the boundary a consumer's `@consumes` names, declared
+  by driftcore rather than invented by each consumer. Design only (DS-658, !34)
+
 ## 0.1.33 (unreleased)
 
 - driftcore ships the check that a consumer's declared surface is driftcore's design, `tools/check_core_surface.py`

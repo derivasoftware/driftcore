@@ -30,7 +30,9 @@ names: `parse::Lookahead`, `parse::SyntaxError`, `render::Cell`, `render::EdgeMa
 | DriftSpec | 129 of driftcore's 135 types and functions, of every module (774 entities with their members) | its design's `package driftcore`, held to driftcore's design by driftcore's `tools/check_core_surface.py` |
 | driftcause | 24 types: `finding` (Catalogue, CodeRow, Finding, Location, SeverityId, SeverityTable), `parse` (Language, ParsedFile, Parser), `render` (BoxesSvgComposer, Figure, IrDocument, IrEdge, IrNode, Metrics, Notation, Rect, Svg, Text), `theme` (IThemeWriter, Palette, Sink, Theme, Token) | its code; its design's `package driftcore` names the four modules |
 
-A consumer declares in its own design, under `package driftcore`, the part of driftcore it uses, and holds it to
+Each module offers a tool one interface, named after it, `kind: library`, in driftcore's HLD
+(`driftcore@drift@core::parse::parse`, ...): a tool's design names it in `@consumes` where one of its modules takes
+that module (DS-658). A consumer declares in its own design, under `package driftcore`, the part of driftcore it uses, and holds it to
 driftcore's design with the check driftcore ships, run from the driftcore source its build took:
 
 ```bash

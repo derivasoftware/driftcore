@@ -27,14 +27,49 @@ package driftcore {
   package drift {                           // the drift family's one root namespace (Owner, 2026-11-26, DS-529)
     module core {                           // the library, drift::core: one namespace per module
       @requirement SREQ-00021-1
-      module parse { }
-      module text { }
-      module emit { }
-      module format { }
-      module layout { }
-      module render { }
-      module theme { }
-      module finding { }
+      // Each module offers a tool one interface, named after it (DS-658): what a tool's design names in its @consumes
+      // when one of its modules takes this one. The interface is the module's public API (README.md); its classes and
+      // functions are declared in the module's LLD under design/ds/.
+      module parse {
+        interface parse {
+          kind: library
+        }
+      }
+      module text {
+        interface text {
+          kind: library
+        }
+      }
+      module emit {
+        interface emit {
+          kind: library
+        }
+      }
+      module format {
+        interface format {
+          kind: library
+        }
+      }
+      module layout {
+        interface layout {
+          kind: library
+        }
+      }
+      module render {
+        interface render {
+          kind: library
+        }
+      }
+      module theme {
+        interface theme {
+          kind: library
+        }
+      }
+      module finding {
+        interface finding {
+          kind: library
+        }
+      }
     }
   }
 }
