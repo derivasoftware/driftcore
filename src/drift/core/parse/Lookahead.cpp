@@ -34,10 +34,9 @@ std::vector<std::string> Lookahead::words() const {
   return words;
 }
 
-// the one place the core still knows DriftSpec's words: for a language that hands none, until every language does
 const std::vector<std::pair<std::string, std::string>>& Lookahead::symbolWordsOf(const Language& language) {
-  static const std::vector<std::pair<std::string, std::string>> kTransitional = {{"@", "@annotation"}, {"name", "key: value"}};
-  return language.symbolWords ? *language.symbolWords : kTransitional;
+  static const std::vector<std::pair<std::string, std::string>> kNone;
+  return language.symbolWords ? *language.symbolWords : kNone;
 }
 
 }  // namespace parse
