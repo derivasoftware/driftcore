@@ -8,6 +8,12 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.43
+
+- A sequence's else is drawn in its own frame when its branch starts with a nested frame: at a row where a divider
+  and a deeper frame's header meet, the divider comes first; and a frame over the same rows as one listed before it
+  is nested in that one, inset, as an alt whose else is all one alt is (DS-692)
+
 ## 0.1.42
 
 - Text drawings are cheaper: a member line is split without a regex and a cell is written without an append call per
