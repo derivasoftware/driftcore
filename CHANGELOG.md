@@ -7,6 +7,10 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.38 (unreleased)
+
+- The repository no longer tracks Python bytecode: tools/__pycache__ removed and ignored (DS-679)
+
 ## 0.1.37 (unreleased)
 
 - The requirements and verifications of lanes, gateways, start and end events are approved: REQ-00342-1..REQ-00346-1
