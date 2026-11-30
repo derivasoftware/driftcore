@@ -8,6 +8,12 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.47
+
+- Design and knowledge only, nothing a consumer calls changes: why a syntax error after an earlier one is placed from
+  the text is a requirement of its own (REQ-00361-1, draft), and BOK-00008-1 says why an echo of an error is never
+  said and what the core and the tool each do (DS-710).
+
 ## 0.1.46
 
 - The memory module's requirements, one capability each (the Owner's rule, DS-709): REQ-00347-2 and
