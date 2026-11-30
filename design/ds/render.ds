@@ -14,7 +14,7 @@ package driftcore@drift {
     @requirement REQ-00217-2                 // a drawing places nothing: it draws a figure composed below it (DS-464)
 
     requirement REQ-00342-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: A box drawing shall draw a node of a lane band kind as a column with its name at its head, holding the nodes it holds, in SVG and as text
       text:
@@ -29,7 +29,7 @@ package driftcore@drift {
         engine's top-to-bottom flow. driftcore draws the band; the BPMN words are driftproc's notation.
       tags: render, svg, text, driftcore
       verification VER-00403-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm a lane is drawn as a column with its name at its head in SVG and as text, and a drawing with no lane is unchanged
         method: test
         tests:
@@ -40,7 +40,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00343-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: A box drawing shall draw a node of a diamond kind as a diamond with its label at its centre, in SVG and as text
       text:
@@ -52,7 +52,7 @@ package driftcore@drift {
         gateway carries is driftproc's notation.
       tags: render, svg, text, driftcore
       verification VER-00404-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm a diamond kind is drawn as a diamond with its label at its centre in SVG and between angle brackets as text
         method: test
         tests:
@@ -62,7 +62,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00344-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: A box drawing shall draw a node of a ring kind as a thin circle and of a bold ring kind as a thick one, labelled only by its title, in SVG and as text
       text:
@@ -75,7 +75,7 @@ package driftcore@drift {
         state machine's filled dot and bullseye are not. The shapes stay neutral; driftproc names its events.
       tags: render, svg, text, driftcore
       verification VER-00405-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm a ring is a thin empty circle, a bold ring a thick one, and as text ○ and ◎, with no label written
         method: test
         tests:
@@ -85,7 +85,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00345-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: A box drawing shall route an edge between lanes orthogonally around the nodes it passes, never through one
       text:
@@ -97,7 +97,7 @@ package driftcore@drift {
         read as passing through it.
       tags: render, svg, text, layout, driftcore
       verification VER-00406-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm an edge between lanes passes through no node, in SVG and as text
         method: test
         tests:

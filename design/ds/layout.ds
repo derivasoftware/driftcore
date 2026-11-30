@@ -103,7 +103,7 @@ package driftcore@drift {
 
     requirement REQ-00346-1 {
       tags: layout, render, driftproc
-      status: draft
+      status: approved
       @refines REQ-00210-2
       title: The layout shall lay out the kids of a frame's lanes as one layered graph, each lane a column of one height holding its own kids, side by side
       text:
@@ -118,7 +118,7 @@ package driftcore@drift {
         a flow between two roles could not run from one container's row to the next. The Owner chose vertical lanes on
         2026-11-29.
       verification VER-00407-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm each node is placed inside its lane's column, the columns are adjacent and of one height, the flow runs down across them, and a lane is as wide as its label
         method: test
         tests:
