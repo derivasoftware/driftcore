@@ -34,7 +34,7 @@ package driftcore@drift {
   module finding {
     @requirement REQ-00304-1                 // the catalogue depends on no other module of the core
     verification VER-00327-3 {
-      status: draft
+      status: approved
       @requirement REQ-00304-1
       title: Integration tests confirm a fixture language's catalogue over three severities of its own, one of them note, with a row derived from the core's, finds rows by code and by printed code, makes findings with and without a subject, refuses a missing row, a row out of order and a severity outside its table, and that a language may take the core's row with another language's severities (sketch's, DS-646)
       text: DS-522. The fixture language (tests/integration/drift/core/finding/FixtureLanguage.hpp) has the severities error, warning and note and a row with a phase.
