@@ -30,23 +30,40 @@ endif()
 # A consumer that declares one of these before adding driftcore wins (the first
 # FetchContent declaration does); otherwise it takes driftcore's pins.
 # FETCHCONTENT_SOURCE_DIR_<NAME> builds from an existing checkout, offline.
-include(FetchContent)
-FetchContent_Declare(
+# Each pinned by version and SHA-256 through cmake/fleet.cmake's third_party(), as every drift repository
+# does: from the group's package registry when FLEET_REGISTRY is set (CI), else from its origin, checked
+# against the same hash; never a git clone (DS-679).
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/fleet.cmake)
+third_party(
   tree_sitter
-  GIT_REPOSITORY https://github.com/tree-sitter/tree-sitter.git
-  GIT_TAG v0.25.3
-  GIT_SHALLOW TRUE)
-FetchContent_Declare(
+  VERSION
+  0.25.3
+  ARCHIVE
+  tree-sitter-0.25.3.tar.gz
+  SHA256
+  862fac52653bc7bc9d2cd0630483e6bdf3d02bcd23da956ca32663c4798a93e3
+  ORIGIN
+  https://github.com/tree-sitter/tree-sitter/archive/refs/tags/v0.25.3.tar.gz)
+third_party(
   nlohmann_json
-  URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
-  URL_HASH
-    SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d
-  DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-FetchContent_Declare(
+  VERSION
+  3.11.3
+  ARCHIVE
+  json.tar.xz
+  SHA256
+  d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d
+  ORIGIN
+  https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
+third_party(
   miniz
-  GIT_REPOSITORY https://github.com/richgel999/miniz.git
-  GIT_TAG 3.0.2
-  GIT_SHALLOW TRUE)
+  VERSION
+  3.0.2
+  ARCHIVE
+  miniz-3.0.2.tar.gz
+  SHA256
+  c4b4c25a4eb81883448ff8924e6dba95c800094a198dc9ce66a292ac2ef8e018
+  ORIGIN
+  https://github.com/richgel999/miniz/archive/refs/tags/3.0.2.tar.gz)
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5) # miniz still declares an old minimum
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_FUZZERS OFF CACHE BOOL "" FORCE)
@@ -87,11 +104,16 @@ endif()
 
 # ---- tests: only when asked, by default when driftcore is the top level ---------
 if(DRIFTCORE_BUILD_TESTS)
-  FetchContent_Declare(
+  third_party(
     googletest
-    GIT_REPOSITORY https://github.com/google/googletest.git
-    GIT_TAG v1.14.0
-    GIT_SHALLOW TRUE)
+    VERSION
+    1.14.0
+    ARCHIVE
+    googletest-1.14.0.tar.gz
+    SHA256
+    8ad598c73ad796e0d8280b082cebd82a630d73e73cd3c70057938a6501bba5d7
+    ORIGIN
+    https://github.com/google/googletest/archive/refs/tags/v1.14.0.tar.gz)
   set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(googletest)
 
