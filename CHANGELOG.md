@@ -8,6 +8,12 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.42
+
+- Text drawings are cheaper: a member line is split without a regex and a cell is written without an append call per
+  cell, the same bytes as before; the 3,200-class drawing of driftspec's identity workspace costs 18% fewer
+  instructions (DS-687)
+
 ## 0.1.41
 
 - A version heading carries no '(unreleased)' marker: every merged version is published to the package

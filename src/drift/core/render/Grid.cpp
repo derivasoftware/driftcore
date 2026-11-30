@@ -75,22 +75,32 @@ void Grid::paste(const Grid& other, int row) {
 
 std::string Grid::dump(bool color) const {
   std::string out;
+  // one row buffer, reused: a cell of one byte is one push_back, not an append call per cell (DS-687)
+  std::string row;
+  row.reserve(static_cast<std::size_t>(std::max(w_, 0)) + 16);
   for (int y = 0; y < h_; ++y) {
-    std::string row;
-    std::string current;
+    row.clear();
+    std::string_view current;  // into palette_, which a const dump does not change
     for (int x = 0; x < w_; ++x) {
       const Cell& c = cells_[static_cast<size_t>(y) * w_ + x];
-      const std::string& colour = palette_[c.colour];
-      if (color && colour != current) {
-        row += colour.empty() ? "\x1b[0m" : "\x1b[" + colour + "m";
-        current = colour;
+      if (color) {
+        const std::string& colour = palette_[c.colour];
+        if (colour != current) {
+          row += colour.empty() ? "\x1b[0m" : "\x1b[" + colour + "m";
+          current = colour;
+        }
       }
-      row += glyphOf(c);
+      const std::string_view glyph = glyphOf(c);
+      if (glyph.size() == 1)
+        row.push_back(glyph[0]);
+      else
+        row.append(glyph.data(), glyph.size());
     }
     if (color && !current.empty()) row += "\x1b[0m";
     // trailing blanks are noise in a buffer
     const auto end = row.find_last_not_of(' ');
-    out += (end == std::string::npos ? "" : row.substr(0, end + 1)) + "\n";
+    if (end != std::string::npos) out.append(row, 0, end + 1);
+    out.push_back('\n');
   }
   return out;
 }
