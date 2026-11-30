@@ -94,6 +94,32 @@ package driftcore@drift {
     }
 
 
+    requirement REQ-00361-1 {
+      status: draft
+      @refines REQ-00080-4
+      title: After an earlier error, the parser shall name the box a syntax error sits in from the text before it, its opening tokens less its closing ones
+      text:
+        With no earlier error, where an error sits is the box the tree puts it in. After one, the parser counts the
+        opening and the closing tokens each box of the language writes, from the start of the file to the error, and
+        names the box that count leaves open: what the author wrote, not what recovery made of it.
+      rationale:
+        Error recovery rewrites the tree around an error: an earlier error can take a box's opening brace into itself,
+        and that box's closing brace then closes the box that holds it. Every later error is then said to sit in the
+        outer box. 'package p { module m { clas A { } clas B { } } }' said line 4 was 'unexpected ... in a package'
+        although it is inside module m; the «5» met it on 'Niño { }' too (DS-659). The text's own delimiters are the
+        one record of where the author is that recovery cannot rewrite, so they decide after an error, and only
+        after one: before the first error the tree is right. Sealed as a requirement so a refactor of the error
+        context that trusts the tree again brings the wrong box back visibly. The reasoning: BOK-00008-1.
+      tags: parse, syntax
+      verification VER-00425-1 {
+        status: draft
+        title: An integration test confirms that after an earlier error each later error names the box the text before it left open, and with none the tree's
+        method: test
+        tests:
+          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AfterAnEarlierErrorAnErrorSitsInTheBoxTheTextLeftItIn
+      }
+    }
+
     // ---- what parse is, as requirements and the rules that hold them (DS-374) ---------------------------------------
     requirement REQ-00176-1 {
       tags: architecture, parse
@@ -207,7 +233,9 @@ package driftcore@drift {
       - static independent(node: TSNode, out: std::vector<TSNode>) -> void
       - contextOf(node: TSNode) -> std::string            // the language's words for the nearest node around it it names
       - placeOf(node: TSNode) -> std::string              // the language's words for a node of its type; none when it names none
-      - meantPlace(node: TSNode) -> std::string           // after an earlier error, the box the text before node left it in (DS-659)
+      - meantPlace(node: TSNode) -> std::string {         // after an earlier error, the box the text before node left it in (DS-659)
+        @requirement REQ-00361-1
+      }
       - static errorBefore(node: TSNode) -> bool
       - static delimiters(node: TSNode, opener: std::string, closer: std::string) -> bool   // the tokens a box opens and closes with, its own
       - static pairsUnder(node: TSNode, out: std::set<std::pair<std::string, std::string>>) -> void
