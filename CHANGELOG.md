@@ -7,6 +7,11 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.37 (unreleased)
+
+- The requirements and verifications of lanes, gateways, start and end events are approved: REQ-00342-1..REQ-00346-1
+  and VER-00403-1..VER-00407-1 (DS-664, !37)
+
 ## 0.1.36 (unreleased)
 
 - A drawing draws lanes, gateways, start and end events (DS-664, !36). A notation can map a node kind to four new
