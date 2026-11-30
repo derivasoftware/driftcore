@@ -8,6 +8,10 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.44
+
+- The design's drafts approved (DS-574): REQ-00008-4, REQ-00080-4 and four verifications, with the Owner's permission.
+
 ## 0.1.43
 
 - A sequence's else is drawn in its own frame when its branch starts with a nested frame: at a row where a divider
