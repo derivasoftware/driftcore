@@ -65,6 +65,11 @@ package driftcore {
           kind: library
         }
       }
+      module memory {
+        interface memory {
+          kind: library
+        }
+      }
       module finding {
         interface finding {
           kind: library

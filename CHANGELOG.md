@@ -8,6 +8,13 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.45
+
+- A memory module, drift::core::memory: a Region of plain data addressed by 32-bit offsets (one contiguous block grown by
+  relocation, mark/rewind, reset keeping the block, its high water as the next run's estimate) and an Arena, a
+  std::pmr::memory_resource growing by chunks, rewound or reset instead of freed, with RegionRewind and
+  ArenaRewind for backtracking (DS-708)
+
 ## 0.1.44
 
 - The design's drafts approved (DS-574): REQ-00008-4, REQ-00080-4 and four verifications, with the Owner's permission.
