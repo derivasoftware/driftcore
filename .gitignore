@@ -2,3 +2,4 @@ build/
 .argos/
 CMakeUserPresets.json
 dist/
+__pycache__/
