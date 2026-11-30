@@ -7,65 +7,385 @@
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
   module memory {
-    requirement REQ-00347-1 {
+    // ---- Region: one contiguous block of plain data, addressed by offsets
+
+    requirement REQ-00347-2 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The memory module shall give a run one contiguous region of plain data addressed by offsets, rewound and reset instead of freed
+      title: The Region shall hand out each place as an offset from its start that names the same value after the region grows or moves
       text:
-        A Region is one block, first sized from an estimate (the last run's high water, say). It holds trivially
-        copyable values only, and each place in it is an offset from its start, never a raw pointer: when an
-        allocation does not fit, the block is replaced by a larger one and its bytes copied, and every offset still
-        names the same value. A mark taken before a step and rewound after it gives back what the step allocated;
-        a reset empties the region and keeps its block for the next run. It reports its high water, so the next run
-        can start at that size.
+        An allocation returns an Offset, never a pointer. When the block is replaced by a larger one, or the Region is
+        moved, every offset handed out before still names the value it named.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore for the rule engine's
-        backtracking and the binder's hot allocations, sized from an estimate, reset and reused between runs. The
-        layout principle of the same day: contiguous regions, plain data, integer ids and offsets instead of strings
-        and pointers, so a run's tables could be processed in parallel by a GPU sharing the memory, without a copy.
-        Use cases: a rule solver's trail of bindings, undone on backtrack; a workspace load's tables of ids.
-      verification VER-00408-1 {
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: the Owner's layout principle: a run's tables mean the same at any address and on any device, so the block can be
+        mapped as is (a GPU sharing the memory).
+        Revision 2 (DS-709): revision 1 named every Region behaviour at once; each is now its own requirement.
+      verification VER-00408-2 {
         status: draft
-        title: Tests confirm a region aligns each value, keeps its offsets through growth by relocation and a move, gives back what came after a mark, and keeps its block on reset
+        title: An integration test fills a region past its block with rows that point at each other by offset, and reads them all back after it grows and after a move
         method: test
         tests:
-          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.ATableOfPlainRowsGrowsAsOneBlockAndKeepsItsOffsets
-          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.ARegionAlignsEachValueAndARewoundStepIsHandedOutAgain
-          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.ARegionResetForTheNextRunKeepsItsBlockAndReportsItsHighWater
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.OffsetsNameTheSameValuesAfterTheRegionGrowsAndMoves
       }
     }
 
-    requirement REQ-00348-1 {
+    requirement REQ-00349-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The memory module shall give the standard containers a memory resource that grows by chunks and is rewound and reset instead of freed
+      title: The Region shall take a first block of the estimated size and grow only when an allocation does not fit
       text:
-        An Arena is a std::pmr::memory_resource. Its first chunk is an estimate, large enough that most runs take no
-        second one; a request that does not fit takes a new chunk, and nothing handed out ever moves. Freeing one
-        allocation does nothing: a mark and a rewind give back everything allocated after the mark, a reset gives
-        back everything and keeps every chunk for the next run, and a trim gives back the chunks past the first.
+        Made with an estimate, the Region's block is that size. Allocations that fit in it never replace it; the first
+        one that does not fit replaces it by a larger one, and the Region counts that relocation.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): std::pmr interfaces on top of the regions, for the structures that
-        still hold pointers (the rule engine's binding vectors today). Use cases: a backtracking search undoing its
-        steps instead of copying its bindings; the playground, the live viewer and the language server running again
-        and again on one arena.
-      verification VER-00409-1 {
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: a run sized from its last high water allocates once.
+      verification VER-00410-1 {
         status: draft
-        title: Tests confirm an arena aligns as asked, grows by chunks without moving what it gave, gives back what came after a mark, serves a second run from the first run's chunks, trims, and carries a backtracking search whose bindings are undone in order
+        title: An integration test fills a region exactly to its estimate without a relocation, and one allocation more relocates it once
         method: test
         tests:
-          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.ABacktrackingSearchUndoesItsBindingsAndKeepsItsAnswersInOrder
-          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.ASecondRunReusesWhatTheFirstGrewAndAllocatesNoNewChunk
-          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.AnArenaGrowsByChunksWithoutMovingWhatItGaveAndTrimsBackToOne
-          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.AnArenaGivesBackAStepAndServesOnlyContainersOfItsOwn
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARegionTakesItsEstimateFirstAndGrowsOnlyWhenAnAllocationDoesNotFit
+      }
+    }
+
+    requirement REQ-00350-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall align each place it hands out for the type placed there
+      text:
+        Each offset is a multiple of the alignment of the type asked for, whatever was allocated before it.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: values are read in place, as the type they are, with no copy.
+      verification VER-00411-1 {
+        status: draft
+        title: An integration test interleaves single bytes with 32-bit, 64-bit and double values and finds each aligned
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.EachPlaceIsAlignedForItsType
+      }
+    }
+
+    requirement REQ-00351-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall give back, on a rewind to a mark, every place handed out after the mark
+      text:
+        A mark is where the Region stands; a rewind to it gives back what came after, and the next allocation reuses
+        those places.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: a search undoes a step on backtracking instead of copying what it built.
+      verification VER-00412-1 {
+        status: draft
+        title: An integration test rewinds a region to a mark and gets the first place handed out after the mark again
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARewindToAMarkGivesBackEveryPlaceHandedOutAfterIt
+      }
+    }
+
+    requirement REQ-00352-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall reject a rewind to a mark beyond what it has handed out, and stay as it was
+      text:
+        A mark ahead of where the Region stands is a caller's error: std::logic_error, nothing changed.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: a mistaken mark shows at once instead of handing out places still in use.
+      verification VER-00413-1 {
+        status: draft
+        title: An integration test rewinds a region past its use and finds the logic error and the region unchanged
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARewindToAMarkBeyondWhatWasHandedOutIsRejected
+      }
+    }
+
+    requirement REQ-00353-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall keep its block when reset, so the next run allocates in it without growing
+      text:
+        A reset empties the Region and keeps the block it grew to.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: the playground, the live viewer and the language server run again and again on one region.
+      verification VER-00414-1 {
+        status: draft
+        title: An integration test resets a grown region and runs the same allocations again without a relocation
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AResetRegionKeepsItsBlockForTheNextRun
+      }
+    }
+
+    requirement REQ-00354-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall report its high water, the most it has held, as the estimate of the next run
+      text:
+        The high water is the largest use since the Region was made; rewinds and resets do not lower it.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: a caller sizes the next run's region so it never grows.
+      verification VER-00415-1 {
+        status: draft
+        title: An integration test reads the high water after a rewind and sizes a second region from it that never relocates
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.TheHighWaterSizesTheNextRunSoItNeverGrows
+      }
+    }
+
+    constraint CST-00015-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: Every value a Region holds shall be plain data: trivially copyable, aligned at most as std::max_align_t
+      rationale:
+        The Owner's layout principle (2026-11-30): no owning pointer, no string, no vector inside a region, so its bytes
+        are its values and the block can be copied, dumped or mapped as is. Region::holds<T>() says it and
+        allocate<T> refuses at compile time what it refuses.
+    }
+
+    verification VER-00422-1 {
+      status: draft
+      @requirement REQ-00347-2
+      @constraint CST-00015-1
+      title: An integration test asks the Region which types it holds: rows of ids and offsets and integers yes; strings, vectors and over-aligned types no
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARegionHoldsOnlyPlainDataAlignedAtMostAsMaxAlign
+    }
+
+    constraint CST-00016-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: A Region shall span at most 4 GiB, the reach of a 32-bit offset
+      rationale:
+        Offsets are 32 bits (the layout principle: integer ids and offsets, compact columns); an allocation past their
+        reach is refused with std::length_error before any memory is taken.
+    }
+
+    verification VER-00423-1 {
+      status: draft
+      @requirement REQ-00347-2
+      @constraint CST-00016-1
+      title: An integration test asks a region for 4 GiB and finds the length error with nothing taken
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARegionSpansAtMostTheReachOfA32BitOffset
+    }
+
+    // ---- Arena: a std::pmr::memory_resource for the containers that hold pointers
+
+    requirement REQ-00348-2 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Arena shall serve the standard containers as a std::pmr::memory_resource, aligned as each request asks
+      text:
+        Any std::pmr container takes an Arena as its resource. Each allocation is aligned as requested, and an Arena
+        compares equal only to itself, so a container never frees into another resource.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: the structures that still hold pointers (the rule engine's binding vectors today), with the std::pmr interfaces
+        on top as the Owner asked.
+        Revision 2 (DS-709): revision 1 named every Arena behaviour at once; each is now its own requirement.
+      verification VER-00409-2 {
+        status: draft
+        title: An integration test runs vectors of bytes, integers and 32-byte-aligned blocks on an arena and checks their alignment and that the arena equals only itself
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.TheStandardContainersRunOnTheArenaAlignedAsEachRequestAsks
+      }
+    }
+
+    requirement REQ-00355-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Arena shall take a first chunk of the estimated size and a further chunk only for a request that does not fit, without moving what it handed out
+      text:
+        The first chunk is the estimate (a run's small buffer, large enough that most runs take no other). A request
+        that does not fit takes a new chunk at least as large; nothing handed out before moves.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: pointers into the arena stay valid while it grows.
+      verification VER-00416-1 {
+        status: draft
+        title: An integration test fills an arena's first chunk, then makes a request larger than it, and finds a second chunk and the first data where it was
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnArenaTakesItsEstimateFirstAndAFurtherChunkOnlyForWhatDoesNotFitWithoutMovingWhatItGave
+      }
+    }
+
+    requirement REQ-00356-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Arena shall give back, on a rewind to a mark, everything allocated after the mark
+      text:
+        A mark is the chunk being filled and the bytes used in it; a rewind returns there, and the next request reuses
+        the bytes given back.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: a backtracking search undoes its bindings instead of copying them.
+      verification VER-00417-1 {
+        status: draft
+        title: An integration test runs a backtracking search whose steps rewind the arena, finds its answers in order and nothing left in use, and gets the same bytes again after a rewind
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.ARewindGivesBackWhatCameAfterTheMarkAndABacktrackingSearchKeepsItsAnswersInOrder
+      }
+    }
+
+    requirement REQ-00357-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Arena shall keep every chunk when reset, so the next run takes no new chunk
+      text:
+        A reset gives back everything allocated and keeps the chunks for the next run.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: the playground, the live viewer and the language server run again and again on one arena.
+      verification VER-00418-1 {
+        status: draft
+        title: An integration test runs the same work three times with a reset between and finds the same chunk count each time
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AResetArenaKeepsEveryChunkForTheNextRun
+      }
+    }
+
+    requirement REQ-00358-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Arena shall give back, on a trim after a reset, every chunk past the first
+      text:
+        A trim returns the arena to its first chunk, the estimate, which still serves.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: a long-lived caller after an unusually large run.
+      verification VER-00419-1 {
+        status: draft
+        title: An integration test grows an arena to several chunks, resets and trims it, and finds one chunk that still serves
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.ATrimGivesBackEveryChunkPastTheFirst
+      }
+    }
+
+    requirement REQ-00359-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Arena shall report its allocations, its bytes in use and its high water
+      text:
+        The high water is the most in use at once; a reset does not lower it.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: the next run's estimate, and the allocation counts the ARENA measurements compare.
+      verification VER-00420-1 {
+        status: draft
+        title: An integration test makes two allocations and reads their count, the bytes in use and a high water that survives the reset
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnArenaReportsItsAllocationsBytesInUseAndHighWater
+      }
+    }
+
+    constraint CST-00017-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: An Arena shall give memory back only by a rewind, a reset or a trim, never one allocation at a time
+      rationale:
+        Freeing one allocation is a no-op: an arena's worth is that a run's memory goes back at once, and a container
+        freeing its buffer must not split a chunk.
+    }
+
+    verification VER-00424-1 {
+      status: draft
+      @requirement REQ-00348-2
+      @constraint CST-00017-1
+      title: An integration test frees an allocation and a container's buffer and finds the bytes still in use until the reset
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.FreeingOneAllocationGivesNothingBackOnlyARewindAResetOrATrimDo
+    }
+
+    // ---- the scoped rewinds
+
+    requirement REQ-00360-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The scoped rewinds shall return a Region or an Arena to the mark taken when they were made, when their scope ends
+      text:
+        A RegionRewind or an ArenaRewind takes a mark when made and rewinds to it when destroyed, whatever was allocated
+        in between.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
+        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
+        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        Use: one backtracking step written as one scope.
+      verification VER-00421-1 {
+        status: draft
+        title: Integration tests allocate in a scope with a RegionRewind and with an ArenaRewind and find each back at its mark after the scope, what came before intact
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AScopedRewindReturnsTheRegionToItsMarkWhenTheScopeEnds
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AScopedRewindReturnsTheArenaToItsMarkWhenTheScopeEnds
       }
     }
 
     // where a T sits in a Region: bytes from its start, noPlace() when it names none; plain data, four bytes
     dataclass Offset<T> <<==, !=>> {
-      @requirement REQ-00347-1
+      @requirement REQ-00347-2
       + bytes: std::uint32_t
       + static noPlace() -> std::uint32_t
       + valid() -> bool
@@ -74,13 +394,20 @@ package driftcore@drift {
     }
 
     class Region {
-      @requirement REQ-00347-1
+      @requirement REQ-00347-2
+      @requirement REQ-00349-1
+      @requirement REQ-00350-1
+      @requirement REQ-00351-1
+      @requirement REQ-00352-1
+      @requirement REQ-00353-1
+      @requirement REQ-00354-1
       - block_: std::unique_ptr<std::byte[]>
       - capacity_: std::size_t
       - used_: std::uint32_t
       - highWater_: std::size_t
       - relocations_: std::size_t
       + Region(estimate: std::size_t)
+      + static holds() -> bool                    // a template over T: whether a Region may hold a T (CST-00015-1)
       + allocate(n: std::size_t) -> Offset<T>      // a template over T: trivially copyable, aligned up to max_align_t
       + at(offset: Offset<T>) -> T*                // valid until the next allocate
       + mark() -> std::uint32_t
@@ -97,20 +424,25 @@ package driftcore@drift {
 
     // where an Arena was: the chunk being filled and the bytes used in it
     dataclass ArenaMark {
-      @requirement REQ-00348-1
+      @requirement REQ-00356-1
       + chunk: std::size_t
       + used: std::size_t
     }
 
     // one block of an Arena
     dataclass ArenaChunk {
-      @requirement REQ-00348-1
+      @requirement REQ-00355-1
       + bytes: std::unique_ptr<std::byte[]>
       + size: std::size_t
     }
 
     class Arena : std::pmr::memory_resource {
-      @requirement REQ-00348-1
+      @requirement REQ-00348-2
+      @requirement REQ-00355-1
+      @requirement REQ-00356-1
+      @requirement REQ-00357-1
+      @requirement REQ-00358-1
+      @requirement REQ-00359-1
       - owns many chunks_: std::vector<ArenaChunk>
       - current_: std::size_t
       - used_: std::size_t
@@ -132,7 +464,7 @@ package driftcore@drift {
 
     // rewinds a Region to where it was when made, as it goes out of scope: one backtracking step
     class RegionRewind {
-      @requirement REQ-00347-1
+      @requirement REQ-00360-1
       - region_: Region
       - mark_: std::uint32_t
       + RegionRewind(region: Region)
@@ -141,7 +473,7 @@ package driftcore@drift {
 
     // rewinds an Arena to where it was when made, as it goes out of scope: one backtracking step
     class ArenaRewind {
-      @requirement REQ-00348-1
+      @requirement REQ-00360-1
       - arena_: Arena
       - mark_: ArenaMark
       + ArenaRewind(arena: Arena)

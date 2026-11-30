@@ -22,11 +22,16 @@ class Region {
  public:
   explicit Region(std::size_t estimate);
 
-  /// Room for n contiguous T, aligned for T; its offset, or a logic error past 4 GiB (std::length_error).
+  /// Whether a Region may hold a T: plain data (trivially copyable), aligned at most as std::max_align_t, its block's.
+  template <class T>
+  static constexpr bool holds() {
+    return std::is_trivially_copyable<T>::value && alignof(T) <= alignof(std::max_align_t);
+  }
+
+  /// Room for n contiguous T, aligned for T; its offset, or std::length_error past 4 GiB.
   template <class T>
   Offset<T> allocate(std::size_t n = 1) {
-    static_assert(std::is_trivially_copyable<T>::value, "a Region holds plain data only: trivially copyable types");
-    static_assert(alignof(T) <= alignof(std::max_align_t), "a Region aligns up to std::max_align_t, its block's");
+    static_assert(holds<T>(), "a Region holds plain data only: trivially copyable, aligned up to std::max_align_t");
     return Offset<T>{place(sizeof(T) * n, alignof(T))};
   }
 
