@@ -16,8 +16,9 @@ out with DriftSpec 0.3, and that step is the Owner's.
 
 ## The changelog
 
-Every merge request adds its line to `CHANGELOG.md` under `## <its version> (unreleased)`: what changed for a
-consumer, then the card and the merge request. The `changelog` job fails a version without its line.
+Every merge request adds its line to `CHANGELOG.md` under `## <its version>`, with no marker (a merged version is a
+published one): what changed for a consumer, then the card and the merge request. The `changelog` job fails a
+version without its line.
 
 ## A release
 

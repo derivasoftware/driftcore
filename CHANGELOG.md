@@ -4,29 +4,35 @@ driftcore's versions, newest first. Every merge request bumps `version.json` onc
 and adds its line here under that version (the `changelog` job checks it). A line says what changed for a
 consumer of driftcore, then the card and the merge request.
 
-Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
-then a consumer takes driftcore by name from main.
+A version heading carries no marker: every merged version is published to this project's package registry
+(release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
+first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
-## 0.1.40 (unreleased)
+## 0.1.41
+
+- A version heading carries no '(unreleased)' marker: every merged version is published to the package
+  registry, and a tag is a fact of its own (DS-679)
+
+## 0.1.40
 
 - driftcore takes tree-sitter, nlohmann_json, miniz and googletest through cmake/fleet.cmake's third_party(), each
   pinned by version and SHA-256, from the group's registry in CI: its own build never clones GitHub (DS-679)
 
-## 0.1.39 (unreleased)
+## 0.1.39
 
 - The README says how a tool takes driftcore as RELEASING.md does: by name through fleet.cmake inside the
   fleet, a published version by hash for a tool's release (DS-679)
 
-## 0.1.38 (unreleased)
+## 0.1.38
 
 - The repository no longer tracks Python bytecode: tools/__pycache__ removed and ignored (DS-679)
 
-## 0.1.37 (unreleased)
+## 0.1.37
 
 - The requirements and verifications of lanes, gateways, start and end events are approved: REQ-00342-1..REQ-00346-1
   and VER-00403-1..VER-00407-1 (DS-664, !37)
 
-## 0.1.36 (unreleased)
+## 0.1.36
 
 - A drawing draws lanes, gateways, start and end events (DS-664, !36). A notation can map a node kind to four new
   shapes. `band` is a lane: the kids of all a frame's lanes are laid out as one graph, top to bottom, each lane a
@@ -36,43 +42,43 @@ then a consumer takes driftcore by name from main.
   thick border and no label (○ and ◎ in text). A drawing with no lane is drawn as before. The words (pool, gateway,
   event) are the language's notation.
 
-## 0.1.35 (unreleased)
+## 0.1.35
 
 - After an earlier error, a syntax error names the box the text before it left it in, not an outer one the earlier
   error closed early: `package p { module m { clas A { }  clas B { } } }` says line 4 is "in a module", where it
   said "in a package". The depth is the text's: the opening tokens before the error less the closing ones, each box's
   own pair. The first error of a file is said as before (DS-659, !35)
 
-## 0.1.34 (unreleased)
+## 0.1.34
 
 - driftcore's HLD declares the interface each module offers a tool, named after the module (`kind: library`,
   `driftcore@drift@core::parse::parse` and the seven others): the boundary a consumer's `@consumes` names, declared
   by driftcore rather than invented by each consumer. Design only (DS-658, !34)
 
-## 0.1.33 (unreleased)
+## 0.1.33
 
 - driftcore ships the check that a consumer's declared surface is driftcore's design, `tools/check_core_surface.py`
   (moved from driftspec, which keeps no copy): `--design` is the consumer's, `--core` defaults to the driftcore it is
   run from. Its comparison is a ctest (`test_check_core_surface`). The README says how a consumer uses it (DS-656, !33)
 
-## 0.1.32 (unreleased)
+## 0.1.32
 
 - doc/LEAKS.md is the closed record of what named DriftSpec in the core and the card that closed each leak (L1 to L9,
   and five found later), with what stays each tool's by design; the README points at it. Docs only (DS-655, !32)
 
-## 0.1.31 (unreleased)
+## 0.1.31
 
 - A parsed file lists every place it does not parse (`ParsedFile::errors`, `parse::FileError`): one per error no
   other error holds, in the order of the text, or its byte that is not UTF-8; the first is the one `errorLine`,
   `errorColumn` and `errorDetail` say, as before. Which of them a tool reports is the tool's. Additive (DS-653, !31)
 
-## 0.1.30 (unreleased)
+## 0.1.30
 
 - The core no longer knows DriftSpec's words: a language that hands no `parse::Language::symbolWords`, unset or
   empty, is completed and told only in its keywords; the transitional fallback to "@annotation" and "key: value" is
   gone (DriftSpec hands them since driftspec !451). driftcause's output is unchanged (DS-652, step 3, !30)
 
-## 0.1.29 (unreleased)
+## 0.1.29
 
 - A language hands the words a place that takes one of its symbols is completed with and named in a syntax error
   (`parse::Language::symbolWords`, after the keywords and in its order); a language that hands none still gets
@@ -80,7 +86,7 @@ then a consumer takes driftcore by name from main.
   REQ-00008-4 and REQ-00080-4 (draft, the Owner's to approve) say the parser reads the language it is handed, not
   .ds and DriftSpec. No consumer's output changes (DS-652, !29)
 
-## 0.1.28 (unreleased)
+## 0.1.28
 
 - What is public is said and held: the README's Public API names it (every designed type and function but six
   internal ones) and who uses what (DriftSpec 129 of 135 types, driftcause 24); every interface operation and every
@@ -88,40 +94,40 @@ then a consumer takes driftcore by name from main.
   direct test get one (Parser::parseFile, Notation::classifierClassOf, SequenceProjection::takeLaneOf,
   Theme::filled, Theme::terminal, FormatOptions' defaults). No API change (DS-651, !28)
 
-## 0.1.27 (unreleased)
+## 0.1.27
 
 - The tests read a neutral language of their own, sketch (`fixtures/sketch`: a dozen-rule grammar, its notation,
   palette and severities); DriftSpec's fixture leaves driftcore, so driftspec's look and words have one source,
   driftspec, proven by its own identity gate. Tests and fixtures only: the library is unchanged (DS-646, !27)
 
-## 0.1.26 (unreleased)
+## 0.1.26
 
 - CI's argos gate runs argos-design-driftspec and the driftspec reader at exact versions from
   ci/argos-plugins.txt, the one place to bump them, instead of whatever a runner held (DS-645)
 
-## 0.1.25 (unreleased)
+## 0.1.25
 
 - CI runs the pre-commit hooks (ci-templates' pre-commit job) on every merge request, and the argos gate waits
   for them (DS-607, !25)
 
-## 0.1.24 (unreleased)
+## 0.1.24
 
 - A release on every pipeline: release-build makes the source archive, its SHA-256, the release notes and the
   changelog, and on main release-publish uploads them to this project's package registry, once per version;
   RELEASING.md says the version and changelog rules and what a consumer pins (DS-611, !24)
 
-## 0.1.23 (unreleased)
+## 0.1.23
 
 - driftcore runs DriftSpec's pre-commit hooks (the argos init --language cpp scaffold) without its clang-format
   and cmake-format; the fixture's generated parser and its theme references are left as they are (DS-606, !23)
 
-## 0.1.22 (unreleased)
+## 0.1.22
 
 - driftcore names no DriftSpec in its code: `SeverityTable::standard()` (DriftSpec's error, warning, coverage)
   leaves the core for the DriftSpec fixture as `driftspec::severities()`; a language hands its own table. The
   public headers that lacked a doc comment get one (DS-600, !22)
 
-## 0.1.21 (unreleased)
+## 0.1.21
 
 - A changelog, backfilled with every version so far from its merge request, and a CI job that fails a version
   without its entry (DS-605, !21)
