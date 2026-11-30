@@ -53,6 +53,47 @@ TEST(TestStackedEngine, ASelfMessageIsTallerAndAFrameWrapsItsRowsAndItsElse) {
   EXPECT_GT(p.height, p.rows[1].bottom);
 }
 
+/// An else whose branch starts with a nested frame is drawn above that frame's header, in its own frame (DS-692): the
+/// outer frame's divider and the inner frame's header share a row, and the divider comes first.
+TEST(TestStackedEngine, AnElseIsDrawnAboveAFrameItsBranchStartsWith) {
+  drift::core::layout::SequenceGraph g;
+  g.lanes = {{4, false}, {4, false}};
+  g.messages = {{0, 1, 3, 0}, {0, 1, 3, 1}, {0, 1, 3, 2}};
+  g.blocks = {{0, 2, 3, 5, {1}}, {1, 2, 3, 5, {2}}};  // the outer else at row 1, where the inner frame opens
+  const drift::core::layout::SequencePlacement p = svgEngine().place(g);
+  ASSERT_EQ(p.blocks.size(), 2u);
+  ASSERT_EQ(p.blocks[0].dividers.size(), 1u);
+  ASSERT_EQ(p.blocks[1].dividers.size(), 1u);
+  EXPECT_LT(p.blocks[0].dividers[0].y, p.blocks[1].top);         // the outer else above the inner frame
+  EXPECT_GT(p.blocks[1].dividers[0].y, p.blocks[1].top);         // the inner else inside it
+  EXPECT_LT(p.blocks[1].dividers[0].y, p.rows[2].line);
+}
+
+/// An empty first branch: the else at the frame's own first row is drawn under its header.
+TEST(TestStackedEngine, AnElseAtTheFramesFirstRowIsDrawnUnderItsHeader) {
+  drift::core::layout::SequenceGraph g;
+  g.lanes = {{4, false}, {4, false}};
+  g.messages = {{0, 1, 3, 0}};
+  g.blocks = {{0, 0, 3, 5, {0}}};
+  const drift::core::layout::SequencePlacement p = svgEngine().place(g);
+  ASSERT_EQ(p.blocks[0].dividers.size(), 1u);
+  EXPECT_GT(p.blocks[0].dividers[0].y, p.blocks[0].top);
+  EXPECT_LT(p.blocks[0].dividers[0].y, p.rows[0].line);
+}
+
+/// Two frames over the same rows, the second listed nested in the first's else (an alt whose else is all one alt):
+/// the second is inset inside the first, and the first's else is drawn above the second's header (DS-692).
+TEST(TestStackedEngine, AFrameOverTheSameRowsListedAfterAnotherIsNestedInIt) {
+  drift::core::layout::SequenceGraph g;
+  g.lanes = {{4, false}, {4, false}};
+  g.messages = {{0, 1, 3, 0}, {0, 1, 3, 1}};
+  g.blocks = {{0, 1, 3, 5, {0}}, {0, 1, 3, 5, {1}}};  // the outer's first branch empty, its else the inner alt
+  const drift::core::layout::SequencePlacement p = svgEngine().place(g);
+  ASSERT_EQ(p.blocks.size(), 2u);
+  EXPECT_GT(p.blocks[1].left, p.blocks[0].left);                 // inset: nested
+  EXPECT_LT(p.blocks[0].dividers[0].y, p.blocks[1].top);         // the outer else above the inner frame
+}
+
 /// No lane, nothing placed.
 TEST(TestStackedEngine, NoLanePlacesNothing) {
   const drift::core::layout::SequencePlacement p = svgEngine().place(drift::core::layout::SequenceGraph());

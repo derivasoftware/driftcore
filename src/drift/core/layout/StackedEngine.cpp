@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <limits>
+#include <map>
 #include <vector>
 
 namespace drift {
@@ -60,8 +62,11 @@ SequencePlacement StackedEngine::place(const SequenceGraph& graph) const {
   for (size_t i = 0; i < frames.size(); ++i) {
     for (size_t j = 0; j < frames.size(); ++j) {
       if (i == j) continue;
+      // a frame with the same rows as one listed before it is inside that one: a branch that is all one nested
+      // alt spans what its alt spans, and frames are listed outer first (DS-692)
+      const bool same = frames[j].first == frames[i].first && frames[i].last == frames[j].last;
       const bool inside = frames[j].first <= frames[i].first && frames[i].last <= frames[j].last &&
-                          (frames[j].first < frames[i].first || frames[i].last < frames[j].last);
+                          (frames[j].first < frames[i].first || frames[i].last < frames[j].last || (same && j < i));
       if (inside) ++frames[i].depth;
     }
   }
@@ -73,26 +78,41 @@ SequencePlacement StackedEngine::place(const SequenceGraph& graph) const {
     }
   }
   const int rowsCount = messages.empty() ? 0 : messages.back().row + 1;
-  std::vector<int> rowStart(rowsCount, 0), rowLine(rowsCount, 0), rowEnd(rowsCount, 0), dividersAt(rowsCount, 0);
+  std::vector<int> rowStart(rowsCount, 0), rowLine(rowsCount, 0), rowEnd(rowsCount, 0);
   std::vector<std::vector<Frame*>> opensAt(rowsCount), closesAt(rowsCount);
+  // the dividers at each row: the frame each divides and which of its dividers it is (DS-692)
+  std::vector<std::vector<std::pair<Frame*, size_t>>> dividersAt(rowsCount);
+  std::map<std::pair<const Frame*, size_t>, int> dividerY;
   for (Frame& f : frames) {
     if (f.first < rowsCount) opensAt[f.first].push_back(&f);
     if (f.last < rowsCount) closesAt[f.last].push_back(&f);
-    for (const int d : f.block->dividers) {
-      if (d < rowsCount) ++dividersAt[d];
+    for (size_t k = 0; k < f.block->dividers.size(); ++k) {
+      const int d = f.block->dividers[k];
+      if (d < rowsCount) dividersAt[d].push_back({&f, k});
     }
   }
+  for (auto& v : dividersAt) std::stable_sort(v.begin(), v.end(), [](const auto& a, const auto& b) { return a.first->depth < b.first->depth; });
   for (auto& v : opensAt) std::sort(v.begin(), v.end(), [](Frame* a, Frame* b) { return a->depth < b->depth; });   // outer first
   for (auto& v : closesAt) std::sort(v.begin(), v.end(), [](Frame* a, Frame* b) { return a->depth > b->depth; });  // inner first
   int y = S.marginY + S.headHeight + S.headGap;
   for (const SequenceMessage& m : messages) {
     const int r = m.row;
     rowStart[r] = y;
+    // a divider at a row goes before the header of any frame opening there that is deeper than the frame it divides:
+    // an else whose branch starts with a nested alt is drawn in its own frame, above that alt (DS-692)
+    size_t placedDividers = 0;
+    const auto divideTo = [&](int depth) {
+      for (; placedDividers < dividersAt[r].size() && dividersAt[r][placedDividers].first->depth < depth; ++placedDividers) {
+        dividerY[{dividersAt[r][placedDividers].first, dividersAt[r][placedDividers].second}] = y + S.dividerOffset;
+        y += S.dividerLead;
+      }
+    };
     for (size_t k = 0; k < opensAt[r].size(); ++k) {
+      divideTo(opensAt[r][k]->depth);
       opensAt[r][k]->top = y + S.frameGap;
       y += S.frameLead;
     }
-    y += dividersAt[r] * S.dividerLead;
+    divideTo(std::numeric_limits<int>::max());
     rowLine[r] = y + S.lineOffset;
     y += m.from == m.to ? S.selfHeight : S.rowHeight;
     for (size_t k = 0; k < closesAt[r].size(); ++k) {
@@ -128,10 +148,8 @@ SequencePlacement StackedEngine::place(const SequenceGraph& graph) const {
   for (const Frame& f : frames) {
     BlockPlace placed{f.top, f.bottom, f.left, f.right, {}};
     for (size_t k = 0; k < f.block->dividers.size(); ++k) {
-      const int d = f.block->dividers[k];
-      if (d >= rowsCount) continue;
-      // the divider sits in the lead reserved above its row
-      placed.dividers.push_back({k, rowStart[d] + static_cast<int>(opensAt[d].size()) * S.frameLead + S.dividerOffset});
+      if (f.block->dividers[k] >= rowsCount) continue;
+      placed.dividers.push_back({k, dividerY.at({&f, k})});  // where the row's lead placed it, among the headers
     }
     out.blocks.push_back(std::move(placed));
   }
