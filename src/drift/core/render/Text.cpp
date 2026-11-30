@@ -1,11 +1,11 @@
 #include "drift/core/render/Text.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <array>
 #include <cstdint>
 #include <cstring>
 #include <map>
-#include <regex>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
@@ -30,13 +30,18 @@ void Text::member(Grid& g, int x, int y, const std::string& line) const {
   const std::string& kPublic = pen.publicMember;
   const std::string& kPrivate = pen.privateMember;
   const std::string& kProtected = pen.protectedMember;
-  static const std::regex head(R"(^\s*([+\-#~])?\s*(.*)$)");
-  std::smatch m;
-  std::string body = line;
+  // ^\s*([+\-#~])?\s*(.*)$ read by hand, as std::regex read it (DS-687): the blanks, a visibility mark, the blanks,
+  // and the rest as the body, which `.` does not let hold a \n or a \r; a line that does keeps no mark, whole
+  const auto blank = [](char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r'; };
+  std::size_t lead = 0;
+  while (lead < line.size() && blank(line[lead])) ++lead;
   std::string vis;
-  if (std::regex_match(line, m, head)) {
-    vis = m[1].str();
-    body = m[2].str();
+  if (lead < line.size() && (line[lead] == '+' || line[lead] == '-' || line[lead] == '#' || line[lead] == '~')) vis = line.substr(lead++, 1);
+  while (lead < line.size() && blank(line[lead])) ++lead;
+  std::string body = line.substr(lead);
+  if (body.find_first_of("\n\r") != std::string::npos) {
+    vis.clear();
+    body = line;
   }
   if (!vis.empty()) {
     const std::string color = vis == "+" ? kPublic : vis == "-" ? kPrivate : kProtected;
