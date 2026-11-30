@@ -7,6 +7,11 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.40 (unreleased)
+
+- driftcore takes tree-sitter, nlohmann_json, miniz and googletest through cmake/fleet.cmake's third_party(), each
+  pinned by version and SHA-256, from the group's registry in CI: its own build never clones GitHub (DS-679)
+
 ## 0.1.39 (unreleased)
 
 - The README says how a tool takes driftcore as RELEASING.md does: by name through fleet.cmake inside the
