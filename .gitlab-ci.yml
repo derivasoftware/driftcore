@@ -95,7 +95,7 @@ changelog:
       text = open("CHANGELOG.md", encoding="utf-8").read()
       m = re.search(rf"^## {re.escape(version)}\b[^\n]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
       if not m or not re.search(r"^- \S", m.group(1), re.M):
-          sys.exit(f"CHANGELOG.md has no entry for {version}: add '## {version} (unreleased)' with a line saying what changed")
+          sys.exit(f"CHANGELOG.md has no entry for {version}: add '## {version}' with a line saying what changed")
       print(f"CHANGELOG.md: {version} has its entry")
       PY
 
