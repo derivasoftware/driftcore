@@ -13,7 +13,7 @@ package driftcore@drift {
     @requirement REQ-00177-1                 // every operation of parse is a member of a class (DS-374)
 
     requirement REQ-00008-4 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The parser shall read every file of its language under a directory into a tree, in any order, marking the files that do not parse or are not UTF-8
       text:
@@ -51,7 +51,7 @@ package driftcore@drift {
 
 
     requirement REQ-00080-4 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The parser shall say where a syntax error sits and what the grammar takes there
       text:
@@ -80,7 +80,7 @@ package driftcore@drift {
         are the words a place takes beyond its keywords (DriftSpec's "@annotation" and "key: value" were the core's).
       tags: parse, syntax, manual
       verification VER-00349-4 {
-        status: draft
+        status: approved
         title: Integration tests confirm a syntax error says where it sits, in the words of the language it was read in, and what the grammar takes there
         method: test
         tests:

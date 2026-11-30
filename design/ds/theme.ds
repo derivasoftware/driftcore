@@ -30,7 +30,7 @@ package driftcore@drift {
 
   module theme {
     verification VER-00367-2 {
-      status: draft
+      status: approved
       @requirement REQ-00231-2
       title: Integration tests confirm the SVG carries the stylesheets its theme writes, the terminal drawing colours each role as the theme says, and boxes are sized by the theme's measures
       text: DS-393, the first merge request (drawings); the unit tests of the theme pin each writer to what it wrote when the tests' own language, sketch, was made (DS-646), sketch's palette handed in (DS-509).
@@ -43,7 +43,7 @@ package driftcore@drift {
     }
 
     verification VER-00402-2 {
-      status: draft
+      status: approved
       @requirement REQ-00231-2
       title: Integration tests confirm a theme writes its drawing in its language's tokens and rules and one page writer for each page the language hands, with that page's tokens, and none for a language with no page
       text: DS-592, DS-646. The tests' own language, sketch (fixtures/sketch), hands one page, "panel", and a rule by its own kind; driftspec's look is driftspec's, proven by driftspec's identity gate, not by a copy here.
