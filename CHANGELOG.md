@@ -8,6 +8,13 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.46
+
+- The memory module's requirements, one capability each (the Owner's rule, DS-709): REQ-00347-2 and
+  REQ-00348-2 narrowed, REQ-00349-1..REQ-00360-1 new; CST-00015-1 (plain data only), CST-00016-1 (4 GiB
+  reach) and CST-00017-1 (memory back by whole runs) grounded in BOK-00007-1, the Owner's plain-data layout
+  guide; one integration test per capability; `Region::holds<T>()` says what a region may hold
+
 ## 0.1.45
 
 - A memory module, drift::core::memory: a Region of plain data addressed by 32-bit offsets (one contiguous block grown by
