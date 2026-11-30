@@ -1,0 +1,152 @@
+// LLD of the memory namespace (drift::core::memory, DS-708): where a run puts what it computes. Two layers. A Region
+// is one contiguous block of plain data addressed by offsets: the Owner's layout principle (2026-11-30) that what a
+// run computes could one day be mapped to a GPU, or shared with it, as is. An Arena is the std::pmr::memory_resource
+// for the containers that still hold pointers. Both are rewound instead of freed when a search backtracks, and reset,
+// not freed, between two runs of a long-lived caller (the playground, the live viewer, the language server).
+
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
+  module memory {
+    requirement REQ-00347-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The memory module shall give a run one contiguous region of plain data addressed by offsets, rewound and reset instead of freed
+      text:
+        A Region is one block, first sized from an estimate (the last run's high water, say). It holds trivially
+        copyable values only, and each place in it is an offset from its start, never a raw pointer: when an
+        allocation does not fit, the block is replaced by a larger one and its bytes copied, and every offset still
+        names the same value. A mark taken before a step and rewound after it gives back what the step allocated;
+        a reset empties the region and keeps its block for the next run. It reports its high water, so the next run
+        can start at that size.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore for the rule engine's
+        backtracking and the binder's hot allocations, sized from an estimate, reset and reused between runs. The
+        layout principle of the same day: contiguous regions, plain data, integer ids and offsets instead of strings
+        and pointers, so a run's tables could be processed in parallel by a GPU sharing the memory, without a copy.
+        Use cases: a rule solver's trail of bindings, undone on backtrack; a workspace load's tables of ids.
+      verification VER-00408-1 {
+        status: draft
+        title: Tests confirm a region aligns each value, keeps its offsets through growth by relocation and a move, gives back what came after a mark, and keeps its block on reset
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.ATableOfPlainRowsGrowsAsOneBlockAndKeepsItsOffsets
+          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.ARegionAlignsEachValueAndARewoundStepIsHandedOutAgain
+          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.ARegionResetForTheNextRunKeepsItsBlockAndReportsItsHighWater
+      }
+    }
+
+    requirement REQ-00348-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The memory module shall give the standard containers a memory resource that grows by chunks and is rewound and reset instead of freed
+      text:
+        An Arena is a std::pmr::memory_resource. Its first chunk is an estimate, large enough that most runs take no
+        second one; a request that does not fit takes a new chunk, and nothing handed out ever moves. Freeing one
+        allocation does nothing: a mark and a rewind give back everything allocated after the mark, a reset gives
+        back everything and keeps every chunk for the next run, and a trim gives back the chunks past the first.
+      rationale:
+        Owner, 2026-11-30 (ARENA, via code-f3): std::pmr interfaces on top of the regions, for the structures that
+        still hold pointers (the rule engine's binding vectors today). Use cases: a backtracking search undoing its
+        steps instead of copying its bindings; the playground, the live viewer and the language server running again
+        and again on one arena.
+      verification VER-00409-1 {
+        status: draft
+        title: Tests confirm an arena aligns as asked, grows by chunks without moving what it gave, gives back what came after a mark, serves a second run from the first run's chunks, trims, and carries a backtracking search whose bindings are undone in order
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.ABacktrackingSearchUndoesItsBindingsAndKeepsItsAnswersInOrder
+          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.ASecondRunReusesWhatTheFirstGrewAndAllocatesNoNewChunk
+          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.AnArenaGrowsByChunksWithoutMovingWhatItGaveAndTrimsBackToOne
+          tests/integration/drift/core/memory/test_memory_runs.cpp::TestMemoryRuns.AnArenaGivesBackAStepAndServesOnlyContainersOfItsOwn
+      }
+    }
+
+    // where a T sits in a Region: bytes from its start, noPlace() when it names none; plain data, four bytes
+    dataclass Offset<T> <<==, !=>> {
+      @requirement REQ-00347-1
+      + bytes: std::uint32_t
+      + static noPlace() -> std::uint32_t
+      + valid() -> bool
+      operator ==(other: Offset) -> bool
+      operator !=(other: Offset) -> bool
+    }
+
+    class Region {
+      @requirement REQ-00347-1
+      - block_: std::unique_ptr<std::byte[]>
+      - capacity_: std::size_t
+      - used_: std::uint32_t
+      - highWater_: std::size_t
+      - relocations_: std::size_t
+      + Region(estimate: std::size_t)
+      + allocate(n: std::size_t) -> Offset<T>      // a template over T: trivially copyable, aligned up to max_align_t
+      + at(offset: Offset<T>) -> T*                // valid until the next allocate
+      + mark() -> std::uint32_t
+      + rewind(mark: std::uint32_t) -> void
+      + reset() -> void
+      + data() -> const std::byte*
+      + used() -> std::size_t
+      + capacity() -> std::size_t
+      + highWater() -> std::size_t
+      + relocations() -> std::size_t
+      - place(bytes: std::size_t, alignment: std::size_t) -> std::uint32_t
+      - grow(needed: std::size_t) -> void
+    }
+
+    // where an Arena was: the chunk being filled and the bytes used in it
+    dataclass ArenaMark {
+      @requirement REQ-00348-1
+      + chunk: std::size_t
+      + used: std::size_t
+    }
+
+    // one block of an Arena
+    dataclass ArenaChunk {
+      @requirement REQ-00348-1
+      + bytes: std::unique_ptr<std::byte[]>
+      + size: std::size_t
+    }
+
+    class Arena : std::pmr::memory_resource {
+      @requirement REQ-00348-1
+      - owns many chunks_: std::vector<ArenaChunk>
+      - current_: std::size_t
+      - used_: std::size_t
+      - highWater_: std::size_t
+      - allocations_: std::size_t
+      + Arena(estimate: std::size_t)
+      + mark() -> ArenaMark
+      + rewind(mark: ArenaMark) -> void
+      + reset() -> void
+      + trim() -> void
+      + chunks() -> std::size_t
+      + inUse() -> std::size_t
+      + highWater() -> std::size_t
+      + allocations() -> std::size_t
+      - do_allocate(bytes: std::size_t, alignment: std::size_t) -> void*
+      - do_deallocate(p: void*, bytes: std::size_t, alignment: std::size_t) -> void
+      - do_is_equal(other: std::pmr::memory_resource) -> bool
+    }
+
+    // rewinds a Region to where it was when made, as it goes out of scope: one backtracking step
+    class RegionRewind {
+      @requirement REQ-00347-1
+      - region_: Region
+      - mark_: std::uint32_t
+      + RegionRewind(region: Region)
+      + ~RegionRewind()
+    }
+
+    // rewinds an Arena to where it was when made, as it goes out of scope: one backtracking step
+    class ArenaRewind {
+      @requirement REQ-00348-1
+      - arena_: Arena
+      - mark_: ArenaMark
+      + ArenaRewind(arena: Arena)
+      + ~ArenaRewind()
+    }
+  }
+  }
+}
