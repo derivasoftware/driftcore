@@ -7,6 +7,11 @@ consumer of driftcore, then the card and the merge request.
 Releases: no version is tagged yet; driftcore's first tag goes out with DriftSpec 0.3 (the Owner's call). Until
 then a consumer takes driftcore by name from main.
 
+## 0.1.39 (unreleased)
+
+- The README says how a tool takes driftcore as RELEASING.md does: by name through fleet.cmake inside the
+  fleet, a published version by hash for a tool's release (DS-679)
+
 ## 0.1.38 (unreleased)
 
 - The repository no longer tracks Python bytecode: tools/__pycache__ removed and ignored (DS-679)
