@@ -159,6 +159,7 @@ TEST(TestArenaRuns, AnAlignmentThatIsNotAPowerOfTwoStopsInACheckedBuild) {
   DRIFT_EXPECT_MISUSE_ABORTS(static_cast<void>(arena.allocate(8, 3)));
   DRIFT_EXPECT_MISUSE_ABORTS(static_cast<void>(arena.allocate(8, 24)));
   DRIFT_EXPECT_MISUSE_ABORTS(static_cast<void>(arena.allocate(8, 8192)));  // a power of two past 4 KiB
+  DRIFT_EXPECT_MISUSE_ABORTS(static_cast<void>(arena.allocate(8, 0)));     // no alignment at all
 }
 
 // REQ-00516-1 (catalogue LM4)
@@ -317,6 +318,17 @@ TEST(TestArenaRuns, AMarkAheadStopsInACheckedBuild) {
   const ArenaMark second = arena.mark();
   arena.rewind(first);
   DRIFT_EXPECT_MISUSE_ABORTS(arena.rewind(second));  // out of order
+  {  // a mark already rewound past stays ahead once the arena has moved on to a later chunk
+    Arena moved(256);
+    static_cast<void>(moved.allocate(50, 8));
+    const ArenaMark low = moved.mark();
+    static_cast<void>(moved.allocate(150, 8));
+    const ArenaMark high = moved.mark();  // chunk 0, 200 bytes
+    moved.rewind(low);
+    static_cast<void>(moved.allocate(300, 8));  // chunk 0 left at 50: chunk 1
+    ASSERT_EQ(moved.mark().chunk, 1u);
+    DRIFT_EXPECT_MISUSE_ABORTS(moved.rewind(high));  // its chunk is behind, its use is not
+  }
   static_cast<void>(arena.allocate(100, 8));
   static_cast<void>(arena.allocate(500, 8));
   static_cast<void>(arena.allocate(1000, 8));

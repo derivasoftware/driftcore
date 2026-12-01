@@ -170,6 +170,16 @@ TEST(TestFailuresRuns, EveryMisuseStopsWithItsMessageInACheckedBuild) {
         arena.deallocate(p, 64, 8);
       }(),
       "Arena.*deallocate");
+  DRIFT_EXPECT_MISUSE_SAYS(
+      [] {
+        Arena later(256);
+        static_cast<void>(later.allocate(200, 8));
+        const ArenaMark inChunk0 = later.mark();
+        void* inChunk1 = later.allocate(400, 8);
+        later.rewind(inChunk0);
+        later.deallocate(inChunk1, 400, 8);  // in a chunk past the one the arena stands in
+      }(),
+      "Arena.*deallocate");
   if (DRIFT_TEST_SEAM) {  // the seam's own misuse: a name no LimitExceeded carries
     DRIFT_EXPECT_MISUSE_SAYS(BlockSource::lowerReach("Regions", 10), "BlockSource.*lowerReach");
   }
@@ -205,6 +215,12 @@ TEST(TestFailuresRuns, EveryLimitThrowsLimitExceededNamingTypeLimitAndRequest) {
     part.allocate<char>(1);
     expectLimit([&near, &part] { near.append(part); }, 100, "an append past the reach");
     expectLimit([&near] { near.allocate<char>(11); }, 100, "an allocation past a lowered reach");
+    seam.lowerReach("Region", 200);
+    Region low(64);
+    low.allocate<char>(10);  // its base, 64, inside the reach: the other's 150 bytes carry it past
+    Region large(64);
+    large.allocate<char>(150);
+    expectLimit([&low, &large] { low.append(large); }, 200, "an append whose bytes pass the reach");
   }
   if (DRIFT_TEST_SEAM) {  // the seam lowers each kind by the name its LimitExceeded carries, and no other kind
     const std::pair<const char*, Reach> kinds[] = {{"Region", Reach::RegionBytes},          {"Column", Reach::ColumnRows},
