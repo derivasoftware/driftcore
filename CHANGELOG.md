@@ -8,6 +8,11 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.49
+
+- The text drawing of an edge whose route starts with a zero-length segment no longer reads a point before the route
+  (REQ-00305-1); every other edge draws the same (DS-716)
+
 ## 0.1.48
 
 - A member line drawn as text is a requirement (REQ-00375-1): its mark first, the member after it, the blanks before

@@ -207,7 +207,7 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
       const bool corner = (s == 0 && i > 1) || (s == steps && i + 1 < pts.size());
       if (corner) {
         // which way the line turns at this point
-        const Point prev = s == 0 ? pts[i - 2] : a;
+        const Point prev = (s == 0 && i > 1) ? pts[i - 2] : a;  // a zero-length first segment has no point before it (DS-716)
         const Point next = s == 0 ? b : pts[i + 1];
         const bool up = prev.y < y || next.y < y;
         const bool left = prev.x < x || next.x < x;
