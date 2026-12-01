@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+#include "drift/core/memory/LimitExceeded.hpp"
 #include "drift/core/memory/Region.hpp"
 
 using drift::core::memory::Offset;
@@ -69,4 +70,14 @@ TEST(TestRegion, ACopyHoldsTheSameValuesInABlockOfItsOwn) {
   Region assigned(8);
   assigned = copy;
   EXPECT_EQ(assigned.at(at)[2], 42u);
+}
+
+TEST(TestRegion, AReservePastTheReachThrowsLimitExceededAndAReserveWithinItKeepsTheUse) {
+  Region region(64);
+  region.allocate<std::uint32_t>(4);
+  EXPECT_THROW(region.reserve(std::size_t{1} << 33), drift::core::memory::LimitExceeded);
+  region.reserve(4096);
+  EXPECT_GE(region.capacity(), 4096u);
+  EXPECT_EQ(region.used(), 16u);
+  EXPECT_EQ(region.highWater(), 16u);  // a reserve is no use
 }

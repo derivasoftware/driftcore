@@ -588,7 +588,7 @@ package driftcore@drift {
         title: A property test drives a Region and its model through seeded random operations (100k per pipeline, millions nightly, fewer under valgrind), and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
         tests:
-          tests/integration/drift/core/memory/test_region_model.cpp::TestRegionModel.MillionsOfRandomOperationsMatchTheReferenceModel
+          tests/integration/drift/core/memory/test_region_model.cpp::TestRegionModel.RandomOperationsMatchTheReferenceModel
       }
     }
 
@@ -1047,7 +1047,7 @@ package driftcore@drift {
         title: A property test drives an Arena and its model of live intervals through seeded random operations, writing a pattern into each allocation, and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
         tests:
-          tests/integration/drift/core/memory/test_arena_model.cpp::TestArenaModel.MillionsOfRandomOperationsMatchTheReferenceModel
+          tests/integration/drift/core/memory/test_arena_model.cpp::TestArenaModel.RandomOperationsMatchTheReferenceModel
       }
     }
 
@@ -1337,7 +1337,7 @@ package driftcore@drift {
         title: A property test drives a Column and a std::vector through seeded random operations under ASan, and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
         tests:
-          tests/integration/drift/core/memory/test_column_model.cpp::TestColumnModel.MillionsOfRandomOperationsMatchAStdVector
+          tests/integration/drift/core/memory/test_column_model.cpp::TestColumnModel.RandomOperationsMatchAStdVector
       }
     }
 
@@ -1520,6 +1520,7 @@ package driftcore@drift {
         method: test
         tests:
           tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.AbsorbingInOrderGivesTheIdsOneInternerWouldGive
+          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.AFullTableAbsorbsTheNamesItHolds
       }
     }
 
@@ -1585,7 +1586,7 @@ package driftcore@drift {
         title: A property test drives Strings and its model through seeded random operations, and a libFuzzer target interns fuzzed byte strings (catalogue P1, P2)
         method: test
         tests:
-          tests/integration/drift/core/memory/test_strings_model.cpp::TestStringsModel.MillionsOfRandomOperationsMatchAHashMap
+          tests/integration/drift/core/memory/test_strings_model.cpp::TestStringsModel.RandomOperationsMatchAHashMap
       }
     }
 
@@ -2035,7 +2036,7 @@ package driftcore@drift {
         title: A property test drives Bitsets and their models through seeded random operations, and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
         tests:
-          tests/integration/drift/core/memory/test_bitset_model.cpp::TestBitsetModel.MillionsOfRandomOperationsMatchAVectorOfBool
+          tests/integration/drift/core/memory/test_bitset_model.cpp::TestBitsetModel.RandomOperationsMatchAVectorOfBool
       }
     }
 

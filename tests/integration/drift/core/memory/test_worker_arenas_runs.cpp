@@ -3,6 +3,7 @@
 // section 11: TH1, TH2, TH5, TH6). Misuse (a worker past the count) aborts in checked builds: a death test elsewhere.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <memory_resource>
@@ -91,6 +92,30 @@ TEST_F(TestWorkerArenasRuns, NoTwoWorkersArenasShareACacheLine) {
       EXPECT_GE(hi - lo, sizeof(Arena)) << "workers " << v << " and " << w;
     }
   }
+}
+
+// REQ: WorkerArenas, a worker past the count (catalogue W1, TH7)
+TEST_F(TestWorkerArenasRuns, AWorkerPastTheCountStopsInACheckedBuild) {
+#ifdef DRIFT_MEMORY_CHECKS
+  WorkerArenas arenas(4, 256);
+  EXPECT_DEATH(static_cast<void>(arenas.of(4)), "WorkerArenas::of");
+  EXPECT_DEATH(WorkerArenas none(0, 256), "WorkerArenas::WorkerArenas");
+#else
+  GTEST_SKIP() << "a misuse is checked only when DRIFT_MEMORY_CHECKS is on";
+#endif
+}
+
+// REQ: WorkerArenas' high water, the busiest worker's (catalogue TH5)
+TEST_F(TestWorkerArenasRuns, TheHighWaterIsTheBusiestWorkers) {
+  WorkerArenas arenas(4, 256);
+  const std::size_t sizes[] = {64, 4096, 512, 1024};
+  for (std::size_t w = 0; w < 4; ++w) static_cast<void>(arenas.of(w).allocate(sizes[w], 8));
+  std::size_t busiest = 0;
+  for (std::size_t w = 0; w < 4; ++w) busiest = std::max(busiest, arenas.of(w).highWater());
+  EXPECT_EQ(arenas.highWater(), busiest);
+  EXPECT_EQ(arenas.highWater(), arenas.of(1).highWater());  // the max, not the sum
+  arenas.reset();
+  EXPECT_EQ(arenas.highWater(), busiest);  // the next phase's estimate survives the reset
 }
 
 }  // namespace

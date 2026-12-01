@@ -1,6 +1,7 @@
 #ifndef DRIFT_CORE_MEMORY_COLUMN_HPP
 #define DRIFT_CORE_MEMORY_COLUMN_HPP
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -107,16 +108,20 @@ class Column {
   std::size_t relocations() const noexcept { return region_.relocations(); }
 
  private:
-  // the bytes of an estimate, held to the row limit and to size_t
+  // the bytes of an estimate held to the row limit; an estimate is a hint, so its bytes saturate where size_t is
+  // narrower than rows times sizeof(T) (wasm32) instead of wrapping
   static std::size_t bytesFor(std::size_t rows) {
     const std::size_t limit = BlockSource::reach(Reach::ColumnRows);
-    if (rows > limit || rows > static_cast<std::size_t>(-1) / sizeof(T)) throw LimitExceeded("Column", limit, rows);
-    return rows * sizeof(T);
+    if (rows > limit) throw LimitExceeded("Column", limit, rows);
+    return static_cast<std::size_t>(
+        std::min<std::uint64_t>(std::uint64_t{rows} * sizeof(T), static_cast<std::size_t>(-1)));
   }
   // n more rows within the row limit (the Region holds the bytes to its own)
   void rowsFor(std::size_t n) const {
     const std::size_t limit = BlockSource::reach(Reach::ColumnRows);
-    if (n > limit - size_) throw LimitExceeded("Column", limit, n > static_cast<std::size_t>(-1) - size_ ? n : size_ + n);
+    if (n > limit - size_) {  // the rows the column would hold, saturated where they would wrap size_t
+      throw LimitExceeded("Column", limit, size_ + std::min(n, static_cast<std::size_t>(-1) - size_));
+    }
   }
 
   Region region_;

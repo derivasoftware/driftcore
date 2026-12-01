@@ -100,7 +100,10 @@ void Arena::do_deallocate(void* p, std::size_t bytes, std::size_t alignment) noe
 }
 
 void Arena::rewind(ArenaMark mark) noexcept {
-  const bool behind = mark.chunk < current_ || (mark.chunk == current_ && mark.used <= used_);
+  // behind where the arena stands: in an earlier chunk, within what that chunk held when the arena left it (a mark
+  // taken before a rewind may name more than the chunk holds now, w2:pS); in the current chunk, within its use
+  const bool behind = mark.chunk < current_ ? mark.used <= chunks_[mark.chunk].filled
+                                            : mark.chunk == current_ && mark.used <= used_;
   Misuse::expect(behind, "Arena::rewind", "a mark ahead of where the arena stands");
   for (std::size_t k = mark.chunk; k < current_; ++k) {
     before_ -= chunks_[k].filled;
