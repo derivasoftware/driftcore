@@ -1,8 +1,13 @@
-// LLD of the memory namespace (drift::core::memory, DS-708): where a run puts what it computes. Two layers. A Region
-// is one contiguous block of plain data addressed by offsets: the Owner's layout principle (2026-11-30) that what a
-// run computes could one day be mapped to a GPU, or shared with it, as is. An Arena is the std::pmr::memory_resource
-// for the containers that still hold pointers. Both are rewound instead of freed when a search backtracks, and reset,
-// not freed, between two runs of a long-lived caller (the playground, the live viewer, the language server).
+// LLD of the memory namespace (drift::core::memory): where a run puts what it computes. Design for the Owner's review
+// (MEMORY-MODULE-BRIEF, 2026-12-01; DS-741): every type, its behaviours as requirements (one capability each), its
+// invariants as constraints, each with the tests the test plan calls for. The review page
+// (~/.local/share/flota/changes/incremental-core/memory-design.html) holds what does not fit a requirement: the
+// invalidation table, the thread rules, the limits and the decisions D1-D9 left to the Owner.
+//
+// Two layers. Plain data addressed by offsets and ids (Region, Column, Strings, Csr, Bitset): one contiguous block
+// each, trivially copyable values, uint32 ids, the Owner's layout principle (BOK-00007-1). And Arena, the
+// std::pmr::memory_resource for the containers that still hold pointers, one per worker (WorkerArenas). Everything is
+// rewound or reset instead of freed, and nothing locks.
 
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
@@ -226,6 +231,186 @@ package driftcore@drift {
         tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARegionSpansAtMostTheReachOfA32BitOffset
     }
 
+    requirement REQ-00500-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall leave the region it was moved from empty, with no block, so the next allocation takes a block of its own
+      text:
+        Moving a Region hands its block to the target, whose offsets and pointers into the block stay valid. The
+        source holds no block and no bytes; an allocation from it takes a new block of the source's estimate.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a region handed from a phase to its caller is never written through a block it no longer owns.
+      verification VER-00560-1 {
+        status: draft
+        title: Integration tests move a region by construction and by assignment, read the moved values through old offsets and pointers in the target, and allocate again from the source
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AMovedRegionKeepsItsValuesAndTheSourceAllocatesAnewBlock
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AMoveAssignedRegionFreesItsOwnBlockAndTakesTheOther
+      }
+    }
+
+    requirement REQ-00501-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall refuse a request whose size in bytes overflows, or would carry it past 4 GiB, before it takes any memory
+      text:
+        allocate<T>(n) computes n times sizeof(T) with an overflow check; a product past size_t, or an end past the
+        reach of a 32-bit offset, is std::length_error and the region is as it was.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a size read from a file or computed from counts never wraps into a small allocation.
+      verification VER-00561-1 {
+        status: draft
+        title: Integration tests ask for counts whose byte size wraps size_t and whose end passes 4 GiB, and find each refused with nothing taken
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ACountWhoseByteSizeWrapsIsRefusedBeforeTakingMemory
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AnEndPastFourGiBIsRefusedAndTheRegionIsUnchanged
+      }
+    }
+
+    requirement REQ-00502-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall hand out every place zero-filled, padding included
+      text:
+        The bytes of a new place, and the padding before it, are zero, so two regions built by the same operations
+        hold the same bytes (decision D4 of the review).
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a region dumped, compared byte for byte (the identity gate) or mapped to another device means the same.
+      verification VER-00562-1 {
+        status: draft
+        title: Integration tests allocate after a rewind over written bytes and after a reset, and find the place and its padding zero; two regions built alike compare equal byte for byte
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.APlaceAndItsPaddingAreZeroAfterARewindAndAReset
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.TwoRegionsBuiltByTheSameOperationsHoldTheSameBytes
+      }
+    }
+
+    requirement REQ-00503-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall append the bytes of another region at a base aligned for any value it may hold, and answer that base
+      text:
+        append(other) places other's used bytes at the next multiple of the block alignment and returns that base;
+        an offset o of the other region names base + o in this one. Units of a parallel phase each write a region
+        of their own and are appended in unit order, the same at any number of workers.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: the sections of a phase merged deterministically after it, without a lock during it.
+      verification VER-00563-1 {
+        status: draft
+        title: Integration tests append regions holding offsets into themselves, rebase them by the answered base, and get the same merged bytes whatever order the units ran in
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AnAppendedRegionIsFoundAtTheAnsweredAlignedBase
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.UnitsAppendedInUnitOrderGiveTheSameBytesWhateverOrderTheyRan
+      }
+    }
+
+    requirement REQ-00504-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall give back, on a trim, the part of its block above what it holds and above its estimate
+      text:
+        trim() replaces the block by one sized max(estimate, used) when that is smaller; offsets stay valid,
+        pointers do not.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a long-lived caller after one unusually large run.
+      verification VER-00564-1 {
+        status: draft
+        title: Integration tests grow a region, rewind it and trim it, and find the capacity back at the estimate and every kept offset reading its value
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ATrimGivesBackTheBlockAboveUseAndEstimate
+      }
+    }
+
+    requirement REQ-00505-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall reject, in checked builds, an offset that does not lie wholly inside what it holds
+      text:
+        at(offset) of an offset past the used bytes (a stale offset after a rewind, or one from another region that
+        lands outside this one) is std::out_of_range when DRIFT_MEMORY_CHECKS is on; it is a plain read otherwise.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a stale offset shows in the test and sanitizer builds instead of reading reused bytes.
+      verification VER-00565-1 {
+        status: draft
+        title: Integration tests read through an offset taken before a rewind and one past the end, in a checked build, and find each refused
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AnOffsetPastWhatItHoldsIsRejectedInACheckedBuild
+      }
+    }
+
+    requirement REQ-00506-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall compare equal to another region holding the same used bytes
+      text:
+        Equality compares the used bytes only, never the capacity, the estimate or the counters.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a snapshot checked against its source; the identity gate of a region dump.
+      verification VER-00566-1 {
+        status: draft
+        title: Integration tests compare regions with the same bytes at different capacities, and regions differing in one byte or in length
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.RegionsWithTheSameUsedBytesAreEqualWhateverTheirCapacity
+      }
+    }
+
+    requirement REQ-00507-1 {
+      tags: memory, testing
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall behave as a reference model under any sequence of allocations, marks, rewinds, resets, copies, moves, appends and trims
+      text:
+        A seeded random sequence of millions of operations, applied to a Region and to a byte vector with the same
+        rules, leaves the same bytes, offsets, use and high water after every step.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: the combinations no hand-written test thinks of.
+      verification VER-00567-1 {
+        status: draft
+        title: A property test drives a Region and its reference model through millions of seeded random operations, step by step, and a libFuzzer target drives the same sequences from fuzzed bytes
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_model.cpp::TestRegionModel.MillionsOfRandomOperationsMatchTheReferenceModel
+      }
+    }
+
     // ---- Arena: a std::pmr::memory_resource for the containers that hold pointers
 
     requirement REQ-00348-2 {
@@ -380,6 +565,187 @@ package driftcore@drift {
         tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.FreeingOneAllocationGivesNothingBackOnlyARewindAResetOrATrimDo
     }
 
+    requirement REQ-00510-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Arena shall serve a request of zero bytes with a valid pointer, and a request aligned above max_align_t at its alignment
+      text:
+        A zero-byte request returns a pointer that may be passed back; a power-of-two alignment up to 4 KiB is honoured,
+        taking a chunk of its own when the current one cannot.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: containers asking for empty buffers; SIMD rows aligned to 32 or 64 bytes.
+      verification VER-00570-1 {
+        status: draft
+        title: Integration tests ask for zero bytes and for every power-of-two alignment from 1 to 4096, and check each pointer
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AZeroByteRequestIsServed
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.EveryPowerOfTwoAlignmentUpTo4KiBIsHonoured
+      }
+    }
+
+    requirement REQ-00511-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Arena shall refuse a request whose size and alignment overflow, or whose alignment is not a power of two, before it takes any memory
+      text:
+        A size plus alignment past size_t is std::bad_alloc; an alignment that is not a power of two, or past 4 KiB,
+        is std::invalid_argument; the arena is as it was.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a container's corrupt size never becomes a small allocation.
+      verification VER-00571-1 {
+        status: draft
+        title: Integration tests ask for size_t's maximum, for alignments 3, 24 and 8192, and find each refused with the counters unchanged
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnOverflowingRequestIsRefusedBeforeTakingMemory
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnAlignmentThatIsNotAPowerOfTwoIsRefused
+      }
+    }
+
+    requirement REQ-00512-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Arena shall take each further chunk at least twice the size of the last, and a request larger than that in a chunk of its own
+      text:
+        Growth is geometric from the estimate, so n bytes take O(log n) chunks; a large request gets a chunk sized to it
+        and does not change the next regular size.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a run that outgrows its estimate pays a few chunks, not one per request.
+      verification VER-00572-1 {
+        status: draft
+        title: Integration tests allocate a hundred times the estimate in small requests and in a few large ones, and count the chunks
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.GrowthIsGeometricSoManyBytesTakeFewChunks
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.ALargeRequestTakesAChunkOfItsOwn
+      }
+    }
+
+    requirement REQ-00513-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Arena shall rewind nested marks last in, first out, and reject in checked builds a mark ahead of where it stands
+      text:
+        Marks taken in order a, b, c are rewound c, b, a, each giving back what came after it, across chunks; rewinding
+        to a mark beyond the current position is std::logic_error in checked builds.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a backtracking search several levels deep, each level a scope.
+      verification VER-00573-1 {
+        status: draft
+        title: Integration tests nest marks across chunk boundaries, rewind them in order and out of order, and check what is reused and what is refused
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.NestedMarksRewindLastInFirstOutAcrossChunks
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AMarkAheadOfThePositionIsRejected
+      }
+    }
+
+    requirement REQ-00514-1 {
+      tags: memory, testing
+      status: draft
+      @refines SREQ-00021-1
+      title: The Arena shall behave as a reference model under any sequence of allocations, marks, rewinds, resets and trims
+      text:
+        A seeded random sequence of millions of operations leaves every live allocation's bytes intact, every pointer
+        aligned and inside a chunk, no two live allocations overlapping, and the counters equal to the model's.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: the combinations no hand-written test thinks of.
+      verification VER-00574-1 {
+        status: draft
+        title: A property test drives an Arena and its reference model through millions of seeded random operations, writing a pattern into each live allocation and checking all of them, and a libFuzzer target drives the same sequences
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_arena_model.cpp::TestArenaModel.MillionsOfRandomOperationsMatchTheReferenceModel
+      }
+    }
+
+    // ---- WorkerArenas: one Arena per worker of a parallel phase
+
+    requirement REQ-00520-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The WorkerArenas shall give each worker of a phase an Arena of its own, made before the phase and sized from an estimate
+      text:
+        of(w) is worker w's arena for the whole phase; no two workers share one, so nothing is locked.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: the units of a parallel phase allocate without contention (PAR, -jN).
+      verification VER-00580-1 {
+        status: draft
+        title: Integration tests run units on 1, 2 and 8 workers, each allocating through its worker's arena, and find the same results and no shared arena; a TSan build runs the same
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_worker_arenas_runs.cpp::TestWorkerArenasRuns.EachWorkerHasAnArenaOfItsOwn
+          tests/integration/drift/core/memory/test_worker_arenas_runs.cpp::TestWorkerArenasRuns.UnitsGiveTheSameResultsAtAnyNumberOfWorkers
+      }
+    }
+
+    requirement REQ-00521-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The WorkerArenas shall reset every worker's arena between phases keeping its chunks, and report the highest high water as the next estimate
+      text:
+        reset() is called by the thread that owns the phase, after it ends; highWater() is the most any one worker held.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: the next phase allocates nothing it allocated before.
+      verification VER-00581-1 {
+        status: draft
+        title: Integration tests run two phases with a reset between and find no new chunk in the second, and the high water of the busiest worker
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_worker_arenas_runs.cpp::TestWorkerArenasRuns.AResetKeepsEveryWorkersChunksForTheNextPhase
+      }
+    }
+
+    requirement REQ-00522-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The WorkerArenas shall keep each worker's arena on cache lines of its own
+      text:
+        Each Arena object is aligned to 64 bytes and padded to a multiple of 64, so two workers' counters never share a
+        cache line.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: workers do not slow each other through false sharing.
+      verification VER-00582-1 {
+        status: draft
+        title: Integration tests check the address and size of every worker's arena object
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_worker_arenas_runs.cpp::TestWorkerArenasRuns.NoTwoWorkersArenasShareACacheLine
+      }
+    }
+
     // ---- Column: one field of a table, its rows one after another
 
     requirement REQ-00381-1 {
@@ -429,6 +795,92 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00530-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Column shall reserve room for a number of rows in one growth, so a known size fills without relocating
+      text:
+        reserve(n) grows the block once to hold n rows; pushes up to n rows then never relocate.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a load that knows its entity count fills its columns in place.
+      verification VER-00590-1 {
+        status: draft
+        title: Integration tests reserve, fill to the reserved count, and find a single relocation
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.AReservedColumnFillsToItsReserveWithoutRelocating
+      }
+    }
+
+    requirement REQ-00531-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Column shall truncate to fewer rows, keeping its block and the rows below the cut
+      text:
+        truncate(n) with n at most size() drops the rows from n on; the block and the rows below n stay as they were.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a rule engine's trail of bindings undone to a mark instead of copied.
+      verification VER-00591-1 {
+        status: draft
+        title: Integration tests truncate in steps down to zero and grow again, checking the kept rows
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.ATruncatedColumnKeepsTheRowsBelowTheCut
+      }
+    }
+
+    requirement REQ-00532-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Column shall reject, in checked builds, a row past its size
+      text:
+        operator[] and the row reads of a row index at or past size() are std::out_of_range when DRIFT_MEMORY_CHECKS
+        is on.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a stale row after a truncate or reset shows in the test builds.
+      verification VER-00592-1 {
+        status: draft
+        title: Integration tests read a row after a truncate and past the end in a checked build and find each refused
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.ARowPastTheSizeIsRejectedInACheckedBuild
+      }
+    }
+
+    requirement REQ-00533-1 {
+      tags: memory, testing
+      status: draft
+      @refines SREQ-00021-1
+      title: The Column shall behave as a std::vector under any sequence of pushes, appends from itself and from outside, reserves, truncates, resets, copies and moves
+      text:
+        A seeded random sequence of millions of operations, with arguments drawn from the column's own rows as often as
+        from outside, leaves the same rows as a std::vector after every step.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: the aliasing and lifetime combinations no hand-written test thinks of (the defect DS-739 was one).
+      verification VER-00593-1 {
+        status: draft
+        title: A property test drives a Column and a std::vector through millions of seeded random operations, half of them taking the column's own rows as arguments, and a libFuzzer target drives the same sequences under ASan
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_column_model.cpp::TestColumnModel.MillionsOfRandomOperationsMatchAStdVector
+      }
+    }
+
     // ---- the scoped rewinds
 
     requirement REQ-00360-1 {
@@ -454,6 +906,685 @@ package driftcore@drift {
       }
     }
 
+    // ---- Strings: interned names
+
+    requirement REQ-00540-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Strings shall intern each distinct text once and name it by a dense id given in the order the texts arrive
+      text:
+        Interning a text new to it adds it and answers the next id; interning it again answers the same id. Ids do not
+        depend on the hash.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a workspace's qualified names held once, every entity and reference holding an id.
+      verification VER-00600-1 {
+        status: draft
+        title: Integration tests intern a workspace's names with repeats and find one dense id per distinct text, in arrival order
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.EachDistinctTextIsInternedOnceAndNamedByADenseIdInArrivalOrder
+      }
+    }
+
+    requirement REQ-00541-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Strings shall find a text's id without adding it, and answer none for a text it does not hold
+      text:
+        A lookup hashes the text, compares the stored hash before the bytes, and changes nothing.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: resolving a written reference to an entity in constant time.
+      verification VER-00601-1 {
+        status: draft
+        title: Integration tests find interned names by their text and absent ones as none, the table unchanged
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.ATextsIdIsFoundWithoutAddingItAndAnAbsentTextIsNone
+      }
+    }
+
+    requirement REQ-00542-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Strings shall give back the text an id names, including the empty text and texts that are not valid UTF-8
+      text:
+        view(id) is the exact bytes interned, valid until the next intern, absorb or reset.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a tool prints an id through its name; a file's bytes are names whatever their encoding.
+      verification VER-00602-1 {
+        status: draft
+        title: Integration tests read back every text by its id after the blob and the table grew, among them the empty text and invalid UTF-8
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.AnIdGivesBackItsExactBytes
+      }
+    }
+
+    requirement REQ-00543-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Strings shall forget every name on reset and keep its table, so a reload of the same names rehashes nothing
+      text:
+        A reset empties the blob, the columns and the table, keeping their blocks and the table's size.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a reload of the same workspace interns its names without allocating or rehashing.
+      verification VER-00603-1 {
+        status: draft
+        title: Integration tests reset an interner, find it empty with its table kept, and reintern the same names without a rehash
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.AResetForgetsEveryNameAndAReloadOfTheSameNamesRehashesNothing
+      }
+    }
+
+    requirement REQ-00544-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Strings shall size its table from the estimate of names, so as many names intern without a rehash
+      text:
+        Made with an estimate of n names, the table holds n names under its load bound without growing.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a load sized from the last run's count interns in one table.
+      verification VER-00604-1 {
+        status: draft
+        title: Integration tests intern exactly the estimated count and find no rehash, and one more name past the bound and find one
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.TheEstimatedNumberOfNamesInternsWithoutARehash
+      }
+    }
+
+    requirement REQ-00545-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Strings shall absorb another interner's names in its order, answering the merged id of each of the other's ids
+      text:
+        absorb(other) interns other's texts in other's id order and returns the map from other's ids to this one's;
+        absorbing the workers' interners in worker order gives the same ids at any number of workers.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: the per-worker interners of a parallel phase merged deterministically after it.
+      verification VER-00605-1 {
+        status: draft
+        title: Integration tests intern a name list split among 1, 2 and 8 interners, absorb them in order, and find the same ids as one interner given the whole list
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.AbsorbingInOrderGivesTheIdsOneInternerWouldGive
+      }
+    }
+
+    requirement REQ-00546-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Strings shall refuse a text that would carry its bytes past 4 GiB, or a name past the last id, and stay as it was
+      text:
+        The check comes before anything is written: the blob, the columns and the table are unchanged.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a pathological input does not corrupt the names already held.
+      verification VER-00606-1 {
+        status: draft
+        title: Integration tests intern past the byte limit (with a test hook lowering it) and past the id limit, and find each refused with every earlier name intact
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.APastTheLimitTextIsRefusedAndEveryNameStays
+      }
+    }
+
+    requirement REQ-00547-1 {
+      tags: memory, testing
+      status: draft
+      @refines SREQ-00021-1
+      title: The Strings shall behave as a hash map from text to id under any sequence of interns, finds, views, absorbs and resets
+      text:
+        A seeded random sequence of millions of operations over texts drawn from a small alphabet (many collisions)
+        gives the same ids as a std::unordered_map and the same texts as a std::vector after every step.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: the combinations no hand-written test thinks of.
+      verification VER-00607-1 {
+        status: draft
+        title: A property test drives Strings and a std::unordered_map plus std::vector through millions of seeded random operations, and a libFuzzer target interns fuzzed byte strings
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_strings_model.cpp::TestStringsModel.MillionsOfRandomOperationsMatchAHashMap
+      }
+    }
+
+    // ---- Csr: a relation's adjacency, compressed sparse rows
+
+    requirement REQ-00550-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Csr shall list each node's targets of a relation, built from a flat table of pairs, in the order the pairs were given
+      text:
+        Built over nodes [0, n) from two columns of one length, from and to, it answers a node's targets as one contiguous
+        range in the order given. The inverse relation is the same build with the columns swapped.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a rule engine's joins walk a relation and its inverse by node without a search.
+      verification VER-00610-1 {
+        status: draft
+        title: Integration tests build a relation forward and reverse from scrambled pairs, with empty nodes, self loops and repeated pairs, and compare every node's targets with a naive list
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.EachNodesTargetsAreListedInTheOrderGivenForwardAndReverse
+      }
+    }
+
+    requirement REQ-00551-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Csr shall refuse a pair whose node is past its nodes, and columns of two lengths, keeping its last build intact
+      text:
+        Every pair is checked before anything is written; a refused build is std::out_of_range or
+        std::invalid_argument and the Csr still answers its last build.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a reader's mistake shows at once and costs nothing already built.
+      verification VER-00611-1 {
+        status: draft
+        title: Integration tests build, then attempt builds with a node past the nodes and with columns of two lengths, and find the first build intact
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.ARefusedBuildLeavesTheLastBuildIntact
+      }
+    }
+
+    requirement REQ-00552-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Csr shall be rebuilt in place, growing nothing for a build no larger than the last
+      text:
+        A build replaces the last one and reuses its columns.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: each reload rebuilds the workspace's relations without allocating.
+      verification VER-00612-1 {
+        status: draft
+        title: Integration tests rebuild from a different relation of the same size and find no further growth
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.ARebuildGrowsNothingForTheSameSize
+      }
+    }
+
+    requirement REQ-00553-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Csr shall reject, in checked builds, a node past its nodes
+      text:
+        targets(n) with n at or past nodes() is std::out_of_range when DRIFT_MEMORY_CHECKS is on.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a stale node after a rebuild shows in the test builds.
+      verification VER-00613-1 {
+        status: draft
+        title: Integration tests ask for a node past the nodes in a checked build
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.ANodePastTheNodesIsRejectedInACheckedBuild
+      }
+    }
+
+    requirement REQ-00554-1 {
+      tags: memory, testing
+      status: draft
+      @refines SREQ-00021-1
+      title: The Csr shall answer as a list of lists under any relation and any sequence of rebuilds
+      text:
+        Random relations of random sizes, including none and one node, give the same targets as a
+        std::vector<std::vector<std::uint32_t>> built from the same pairs.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: the shapes no hand-written test thinks of.
+      verification VER-00614-1 {
+        status: draft
+        title: A property test builds thousands of seeded random relations forward and reverse and compares each with a list of lists
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_csr_model.cpp::TestCsrModel.RandomRelationsMatchAListOfLists
+      }
+    }
+
+    // ---- Bitset: a dense set over ids
+
+    requirement REQ-00560-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Bitset shall hold a set over the ids below its size, one bit per id, each set, cleared and tested by its id, and count its members
+      text:
+        A Bitset of size n holds a subset of [0, n) in 64-bit words; the count is a population count a word at a time.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: which entities are of a kind; which were affected by an edit.
+      verification VER-00620-1 {
+        status: draft
+        title: Integration tests set and clear ids at word boundaries and at both ends against a naive set, and compare every test and the count
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.ASetOverIdsHoldsOneBitPerIdSetClearedTestedAndCounted
+      }
+    }
+
+    requirement REQ-00561-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Bitset shall unite, intersect and subtract another set of its size a word at a time, and refuse a set of another size
+      text:
+        Each operation changes this set only and keeps the bits past its size clear; another size is
+        std::invalid_argument and the set is unchanged. A copy is a set of its own.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a kind with its descendants as a union, an affected set as an intersection, a delta as a difference.
+      verification VER-00621-1 {
+        status: draft
+        title: Integration tests unite, intersect and subtract copies of sets whose size is not a multiple of 64, check every id, and find two sizes refused
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.SetsOfOneSizeAreUnitedIntersectedAndSubtractedAndTwoSizesAreRefused
+      }
+    }
+
+    requirement REQ-00562-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Bitset shall visit its members in ascending order of id
+      text:
+        forEach calls a function with each member, lowest first, skipping empty words.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a reader walks a set in id order, which keeps every output in one order.
+      verification VER-00622-1 {
+        status: draft
+        title: Integration tests visit sets filled out of order, empty sets and full sets
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.MembersAreVisitedInAscendingOrder
+      }
+    }
+
+    requirement REQ-00563-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Bitset shall be resized in place with every id clear, growing nothing for the size it had
+      text:
+        A resize empties the set at its new size and keeps its block.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: each reload sizes its sets to the workspace's entities without allocating.
+      verification VER-00623-1 {
+        status: draft
+        title: Integration tests resize filled sets to their own size, smaller and larger, and find them empty with no further growth
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.AResizeClearsTheSetInPlace
+      }
+    }
+
+    requirement REQ-00564-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Bitset shall refuse a size whose words would not fit, and stay as it was
+      text:
+        The word count is computed without overflow for every size up to 2^32 - 1; a size the block cannot hold is
+        std::length_error before anything changes.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a corrupt entity count never becomes a set too small for its ids.
+      verification VER-00624-1 {
+        status: draft
+        title: Integration tests resize to 2^32 - 1 and to sizes around it (with a test hook on the block limit) and find the word count right or the size refused
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.TheLargestSizesAreCountedWithoutOverflowOrRefused
+      }
+    }
+
+    requirement REQ-00565-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Bitset shall compare equal to a set of the same size with the same members
+      text:
+        Equality compares the size and the words; the bits past the size are always clear, so equal sets have equal words.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: a delta checked against an expected set; the identity gate of a set dump.
+      verification VER-00625-1 {
+        status: draft
+        title: Integration tests compare sets built by different operations to the same members, and sets differing in size or in one member
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.SetsWithTheSameSizeAndMembersAreEqual
+      }
+    }
+
+    requirement REQ-00566-1 {
+      tags: memory, testing
+      status: draft
+      @refines SREQ-00021-1
+      title: The Bitset shall behave as a std::vector<bool> under any sequence of sets, clears, set algebra, copies and resizes
+      text:
+        A seeded random sequence of millions of operations, with sizes around word boundaries, gives the same members
+        as a std::vector<bool> after every step.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
+        capability per requirement, invariants as constraints, every lifetime and failure written down.
+        Use: the combinations no hand-written test thinks of.
+      verification VER-00626-1 {
+        status: draft
+        title: A property test drives Bitsets and std::vector<bool> models through millions of seeded random operations, and a libFuzzer target drives the same sequences
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_bitset_model.cpp::TestBitsetModel.MillionsOfRandomOperationsMatchAVectorOfBool
+      }
+    }
+
+    // ---- the whole module: invariants every type keeps
+
+    constraint CST-00050-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: Every operation of the memory module that changes an object shall leave it as it was when it throws
+      rationale:
+        The strong guarantee: a refused request, an exhausted memory or a broken limit never leaves a half-built table,
+        a lost block or a column out of step with its siblings (the spike broke it in Csr::build and Strings::intern).
+    }
+
+    verification VER-00630-1 {
+      status: draft
+      @requirement REQ-00501-1
+      @requirement REQ-00546-1
+      @requirement REQ-00551-1
+      @requirement REQ-00564-1
+      @constraint CST-00050-1
+      title: Integration tests inject an allocation failure at every allocation of every mutating operation of every type (a counting allocator hook) and compare the object with a copy taken before
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_failure_injection_runs.cpp::TestFailureInjectionRuns.EveryMutatingOperationIsUnchangedWhenItsNthAllocationFails
+    }
+
+    constraint CST-00051-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: Every object of the memory module shall be read by any number of threads at once while none writes it, written by one thread at a time, and hold no lock and no atomic
+      rationale:
+        No synchronisation inside (the Owner: an arena per worker, no locks). Sharing for reading is safe because a
+        const operation writes nothing, not even a cache or a counter.
+    }
+
+    verification VER-00631-1 {
+      status: draft
+      @requirement REQ-00520-1
+      @constraint CST-00051-1
+      title: A TSan build reads one Region, Column, Strings, Csr and Bitset from 8 threads at once, and runs WorkerArenas' phases on 8 workers, with no race reported
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_threads_runs.cpp::TestThreadsRuns.ManyReadersOfOneObjectRaceOnNothing
+        tests/integration/drift/core/memory/test_threads_runs.cpp::TestThreadsRuns.WorkersWritingTheirOwnArenasRaceOnNothing
+    }
+
+    constraint CST-00052-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: An object of the memory module that was moved from shall be empty and valid, every operation on it behaving as on a new one
+      rationale:
+        The spike's Region kept its capacity and lost its block when moved from, so its next allocation wrote through a
+        null block. Every type of the module defines its move.
+    }
+
+    verification VER-00632-1 {
+      status: draft
+      @requirement REQ-00500-1
+      @constraint CST-00052-1
+      title: Integration tests move every type and then run every operation on the moved-from object
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.EveryOperationOnAMovedFromObjectBehavesAsOnANewOne
+    }
+
+    constraint CST-00053-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: An Arena shall be neither copied nor moved
+      rationale:
+        Containers hold its address as their memory resource: a copy would not own their memory and a move would leave
+        them pointing at nothing. Its copy and move are deleted; WorkerArenas holds each Arena where it was made.
+    }
+
+    verification VER-00633-1 {
+      status: draft
+      @requirement REQ-00348-2
+      @constraint CST-00053-1
+      title: A compile-time test checks that Arena is neither copy- nor move-constructible nor assignable
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.AnArenaIsNeitherCopiedNorMoved
+    }
+
+    constraint CST-00054-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: Every allocation, push, intern and set operation of the memory module shall take amortised constant time, and every counter be kept in constant time
+      rationale:
+        The spike's Arena walked its chunks on every allocation to keep its high water. Each type keeps running totals.
+    }
+
+    verification VER-00634-1 {
+      status: draft
+      @requirement REQ-00355-1
+      @requirement REQ-00512-1
+      @constraint CST-00054-1
+      title: Benchmark tests count the instructions of a million operations of each type at three sizes (callgrind client requests, or a fixed operation count) and fail when they grow faster than linearly
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_benchmarks_runs.cpp::TestBenchmarksRuns.EveryOperationTakesAmortisedConstantTime
+    }
+
+    constraint CST-00055-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: Every index, offset and id the memory module hands out shall be a 32-bit unsigned integer, dense from zero, and 0xFFFFFFFF shall never name anything
+      rationale:
+        The Owner's layout principle: integer ids and offsets, compact, the same on any device; none() is 0xFFFFFFFF.
+    }
+
+    verification VER-00635-1 {
+      status: draft
+      @requirement REQ-00540-1
+      @requirement REQ-00381-1
+      @constraint CST-00055-1
+      title: Integration tests fill each type to its last valid id (with a test hook lowering the limits) and find the next one refused and none() never handed out
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_limits_runs.cpp::TestLimitsRuns.NoTypeHandsOutTheReservedNone
+    }
+
+    constraint CST-00056-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: The same operations shall give the same ids, offsets and bytes in every run, at any number of workers and on every platform
+      rationale:
+        Determinism for the identity gate and for dumps: zero-filled places (D4), ids in arrival order, a hash of our own
+        for the table's layout (D8), unit order for every merge.
+    }
+
+    verification VER-00636-1 {
+      status: draft
+      @requirement REQ-00502-1
+      @requirement REQ-00503-1
+      @requirement REQ-00545-1
+      @constraint CST-00056-1
+      title: Integration tests build the same tables twice and on 1, 2 and 8 workers and compare their bytes; CI compares a dump of a reference build across the Linux and WebAssembly builds
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_determinism_runs.cpp::TestDeterminismRuns.TheSameOperationsGiveTheSameBytesAtAnyNumberOfWorkers
+    }
+
+    constraint CST-00057-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: Every precondition of the memory module shall be checked in checked builds, and every size limit and overflow in every build
+      rationale:
+        DRIFT_MEMORY_CHECKS (on in Debug, sanitizer and test builds; D2) checks indices, offsets, nodes, ids, marks and
+        alignments on the hot paths; limits and overflows are checked always, since they guard memory safety.
+    }
+
+    verification VER-00637-1 {
+      status: draft
+      @requirement REQ-00505-1
+      @requirement REQ-00532-1
+      @requirement REQ-00553-1
+      @constraint CST-00057-1
+      title: Integration tests run every precondition violation in a checked build and find it refused; the Release CI build runs the limit tests
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_limits_runs.cpp::TestLimitsRuns.EveryPreconditionIsRefusedInACheckedBuild
+        tests/integration/drift/core/memory/test_limits_runs.cpp::TestLimitsRuns.EveryLimitIsRefusedInEveryBuild
+    }
+
+    constraint CST-00058-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: A Bitset's bits past its size shall always be clear
+      rationale:
+        Equality, count and forEach rely on it; every operation that writes words keeps it.
+    }
+
+    verification VER-00638-1 {
+      status: draft
+      @requirement REQ-00560-1
+      @requirement REQ-00565-1
+      @constraint CST-00058-1
+      title: The Bitset property test checks the tail bits after every step
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_bitset_model.cpp::TestBitsetModel.TheBitsPastTheSizeStayClearAfterEveryStep
+    }
+
+    constraint CST-00059-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: A Strings table shall stay under three quarters full
+      rationale:
+        Every probe then ends at an empty slot; a failed rehash leaves the old table, never an empty one.
+    }
+
+    verification VER-00639-1 {
+      status: draft
+      @requirement REQ-00544-1
+      @constraint CST-00059-1
+      title: The Strings property test checks the load after every step, and the failure-injection test fails each rehash
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_strings_model.cpp::TestStringsModel.TheTableStaysUnderThreeQuartersFullAfterEveryStep
+    }
+
+    constraint CST-00060-1 {
+      tags: memory, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: Every pointer, reference and view the memory module hands out shall be valid exactly until the operations its type's invalidation rule names, and no type of the module shall keep one across them
+      rationale:
+        The rules are written in the design page's invalidation table, one row per operation and one column per kind of
+        handle (offset, index, id, pointer, view, range, mark). Inside the module, cross references are ids or offsets.
+    }
+
+    verification VER-00640-1 {
+      status: draft
+      @requirement REQ-00347-2
+      @requirement REQ-00381-1
+      @requirement REQ-00542-1
+      @requirement REQ-00550-1
+      @constraint CST-00060-1
+      title: Integration tests hold every kind of handle across every operation of every type, in an ASan build, and use those the table says stay valid; the property tests do the same at random
+      method: test
+      tests:
+        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.EveryHandleTheTableKeepsValidReadsItsValueAfterEveryOperation
+    }
+
     // where a T sits in a Region: bytes from its start, noPlace() when it names none; plain data, four bytes
     dataclass Offset<T> <<==, !=>> {
       @requirement REQ-00347-2
@@ -464,7 +1595,8 @@ package driftcore@drift {
       operator !=(other: Offset) -> bool
     }
 
-    class Region <<=>> {
+    // one contiguous block of plain data, aligned to kBlockAlignment (D3), addressed by Offset
+    class Region <<=, ==>> {
       @requirement REQ-00347-2
       @requirement REQ-00349-1
       @requirement REQ-00350-1
@@ -473,25 +1605,38 @@ package driftcore@drift {
       @requirement REQ-00353-1
       @requirement REQ-00354-1
       @requirement REQ-00380-1
-      - block_: std::unique_ptr<std::byte[]>
+      @requirement REQ-00500-1
+      @requirement REQ-00501-1
+      @requirement REQ-00502-1
+      @requirement REQ-00503-1
+      @requirement REQ-00504-1
+      @requirement REQ-00505-1
+      @requirement REQ-00506-1
+      @requirement REQ-00507-1
+      - block_: std::unique_ptr<std::byte[], BlockDeleter>
+      - estimate_: std::size_t
       - capacity_: std::size_t
       - used_: std::uint32_t
       - highWater_: std::size_t
       - relocations_: std::size_t
       + Region(estimate: std::size_t)
       + Region(other: Region)                     // a copy: the used bytes, in a block of its own
+      + Region(other: Region&&)                   // the source is left empty, with no block (REQ-00500-1)
       operator =(other: Region) -> Region
-      + static holds() -> bool                    // a template over T: whether a Region may hold a T (CST-00015-1)
-      + allocate(n: std::size_t) -> Offset<T>      // a template over T: trivially copyable, aligned up to max_align_t
-      + at(offset: Offset<T>) -> T*                // valid until the next allocate
+      + static holds() -> bool                    // a template over T: whether a Region may hold a T (CST-00015)
+      + allocate(n: std::size_t) -> Offset<T>      // a template over T: zero-filled, aligned, overflow-checked
+      + at(offset: Offset<T>) -> T*                // valid until the next allocate, append, trim, reset or move
+      + append(other: Region) -> std::uint32_t     // the base other's offsets are found at
       + mark() -> std::uint32_t
       + rewind(mark: std::uint32_t) -> void
       + reset() -> void
+      + trim() -> void
       + data() -> const std::byte*
       + used() -> std::size_t
       + capacity() -> std::size_t
       + highWater() -> std::size_t
       + relocations() -> std::size_t
+      operator ==(other: Region) -> bool
       - place(bytes: std::size_t, alignment: std::size_t) -> std::uint32_t
       - grow(needed: std::size_t) -> void
     }
@@ -506,10 +1651,11 @@ package driftcore@drift {
     // one block of an Arena
     dataclass ArenaChunk {
       @requirement REQ-00355-1
-      + bytes: std::unique_ptr<std::byte[]>
+      + bytes: std::unique_ptr<std::byte[], BlockDeleter>
       + size: std::size_t
     }
 
+    // the std::pmr::memory_resource for containers that hold pointers; neither copied nor moved (CST-00053-1)
     class Arena : std::pmr::memory_resource {
       @requirement REQ-00348-2
       @requirement REQ-00355-1
@@ -517,9 +1663,16 @@ package driftcore@drift {
       @requirement REQ-00357-1
       @requirement REQ-00358-1
       @requirement REQ-00359-1
+      @requirement REQ-00510-1
+      @requirement REQ-00511-1
+      @requirement REQ-00512-1
+      @requirement REQ-00513-1
+      @requirement REQ-00514-1
       - owns many chunks_: std::vector<ArenaChunk>
       - current_: std::size_t
       - used_: std::size_t
+      - before_: std::size_t                    // the bytes of the chunks before the current one: constant-time counters
+      - nextSize_: std::size_t                  // the next regular chunk's size: geometric growth
       - highWater_: std::size_t
       - allocations_: std::size_t
       + Arena(estimate: std::size_t)
@@ -534,6 +1687,20 @@ package driftcore@drift {
       - do_allocate(bytes: std::size_t, alignment: std::size_t) -> void*
       - do_deallocate(p: void*, bytes: std::size_t, alignment: std::size_t) -> void
       - do_is_equal(other: std::pmr::memory_resource) -> bool
+    }
+
+    // one Arena per worker of a parallel phase, each on cache lines of its own
+    class WorkerArenas {
+      @requirement REQ-00520-1
+      @requirement REQ-00521-1
+      @requirement REQ-00522-1
+      - owns many arenas_: std::vector<std::unique_ptr<Arena>>
+      + WorkerArenas(workers: std::size_t, estimate: std::size_t)
+      + of(worker: std::size_t) -> Arena&
+      + workers() -> std::size_t
+      + reset() -> void
+      + highWater() -> std::size_t
+      + chunks() -> std::size_t
     }
 
     // rewinds a Region to where it was when made, as it goes out of scope: one backtracking step
@@ -558,12 +1725,18 @@ package driftcore@drift {
     class Column<T> <<[]>> {
       @requirement REQ-00381-1
       @requirement REQ-00382-1
+      @requirement REQ-00530-1
+      @requirement REQ-00531-1
+      @requirement REQ-00532-1
+      @requirement REQ-00533-1
       - owns region_: Region
       - size_: std::uint32_t
       + Column(estimateRows: std::size_t)
-      + push(value: T) -> std::uint32_t
+      + push(value: T) -> std::uint32_t                         // value may be a row of this column (DS-739)
       + append(n: std::size_t, value: T) -> std::uint32_t
       + append(values: const T*, n: std::size_t) -> std::uint32_t
+      + reserve(rows: std::size_t) -> void
+      + truncate(rows: std::uint32_t) -> void
       operator [](row: std::uint32_t) -> T&
       + data() -> T*
       + size() -> std::uint32_t
@@ -572,7 +1745,93 @@ package driftcore@drift {
       + capacityRows() -> std::size_t
       + highWaterRows() -> std::size_t
       + relocations() -> std::size_t
-      + region() -> const Region&
+    }
+
+    // interned names: one UTF-8 blob, offset/length/hash columns, an open-addressing table of uint32 slots
+    class Strings {
+      @requirement REQ-00540-1
+      @requirement REQ-00541-1
+      @requirement REQ-00542-1
+      @requirement REQ-00543-1
+      @requirement REQ-00544-1
+      @requirement REQ-00545-1
+      @requirement REQ-00546-1
+      @requirement REQ-00547-1
+      - owns blob_: Column<char>
+      - owns offset_: Column<std::uint32_t>
+      - owns length_: Column<std::uint32_t>
+      - owns hash_: Column<std::uint32_t>
+      - owns slots_: Column<std::uint32_t>
+      + Strings(estimateNames: std::size_t, estimateBytes: std::size_t)
+      + static none() -> NameId
+      + intern(text: std::string_view) -> NameId
+      + find(text: std::string_view) -> NameId
+      + view(id: NameId) -> std::string_view      // valid until the next intern, absorb or reset
+      + absorb(other: Strings) -> Column<NameId>  // other's id i is this one's answer[i]
+      + size() -> std::uint32_t
+      + reset() -> void
+      + blobBytes() -> std::size_t
+      + slotCount() -> std::size_t
+      - static hash(text: std::string_view) -> std::uint32_t    // our own, the same on every platform (D8)
+      - slotOf(text: std::string_view, h: std::uint32_t) -> std::uint32_t
+      - rehash(slots: std::uint32_t) -> void
+    }
+
+    // a node's targets in a Csr: one contiguous range, valid until the next build or reset
+    dataclass CsrRange {
+      @requirement REQ-00550-1
+      + first: const std::uint32_t*
+      + last: const std::uint32_t*
+      + begin() -> const std::uint32_t*
+      + end() -> const std::uint32_t*
+      + size() -> std::uint32_t
+      + empty() -> bool
+    }
+
+    // a relation's adjacency: targets[offsets[n] .. offsets[n+1]) for node n
+    class Csr {
+      @requirement REQ-00550-1
+      @requirement REQ-00551-1
+      @requirement REQ-00552-1
+      @requirement REQ-00553-1
+      @requirement REQ-00554-1
+      - owns offsets_: Column<std::uint32_t>
+      - owns targets_: Column<std::uint32_t>
+      - owns cursor_: Column<std::uint32_t>
+      + Csr(estimateNodes: std::size_t, estimateEdges: std::size_t)
+      + build(nodes: std::uint32_t, from: Column<std::uint32_t>, to: Column<std::uint32_t>) -> void
+      + targets(node: std::uint32_t) -> CsrRange
+      + nodes() -> std::uint32_t
+      + edges() -> std::uint32_t
+      + relocations() -> std::size_t
+      + reset() -> void
+    }
+
+    // a dense set over ids [0, size): one bit each, in 64-bit words of a Column; the bits past size are clear
+    class Bitset <<==>> {
+      @requirement REQ-00560-1
+      @requirement REQ-00561-1
+      @requirement REQ-00562-1
+      @requirement REQ-00563-1
+      @requirement REQ-00564-1
+      @requirement REQ-00565-1
+      @requirement REQ-00566-1
+      - owns words_: Column<std::uint64_t>
+      - bits_: std::uint32_t
+      + Bitset(bits: std::uint32_t)
+      + resize(bits: std::uint32_t) -> void
+      + set(id: std::uint32_t) -> void
+      + clear(id: std::uint32_t) -> void
+      + test(id: std::uint32_t) -> bool
+      + count() -> std::uint32_t
+      + size() -> std::uint32_t
+      + relocations() -> std::size_t
+      + unite(other: Bitset) -> void
+      + intersect(other: Bitset) -> void
+      + subtract(other: Bitset) -> void
+      + forEach(f: F) -> void                     // a template over F: f(id) for each member, ascending
+      operator ==(other: Bitset) -> bool
+      - static bit(id: std::uint32_t) -> std::uint64_t
     }
   }
   }
