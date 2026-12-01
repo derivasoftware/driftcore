@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "../Property.hpp"
+#include "Failures.hpp"
 #include "drift/core/memory/Strings.hpp"
 
 namespace drift {
@@ -25,6 +26,7 @@ namespace test {
 class StringsDriver {
  public:
   static constexpr const char* name = "Strings";
+  static void failAt(std::size_t nth) { failBlockAt(nth); }
   using NameId = std::uint32_t;
   enum Kind : std::uint8_t { kInternNew, kInternKnown, kInternOwn, kFind, kReset, kAbsorb, kAbsorbSelf, kMove, kFresh, kKinds };
 
@@ -93,11 +95,11 @@ class StringsDriver {
         break;
       }
       case kMove: {
-        auto target = std::make_unique<memory::Strings>(std::move(t));
+        std::unique_ptr<memory::Strings> source = std::move(strings_);
+        strings_ = std::make_unique<memory::Strings>(std::move(*source));
         // the moved-from table is empty and usable: it interns from id 0 (the design's rule for every type)
-        if (t.size() != 0) throw Mismatch("a moved-from table still holds names");
-        if (t.intern("probe") != 0) throw Mismatch("a moved-from table does not intern from id 0");
-        strings_ = std::move(target);
+        if (source->size() != 0) throw Mismatch("a moved-from table still holds names");
+        if (source->intern("probe") != 0) throw Mismatch("a moved-from table does not intern from id 0");
         break;
       }
       case kFresh:

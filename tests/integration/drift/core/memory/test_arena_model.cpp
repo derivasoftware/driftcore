@@ -14,7 +14,7 @@ using drift::core::test::Settings;
 
 class TestArenaModel : public ::testing::Test {};
 
-TEST_F(TestArenaModel, MillionsOfRandomOperationsMatchTheReferenceModel) {
+TEST_F(TestArenaModel, RandomOperationsMatchTheReferenceModel) {
   EXPECT_EQ(run<ArenaDriver>(Settings::fromEnv()), "");
   for (const Settings& s : seedsIn(DRIFTCORE_SOURCE_DIR "/tests/integration/drift/core/memory/seeds/arena.txt"))
     EXPECT_EQ(run<ArenaDriver>(s), "") << "kept seed " << s.seed;

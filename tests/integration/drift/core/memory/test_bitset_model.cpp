@@ -17,7 +17,7 @@ using drift::core::test::Settings;
 
 class TestBitsetModel : public ::testing::Test {};
 
-TEST_F(TestBitsetModel, MillionsOfRandomOperationsMatchAVectorOfBool) {
+TEST_F(TestBitsetModel, RandomOperationsMatchAVectorOfBool) {
   EXPECT_EQ(run<BitsetDriver>(Settings::fromEnv()), "");
   for (const Settings& s : seedsIn(DRIFTCORE_SOURCE_DIR "/tests/integration/drift/core/memory/seeds/bitset.txt"))
     EXPECT_EQ(run<BitsetDriver>(s), "") << "kept seed " << s.seed;

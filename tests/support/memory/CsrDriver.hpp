@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "../Property.hpp"
+#include "Failures.hpp"
 #include "drift/core/memory/Column.hpp"
 #include "drift/core/memory/Csr.hpp"
 
@@ -23,6 +24,7 @@ namespace test {
 class CsrDriver {
  public:
   static constexpr const char* name = "Csr";
+  static void failAt(std::size_t nth) { failBlockAt(nth); }
   enum Kind : std::uint8_t { kBuild, kBuildReversed, kReset, kFresh, kBadPair, kKinds };
 
   CsrDriver() : csr_(std::make_unique<memory::Csr>(1, 1)) {}

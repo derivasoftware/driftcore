@@ -17,7 +17,7 @@ using drift::core::test::Settings;
 
 class TestStringsModel : public ::testing::Test {};
 
-TEST_F(TestStringsModel, MillionsOfRandomOperationsMatchAHashMap) {
+TEST_F(TestStringsModel, RandomOperationsMatchAHashMap) {
   EXPECT_EQ(run<StringsDriver>(Settings::fromEnv()), "");
   for (const Settings& s : seedsIn(DRIFTCORE_SOURCE_DIR "/tests/integration/drift/core/memory/seeds/strings.txt"))
     EXPECT_EQ(run<StringsDriver>(s), "") << "kept seed " << s.seed;

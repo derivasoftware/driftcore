@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "../Property.hpp"
+#include "Failures.hpp"
 #include "drift/core/memory/Bitset.hpp"
 
 namespace drift {
@@ -22,6 +23,7 @@ namespace test {
 class BitsetDriver {
  public:
   static constexpr const char* name = "Bitset";
+  static void failAt(std::size_t nth) { failBlockAt(nth); }
   enum Kind : std::uint8_t { kSet, kClear, kTest, kResize, kUnite, kIntersect, kSubtract, kSelf, kEqual, kKinds };
 
   BitsetDriver() {

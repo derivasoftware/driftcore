@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "../Property.hpp"
+#include "Failures.hpp"
 #include "drift/core/memory/Column.hpp"
 
 namespace drift {
@@ -29,6 +30,7 @@ struct Row {
 class ColumnDriver {
  public:
   static constexpr const char* name = "Column";
+  static void failAt(std::size_t nth) { failBlockAt(nth); }
   enum Kind : std::uint8_t { kPush, kPushOwn, kFill, kFillOwn, kAppend, kAppendOwn, kWrite, kReset, kCopy, kMove, kFresh, kKinds };
 
   ColumnDriver() : column_(std::make_unique<memory::Column<Row>>(2)) {}  // small: it relocates early and often
@@ -49,12 +51,13 @@ class ColumnDriver {
     memory::Column<Row>& c = *column_;
     const std::size_t relocations = c.relocations();
     switch (s.kind % kKinds) {
-      case kPush: same(c.push(row(s.a)), push(row(s.a))); break;
+      case kPush: { const std::uint32_t got = c.push(row(s.a)); same(got, push(row(s.a))); } break;
       case kPushOwn:
         if (model_.empty()) return;
         { const std::uint32_t own = static_cast<std::uint32_t>(s.a % model_.size());
           const Row v = model_[own];
-          same(c.push(c[own]), push(v)); }
+          const std::uint32_t got = c.push(c[own]);
+          same(got, push(v)); }
         break;
       case kFill: fill(c, 1 + s.b % 40, row(s.a)); break;
       case kFillOwn:
@@ -93,15 +96,18 @@ class ColumnDriver {
         c.reset();
         model_.clear();
         break;
-      case kCopy: column_ = std::make_unique<memory::Column<Row>>(*column_); break;
+      case kCopy:  // the copy carries on, with its region's counters started afresh (REQ-00380-1)
+        column_ = std::make_unique<memory::Column<Row>>(*column_);
+        if (column_->relocations() != 0) throw Mismatch("a copy's relocations do not start at zero");
+        break;
       case kMove: {
         const Row* before = c.data();
-        auto target = std::make_unique<memory::Column<Row>>(std::move(c));
+        std::unique_ptr<memory::Column<Row>> source = std::move(column_);
+        column_ = std::make_unique<memory::Column<Row>>(std::move(*source));
         // the target keeps the source's block (pointers stay valid there); the source is empty and usable (R1, L17)
-        if (!model_.empty() && target->data() != before) throw Mismatch("a moved column's rows changed place");
-        if (c.size() != 0 || !c.empty()) throw Mismatch("a moved-from column still has rows");
-        if (c.push(row(s.b)) != 0 || !(c[0] == row(s.b))) throw Mismatch("a moved-from column is not usable");
-        column_ = std::move(target);
+        if (!model_.empty() && column_->data() != before) throw Mismatch("a moved column's rows changed place");
+        if (source->size() != 0 || !source->empty()) throw Mismatch("a moved-from column still has rows");
+        if (source->push(row(s.b)) != 0 || !((*source)[0] == row(s.b))) throw Mismatch("a moved-from column is not usable");
         break;
       }
       case kFresh:
