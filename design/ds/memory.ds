@@ -2456,6 +2456,7 @@ package driftcore@drift {
     // aborts. Not for: limits and exhausted memory, which throw.
     class Misuse {
       @requirement REQ-00508-1
+      + static expect(holds: bool, where: const char*, what: const char*) -> void
       + static stop(where: const char*, what: const char*) -> void
     }
 
@@ -2751,6 +2752,7 @@ package driftcore@drift {
       @requirement REQ-00568-1
       - owns words_: Column<std::uint64_t>
       - bits_: std::uint32_t
+      - changes_: std::uint64_t                   // counted in checked builds: what forEach compares
       + Bitset(bits: std::uint32_t)
       + resize(bits: std::uint32_t) -> void
       + set(id: std::uint32_t) -> void

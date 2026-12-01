@@ -59,7 +59,9 @@ void* Arena::do_allocate(std::size_t bytes, std::size_t alignment) {
     chunks_.reserve(chunks_.size() + 1);           // may throw: nothing has changed yet
     std::byte* block = BlockSource::take(size);    // likewise
     chunks_.push_back(ArenaChunk{block, size, 0});  // cannot throw: reserved
-    if (regular) nextSize_ *= 2;  // only after a block of nextSize_ was given: no source gives one near 2^63
+    if (regular) {
+      nextSize_ *= 2;  // only after a block of nextSize_ was given: no source gives one near 2^63
+    }
     chunk = chunks_.size() - 1;
     from = 0;
     need = fit(block, size, 0, bytes, alignment);
@@ -78,7 +80,7 @@ void* Arena::do_allocate(std::size_t bytes, std::size_t alignment) {
 
 void Arena::do_deallocate(void* p, std::size_t bytes, std::size_t alignment) noexcept {
   static_cast<void>(alignment);
-#if defined(DRIFT_MEMORY_CHECKS)
+#ifdef DRIFT_MEMORY_CHECKS
   // nothing is given back here, but memory a rewind, reset or trim already gave back is a container that outlived
   // them: find p's chunk and check it is below where the arena stands
   const auto at = reinterpret_cast<std::uintptr_t>(p);

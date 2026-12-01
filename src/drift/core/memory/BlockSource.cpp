@@ -21,7 +21,7 @@ constexpr std::size_t kDefaultReach[kKinds] = {
 };
 constexpr std::string_view kName[kKinds] = {"Region", "Column", "Strings names", "Strings bytes", "Csr", "Bitset"};
 
-#if defined(DRIFT_MEMORY_TESTING)
+#ifdef DRIFT_MEMORY_TESTING
 struct Seam {  // the tests' settings, all at their defaults when restored
   std::size_t failAt = 0;
   std::size_t taken = 0;
@@ -39,7 +39,7 @@ Seam& seam() noexcept {
 }  // namespace
 
 std::byte* BlockSource::take(std::size_t bytes) {
-#if defined(DRIFT_MEMORY_TESTING)
+#ifdef DRIFT_MEMORY_TESTING
   Seam& s = seam();
   ++s.taken;
   if (s.failAt != 0 && --s.failAt == 0) throw std::bad_alloc();
@@ -55,7 +55,7 @@ void BlockSource::give(std::byte* block, std::size_t bytes) noexcept {
 }
 
 std::size_t BlockSource::reach(Reach kind) noexcept {
-#if defined(DRIFT_MEMORY_TESTING)
+#ifdef DRIFT_MEMORY_TESTING
   return seam().reach[static_cast<std::size_t>(kind)];
 #else
   return kDefaultReach[static_cast<std::size_t>(kind)];
@@ -63,13 +63,13 @@ std::size_t BlockSource::reach(Reach kind) noexcept {
 }
 
 std::uint32_t BlockSource::hashed(std::uint32_t computed) noexcept {
-#if defined(DRIFT_MEMORY_TESTING)
+#ifdef DRIFT_MEMORY_TESTING
   if (seam().hashForced) return seam().hash;
 #endif
   return computed;
 }
 
-#if defined(DRIFT_MEMORY_TESTING)
+#ifdef DRIFT_MEMORY_TESTING
 void BlockSource::failAt(std::size_t nth) noexcept { seam().failAt = nth; }
 
 void BlockSource::lowerReach(std::string_view type, std::size_t limit) noexcept {

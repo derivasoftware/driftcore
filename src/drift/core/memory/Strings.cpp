@@ -107,7 +107,9 @@ Strings::NameId Strings::intern(std::string_view text) {
                    std::less<const char*>()(text.data(), blob + blob_.capacityRows());
   const std::size_t from = own ? static_cast<std::size_t>(text.data() - blob) : 0;
   roomFor(1, text.size());  // may throw: nothing written yet
-  if (own) text = std::string_view(blob_.data() + from, text.size());
+  if (own) {
+    text = std::string_view(blob_.data() + from, text.size());
+  }
   s = slotOf(text, h);  // the table may have been rebuilt
   const NameId id = offset_.push(blob_.size());
   length_.push(static_cast<std::uint32_t>(text.size()));
