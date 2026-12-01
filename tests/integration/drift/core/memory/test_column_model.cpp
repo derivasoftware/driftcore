@@ -14,7 +14,7 @@ using drift::core::test::Settings;
 
 class TestColumnModel : public ::testing::Test {};
 
-TEST_F(TestColumnModel, MillionsOfRandomOperationsMatchAStdVector) {
+TEST_F(TestColumnModel, RandomOperationsMatchAStdVector) {
   EXPECT_EQ(run<ColumnDriver>(Settings::fromEnv()), "");
   for (const Settings& s : seedsIn(DRIFTCORE_SOURCE_DIR "/tests/integration/drift/core/memory/seeds/column.txt"))
     EXPECT_EQ(run<ColumnDriver>(s), "") << "kept seed " << s.seed;

@@ -2,7 +2,9 @@
 // shrunk to the steps that cause it; a correct type passes. Without this, a driver that never fails proves nothing.
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <cstdint>
+#include <new>
 #include <string>
 #include <vector>
 
@@ -24,6 +26,7 @@ template <bool kBroken>
 class StackDriver {
  public:
   static constexpr const char* name = "Stack";
+  static void failAt(std::size_t) {}
   Step draw(Rng& rng) { return Step{static_cast<std::uint8_t>(rng() % 2), rng() % 1000, 0, 0}; }
   void apply(const Step& s) {
     if (s.kind % 2 == 0) {
@@ -45,6 +48,42 @@ class StackDriver {
   std::vector<std::uint64_t> stack_, model_;
   bool popped_ = false;
 };
+
+/// A stack whose push takes a block from a counting source that fails on request: the strong one asks for the block
+/// before it changes anything, the weak one after it has already grown.
+template <bool kStrong>
+class FailingStackDriver {
+ public:
+  static constexpr const char* name = "FailingStack";
+  static void failAt(std::size_t nth) { failAt_ = nth; }
+  Step draw(Rng& rng) { return Step{0, rng() % 1000, 0, 0}; }
+  void apply(const Step& s) {
+    if (kStrong) take();
+    stack_.push_back(s.a);
+    if (!kStrong) take();
+    model_.push_back(s.a);
+  }
+  void verify() {
+    if (stack_ != model_) throw Mismatch("the stack differs from its model");
+  }
+  static std::string describe(const Step& s) { return "push " + std::to_string(s.a); }
+
+ private:
+  static void take() {
+    if (failAt_ != 0 && --failAt_ == 0) throw std::bad_alloc();
+  }
+  static inline std::size_t failAt_ = 0;
+  std::vector<std::uint64_t> stack_, model_;
+};
+
+TEST(PropertyHarness, AnOperationThatFailsBeforeItChangesAnythingPasses) {
+  EXPECT_EQ((run<FailingStackDriver<true>>(Settings{5, 300, 64, 4})), "");
+}
+
+TEST(PropertyHarness, AnOperationThatChangesTheObjectBeforeItFailsIsFound) {
+  const std::string report = run<FailingStackDriver<false>>(Settings{5, 300, 64, 4});
+  EXPECT_NE(report.find("differs from its model"), std::string::npos) << report;
+}
 
 TEST(PropertyHarness, ACorrectTypePasses) {
   EXPECT_EQ((run<StackDriver<false>>(Settings{7, 20000, 64})), "");

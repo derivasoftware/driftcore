@@ -14,7 +14,7 @@ using drift::core::test::Settings;
 
 class TestRegionModel : public ::testing::Test {};
 
-TEST_F(TestRegionModel, MillionsOfRandomOperationsMatchTheReferenceModel) {
+TEST_F(TestRegionModel, RandomOperationsMatchTheReferenceModel) {
   EXPECT_EQ(run<RegionDriver>(Settings::fromEnv()), "");
   for (const Settings& s : seedsIn(DRIFTCORE_SOURCE_DIR "/tests/integration/drift/core/memory/seeds/region.txt"))
     EXPECT_EQ(run<RegionDriver>(s), "") << "kept seed " << s.seed;

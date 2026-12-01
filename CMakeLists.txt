@@ -193,6 +193,12 @@ if(DRIFTCORE_BUILD_TESTS)
       target_link_libraries(${fuzz_name} PRIVATE driftcore)
       target_compile_options(${fuzz_name} PRIVATE -fsanitize=fuzzer,address,undefined)
       target_link_options(${fuzz_name} PRIVATE -fsanitize=fuzzer,address,undefined)
+      # its seed corpus replayed as a test (no fuzzing: -runs=0 runs each seed once); the CI job fuzzes from it
+      get_filename_component(fuzz_dir ${fuzz_src} DIRECTORY)
+      string(REPLACE "fuzz_" "" fuzz_type ${fuzz_name})
+      if(IS_DIRECTORY ${fuzz_dir}/corpus/${fuzz_type})
+        add_test(NAME ${fuzz_name}_corpus COMMAND ${fuzz_name} -runs=0 ${fuzz_dir}/corpus/${fuzz_type})
+      endif()
     endforeach()
   endif()
   # the check a consumer runs on what its design declares of driftcore (DS-656): its comparison, no ds run
