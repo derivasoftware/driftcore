@@ -38,6 +38,8 @@ class Strings {
   std::size_t slotCount() const noexcept { return slots_.size(); }
 
  private:
+  static constexpr std::uint32_t kMinimumSlots = 64;
+  static std::uint64_t mix(std::uint64_t h) noexcept;
   static std::uint32_t hash(std::string_view text) noexcept;
   static std::uint32_t slotsFor(std::size_t names) noexcept;
   std::uint32_t slotOf(std::string_view text, std::uint32_t h) const noexcept;

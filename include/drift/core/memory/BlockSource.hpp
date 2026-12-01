@@ -47,6 +47,25 @@ class BlockSource {
   static void forceHash(std::uint32_t hash) noexcept;  ///< every Strings text hashes to `hash`
   static std::size_t taken() noexcept;                 ///< the takes so far
   static void restore() noexcept;                      ///< no failure, every limit and the hash as they are by default
+
+ private:
+  static constexpr std::size_t kKinds = 6;
+  static constexpr std::size_t kDefaultReach[kKinds] = {
+      0xFFFFFFFFu,            // RegionBytes
+      0xFFFFFFFFu,            // ColumnRows
+      std::size_t{1} << 30,   // StringsNames
+      0xFFFFFFFFu,            // StringsBytes
+      0xFFFFFFFEu,            // CsrNodes
+      0xFFFFFFFFu,            // BitsetIds
+  };
+  static constexpr std::string_view kName[kKinds] = {"Region", "Column", "Strings names", "Strings bytes", "Csr",
+                                                     "Bitset"};
+  // the seam's settings, used only in DRIFT_MEMORY_TESTING builds (single-threaded tests: no TSan with it)
+  static std::size_t failAt_;
+  static std::size_t taken_;
+  static std::size_t reach_[kKinds];
+  static bool hashForced_;
+  static std::uint32_t hash_;
 };
 
 }  // namespace memory

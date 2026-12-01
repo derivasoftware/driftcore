@@ -4,21 +4,12 @@
 #include <cstdint>
 
 #include "drift/core/memory/Column.hpp"
+#include "drift/core/memory/CsrRange.hpp"
 #include "drift/core/memory/Misuse.hpp"
 
 namespace drift {
 namespace core {
 namespace memory {
-
-/// A node's targets in a Csr: a view, valid until the next build or reset; never stored in a row.
-struct CsrRange {
-  const std::uint32_t* first = nullptr;
-  const std::uint32_t* last = nullptr;
-  const std::uint32_t* begin() const noexcept { return first; }
-  const std::uint32_t* end() const noexcept { return last; }
-  std::uint32_t size() const noexcept { return static_cast<std::uint32_t>(last - first); }
-  bool empty() const noexcept { return first == last; }
-};
 
 /// A relation's adjacency as plain data (compressed sparse rows): node n's targets are targets[offsets[n] ..
 /// offsets[n+1]), in the order the pairs were given. Built from a flat (from, to) table; the inverse is the same build

@@ -57,6 +57,9 @@ class Region {
     return reinterpret_cast<const T*>(block_ + offset.bytes);
   }
 
+  /// Room for `bytes` in all, in one growth if it needs one; the use and the high water are unchanged.
+  void reserve(std::size_t bytes);
+
   /// Appends another region's bytes at the next multiple of 64 and answers that base: other's offset o is base + o
   /// here. A region may append itself (what it held before).
   std::uint32_t append(const Region& other);
@@ -66,6 +69,7 @@ class Region {
   void reset() noexcept { rewind(0); }
   void trim();  ///< the block down to max(estimate, use)
 
+  std::byte* data() noexcept { return block_; }
   const std::byte* data() const noexcept { return block_; }
   std::size_t used() const noexcept { return used_; }
   std::size_t capacity() const noexcept { return capacity_; }
@@ -78,6 +82,9 @@ class Region {
  private:
   bool inside(std::uint32_t bytes, std::size_t size) const noexcept {
     return bytes != Offset<char>::noPlace() && size <= used_ && bytes <= used_ - size;
+  }
+  static std::size_t alignUp(std::size_t value, std::size_t alignment) noexcept {
+    return (value + alignment - 1) / alignment * alignment;  // value is below the reach: no wrap
   }
   std::uint32_t place(std::size_t count, std::size_t size, std::size_t alignment);
   void grow(std::size_t needed);

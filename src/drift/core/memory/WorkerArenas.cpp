@@ -8,9 +8,8 @@ namespace memory {
 
 WorkerArenas::WorkerArenas(std::size_t workers, std::size_t estimate) {
   Misuse::expect(workers != 0, "WorkerArenas::WorkerArenas", "a phase with no worker");
-  const std::size_t count = std::max<std::size_t>(workers, 1);
-  arenas_.reserve(count);
-  for (std::size_t w = 0; w < count; ++w) arenas_.push_back(std::make_unique<Arena>(estimate));
+  arenas_.reserve(workers);
+  for (std::size_t w = 0; w < workers; ++w) arenas_.push_back(std::make_unique<Arena>(estimate));
 }
 
 void WorkerArenas::reset() noexcept {

@@ -6,16 +6,11 @@
 #include <utility>
 
 #include "drift/core/memory/LimitExceeded.hpp"
+#include "drift/core/memory/Poison.hpp"
 
 namespace drift {
 namespace core {
 namespace memory {
-
-namespace {
-std::size_t alignUp(std::size_t value, std::size_t alignment) noexcept {
-  return (value + alignment - 1) / alignment * alignment;  // value < reach < SIZE_MAX - 64: no wrap
-}
-}  // namespace
 
 std::size_t Region::firstBlock() const noexcept {
   return std::min(std::max(estimate_, kMinimum), BlockSource::reach(Reach::RegionBytes));
@@ -24,12 +19,14 @@ std::size_t Region::firstBlock() const noexcept {
 Region::Region(std::size_t estimate) : estimate_(estimate) {
   capacity_ = firstBlock();
   block_ = BlockSource::take(capacity_);
+  Poison::bytes(block_, capacity_);  // nothing held yet: every byte is spare room
 }
 
 Region::Region(const Region& other) : estimate_(other.estimate_) {
   const std::size_t capacity = std::max(firstBlock(), static_cast<std::size_t>(other.used_));
   block_ = BlockSource::take(capacity);
   capacity_ = capacity;
+  Poison::bytes(block_ + other.used_, capacity - other.used_);
   if (other.used_ != 0) std::memcpy(block_, other.block_, other.used_);
   used_ = other.used_;
   highWater_ = other.used_;
@@ -59,6 +56,7 @@ Region& Region::operator=(const Region& other) {
 
 Region& Region::operator=(Region&& other) noexcept {
   if (this != &other) {
+    Poison::clear(block_, capacity_);
     BlockSource::give(block_, capacity_);
     block_ = std::exchange(other.block_, nullptr);
     estimate_ = other.estimate_;
@@ -70,7 +68,10 @@ Region& Region::operator=(Region&& other) noexcept {
   return *this;
 }
 
-Region::~Region() { BlockSource::give(block_, capacity_); }
+Region::~Region() {
+  Poison::clear(block_, capacity_);
+  BlockSource::give(block_, capacity_);
+}
 
 std::uint32_t Region::place(std::size_t count, std::size_t size, std::size_t alignment) {
   const std::size_t reach = BlockSource::reach(Reach::RegionBytes);
@@ -83,6 +84,7 @@ std::uint32_t Region::place(std::size_t count, std::size_t size, std::size_t ali
   }
   const std::size_t end = start + count * size;
   if (end > capacity_) grow(end);
+  Poison::clear(block_ + used_, end - used_);  // the padding and the place: held now
   used_ = static_cast<std::uint32_t>(end);
   highWater_ = std::max<std::size_t>(highWater_, used_);
   return static_cast<std::uint32_t>(start);
@@ -93,7 +95,9 @@ void Region::grow(std::size_t needed) {
   std::size_t size = capacity_ != 0 ? capacity_ : firstBlock();
   while (size < needed) size = size > reach / 2 ? reach : size * 2;
   std::byte* bigger = BlockSource::take(size);  // may throw: nothing has changed yet
+  Poison::bytes(bigger + used_, size - used_);
   if (used_ != 0) std::memcpy(bigger, block_, used_);
+  Poison::clear(block_, capacity_);
   BlockSource::give(block_, capacity_);
   const bool first = block_ == nullptr;
   block_ = bigger;
@@ -108,6 +112,7 @@ std::uint32_t Region::append(const Region& other) {
   if (base > reach || bytes > reach - base) throw LimitExceeded("Region", reach, base + bytes);
   const std::size_t end = base + bytes;  // an empty region still moves the use to its base
   if (end > capacity_) grow(end);        // other may be this region: its bytes are still at the block's start
+  Poison::clear(block_ + used_, end - used_);
   if (bytes != 0) std::memcpy(block_ + base, other.block_, bytes);
   used_ = static_cast<std::uint32_t>(end);
   highWater_ = std::max<std::size_t>(highWater_, used_);
@@ -118,6 +123,7 @@ void Region::rewind(std::uint32_t mark) noexcept {
   Misuse::expect(mark <= used_, "Region::rewind", "a mark ahead of where the region stands");
   if (mark < used_) {
     std::memset(block_ + mark, 0, used_ - mark);  // every byte past the use is zero (D4)
+    Poison::bytes(block_ + mark, used_ - mark);   // and poisoned: a stale handle's read is reported (R)
     used_ = mark;
   }
 }
@@ -126,10 +132,18 @@ void Region::trim() {
   const std::size_t target = std::max(firstBlock(), static_cast<std::size_t>(used_));
   if (block_ == nullptr || target >= capacity_) return;
   std::byte* smaller = BlockSource::take(target);
+  Poison::bytes(smaller + used_, target - used_);
   if (used_ != 0) std::memcpy(smaller, block_, used_);
+  Poison::clear(block_, capacity_);
   BlockSource::give(block_, capacity_);
   block_ = smaller;
   capacity_ = target;
+}
+
+void Region::reserve(std::size_t bytes) {
+  const std::size_t reach = BlockSource::reach(Reach::RegionBytes);
+  if (bytes > reach) throw LimitExceeded("Region", reach, bytes);
+  if (bytes > capacity_) grow(bytes);
 }
 
 bool Region::operator==(const Region& other) const noexcept {

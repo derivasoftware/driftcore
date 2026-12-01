@@ -7,57 +7,56 @@
 
 #include "drift/core/memory/BlockSource.hpp"
 #include "drift/core/memory/Misuse.hpp"
+#include "drift/core/memory/Poison.hpp"
 
 namespace drift {
 namespace core {
 namespace memory {
 
-namespace {
-constexpr std::size_t kMax = std::numeric_limits<std::size_t>::max();
-
-std::size_t roundUp(std::size_t value, std::size_t step) noexcept { return (value + step - 1) / step * step; }
-
-// the bytes from `used` that a request of `bytes` at `alignment` needs in a chunk at `base`: its padding plus its
-// size; kMax when it cannot fit in `size`
-std::size_t fit(const std::byte* base, std::size_t size, std::size_t used, std::size_t bytes,
-                std::size_t alignment) noexcept {
+std::size_t Arena::fit(const std::byte* base, std::size_t size, std::size_t used, std::size_t bytes,
+                       std::size_t alignment) noexcept {
   const std::uintptr_t at = reinterpret_cast<std::uintptr_t>(base) + used;
   const std::size_t pad = (alignment - at % alignment) % alignment;
-  if (used > size || pad > size - used || bytes > size - used - pad) return kMax;
+  if (used > size || pad > size - used || bytes > size - used - pad) return kNoFit;
   return pad + bytes;
 }
-}  // namespace
 
 Arena::Arena(std::size_t estimate) {
   const std::size_t size = roundUp(std::max(estimate, kMinimumChunk), BlockSource::kAlignment);
   chunks_.reserve(4);
   chunks_.push_back(ArenaChunk{BlockSource::take(size), size, 0});
+  Poison::bytes(chunks_[0].bytes, size);  // nothing handed out yet
   nextSize_ = size * 2;
 }
 
 Arena::~Arena() {
-  for (const ArenaChunk& chunk : chunks_) BlockSource::give(chunk.bytes, chunk.size);
+  for (const ArenaChunk& chunk : chunks_) {
+    Poison::clear(chunk.bytes, chunk.size);
+    BlockSource::give(chunk.bytes, chunk.size);
+  }
 }
 
 void* Arena::do_allocate(std::size_t bytes, std::size_t alignment) {
   Misuse::expect(alignment != 0 && (alignment & (alignment - 1)) == 0 && alignment <= kMaxAlignment,
                       "Arena::allocate", "an alignment that is not a power of two up to 4 KiB");
-  if (bytes > kMax - alignment) throw std::bad_alloc();
+  // a new chunk is bytes + alignment rounded up to 64: room for both is checked before any sum (w2:pC, #6)
+  if (bytes > std::numeric_limits<std::size_t>::max() - alignment - BlockSource::kAlignment) throw std::bad_alloc();
   // where the request goes, decided before anything changes: the current chunk, a kept one after it, or a new one
   std::size_t chunk = current_;
   std::size_t from = used_;
   std::size_t need = fit(chunks_[chunk].bytes, chunks_[chunk].size, from, bytes, alignment);
-  while (need == kMax && chunk + 1 < chunks_.size()) {
+  while (need == kNoFit && chunk + 1 < chunks_.size()) {
     ++chunk;
     from = 0;
     need = fit(chunks_[chunk].bytes, chunks_[chunk].size, 0, bytes, alignment);
   }
-  if (need == kMax) {
+  if (need == kNoFit) {
     const std::size_t wanted = bytes + alignment;  // room for the worst padding
     const bool regular = wanted <= nextSize_;
     const std::size_t size = regular ? nextSize_ : roundUp(wanted, BlockSource::kAlignment);
     chunks_.reserve(chunks_.size() + 1);           // may throw: nothing has changed yet
     std::byte* block = BlockSource::take(size);    // likewise
+    Poison::bytes(block, size);
     chunks_.push_back(ArenaChunk{block, size, 0});  // cannot throw: reserved
     if (regular) {
       nextSize_ *= 2;  // only after a block of nextSize_ was given: no source gives one near 2^63
@@ -72,6 +71,7 @@ void* Arena::do_allocate(std::size_t bytes, std::size_t alignment) {
     current_ = chunk;
   }
   void* p = chunks_[current_].bytes + from + (need - bytes);
+  Poison::clear(p, bytes);  // the padding stays poisoned
   used_ = from + need;
   ++allocations_;
   highWater_ = std::max(highWater_, inUse());
@@ -106,14 +106,20 @@ void Arena::rewind(ArenaMark mark) noexcept {
     before_ -= chunks_[k].filled;
     chunks_[k].filled = 0;
   }
+  for (std::size_t k = mark.chunk + 1; k <= current_; ++k) Poison::bytes(chunks_[k].bytes, chunks_[k].size);
+  ArenaChunk& kept = chunks_[mark.chunk];
+  Poison::bytes(kept.bytes + mark.used, kept.size - mark.used);  // what came after the mark (R)
   current_ = mark.chunk;
   used_ = mark.used;
 }
 
 void Arena::trim() noexcept {
   Misuse::expect(inUse() == 0, "Arena::trim", "a trim while memory is in use");
-  for (std::size_t k = 1; k < chunks_.size(); ++k) BlockSource::give(chunks_[k].bytes, chunks_[k].size);
-  chunks_.resize(1);
+  for (std::size_t k = 1; k < chunks_.size(); ++k) {
+    Poison::clear(chunks_[k].bytes, chunks_[k].size);
+    BlockSource::give(chunks_[k].bytes, chunks_[k].size);
+  }
+  chunks_.erase(chunks_.begin() + 1, chunks_.end());  // never throws: the first chunk stays
   current_ = 0;
   nextSize_ = chunks_[0].size * 2;
 }

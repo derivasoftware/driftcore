@@ -5,22 +5,12 @@
 #include <memory_resource>
 #include <vector>
 
+#include "drift/core/memory/ArenaChunk.hpp"
+#include "drift/core/memory/ArenaMark.hpp"
+
 namespace drift {
 namespace core {
 namespace memory {
-
-/// Where an Arena stands: the chunk being filled and the bytes used in it.
-struct ArenaMark {
-  std::size_t chunk = 0;
-  std::size_t used = 0;
-};
-
-/// One block of an Arena and how far it was filled when the arena moved past it.
-struct ArenaChunk {
-  std::byte* bytes = nullptr;
-  std::size_t size = 0;
-  std::size_t filled = 0;
-};
 
 /// The std::pmr::memory_resource for containers that hold pointers: what it hands out never moves. Its first chunk is
 /// an estimate, each further regular chunk twice the last, and a request larger than that takes a chunk sized to it;
@@ -48,6 +38,12 @@ class alignas(64) Arena final : public std::pmr::memory_resource {
   std::size_t allocations() const noexcept { return allocations_; }
 
  private:
+  static constexpr std::size_t kNoFit = static_cast<std::size_t>(-1);
+  static std::size_t roundUp(std::size_t value, std::size_t step) noexcept { return (value + step - 1) / step * step; }
+  /// the bytes from `used` that a request needs in a chunk at `base` of `size`: its padding plus its size; kNoFit when
+  /// it does not fit
+  static std::size_t fit(const std::byte* base, std::size_t size, std::size_t used, std::size_t bytes,
+                         std::size_t alignment) noexcept;
   void* do_allocate(std::size_t bytes, std::size_t alignment) override;
   void do_deallocate(void* p, std::size_t bytes, std::size_t alignment) noexcept override;
   bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override { return this == &other; }

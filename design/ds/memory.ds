@@ -29,6 +29,8 @@
 //   Move                     X   X   X   -   X   in the source; in the target P, O, W and M stay V (the block moves
 //                                                with it); an Arena is never moved
 //   Destroy                  X   X   X   X   X
+//   A throwing operation leaves every value as it was, but may already have grown a block (an intern, a Csr build,
+//   a resize reserve before they write): its P and W are X even when it throws (w2:pC, #17).
 //
 // SMALL DECISIONS (w2:pS, w2:p24): minimums: a Region 64 bytes, an Arena's first chunk 256 bytes, a Column with no
 // estimate a 64-byte region, a Strings table the next power of two at or above 4/3 of its estimate and at least 64
@@ -875,7 +877,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00519-1 {
+    requirement REQ-00521-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -896,7 +898,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00520-1 {
+    requirement REQ-00523-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -918,7 +920,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00521-1 {
+    requirement REQ-00524-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -939,7 +941,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00522-1 {
+    requirement REQ-00525-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -961,7 +963,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00523-1 {
+    requirement REQ-00526-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -983,7 +985,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00524-1 {
+    requirement REQ-00527-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1004,7 +1006,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00525-1 {
+    requirement REQ-00528-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1027,7 +1029,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00526-1 {
+    requirement REQ-00529-1 {
       tags: memory, testing
       status: draft
       @refines SREQ-00021-1
@@ -1051,7 +1053,7 @@ package driftcore@drift {
 
     // ---- WorkerArenas: one Arena per worker of a parallel phase
 
-    requirement REQ-00527-1 {
+    requirement REQ-00530-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1075,7 +1077,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00528-1 {
+    requirement REQ-00531-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1096,7 +1098,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00529-1 {
+    requirement REQ-00532-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1117,7 +1119,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00530-1 {
+    requirement REQ-00533-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1187,14 +1189,14 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00532-1 {
+    requirement REQ-00535-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
       title: The Column shall reserve room for a number of rows in one growth, so a known size fills without relocating
       text:
-        reserve(n) grows the block once to hold n rows; pushes up to n rows never relocate, and data() taken after the
-        reserve stays valid through them.
+        reserve(n) grows the block once to hold n rows, leaving the size and the high water as they were; pushes up to n
+        rows never relocate, and data() taken after the reserve stays valid through them.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; one capability per requirement, invariants as constraints, every
@@ -1209,7 +1211,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00533-1 {
+    requirement REQ-00536-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1231,7 +1233,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00534-1 {
+    requirement REQ-00537-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1252,7 +1254,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00535-1 {
+    requirement REQ-00538-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1275,7 +1277,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00536-1 {
+    requirement REQ-00539-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1296,7 +1298,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00537-1 {
+    requirement REQ-00540-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1317,7 +1319,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00538-1 {
+    requirement REQ-00541-1 {
       tags: memory, testing
       status: draft
       @refines SREQ-00021-1
@@ -1366,7 +1368,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00531-1 {
+    requirement REQ-00534-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1389,7 +1391,7 @@ package driftcore@drift {
 
     // ---- Strings: interned names
 
-    requirement REQ-00539-1 {
+    requirement REQ-00542-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1412,7 +1414,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00540-1 {
+    requirement REQ-00543-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1434,7 +1436,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00541-1 {
+    requirement REQ-00544-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1456,7 +1458,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00542-1 {
+    requirement REQ-00545-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1477,7 +1479,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00543-1 {
+    requirement REQ-00546-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1498,7 +1500,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00544-1 {
+    requirement REQ-00547-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1521,7 +1523,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00545-1 {
+    requirement REQ-00548-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1543,7 +1545,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00546-1 {
+    requirement REQ-00549-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1565,7 +1567,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00547-1 {
+    requirement REQ-00550-1 {
       tags: memory, testing
       status: draft
       @refines SREQ-00021-1
@@ -1589,7 +1591,7 @@ package driftcore@drift {
 
     // ---- Csr: a relation's adjacency, compressed sparse rows
 
-    requirement REQ-00548-1 {
+    requirement REQ-00551-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1611,7 +1613,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00549-1 {
+    requirement REQ-00552-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1634,7 +1636,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00550-1 {
+    requirement REQ-00553-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1655,7 +1657,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00551-1 {
+    requirement REQ-00554-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1676,7 +1678,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00552-1 {
+    requirement REQ-00555-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1697,7 +1699,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00553-1 {
+    requirement REQ-00556-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1718,7 +1720,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00554-1 {
+    requirement REQ-00557-1 {
       tags: memory, testing
       status: draft
       @refines SREQ-00021-1
@@ -1741,7 +1743,7 @@ package driftcore@drift {
 
     // ---- Bitset: a dense set over ids
 
-    requirement REQ-00555-1 {
+    requirement REQ-00558-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1763,7 +1765,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00556-1 {
+    requirement REQ-00559-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1784,7 +1786,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00557-1 {
+    requirement REQ-00560-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1805,7 +1807,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00558-1 {
+    requirement REQ-00561-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1826,7 +1828,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00559-1 {
+    requirement REQ-00562-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1847,7 +1849,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00560-1 {
+    requirement REQ-00563-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1868,7 +1870,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00561-1 {
+    requirement REQ-00564-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1889,7 +1891,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00562-1 {
+    requirement REQ-00565-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1910,7 +1912,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00563-1 {
+    requirement REQ-00566-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1931,7 +1933,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00564-1 {
+    requirement REQ-00567-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1952,7 +1954,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00565-1 {
+    requirement REQ-00568-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1973,7 +1975,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00566-1 {
+    requirement REQ-00569-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1994,7 +1996,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00567-1 {
+    requirement REQ-00570-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -2015,7 +2017,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00568-1 {
+    requirement REQ-00571-1 {
       tags: memory, testing
       status: draft
       @refines SREQ-00021-1
@@ -2058,7 +2060,7 @@ package driftcore@drift {
       @requirement REQ-00502-1
       @requirement REQ-00504-1
       @requirement REQ-00517-1
-      @requirement REQ-00545-1
+      @requirement REQ-00548-1
       @constraint CST-00050-1
       title: Integration tests make the block source fail at the Nth request of every allocating operation of every type and compare the object with a copy taken before; death tests run every misuse in a checked build; a test catches every limit as LimitExceeded with its fields
       method: test
@@ -2082,7 +2084,7 @@ package driftcore@drift {
 
     verification VER-00630-1 {
       status: draft
-      @requirement REQ-00523-1
+      @requirement REQ-00526-1
       @constraint CST-00051-1
       title: A compile-time test checks noexcept on every listed operation of every type
       method: test
@@ -2103,7 +2105,7 @@ package driftcore@drift {
 
     verification VER-00631-1 {
       status: draft
-      @requirement REQ-00527-1
+      @requirement REQ-00530-1
       @constraint CST-00052-1
       title: A TSan build reads one object of each type from 8 threads; a static test finds no mutex, atomic or thread_local in the module's sources
       method: test
@@ -2125,10 +2127,10 @@ package driftcore@drift {
 
     verification VER-00632-1 {
       status: draft
-      @requirement REQ-00527-1
-      @requirement REQ-00528-1
+      @requirement REQ-00530-1
+      @requirement REQ-00531-1
       @requirement REQ-00506-1
-      @requirement REQ-00544-1
+      @requirement REQ-00547-1
       @constraint CST-00053-1
       title: TSan runs phases on 1, 2, 8 and 64 workers with reads after the join; an expected-to-fail target writes across workers during a phase to show TSan sees it (catalogue TH1, TH2, TH3, TH4)
       method: test
@@ -2171,8 +2173,8 @@ package driftcore@drift {
     verification VER-00634-1 {
       status: draft
       @requirement REQ-00501-1
-      @requirement REQ-00537-1
-      @requirement REQ-00567-1
+      @requirement REQ-00540-1
+      @requirement REQ-00570-1
       @constraint CST-00055-1
       title: Integration tests move every type and run every operation on the moved-from object (catalogue L17)
       method: test
@@ -2214,8 +2216,8 @@ package driftcore@drift {
 
     verification VER-00636-1 {
       status: draft
-      @requirement REQ-00525-1
-      @requirement REQ-00531-1
+      @requirement REQ-00528-1
+      @requirement REQ-00534-1
       @constraint CST-00057-1
       title: Death tests in a checked build: a container that outlives its rewind, one made before a mark and grown after it, and a guard declared after its containers (catalogue L10, L21)
       method: test
@@ -2240,8 +2242,8 @@ package driftcore@drift {
       @requirement REQ-00501-1
       @requirement REQ-00347-2
       @requirement REQ-00381-1
-      @requirement REQ-00541-1
-      @requirement REQ-00548-1
+      @requirement REQ-00544-1
+      @requirement REQ-00551-1
       @constraint CST-00058-1
       title: One parameterised test per row of the table holds every kind of handle across the operation under ASan, with poisoning on (the test seam), and uses each as its cell says (catalogue L1-L21)
       method: test
@@ -2298,8 +2300,8 @@ package driftcore@drift {
     verification VER-00639-1 {
       status: draft
       @requirement REQ-00503-1
-      @requirement REQ-00546-1
-      @requirement REQ-00550-1
+      @requirement REQ-00549-1
+      @requirement REQ-00553-1
       @constraint CST-00060-1
       title: Integration tests fill each type to its last valid id with the limits lowered by the test seam and find none() never handed out
       method: test
@@ -2323,7 +2325,7 @@ package driftcore@drift {
       status: draft
       @requirement REQ-00505-1
       @requirement REQ-00506-1
-      @requirement REQ-00544-1
+      @requirement REQ-00547-1
       @constraint CST-00062-1
       title: Integration tests build the same tables twice and on 1, 2 and 8 workers and compare their bytes; CI compares a dump of a reference build between the Linux and WebAssembly builds
       method: test
@@ -2346,8 +2348,8 @@ package driftcore@drift {
     verification VER-00642-1 {
       status: draft
       @requirement REQ-00508-1
-      @requirement REQ-00534-1
-      @requirement REQ-00552-1
+      @requirement REQ-00537-1
+      @requirement REQ-00555-1
       @constraint CST-00063-1
       title: Death tests run every precondition violation in a checked build; the Release CI build runs the limit tests and a count benchmark of the hot reads
       method: test
@@ -2369,9 +2371,9 @@ package driftcore@drift {
 
     verification VER-00643-1 {
       status: draft
-      @requirement REQ-00556-1
-      @requirement REQ-00566-1
-      @requirement REQ-00557-1
+      @requirement REQ-00559-1
+      @requirement REQ-00569-1
+      @requirement REQ-00560-1
       @constraint CST-00064-1
       title: The Bitset property test checks the tail bits after every step
       method: test
@@ -2391,7 +2393,7 @@ package driftcore@drift {
 
     verification VER-00644-1 {
       status: draft
-      @requirement REQ-00543-1
+      @requirement REQ-00546-1
       @constraint CST-00065-1
       title: The Strings property test checks the load after every step
       method: test
@@ -2460,6 +2462,13 @@ package driftcore@drift {
       + static stop(where: const char*, what: const char*) -> void
     }
 
+    // the R cells: given-back bytes poisoned under AddressSanitizer, so a stale read is reported; nothing elsewhere
+    class Poison {
+      @requirement REQ-00508-1
+      + static bytes(at: const void*, size: std::size_t) -> void
+      + static clear(at: const void*, size: std::size_t) -> void
+    }
+
     // where every block of the module comes from, zero-filled and aligned to 64 bytes; each kind's limit; Strings'
     // hash. Its seam (w2:pS's API) is declared in every build and acts only in DRIFT_MEMORY_TESTING builds: failAt(n)
     // makes the nth take() from now throw std::bad_alloc (0 = never), lowerReach(type, limit) lowers a kind's limit by
@@ -2477,6 +2486,14 @@ package driftcore@drift {
       + static forceHash(hash: std::uint32_t) -> void
       + static taken() -> std::size_t
       + static restore() -> void
+      - kKinds: std::size_t = 6                   // constants
+      - kDefaultReach: std::size_t                // arrays, one per kind
+      - kName: std::string_view
+      - failAt_: std::size_t                      // the seam's settings, static
+      - taken_: std::size_t
+      - reach_: std::size_t
+      - hashForced_: bool
+      - hash_: std::uint32_t
     }
 
     // one contiguous block of plain data, aligned to 64 bytes, addressed by Offset.
@@ -2520,6 +2537,7 @@ package driftcore@drift {
       + allocate(n: std::size_t) -> Offset<T>      // a template over T; noPlace() for n = 0
       + at(offset: Offset<T>) -> T*                // see the table
       + append(other: Region) -> std::uint32_t
+      + reserve(bytes: std::size_t) -> void
       + mark() -> std::uint32_t
       + rewind(mark: std::uint32_t) -> void
       + reset() -> void
@@ -2532,6 +2550,7 @@ package driftcore@drift {
       operator ==(other: Region) -> bool
       operator !=(other: Region) -> bool
       - inside(bytes: std::uint32_t, size: std::size_t) -> bool
+      - static alignUp(value: std::size_t, alignment: std::size_t) -> std::size_t
       - place(count: std::size_t, size: std::size_t, alignment: std::size_t) -> std::uint32_t
       - grow(needed: std::size_t) -> void
       - firstBlock() -> std::size_t
@@ -2539,7 +2558,7 @@ package driftcore@drift {
 
     // where an Arena was: the chunk being filled and the bytes used in it
     dataclass ArenaMark {
-      @requirement REQ-00521-1
+      @requirement REQ-00524-1
       + chunk: std::size_t
       + used: std::size_t
     }
@@ -2567,16 +2586,17 @@ package driftcore@drift {
       @requirement REQ-00516-1
       @requirement REQ-00517-1
       @requirement REQ-00518-1
-      @requirement REQ-00519-1
-      @requirement REQ-00520-1
       @requirement REQ-00521-1
-      @requirement REQ-00522-1
       @requirement REQ-00523-1
       @requirement REQ-00524-1
       @requirement REQ-00525-1
       @requirement REQ-00526-1
+      @requirement REQ-00527-1
+      @requirement REQ-00528-1
+      @requirement REQ-00529-1
       + kMinimumChunk: std::size_t = 256         // constants
       + kMaxAlignment: std::size_t = 4096
+      - kNoFit: std::size_t
       - owns many chunks_: std::vector<ArenaChunk>
       - current_: std::size_t
       - used_: std::size_t
@@ -2594,6 +2614,8 @@ package driftcore@drift {
       + inUse() -> std::size_t
       + highWater() -> std::size_t
       + allocations() -> std::size_t
+      - static roundUp(value: std::size_t, step: std::size_t) -> std::size_t
+      - static fit(base: const std::byte*, size: std::size_t, used: std::size_t, bytes: std::size_t, alignment: std::size_t) -> std::size_t
       - do_allocate(bytes: std::size_t, alignment: std::size_t) -> void*
       - do_deallocate(p: void*, bytes: std::size_t, alignment: std::size_t) -> void
       - do_is_equal(other: std::pmr::memory_resource) -> bool
@@ -2602,10 +2624,10 @@ package driftcore@drift {
     // one Arena per worker of a parallel phase, each at a fixed address on cache lines of its own.
     // Not for: sharing an Arena; memory that outlives the phase's reset.
     class WorkerArenas {
-      @requirement REQ-00527-1
-      @requirement REQ-00528-1
-      @requirement REQ-00529-1
       @requirement REQ-00530-1
+      @requirement REQ-00531-1
+      @requirement REQ-00532-1
+      @requirement REQ-00533-1
       - owns many arenas_: std::vector<std::unique_ptr<Arena>>
       + WorkerArenas(workers: std::size_t, estimate: std::size_t)
       + of(worker: std::size_t) -> Arena&
@@ -2626,7 +2648,7 @@ package driftcore@drift {
 
     // rewinds an Arena to where it was when made; declared before the containers it covers. Not for: crossing a reset.
     class ArenaRewind {
-      @requirement REQ-00531-1
+      @requirement REQ-00534-1
       - arena_: Arena
       - mark_: ArenaMark
       + ArenaRewind(arena: Arena)
@@ -2638,13 +2660,13 @@ package driftcore@drift {
     class Column<T> <<[], =>> {
       @requirement REQ-00381-1
       @requirement REQ-00382-1
-      @requirement REQ-00532-1
-      @requirement REQ-00533-1
-      @requirement REQ-00534-1
       @requirement REQ-00535-1
       @requirement REQ-00536-1
       @requirement REQ-00537-1
       @requirement REQ-00538-1
+      @requirement REQ-00539-1
+      @requirement REQ-00540-1
+      @requirement REQ-00541-1
       - owns region_: Region
       - size_: std::uint32_t
       + Column(estimateRows: std::size_t)
@@ -2669,15 +2691,15 @@ package driftcore@drift {
     // interned names: one blob, offset/length/hash columns and an open-addressing table of uint32 slots.
     // Not for: texts that change; ids that must survive a reset.
     class Strings {
-      @requirement REQ-00539-1
-      @requirement REQ-00540-1
-      @requirement REQ-00541-1
       @requirement REQ-00542-1
       @requirement REQ-00543-1
       @requirement REQ-00544-1
       @requirement REQ-00545-1
       @requirement REQ-00546-1
       @requirement REQ-00547-1
+      @requirement REQ-00548-1
+      @requirement REQ-00549-1
+      @requirement REQ-00550-1
       - owns blob_: Column<char>
       - owns offset_: Column<std::uint32_t>
       - owns length_: Column<std::uint32_t>
@@ -2693,6 +2715,8 @@ package driftcore@drift {
       + reset() -> void
       + blobBytes() -> std::size_t
       + slotCount() -> std::size_t
+      - kMinimumSlots: std::uint32_t = 64
+      - static mix(h: std::uint64_t) -> std::uint64_t
       - static hash(text: std::string_view) -> std::uint32_t    // our own, a word at a time (D8)
       - static slotsFor(names: std::size_t) -> std::uint32_t
       - slotOf(text: std::string_view, h: std::uint32_t) -> std::uint32_t
@@ -2702,7 +2726,7 @@ package driftcore@drift {
 
     // a node's targets in a Csr: a view, valid until the next build or reset; never stored in a row
     dataclass CsrRange {
-      @requirement REQ-00548-1
+      @requirement REQ-00551-1
       + first: const std::uint32_t*
       + last: const std::uint32_t*
       + begin() -> const std::uint32_t*
@@ -2714,13 +2738,13 @@ package driftcore@drift {
     // a relation's adjacency: targets[offsets[n] .. offsets[n+1]) for node n.
     // Not for: a relation that changes without a rebuild.
     class Csr {
-      @requirement REQ-00548-1
-      @requirement REQ-00549-1
-      @requirement REQ-00550-1
       @requirement REQ-00551-1
       @requirement REQ-00552-1
       @requirement REQ-00553-1
       @requirement REQ-00554-1
+      @requirement REQ-00555-1
+      @requirement REQ-00556-1
+      @requirement REQ-00557-1
       - owns offsets_: Column<std::uint32_t>
       - owns targets_: Column<std::uint32_t>
       - owns cursor_: Column<std::uint32_t>
@@ -2736,9 +2760,6 @@ package driftcore@drift {
     // a dense set over ids [0, size): one bit each, in 64-bit words of a Column; the bits past size are clear.
     // Not for: a few ids out of millions (use a Column of ids).
     class Bitset <<==, !=, =>> {
-      @requirement REQ-00555-1
-      @requirement REQ-00556-1
-      @requirement REQ-00557-1
       @requirement REQ-00558-1
       @requirement REQ-00559-1
       @requirement REQ-00560-1
@@ -2750,6 +2771,9 @@ package driftcore@drift {
       @requirement REQ-00566-1
       @requirement REQ-00567-1
       @requirement REQ-00568-1
+      @requirement REQ-00569-1
+      @requirement REQ-00570-1
+      @requirement REQ-00571-1
       - owns words_: Column<std::uint64_t>
       - bits_: std::uint32_t
       - changes_: std::uint64_t                   // counted in checked builds: what forEach compares
@@ -2770,6 +2794,8 @@ package driftcore@drift {
       operator =(other: Bitset) -> Bitset
       - static bit(id: std::uint32_t) -> std::uint64_t
       - sameSize(other: Bitset, where: const char*) -> void
+      - static lowest(word: std::uint64_t) -> std::uint32_t   // the compiler's builtin where it has one
+      - static ones(word: std::uint64_t) -> std::uint32_t
       - changed() -> void
     }
   }

@@ -33,7 +33,7 @@ void Bitset::resize(std::uint32_t bits) {
 std::uint32_t Bitset::count() const noexcept {
   std::uint32_t n = 0;
   const std::uint64_t* w = words_.data();
-  for (std::uint32_t i = 0; i < words_.size(); ++i) n += static_cast<std::uint32_t>(__builtin_popcountll(w[i]));
+  for (std::uint32_t i = 0; i < words_.size(); ++i) n += ones(w[i]);
   return n;
 }
 

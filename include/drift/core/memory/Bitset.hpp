@@ -52,7 +52,7 @@ class Bitset {
     for (std::uint32_t w = 0; w < words; ++w) {
       std::uint64_t word = words_.data()[w];
       while (word != 0) {
-        f(w * 64u + static_cast<std::uint32_t>(__builtin_ctzll(word)));
+        f(w * 64u + lowest(word));
         Misuse::expect(changes_ == before, "Bitset::forEach", "the visit changed the set");
         word &= word - 1;
       }
@@ -64,6 +64,26 @@ class Bitset {
 
  private:
   static std::uint64_t bit(std::uint32_t id) noexcept { return std::uint64_t{1} << (id & 63u); }
+  /// the index of a word's lowest set bit (word is not zero), and a word's set bits: the compiler's builtins where it
+  /// has them, a portable loop elsewhere (w2:pC, #20)
+  static std::uint32_t lowest(std::uint64_t word) noexcept {
+#ifdef __GNUC__
+    return static_cast<std::uint32_t>(__builtin_ctzll(word));
+#else
+    std::uint32_t n = 0;
+    for (; (word & 1u) == 0; word >>= 1) ++n;
+    return n;
+#endif
+  }
+  static std::uint32_t ones(std::uint64_t word) noexcept {
+#ifdef __GNUC__
+    return static_cast<std::uint32_t>(__builtin_popcountll(word));
+#else
+    std::uint32_t n = 0;
+    for (; word != 0; word &= word - 1) ++n;
+    return n;
+#endif
+  }
   void sameSize(const Bitset& other, const char* where) const noexcept {
     Misuse::expect(other.bits_ == bits_, where, "a set of another size");
   }

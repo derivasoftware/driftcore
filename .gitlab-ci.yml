@@ -161,3 +161,78 @@ release-publish:
         curl -fsS -A ci-release -H "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "dist/$f" "$BASE/$f"; echo
       done
       echo "published driftcore $V: $BASE/"
+
+# The memory module's own jobs (design/ds/memory.ds, TESTS AND BUILDS; the Owner's D9): its tests carry the ctest
+# label `memory` (the benchmarks also `benchmark`, which run in cpp-test's Release build only). Each job builds what
+# it needs in its own folder; one build at a time on the shared host, as the variables above say.
+.memory:
+  extends: [.on-mr, .ccache]
+  stage: test
+  needs: []
+  variables:
+    CCACHE_NAME: $CI_PROJECT_NAME-memory
+  artifacts:
+    when: always
+    paths: [build-memory/*.junit.xml]
+    reports:
+      junit: build-memory/*.junit.xml
+    expire_in: 1 week
+
+# misuse aborts here (checked build), handles used after they die are seen (ASan), and the seam runs
+memory-checked:
+  extends: [.memory]
+  script:
+    - cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_MEMORY_TESTING=ON
+      -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
+      -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+    - cmake --build build-memory
+    - ctest --test-dir build-memory -L memory -LE benchmark --output-on-failure --output-junit memory-checked.junit.xml
+
+# workers, phases and many readers, under ThreadSanitizer (no seam: its counters are for single-threaded tests)
+memory-tsan:
+  extends: [.memory]
+  script:
+    - cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=RelWithDebInfo -DDRIFTCORE_MEMORY_CHECKS=ON
+      -DCMAKE_CXX_FLAGS="-fsanitize=thread" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
+    - cmake --build build-memory
+    - setarch "$(uname -m)" -R ctest --test-dir build-memory -L memory -LE benchmark --output-on-failure
+      --output-junit memory-tsan.junit.xml
+
+# valgrind memcheck over the same tests, the property drivers at a smaller count (memcheck is 20-50x slower)
+memory-memcheck:
+  extends: [.memory]
+  variables:
+    DRIFT_PROPERTY_STEPS: "2000"
+  script:
+    - cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_MEMORY_TESTING=ON
+    - cmake --build build-memory
+    - |
+      set -eu
+      for t in $(ctest --test-dir build-memory -N -L memory -LE benchmark | sed -n 's/.*Test *#[0-9]*: //p'); do
+        valgrind --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite --trace-children=no \
+          "build-memory/$t" --gtest_output="xml:build-memory/$t.junit.xml"
+      done
+
+# 100% of lines and branches of the module, on the checked build (tools/memory_coverage.py says what is missing)
+memory-coverage:
+  extends: [.memory]
+  script:
+    - CC=clang CXX=clang++ cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_MEMORY_TESTING=ON
+      -DDRIFTCORE_MEMORY_COVERAGE=ON -DCMAKE_CXX_FLAGS="-fprofile-instr-generate -fcoverage-mapping"
+      -DCMAKE_EXE_LINKER_FLAGS="-fprofile-instr-generate"
+    - cmake --build build-memory
+    - python3 tools/memory_coverage.py build-memory
+
+# the property drivers as libFuzzer targets, 60 s each from the kept seeds
+memory-fuzz:
+  extends: [.memory]
+  script:
+    - CC=clang CXX=clang++ cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_FUZZ=ON
+      -DDRIFTCORE_BUILD_TESTS=ON
+    - cmake --build build-memory --target fuzz_region fuzz_arena fuzz_column fuzz_strings fuzz_csr fuzz_bitset
+    - |
+      set -eu
+      for target in region arena column strings csr bitset; do
+        mkdir -p "build-memory/corpus-$target"
+        "build-memory/fuzz_$target" -max_total_time=60 "build-memory/corpus-$target"
+      done

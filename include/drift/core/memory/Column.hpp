@@ -71,13 +71,11 @@ class Column {
     size_ += static_cast<std::uint32_t>(n);
     return first;
   }
-  /// room for `rows` rows in one growth
+  /// room for `rows` rows in one growth; the size and the high water are unchanged
   void reserve(std::size_t rows) {
     if (rows <= size_) return;
     rowsFor(rows - size_);
-    const std::uint32_t mark = region_.mark();
-    region_.template allocate<T>(rows - size_);
-    region_.rewind(mark);
+    region_.reserve(sizeof(T) * rows);  // within the row limit: no wrap
   }
   /// keeps the rows below `rows` and the block
   void truncate(std::uint32_t rows) noexcept {
@@ -95,7 +93,7 @@ class Column {
     Misuse::expect(row < size_, "Column::operator[]", "a row past the size");
     return data()[row];
   }
-  T* data() noexcept { return reinterpret_cast<T*>(const_cast<std::byte*>(region_.data())); }
+  T* data() noexcept { return reinterpret_cast<T*>(region_.data()); }
   const T* data() const noexcept { return reinterpret_cast<const T*>(region_.data()); }
   std::uint32_t size() const noexcept { return size_; }
   bool empty() const noexcept { return size_ == 0; }

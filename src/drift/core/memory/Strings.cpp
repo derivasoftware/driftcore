@@ -12,17 +12,13 @@ namespace drift {
 namespace core {
 namespace memory {
 
-namespace {
-constexpr std::uint32_t kMinimumSlots = 64;
-
-std::uint64_t mix(std::uint64_t h) noexcept {  // a 64-bit finaliser: every input bit reaches every output bit
+std::uint64_t Strings::mix(std::uint64_t h) noexcept {  // a 64-bit finaliser: every input bit reaches every output bit
   h ^= h >> 33;
   h *= 0xFF51AFD7ED558CCDull;
   h ^= h >> 33;
   h *= 0xC4CEB9FE1A85EC53ull;
   return h ^ (h >> 33);
 }
-}  // namespace
 
 std::uint32_t Strings::hash(std::string_view text) noexcept {
   // our own, a word at a time, the same on every platform (D8): little-endian words, the length mixed in
@@ -121,8 +117,18 @@ Strings::NameId Strings::intern(std::string_view text) {
 
 Column<Strings::NameId> Strings::absorb(const Strings& other) {
   Column<NameId> answer(other.size());
-  answer.reserve(other.size());
-  roomFor(other.size(), other.blobBytes());  // every intern below then fits: none can throw
+  // room for what is new only (w2:pC, #11): absorbing itself, or names already held, takes nothing
+  std::size_t names = 0;
+  std::size_t bytes = 0;
+  if (&other != this) {
+    for (NameId id = 0; id < other.size(); ++id) {
+      if (find(other.view(id)) == none()) {
+        ++names;
+        bytes += other.view(id).size();
+      }
+    }
+  }
+  roomFor(names, bytes);  // every intern below then fits: none can throw
   for (NameId id = 0; id < other.size(); ++id) answer.push(intern(other.view(id)));
   return answer;
 }
@@ -133,8 +139,8 @@ void Strings::reset() noexcept {
   offset_.reset();
   length_.reset();
   hash_.reset();
-  slots_.reset();
-  slots_.append(slots, none());  // within its block: cannot throw
+  std::uint32_t* table = slots_.data();
+  for (std::uint32_t s = 0; s < slots; ++s) table[s] = none();  // the table kept as it is, emptied: nothing taken
 }
 
 }  // namespace memory
