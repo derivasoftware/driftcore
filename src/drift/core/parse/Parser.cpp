@@ -111,6 +111,14 @@ std::vector<std::string> Parser::expectedAt(const std::string& text, int line, i
   return words;
 }
 
+std::vector<ParsedFile> Parser::parseAll(const std::vector<std::pair<std::string, std::string>>& texts) {
+  // one after another in this thread: each file depends on its text alone, so it is what parsing it alone gives
+  std::vector<ParsedFile> out;
+  out.reserve(texts.size());
+  for (const auto& [path, text] : texts) out.push_back(parseText(path, text));
+  return out;
+}
+
 ParsedFile Parser::parseFile(const std::string& path) {
   std::ifstream in(path, std::ios::binary);
   if (!in) throw std::runtime_error("cannot read " + path);

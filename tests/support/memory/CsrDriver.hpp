@@ -1,0 +1,124 @@
+#ifndef DRIFT_CORE_TEST_CSRDRIVER_HPP
+#define DRIFT_CORE_TEST_CSRDRIVER_HPP
+
+// Csr against a list of lists (MEMORY-TEST-CATALOGUE.md section 8, the Csr row). Each step builds a random relation
+// (none, one node, nodes with no edges, everything to one node, self-loops, many edges per node), forward or reversed
+// (the columns swapped), on the same Csr, smaller or larger than the last, now and then after a reset or on a fresh
+// small Csr, and a build refused for a pair past the nodes. Every node's targets are compared with the model's list, in the order the pairs were given.
+
+#include <cstdint>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include "../Property.hpp"
+#include "drift/core/memory/Column.hpp"
+#include "drift/core/memory/Csr.hpp"
+
+namespace drift {
+namespace core {
+namespace test {
+
+class CsrDriver {
+ public:
+  static constexpr const char* name = "Csr";
+  enum Kind : std::uint8_t { kBuild, kBuildReversed, kReset, kFresh, kBadPair, kKinds };
+
+  CsrDriver() : csr_(std::make_unique<memory::Csr>(1, 1)) {}
+
+  Step draw(Rng& rng) {
+    const std::uint64_t r = rng() % 32;
+    const Kind k = r < 13 ? kBuild : r < 26 ? kBuildReversed : r < 28 ? kReset : r < 30 ? kFresh : kBadPair;
+    return Step{static_cast<std::uint8_t>(k), rng(), rng(), rng()};
+  }
+
+  void apply(const Step& s) {
+    switch (s.kind % kKinds) {
+      case kBuild: build(s, false); break;
+      case kBuildReversed: build(s, true); break;
+      case kReset:
+        csr_->reset();
+        lists_.clear();
+        if (csr_->nodes() != 0 || csr_->edges() != 0) throw Mismatch("a reset Csr still has nodes or edges");
+        return;
+      case kFresh:
+        csr_ = std::make_unique<memory::Csr>(1 + s.a % 8, 1 + s.b % 16);
+        lists_.clear();
+        return;
+      case kBadPair: {
+        // bad input, not misuse: a pair from past the nodes throws in every build and the last build stays (D1, E4)
+        const std::uint32_t nodes = static_cast<std::uint32_t>(s.a % 50);
+        memory::Column<std::uint32_t> from(1), to(1);
+        for (std::uint64_t i = 0, n = s.b % 20; i < n; ++i) {
+          from.push(static_cast<std::uint32_t>((s.c + i) % (nodes ? nodes : 1)));
+          to.push(static_cast<std::uint32_t>(i));
+        }
+        from.push(nodes + static_cast<std::uint32_t>(s.c % 3));  // the one past the nodes, last: all before it are fine
+        to.push(0);
+        bool threw = false;
+        try {
+          csr_->build(nodes, from, to);
+        } catch (const std::out_of_range&) {
+          threw = true;
+        }
+        if (!threw) throw Mismatch("a pair past the nodes was not refused");
+        verify();  // the last build, whole
+        return;
+      }
+    }
+  }
+
+  void verify() {
+    const memory::Csr& c = *csr_;
+    if (c.nodes() != lists_.size()) throw Mismatch("nodes " + std::to_string(c.nodes()) + ", the model " + std::to_string(lists_.size()));
+    std::size_t edges = 0;
+    for (std::uint32_t n = 0; n < lists_.size(); ++n) {
+      const auto r = c.targets(n);
+      const std::vector<std::uint32_t> got(r.begin(), r.end());
+      if (got != lists_[n]) throw Mismatch("node " + std::to_string(n) + "'s targets differ from the model's list");
+      if (r.size() != lists_[n].size() || r.empty() != lists_[n].empty()) throw Mismatch("a range's size or empty is wrong");
+      // consecutive nodes' targets are adjacent ranges of one block
+      if (n + 1 < lists_.size() && r.end() != c.targets(n + 1).begin()) throw Mismatch("two nodes' ranges are not adjacent");
+      edges += lists_[n].size();
+    }
+    if (c.edges() != edges) throw Mismatch("edges " + std::to_string(c.edges()) + ", the model " + std::to_string(edges));
+  }
+
+  static std::string describe(const Step& s) {
+    static const char* names[] = {"build", "build-reversed", "reset", "fresh", "bad-pair"};
+    return std::string(names[s.kind % kKinds]) + " " + std::to_string(s.a) + " " + std::to_string(s.b);
+  }
+
+ private:
+  void build(const Step& s, bool reversed) {
+    const std::uint64_t shape = s.a % 16;
+    const std::uint32_t nodes = shape == 0 ? 0 : shape == 1 ? 1 : static_cast<std::uint32_t>(1 + s.a / 16 % 300);
+    const std::size_t pairs = nodes == 0 ? 0 : static_cast<std::size_t>(s.b % (shape < 4 ? 4 : 2000));
+    memory::Column<std::uint32_t> from(1), to(1);
+    Rng pick(s.c);
+    for (std::size_t i = 0; i < pairs; ++i) {
+      std::uint32_t a = static_cast<std::uint32_t>(pick() % nodes);
+      std::uint32_t b = shape == 2 ? 0 : shape == 3 ? a : static_cast<std::uint32_t>(pick() % nodes);  // all to one; self-loops
+      if (shape == 4 && a % 3 == 0) a = static_cast<std::uint32_t>(nodes - 1);  // nodes with none, one with many
+      from.push(a);
+      to.push(b);
+    }
+    // the reverse relation is the same pairs with the columns swapped
+    const memory::Column<std::uint32_t>& f = reversed ? to : from;
+    const memory::Column<std::uint32_t>& t = reversed ? from : to;
+    csr_->build(nodes, f, t);
+    lists_.assign(nodes, {});
+    for (std::uint32_t i = 0; i < f.size(); ++i) lists_[f[i]].push_back(t[i]);
+    verify();  // a build is the whole state: compare it all, every time
+  }
+
+  std::unique_ptr<memory::Csr> csr_;
+  std::vector<std::vector<std::uint32_t>> lists_;
+};
+
+}  // namespace test
+}  // namespace core
+}  // namespace drift
+
+#endif  // DRIFT_CORE_TEST_CSRDRIVER_HPP

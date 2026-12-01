@@ -8,6 +8,12 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.53
+
+- `Parser::parseAll(texts)`: a workspace's files read in one call, one after another in the caller's thread, each what
+  parseText gives alone, in the order given (REQ-00400-1, draft). The seam a tool reads its files through; nothing a
+  consumer gets changes (DS-743).
+
 ## 0.1.52
 
 - memory: Column's push and append take a row of the same column safely: they read their argument before
