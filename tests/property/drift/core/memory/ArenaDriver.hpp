@@ -2,9 +2,9 @@
 #define DRIFT_CORE_TEST_ARENADRIVER_HPP
 
 // Arena against its model (MEMORY-TEST-CATALOGUE.md §8, the Arena row): the live allocations as intervals with their
-// bytes, and the marks. Operations: allocate (size 0..4 KiB, alignment 1..64), write, mark, rewind (to a live mark; to
-// one ahead, which must throw and change nothing), reset, trim (after a reset; otherwise it must throw and change
-// nothing), a pmr vector grown on the arena and checked, a fresh small arena. Live intervals never overlap, each is aligned, its bytes
+// bytes, and the marks. Operations: allocate (size 0..4 KiB, alignment 1..64), write, mark, rewind (to a live mark), reset,
+// trim (after a reset only: a mark ahead or a trim with memory in use is misuse, which aborts in checked builds by
+// the Owner's D1/D2, so a death test of its own, never a step here), a pmr vector grown on the arena and checked, a fresh small arena. Live intervals never overlap, each is aligned, its bytes
 // intact; inUse and highWater bound what the model holds.
 
 #include <algorithm>
@@ -26,14 +26,14 @@ namespace test {
 class ArenaDriver {
  public:
   static constexpr const char* name = "Arena";
-  enum Kind : std::uint8_t { kAllocate, kWrite, kMark, kRewind, kRewindAhead, kReset, kTrim, kVector, kFresh, kKinds };
+  enum Kind : std::uint8_t { kAllocate, kWrite, kMark, kRewind, kReset, kTrim, kVector, kFresh, kKinds };
 
   ArenaDriver() : arenaOwned_(std::make_unique<memory::Arena>(256)) {}  // the smallest first chunk: chunks open early
 
   Step draw(Rng& rng) {
     if (rng() % 64 == 0) return Step{kFresh, rng(), rng(), rng()};  // reset keeps every chunk: start small again
     static const Kind weights[] = {kAllocate, kAllocate, kAllocate, kAllocate, kAllocate, kWrite, kWrite, kWrite,
-                                   kMark, kMark, kRewind, kRewind, kRewindAhead, kReset, kTrim, kVector};
+                                   kMark, kMark, kRewind, kRewind, kReset, kTrim, kVector};
     return Step{static_cast<std::uint8_t>(weights[rng() % (sizeof weights / sizeof weights[0])]), rng(), rng(), rng()};
   }
 
@@ -56,24 +56,17 @@ class ArenaDriver {
           live_.resize(marks_[i].live);
           marks_.resize(i + 1); }
         break;
-      case kRewindAhead: refused([&] {
-          memory::ArenaMark ahead = arena().mark();
-          ahead.used += 1;
-          arena().rewind(ahead);
-        }, "a rewind to a mark ahead of the arena");
-        break;
       case kReset:
         arena().reset();
         live_.clear();
         marks_.clear();
         break;
-      case kTrim:
-        if (arena().mark().chunk == 0) {
-          arena().trim();
-          if (arena().chunks() != 1) throw Mismatch("a trim that kept more than the first chunk");
-        } else {
-          refused([&] { arena().trim(); }, "a trim with a later chunk in use");
-        }
+      case kTrim:  // legal only with nothing in use: reset first, as a caller must
+        arena().reset();
+        live_.clear();
+        marks_.clear();
+        arena().trim();
+        if (arena().chunks() != 1) throw Mismatch("a trim that kept more than the first chunk");
         break;
       case kVector: vector(s); break;
       case kFresh:
@@ -100,7 +93,7 @@ class ArenaDriver {
   }
 
   static std::string describe(const Step& s) {
-    static const char* names[] = {"allocate", "write", "mark", "rewind", "rewind-ahead", "reset", "trim", "vector", "fresh"};
+    static const char* names[] = {"allocate", "write", "mark", "rewind", "reset", "trim", "vector", "fresh"};
     return std::string(names[s.kind % kKinds]) + " " + std::to_string(s.a) + " " + std::to_string(s.b);
   }
 
@@ -135,23 +128,6 @@ class ArenaDriver {
     for (std::size_t i = 0; i < n; ++i)
       if (v[i] != s.b + i) throw Mismatch("a pmr vector on the arena lost a value");
     // its storage stays handed out (the arena gives nothing back alone): every buffer it took is in use, not tracked
-  }
-
-  template <class F>
-  void refused(F f, const char* what) {
-    const memory::ArenaMark before = arena().mark();
-    const std::size_t chunks = arena().chunks();
-    const std::size_t inUse = arena().inUse();
-    bool threw = false;
-    try {
-      f();
-    } catch (const std::logic_error&) {
-      threw = true;
-    }
-    if (!threw) throw Mismatch(std::string(what) + " did not throw");
-    const memory::ArenaMark after = arena().mark();
-    if (after.chunk != before.chunk || after.used != before.used || arena().chunks() != chunks || arena().inUse() != inUse)
-      throw Mismatch(std::string(what) + " was refused but changed the arena");
   }
 
   void checkCounters() {

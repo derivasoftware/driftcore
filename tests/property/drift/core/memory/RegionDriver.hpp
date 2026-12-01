@@ -30,7 +30,7 @@ struct alignas(16) Wide {
 class RegionDriver {
  public:
   static constexpr const char* name = "Region";
-  enum Kind : std::uint8_t { kAllocate, kWrite, kMark, kRewind, kRewindPassed, kReset, kCopy, kMove, kFresh, kKinds };
+  enum Kind : std::uint8_t { kAllocate, kWrite, kMark, kRewind, kReset, kCopy, kMove, kFresh, kKinds };
 
   RegionDriver() : region_(std::make_unique<memory::Region>(64)) {}  // small: it relocates early and often
 
@@ -38,7 +38,7 @@ class RegionDriver {
     Step s;
     if (rng() % 64 == 0) return Step{kFresh, rng(), rng(), rng()};  // small again: reset keeps the block, so relocations would stop
     const std::uint64_t roll = rng() % 100;
-    s.kind = roll < 45 ? kAllocate : roll < 70 ? kWrite : roll < 78 ? kMark : roll < 86 ? kRewind : roll < 88 ? kRewindPassed
+    s.kind = roll < 45 ? kAllocate : roll < 70 ? kWrite : roll < 78 ? kMark : roll < 88 ? kRewind
              : roll < 92 ? kReset : roll < 96 ? kCopy : kMove;
     s.a = rng();
     s.b = rng();
@@ -52,7 +52,6 @@ class RegionDriver {
       case kWrite: write(s); break;
       case kMark: marks_.push_back({region_->mark(), live_.size()}); break;
       case kRewind: rewind(s); break;
-      case kRewindPassed: rewindPassed(); break;
       case kReset:
         region_->reset();
         live_.clear();
@@ -78,7 +77,7 @@ class RegionDriver {
   }
 
   static std::string describe(const Step& s) {
-    static const char* names[] = {"allocate", "write", "mark", "rewind", "rewind-passed", "reset", "copy", "move", "fresh"};
+    static const char* names[] = {"allocate", "write", "mark", "rewind", "reset", "copy", "move", "fresh"};
     return std::string(names[s.kind % kKinds]) + " " + std::to_string(s.a) + " " + std::to_string(s.b);
   }
 
@@ -141,20 +140,6 @@ class RegionDriver {
     live_.resize(marks_[i].live);  // what came after the mark is given back
     marks_.resize(i + 1);          // the marks after it are passed
     if (region_->used() != marks_[i].mark) throw Mismatch("a rewind that did not end at its mark");
-  }
-
-  void rewindPassed() {
-    // a mark ahead of what is used must throw and change nothing (E6)
-    const std::uint32_t ahead = static_cast<std::uint32_t>(region_->used()) + 1;
-    const std::size_t used = region_->used();
-    bool threw = false;
-    try {
-      region_->rewind(ahead);
-    } catch (const std::logic_error&) {
-      threw = true;
-    }
-    if (!threw) throw Mismatch("a rewind to a mark ahead of the region did not throw");
-    if (region_->used() != used) throw Mismatch("a refused rewind changed what the region uses");
   }
 
   void checkCounters() {
