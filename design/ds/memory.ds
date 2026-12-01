@@ -8,8 +8,9 @@
 //   RegionRewind, ArenaRewind                                            one backtracking step each, beside them
 //
 // FAILURES (the first constraint of the whole module): a misuse stops the program in checked builds
-// (DRIFT_MEMORY_CHECKS); a limit throws LimitExceeded; an exhausted memory throws std::bad_alloc; a throwing operation
-// leaves the object as it was; everything that takes no memory is noexcept.
+// (DRIFT_MEMORY_CHECKS) and is unchecked in Release; a limit throws LimitExceeded; an exhausted memory throws
+// std::bad_alloc; a build's bad input throws std::invalid_argument; a throwing operation leaves the object as it was;
+// everything that takes no memory is noexcept.
 //
 // INVALIDATION TABLE (the constraint on handles). V valid and unchanged; R valid but may name other data (checked and
 // ASan builds poison it, so a read is reported); X invalid. Columns: P a pointer or reference from at, data or
@@ -22,7 +23,8 @@
 //   RewindAtOrBelow          R   R   R   X   X   for handles at or past the mark, and marks after it
 //   RewindAbove              V   V   V   V   V   everything before the mark is untouched
 //   Reset                    R   R   R   X   X   the mark of zero stays valid
-//   Trim                     X   V   -   X   V   Region: offsets below use and marks stay; Arena: everything X
+//   RegionTrim               X   V   -   -   V   offsets below the use and marks stay
+//   ArenaTrim                -   -   -   X   X   only with nothing in use: every chunk past the first goes
 //   Copy                     V   V   V   -   V   in the source; offsets and marks name the same in the copy
 //   Move                     X   X   X   -   X   in the source; in the target P, O, W and M stay V (the block moves
 //                                                with it); an Arena is never moved
@@ -33,6 +35,10 @@
 // slots; trim() is no relocation (relocations count growth); append(nullptr, 0) and reserve(0) are legal and change
 // nothing; absorb(*this) adds nothing; Bitset(0) takes part in the algebra and two empty sets of different sizes
 // differ; clear and test past the size are misuses like set; consecutive Csr ranges are adjacent in one block.
+//
+// UNREACHABLE BRANCHES, EXPLAINED (the coverage constraint): none. Every branch of the module is reached by a test;
+// a branch no test can reach is removed (the spike's chunk-size cap, the slot-count cap, a Release fallback for a
+// misuse) or explained here.
 //
 // DROPPED, with the reason: a region identity on Offset and on marks in checked builds (w2:pC, catalogue M4). An
 // Offset must be 4 bytes in every build, because rows holding offsets are dumped and mapped; bounds checks and
@@ -46,6 +52,10 @@
 //     to a mark.
 //   exec (-jN): WorkerArenas, one per phase; units merge by Region::append and Strings::absorb.
 //   the binder and the other checks: not decided yet; Arena through pmr only.
+//   every user: hold no reference, pointer or view across a call that can grow the object it points into, even within
+//     one expression (C++17 sequences a class operator='s right side after its left: c[i] = c[j] beside a push may
+//     read freed memory); copy the value first. Guidance, not a constraint: no check reaches the users' code, so
+//     their ASan runs are what catch it (w2:pC).
 //
 // TESTS AND BUILDS (a test names its artefact through the verification that lists it; titles cite the catalogue):
 //   checked-build death tests (misuse)     Debug, ASan+UBSan, TSan (a checked AND an ASan build in CI, or they skip)
@@ -158,12 +168,11 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Region shall never move forward on a rewind: a mark ahead of where it stands stops the program in checked builds and changes nothing otherwise
+      title: The Region shall stop the program, in checked builds, on a rewind to a mark ahead of where it stands
       text:
-        A mark ahead of where the Region stands is a caller's error: std::logic_error, nothing changed.
-        Revision 2 (DS-741): the Owner's rule of 2026-12-01, misuse aborts in checked builds and noexcept is
-        kept; revision 1 threw std::logic_error, which a RegionRewind destructor turned into std::terminate
-        (catalogue M6). In a Release build the rewind is to min(mark, used): it never exposes old bytes.
+        Revision 2 (DS-741): the Owner's rule of 2026-12-01, misuse aborts in checked builds, is unchecked in
+        Release, and noexcept is kept; revision 1 threw, which a RegionRewind destructor turned into
+        std::terminate (catalogue M6).
       rationale:
         Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
         estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
@@ -171,11 +180,10 @@ package driftcore@drift {
         Use: a mistaken mark shows at once instead of handing out places still in use.
       verification VER-00413-2 {
         status: draft
-        title: A death test rewinds a region past its use in a checked build, and a Release-build test finds the region unchanged (catalogue M2, M5, M6)
+        title: A death test rewinds a region past its use, and after a reset under a live mark, in a checked build (catalogue M2, M5, M6)
         method: test
         tests:
           tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARewindToAMarkAheadStopsInACheckedBuild
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARewindToAMarkAheadChangesNothingInRelease
       }
     }
 
@@ -227,11 +235,10 @@ package driftcore@drift {
       @refines SREQ-00021-1
       title: The Region shall copy as a new region, holding the same values at the same offsets
       text:
-        A copy, or an assignment from another Region, takes a block of the same capacity and copies the used bytes, so
-        every offset names the same value in both, and a change to one is not seen in the other.
-        The copy's block is max(estimate, used) bytes, its high water its use, its relocation count zero; a copy
-        costs O(used). Copy-assigning a region to itself changes nothing. Revision 2 (DS-741): revision 1
-        copied the capacity and the counters (catalogue R3, R4).
+        A copy, or an assignment from another Region, is a new region: its block is max(estimate, used) bytes
+        holding the used bytes at the same offsets, its high water its use, its relocation count zero; it costs
+        O(used), and a change to one is not seen in the other. Copy-assigning a region to itself changes
+        nothing. Revision 2 (DS-741): revision 1 copied the capacity and the counters (catalogue R3, R4).
       rationale:
         Owner, 2026-12-01 (CONSOLIDATE item 1, via code-f3): the memory pieces the readers use, consolidated from
         the store research (spike/store-poc, SPEEDUP.md): the rule engine's facts over dense ids and the
@@ -958,21 +965,21 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Arena shall never move forward on a rewind: a mark ahead of where it stands stops the program in checked builds and changes nothing otherwise
+      title: The Arena shall stop the program, in checked builds, on a rewind to a mark ahead of where it stands
       text:
-        A mark from before a reset or a trim, or one already rewound past, is ahead or names a chunk that no longer exists.
+        A mark from before a reset or a trim, or one already rewound past, is ahead or names a chunk that no longer exists;
+        Release does not check.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; one capability per requirement, invariants as constraints, every
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
-        Use: a stale mark shows in the test builds and is harmless in Release.
+        Use: a stale mark shows in the test builds.
       verification VER-00583-1 {
         status: draft
-        title: Death tests rewind out of order, after a reset and after a trim in a checked build; a Release-build test finds nothing changed (catalogue M2, M5)
+        title: Death tests rewind out of order, after a reset and after a trim in a checked build (catalogue M2, M5)
         method: test
         tests:
           tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AMarkAheadStopsInACheckedBuild
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AMarkAheadChangesNothingInRelease
       }
     }
 
@@ -982,7 +989,7 @@ package driftcore@drift {
       @refines SREQ-00021-1
       title: The Arena shall stop the program, in checked builds, on a trim while any of its memory is in use
       text:
-        trim() is for a reset arena; in Release a trim with memory in use does nothing.
+        trim() is for a reset arena; Release does not check.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; one capability per requirement, invariants as constraints, every
@@ -990,7 +997,7 @@ package driftcore@drift {
         Use: a trim never frees memory a container still holds.
       verification VER-00584-1 {
         status: draft
-        title: A death test trims an arena with a live allocation in a checked build; a Release-build test finds it unchanged (catalogue L13, M8)
+        title: A death test trims an arena with a live allocation in a checked build (catalogue L13, M8)
         method: test
         tests:
           tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.ATrimWithMemoryInUseStopsInACheckedBuild
@@ -1207,8 +1214,7 @@ package driftcore@drift {
       @refines SREQ-00021-1
       title: The Column shall truncate to fewer rows, keeping its block and the rows below the cut
       text:
-        truncate(n) drops the rows from n on (zero-filled, D4); n past size() stops the program in checked builds and does
-        nothing in Release.
+        truncate(n) drops the rows from n on (zero-filled, D4); n past size() stops the program in checked builds.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; one capability per requirement, invariants as constraints, every
@@ -1611,8 +1617,8 @@ package driftcore@drift {
       title: The Csr shall throw std::invalid_argument, before it writes anything, on a pair whose from node is past its nodes or on columns of two lengths
       text:
         Every pair's from is checked before anything is written, in every build, so a refused build leaves the last build
-        (or a new Csr) as it was; a to may be any id. A build's bad input is data, not a misuse (w2:pC's D1, kept by
-        w2:p24's tests): the fourth kind of failure the first constraint names.
+        (or a new Csr) as it was; a to may be any id. The Owner, 2026-12-01: a build's bad input throws
+        std::invalid_argument, the fourth kind of failure the first constraint names.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; one capability per requirement, invariants as constraints, every
@@ -1781,26 +1787,66 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Bitset shall unite, intersect and subtract another set of its size a word at a time
+      title: The Bitset shall unite another set of its size into itself, a word at a time
       text:
-        Each operation changes this set only; the other may be this set itself (a |= a, a &= a, a -= a). A copy is a set
-        of its own.
+        this |= other; the other may be this set itself, which changes nothing. A copy is a set of its own.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; one capability per requirement, invariants as constraints, every
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
-        Use: a kind with its descendants as a union, an affected set as an intersection, a delta as a difference.
+        Use: a kind with its descendants.
       verification VER-00617-1 {
         status: draft
-        title: Integration tests unite, intersect and subtract copies, and a set with itself, for sizes not a multiple of 64 (catalogue AL13)
+        title: Integration tests unite copies and a set with itself, for sizes not a multiple of 64 (catalogue AL13)
         method: test
         tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.SetsOfOneSizeAreUnitedIntersectedAndSubtracted
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.ASetCombinedWithItself
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.SetsOfOneSizeAreUnited
       }
     }
 
     requirement REQ-00558-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Bitset shall intersect itself with another set of its size, a word at a time
+      text:
+        this &= other; the other may be this set itself, which changes nothing.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; one capability per requirement, invariants as constraints, every
+        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        Use: an affected set within a kind.
+      verification VER-00618-1 {
+        status: draft
+        title: Integration tests intersect copies and a set with itself, for sizes not a multiple of 64 (catalogue AL13)
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.SetsOfOneSizeAreIntersected
+      }
+    }
+
+    requirement REQ-00559-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Bitset shall subtract another set of its size from itself, a word at a time
+      text:
+        this &= ~other; the other may be this set itself, which leaves it empty.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; one capability per requirement, invariants as constraints, every
+        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        Use: a delta: what one set holds and the other does not.
+      verification VER-00619-1 {
+        status: draft
+        title: Integration tests subtract copies and a set from itself, for sizes not a multiple of 64 (catalogue AL13)
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.SetsOfOneSizeAreSubtracted
+      }
+    }
+
+    requirement REQ-00560-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1812,7 +1858,7 @@ package driftcore@drift {
         implementation and very many tests; one capability per requirement, invariants as constraints, every
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a set of the wrong table shows in the test builds.
-      verification VER-00618-1 {
+      verification VER-00620-1 {
         status: draft
         title: Death tests unite, intersect and subtract sets of two sizes in a checked build
         method: test
@@ -1821,30 +1867,49 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00559-1 {
+    requirement REQ-00561-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Bitset shall visit its members in ascending order of id, and stop the program in checked builds when the visit changes the set
+      title: The Bitset shall visit its members in ascending order of id
       text:
-        forEach calls a function with each member, lowest first; a function that sets, clears or resizes the set during
-        the visit is a misuse (checked builds count the set's changes).
+        forEach calls a function with each member, lowest first, skipping empty words.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; one capability per requirement, invariants as constraints, every
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a reader walks a set in id order, which keeps every output in one order.
-      verification VER-00619-1 {
+      verification VER-00621-1 {
         status: draft
-        title: Integration tests visit sets filled out of order, empty and full; a death test changes the set from its callback (catalogue AL14)
+        title: Integration tests visit sets filled out of order, empty and full
         method: test
         tests:
           tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.MembersAreVisitedInAscendingOrder
+      }
+    }
+
+    requirement REQ-00562-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Bitset shall stop the program, in checked builds, when a visit changes the set
+      text:
+        A function that sets, clears or resizes the set during forEach is a misuse; checked builds count the set's changes.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; one capability per requirement, invariants as constraints, every
+        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        Use: a visit that edits what it walks shows in the test builds.
+      verification VER-00622-1 {
+        status: draft
+        title: A death test changes the set from forEach's callback in a checked build (catalogue AL14)
+        method: test
+        tests:
           tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.ChangingTheSetDuringAVisitStopsInACheckedBuild
       }
     }
 
-    requirement REQ-00560-1 {
+    requirement REQ-00563-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1856,7 +1921,7 @@ package driftcore@drift {
         implementation and very many tests; one capability per requirement, invariants as constraints, every
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: each reload sizes its sets to the workspace's entities without allocating.
-      verification VER-00620-1 {
+      verification VER-00623-1 {
         status: draft
         title: Integration tests resize filled sets to their own size, smaller and larger
         method: test
@@ -1865,29 +1930,49 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00561-1 {
+    requirement REQ-00564-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Bitset shall count the words of every size up to 2^32 - 1 without overflow, and throw LimitExceeded for a size its block cannot hold
+      title: The Bitset shall count the words of every size up to 2^32 - 1 without overflow
       text:
-        The word count is computed in 64 bits; past the block's reach, LimitExceeded before anything changes.
+        The word count is computed in 64 bits: (size + 63) / 64 never wraps.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; one capability per requirement, invariants as constraints, every
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
-        Use: a corrupt entity count never becomes a set too small for its ids.
-      verification VER-00621-1 {
+        Use: a large entity count never becomes a set too small for its ids.
+      verification VER-00624-1 {
         status: draft
-        title: Integration tests count the words of sizes around 2^32 - 1 and resize past the reach with the limit lowered by the test seam (catalogue LM7)
+        title: Integration tests count the words of sizes around 2^32 - 1 (catalogue LM7)
         method: test
         tests:
           tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.TheLargestSizesAreCountedWithoutOverflow
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.ASizePastTheReachThrowsLimitExceeded
       }
     }
 
-    requirement REQ-00562-1 {
+    requirement REQ-00565-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Bitset shall throw LimitExceeded, before it changes anything, for a size past its limit
+      text:
+        Its limit is 2^32 - 1 ids, lowered by the test seam.
+      rationale:
+        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
+        implementation and very many tests; one capability per requirement, invariants as constraints, every
+        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        Use: a size past what a set can hold is reported.
+      verification VER-00625-1 {
+        status: draft
+        title: Integration tests resize past the limit lowered by the test seam (catalogue LM7)
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.ASizePastTheLimitThrowsLimitExceeded
+      }
+    }
+
+    requirement REQ-00566-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1899,7 +1984,7 @@ package driftcore@drift {
         implementation and very many tests; one capability per requirement, invariants as constraints, every
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a delta checked against an expected set.
-      verification VER-00622-1 {
+      verification VER-00626-1 {
         status: draft
         title: Integration tests compare sets built by different operations to the same members, and sets differing in size or one member
         method: test
@@ -1908,7 +1993,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00563-1 {
+    requirement REQ-00567-1 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
@@ -1920,7 +2005,7 @@ package driftcore@drift {
         implementation and very many tests; one capability per requirement, invariants as constraints, every
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a set handed out of a phase.
-      verification VER-00623-1 {
+      verification VER-00627-1 {
         status: draft
         title: Integration tests move sets and resize and set on the source (catalogue L17)
         method: test
@@ -1929,7 +2014,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00564-1 {
+    requirement REQ-00568-1 {
       tags: memory, testing
       status: draft
       @refines SREQ-00021-1
@@ -1942,7 +2027,7 @@ package driftcore@drift {
         implementation and very many tests; one capability per requirement, invariants as constraints, every
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: the combinations no hand-written test thinks of.
-      verification VER-00624-1 {
+      verification VER-00628-1 {
         status: draft
         title: A property test drives Bitsets and their models through seeded random operations, and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
@@ -1963,11 +2048,11 @@ package driftcore@drift {
         The Owner, 2026-12-01: misuse aborts with a message in checked builds (DRIFT_MEMORY_CHECKS: Debug, sanitizer and
         test builds), unchecked in Release; OOM and limits still throw (std::bad_alloc; LimitExceeded, a
         std::length_error naming the type, the limit and the request). A throwing operation gives the strong
-        guarantee. A build's bad input (Csr pairs) throws std::invalid_argument, also with the strong guarantee (w2:pC's
-        D1, flagged for the Owner). Nothing else is thrown, and nothing aborts outside checked builds.
+        guarantee. A build's bad input (a Csr pair past the nodes, two lengths) throws std::invalid_argument, also with
+        the strong guarantee (the Owner, 2026-12-01). Nothing else is thrown, and nothing aborts outside checked builds.
     }
 
-    verification VER-00625-1 {
+    verification VER-00629-1 {
       status: draft
       @requirement REQ-00502-1
       @requirement REQ-00504-1
@@ -1994,7 +2079,7 @@ package driftcore@drift {
         builds, so noexcept holds in every build and a rewind in a destructor never becomes std::terminate.
     }
 
-    verification VER-00626-1 {
+    verification VER-00630-1 {
       status: draft
       @requirement REQ-00523-1
       @constraint CST-00051-1
@@ -2015,7 +2100,7 @@ package driftcore@drift {
         builds' change counter is written only by non-const operations).
     }
 
-    verification VER-00627-1 {
+    verification VER-00631-1 {
       status: draft
       @requirement REQ-00527-1
       @constraint CST-00052-1
@@ -2037,7 +2122,7 @@ package driftcore@drift {
         Strings::absorb) run on the owner's thread in unit order, the same at any number of workers.
     }
 
-    verification VER-00628-1 {
+    verification VER-00632-1 {
       status: draft
       @requirement REQ-00527-1
       @requirement REQ-00528-1
@@ -2062,7 +2147,7 @@ package driftcore@drift {
         new block; a handle names memory and never frees it.
     }
 
-    verification VER-00629-1 {
+    verification VER-00633-1 {
       status: draft
       @requirement REQ-00501-1
       @constraint CST-00054-1
@@ -2082,11 +2167,11 @@ package driftcore@drift {
         The spike's Region kept its capacity and lost its block when moved from. Every type defines its move.
     }
 
-    verification VER-00630-1 {
+    verification VER-00634-1 {
       status: draft
       @requirement REQ-00501-1
       @requirement REQ-00537-1
-      @requirement REQ-00563-1
+      @requirement REQ-00567-1
       @constraint CST-00055-1
       title: Integration tests move every type and run every operation on the moved-from object (catalogue L17)
       method: test
@@ -2105,7 +2190,7 @@ package driftcore@drift {
         Arena where it was made.
     }
 
-    verification VER-00631-1 {
+    verification VER-00635-1 {
       status: draft
       @requirement REQ-00348-2
       @constraint CST-00056-1
@@ -2126,7 +2211,7 @@ package driftcore@drift {
         alone does not prevent. Checked builds catch it (the arena's stale-deallocation check).
     }
 
-    verification VER-00632-1 {
+    verification VER-00636-1 {
       status: draft
       @requirement REQ-00525-1
       @requirement REQ-00531-1
@@ -2149,7 +2234,7 @@ package driftcore@drift {
         cross references are ids or offsets.
     }
 
-    verification VER-00633-1 {
+    verification VER-00637-1 {
       status: draft
       @requirement REQ-00501-1
       @requirement REQ-00347-2
@@ -2166,7 +2251,8 @@ package driftcore@drift {
         tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.RewindAtOrBelow
         tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.RewindAbove
         tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.Reset
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.Trim
+        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.RegionTrim
+        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.ArenaTrim
         tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.Copy
         tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.Move
         tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.Destroy
@@ -2177,39 +2263,18 @@ package driftcore@drift {
       status: draft
       category: design
       bok: BOK-00007-1
-      title: No caller of the memory module shall hold a reference, pointer or view across a call that can grow the object it points into, including within one expression
-      rationale:
-        C++17 sequences the right of a built-in assignment first, not of a class operator=: c[i] = c[j] next to a push, or
-        *r.at(r.allocate<T>()) = *r.at(o), may read freed memory. The module's own code obeys it; callers are told.
-    }
-
-    verification VER-00634-1 {
-      status: draft
-      @requirement REQ-00381-1
-      @constraint CST-00059-1
-      title: An ASan test shows the expression form failing with a class T and the safe form (copy first, then call) passing (catalogue AL6)
-      method: test
-      tests:
-        tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.AReferenceHeldAcrossAGrowingCallIsUnsafeAndACopyIsSafe
-    }
-
-    constraint CST-00060-1 {
-      tags: memory, performance
-      status: draft
-      category: design
-      bok: BOK-00007-1
       title: Every allocation, push, intern and set operation of the memory module shall take amortised constant time, and every counter be kept in constant time
       rationale:
         The spike's Arena walked its chunks on every allocation. Thresholds are exact counts, never times.
     }
 
-    verification VER-00635-1 {
+    verification VER-00638-1 {
       status: draft
       @requirement REQ-00353-1
       @requirement REQ-00357-1
       @requirement REQ-00382-1
       @requirement REQ-00518-1
-      @constraint CST-00060-1
+      @constraint CST-00059-1
       title: Benchmark tests in the Release build assert exact counts for a fixed workload loaded twice (driftspec's design and the 3,200-class one): after the first load, zero relocations, chunks, rehashes and system allocations (catalogue CI4, M9, TH5)
       method: test
       tests:
@@ -2217,7 +2282,7 @@ package driftcore@drift {
         tests/integration/drift/core/memory/test_benchmarks_runs.cpp::TestBenchmarksRuns.EveryCounterIsKeptWithoutAWalk
     }
 
-    constraint CST-00062-1 {
+    constraint CST-00060-1 {
       tags: memory, performance
       status: draft
       category: design
@@ -2229,19 +2294,19 @@ package driftcore@drift {
         LimitExceeded.
     }
 
-    verification VER-00636-1 {
+    verification VER-00639-1 {
       status: draft
       @requirement REQ-00503-1
       @requirement REQ-00546-1
       @requirement REQ-00550-1
-      @constraint CST-00062-1
+      @constraint CST-00060-1
       title: Integration tests fill each type to its last valid id with the limits lowered by the test seam and find none() never handed out
       method: test
       tests:
         tests/integration/drift/core/memory/test_limits_runs.cpp::TestLimitsRuns.NoTypeHandsOutTheReservedNone
     }
 
-    constraint CST-00063-1 {
+    constraint CST-00062-1 {
       tags: memory, performance
       status: draft
       category: design
@@ -2253,12 +2318,12 @@ package driftcore@drift {
         reach an output: a user of Arena orders by ids.
     }
 
-    verification VER-00637-1 {
+    verification VER-00640-1 {
       status: draft
       @requirement REQ-00505-1
       @requirement REQ-00506-1
       @requirement REQ-00544-1
-      @constraint CST-00063-1
+      @constraint CST-00062-1
       title: Integration tests build the same tables twice and on 1, 2 and 8 workers and compare their bytes; CI compares a dump of a reference build between the Linux and WebAssembly builds
       method: test
       tests:
@@ -2266,7 +2331,7 @@ package driftcore@drift {
         tests/integration/drift/core/memory/test_determinism_runs.cpp::TestDeterminismRuns.TheReferenceDumpIsTheSameOnLinuxAndWasm
     }
 
-    constraint CST-00064-1 {
+    constraint CST-00063-1 {
       tags: memory, performance
       status: draft
       category: design
@@ -2277,12 +2342,12 @@ package driftcore@drift {
         benchmark of the hot reads confirms.
     }
 
-    verification VER-00638-1 {
+    verification VER-00642-1 {
       status: draft
       @requirement REQ-00508-1
       @requirement REQ-00534-1
       @requirement REQ-00552-1
-      @constraint CST-00064-1
+      @constraint CST-00063-1
       title: Death tests run every precondition violation in a checked build; the Release CI build runs the limit tests and a count benchmark of the hot reads
       method: test
       tests:
@@ -2291,7 +2356,7 @@ package driftcore@drift {
         tests/integration/drift/core/memory/test_benchmarks_runs.cpp::TestBenchmarksRuns.ReleaseHotReadsCarryNoCheck
     }
 
-    constraint CST-00065-1 {
+    constraint CST-00064-1 {
       tags: memory, performance
       status: draft
       category: design
@@ -2301,18 +2366,19 @@ package driftcore@drift {
         Equality, count and forEach rely on it; every operation that writes words keeps it.
     }
 
-    verification VER-00639-1 {
+    verification VER-00643-1 {
       status: draft
       @requirement REQ-00556-1
-      @requirement REQ-00562-1
-      @constraint CST-00065-1
+      @requirement REQ-00566-1
+      @requirement REQ-00557-1
+      @constraint CST-00064-1
       title: The Bitset property test checks the tail bits after every step
       method: test
       tests:
         tests/integration/drift/core/memory/test_bitset_model.cpp::TestBitsetModel.TheBitsPastTheSizeStayClearAfterEveryStep
     }
 
-    constraint CST-00066-1 {
+    constraint CST-00065-1 {
       tags: memory, performance
       status: draft
       category: design
@@ -2322,17 +2388,17 @@ package driftcore@drift {
         Every probe then ends at an empty slot.
     }
 
-    verification VER-00640-1 {
+    verification VER-00644-1 {
       status: draft
       @requirement REQ-00543-1
-      @constraint CST-00066-1
+      @constraint CST-00065-1
       title: The Strings property test checks the load after every step
       method: test
       tests:
         tests/integration/drift/core/memory/test_strings_model.cpp::TestStringsModel.TheTableStaysUnderThreeQuartersFullAfterEveryStep
     }
 
-    constraint CST-00067-1 {
+    constraint CST-00066-1 {
       tags: memory, performance
       status: draft
       category: design
@@ -2346,14 +2412,12 @@ package driftcore@drift {
         job runs the same tests with the checks compiled out (death tests skipped).
     }
 
-    verification VER-00642-1 {
+    verification VER-00645-1 {
       status: draft
       @requirement REQ-00512-1
-      @constraint CST-00067-1
-      title: The coverage job runs the module's tests with llvm-cov and fails below 100% of lines or branches
-      method: test
-      tests:
-        tests/integration/drift/core/memory/test_coverage_runs.cpp::TestCoverageRuns.TheModuleIsCoveredToEveryLineAndBranch
+      @constraint CST-00066-1
+      title: CI's memory-coverage job builds the checked build with llvm-cov, runs the module's tests (each death test's child writing its own profile), merges the profiles and fails below 100% of lines or branches
+      method: analysis
     }
 
     // where a T sits in a Region: bytes from its start, noPlace() when it names none; 4 bytes in every build.
@@ -2652,6 +2716,10 @@ package driftcore@drift {
       @requirement REQ-00562-1
       @requirement REQ-00563-1
       @requirement REQ-00564-1
+      @requirement REQ-00565-1
+      @requirement REQ-00566-1
+      @requirement REQ-00567-1
+      @requirement REQ-00568-1
       - owns words_: Column<std::uint64_t>
       - bits_: std::uint32_t
       + Bitset(bits: std::uint32_t)
