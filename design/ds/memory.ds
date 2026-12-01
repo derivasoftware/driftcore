@@ -161,6 +161,28 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00380-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Region shall copy as bytes into a block of its own, holding the same values at the same offsets
+      text:
+        A copy, or an assignment from another Region, takes a block of the same capacity and copies the used bytes, so
+        every offset names the same value in both, and a change to one is not seen in the other.
+      rationale:
+        Owner, 2026-12-01 (CONSOLIDATE item 1, via code-f3): the memory pieces the readers use, consolidated from
+        the store research (spike/store-poc, SPEEDUP.md): the rule engine's facts over dense ids and the
+        data-oriented store hold their tables as columns of plain rows (the Owner's layout principle, BOK-00007-1).
+        Use: a snapshot of a run's tables, kept while the next run changes the original.
+      verification VER-00440-1 {
+        status: draft
+        title: An integration test copies and assigns a region of rows, changes the original, and reads the old values at the same offsets in the copies
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ACopyHoldsTheSameValuesAtTheSameOffsetsInABlockOfItsOwn
+      }
+    }
+
     constraint CST-00015-1 {
       tags: memory, performance
       status: draft
@@ -358,6 +380,53 @@ package driftcore@drift {
         tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.FreeingOneAllocationGivesNothingBackOnlyARewindAResetOrATrimDo
     }
 
+    // ---- Column: one field of a table, its rows one after another
+
+    requirement REQ-00381-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Column shall hold the rows of one field one after another in one block, each row named by its index
+      text:
+        A Column of a plain type takes rows one by one or many at once; each row is its uint32 index, the rows are
+        contiguous so one pointer walks the whole field, and when the block grows every row keeps its index and
+        value. A table is a structure of arrays: one Column per field.
+      rationale:
+        Owner, 2026-12-01 (CONSOLIDATE item 1, via code-f3): the memory pieces the readers use, consolidated from
+        the store research (spike/store-poc, SPEEDUP.md): the rule engine's facts over dense ids and the
+        data-oriented store hold their tables as columns of plain rows (the Owner's layout principle, BOK-00007-1).
+        Use: the columns of an identity graph or of a rule engine's facts, scanned field by field.
+      verification VER-00441-1 {
+        status: draft
+        title: An integration test fills two columns of one table row by row and in bulk past their first block, and reads every row by its index and through one pointer
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.AColumnHoldsAFieldsRowsInOneBlockEachNamedByItsIndex
+      }
+    }
+
+    requirement REQ-00382-1 {
+      tags: memory, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The Column shall keep its block when reset, so the next fill of the same size grows nothing
+      text:
+        A reset empties the Column and keeps the block it grew to; its high water in rows says how large the field
+        was.
+      rationale:
+        Owner, 2026-12-01 (CONSOLIDATE item 1, via code-f3): the memory pieces the readers use, consolidated from
+        the store research (spike/store-poc, SPEEDUP.md): the rule engine's facts over dense ids and the
+        data-oriented store hold their tables as columns of plain rows (the Owner's layout principle, BOK-00007-1).
+        Use: a reload of the same workspace fills its columns without allocating.
+      verification VER-00442-1 {
+        status: draft
+        title: An integration test fills a column, resets it, refills it to the same size and finds no further relocation
+        method: test
+        tests:
+          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.AResetColumnIsRefilledByTheNextReloadWithoutGrowing
+      }
+    }
+
     // ---- the scoped rewinds
 
     requirement REQ-00360-1 {
@@ -393,7 +462,7 @@ package driftcore@drift {
       operator !=(other: Offset) -> bool
     }
 
-    class Region {
+    class Region <<=>> {
       @requirement REQ-00347-2
       @requirement REQ-00349-1
       @requirement REQ-00350-1
@@ -401,12 +470,15 @@ package driftcore@drift {
       @requirement REQ-00352-1
       @requirement REQ-00353-1
       @requirement REQ-00354-1
+      @requirement REQ-00380-1
       - block_: std::unique_ptr<std::byte[]>
       - capacity_: std::size_t
       - used_: std::uint32_t
       - highWater_: std::size_t
       - relocations_: std::size_t
       + Region(estimate: std::size_t)
+      + Region(other: Region)                     // a copy: the used bytes, in a block of its own
+      operator =(other: Region) -> Region
       + static holds() -> bool                    // a template over T: whether a Region may hold a T (CST-00015-1)
       + allocate(n: std::size_t) -> Offset<T>      // a template over T: trivially copyable, aligned up to max_align_t
       + at(offset: Offset<T>) -> T*                // valid until the next allocate
@@ -478,6 +550,27 @@ package driftcore@drift {
       - mark_: ArenaMark
       + ArenaRewind(arena: Arena)
       + ~ArenaRewind()
+    }
+
+    // one field of a table: rows of a plain T one after another in a Region of its own; a row is its index
+    class Column<T> <<[]>> {
+      @requirement REQ-00381-1
+      @requirement REQ-00382-1
+      - owns region_: Region
+      - size_: std::uint32_t
+      + Column(estimateRows: std::size_t)
+      + push(value: T) -> std::uint32_t
+      + append(n: std::size_t, value: T) -> std::uint32_t
+      + append(values: const T*, n: std::size_t) -> std::uint32_t
+      operator [](row: std::uint32_t) -> T&
+      + data() -> T*
+      + size() -> std::uint32_t
+      + empty() -> bool
+      + reset() -> void
+      + capacityRows() -> std::size_t
+      + highWaterRows() -> std::size_t
+      + relocations() -> std::size_t
+      + region() -> const Region&
     }
   }
   }

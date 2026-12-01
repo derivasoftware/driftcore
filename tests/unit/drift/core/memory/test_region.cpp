@@ -51,3 +51,16 @@ TEST(TestRegion, RewindingAheadOfWhereItIsIsALogicError) {
   Region region(64);
   EXPECT_THROW(region.rewind(8), std::logic_error);
 }
+
+TEST(TestRegion, ACopyHoldsTheSameValuesInABlockOfItsOwn) {
+  Region region(64);
+  const Offset<std::uint32_t> at = region.allocate<std::uint32_t>(3);
+  region.at(at)[2] = 42;
+  Region copy(region);
+  region.at(at)[2] = 7;
+  EXPECT_EQ(copy.at(at)[2], 42u);
+  EXPECT_EQ(copy.used(), region.used());
+  Region assigned(8);
+  assigned = copy;
+  EXPECT_EQ(assigned.at(at)[2], 42u);
+}

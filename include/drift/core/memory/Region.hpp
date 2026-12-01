@@ -21,6 +21,10 @@ namespace memory {
 class Region {
  public:
   explicit Region(std::size_t estimate);
+  Region(const Region& other);  ///< a copy of the block's used bytes: plain data copies as bytes (a snapshot)
+  Region& operator=(const Region& other);
+  Region(Region&&) noexcept = default;
+  Region& operator=(Region&&) noexcept = default;
 
   /// Whether a Region may hold a T: plain data (trivially copyable), aligned at most as std::max_align_t, its block's.
   template <class T>
