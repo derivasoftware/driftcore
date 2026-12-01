@@ -35,6 +35,29 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00519-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The composer shall compose only a document its caller holds for as long as the figure lives
+      text:
+        A figure drawn as its document is points into that document: its lanes, messages, frames, columns and rows
+        read the document's nodes, edges and text. Composing takes a document its caller holds; a temporary document
+        is refused where the call is written, so a figure reads only a document that is still there.
+      rationale:
+        DS-725: the sequence composer's own unit test composed a temporary document and read the lanes, messages and
+        frames after the temporary had ended (stack-use-after-scope under ASan, a heap-use-after-free under TSan in the
+        PAR PoC). Every caller in driftcore held its document; the interface now says so, and every drawing draws the
+        same bytes as before.
+      tags: render, driftcore
+      verification VER-00519-1 {
+        status: draft
+        title: An integration test composes a held sequence document, clean under ASan and UBSan, and a temporary one does not compile
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_composed_document_lifetime.cpp::TestComposedDocumentLifetime.ASequenceFigureReadsOnlyTheDocumentItsCallerHolds
+      }
+    }
+
     // DS-687, written as a requirement by DS-711 (the Owner, 2026-11-30)
     requirement REQ-00375-1 {
       status: draft
@@ -491,6 +514,7 @@ package driftcore@drift {
 
     // what composes one kind of diagram for one technology: a document in, its figure out, within a width
     class IComposer {
+      @requirement REQ-00519-1                // a temporary document is not composed (DS-725)
       @requirement REQ-00007-2
       + ~IComposer()
       + abstract compose(doc: IrDocument, width: int) -> Figure

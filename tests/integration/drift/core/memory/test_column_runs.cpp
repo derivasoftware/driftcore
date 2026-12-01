@@ -41,3 +41,28 @@ TEST(TestColumnRuns, AResetColumnIsRefilledByTheNextReloadWithoutGrowing) {
   EXPECT_EQ(names.highWaterRows(), 4096u);
   EXPECT_EQ(names[4095], 8190u);
 }
+
+TEST(TestColumnRuns, ARowOfTheColumnItselfIsPushedAndAppendedEvenWhenTheBlockMoves) {
+  // each call below is made with the column's block exactly full (filled to its capacity first), so it relocates and frees the block its argument
+  // points into: the argument must be read before that (DS-739, found in review of DS-728)
+  Column<std::uint64_t> pushed(4);
+  for (std::uint64_t i = 0; pushed.size() < pushed.capacityRows(); ++i) pushed.push(100 + i);
+  ASSERT_EQ(pushed.size(), pushed.capacityRows());
+  const std::uint32_t p = pushed.push(pushed[1]);
+  EXPECT_EQ(pushed[p], 101u);
+
+  Column<std::uint64_t> filled(4);
+  for (std::uint64_t i = 0; filled.size() < filled.capacityRows(); ++i) filled.push(200 + i);
+  ASSERT_EQ(filled.size(), filled.capacityRows());
+  const std::uint32_t f = filled.append(3, filled[2]);
+  EXPECT_EQ(filled[f], 202u);
+  EXPECT_EQ(filled[f + 2], 202u);
+
+  Column<std::uint64_t> copied(4);
+  for (std::uint64_t i = 0; copied.size() < copied.capacityRows(); ++i) copied.push(300 + i);
+  ASSERT_EQ(copied.size(), copied.capacityRows());
+  const std::uint32_t c = copied.append(copied.data() + 1, 3);  // its own rows 1..3, appended
+  EXPECT_EQ(copied[c], 301u);
+  EXPECT_EQ(copied[c + 2], 303u);
+  EXPECT_GE(pushed.relocations() + filled.relocations() + copied.relocations(), 3u);
+}

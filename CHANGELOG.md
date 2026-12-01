@@ -8,11 +8,28 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
-## 0.1.52
+## 0.1.55
 
 - `IComposer::compose` refuses a temporary document where the call is written: a figure points into the document it
   was composed from, which must outlive it. The sequence composer's test composed a temporary one and read it after
-  it ended; every drawing draws the same bytes (DS-725)
+  it ended; every drawing draws the same bytes (DS-725; REQ-00519-1)
+
+## 0.1.54
+
+- exec: a new module runs a phase of independent units, sequentially by default (`ExecutorFactory::of()`) or on a
+  fixed pool of threads for more jobs, with each unit's result in its own slot and the lowest index's error
+  rethrown, the same at any number of jobs (DS-744; REQ-00306-1..REQ-00309-1)
+
+## 0.1.53
+
+- `Parser::parseAll(texts)`: a workspace's files read in one call, one after another in the caller's thread, each what
+  parseText gives alone, in the order given (REQ-00400-1, draft). The seam a tool reads its files through; nothing a
+  consumer gets changes (DS-743).
+
+## 0.1.52
+
+- memory: Column's push and append take a row of the same column safely: they read their argument before
+  the block can move, where they read it after and touched freed memory when it relocated (DS-739; VER-00441-2)
 
 ## 0.1.51
 

@@ -3,6 +3,7 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "drift/core/parse/Language.hpp"
@@ -49,6 +50,9 @@ class Parser {
   /// A text read into a tree. A text that is not UTF-8 is read no further (DS-411): the file comes back marked at its
   /// first byte that is not part of a character, with the empty tree and no text, so nothing of it reaches the model.
   ParsedFile parseText(const std::string& path, const std::string& text);
+  /// Every (path, text) parsed as parseText parses it, one after another in this thread, the files in the order given
+  /// (REQ-00400-1): a workspace's files read in one call, each what parsing it alone gives.
+  std::vector<ParsedFile> parseAll(const std::vector<std::pair<std::string, std::string>>& texts);
   /// What the grammar takes at a place of a text (0-based line and column), read from the parse state
   /// after the last token before it: its keywords, "@annotation" and "key: value" (DS-84).
   std::vector<std::string> expectedAt(const std::string& text, int line, int column);

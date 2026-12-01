@@ -22,9 +22,11 @@ class Column {
  public:
   explicit Column(std::size_t estimateRows = 16) : region_(sizeof(T) * (estimateRows ? estimateRows : 1)) {}
 
+  // `value` may be a row of this column: each call reads it before allocate can move the block (DS-739)
   std::uint32_t push(const T& value) {
     const std::uint32_t row = size_;
-    *region_.at(region_.allocate<T>()) = value;
+    const T copy = value;
+    *region_.at(region_.allocate<T>()) = copy;
     ++size_;
     return row;
   }
@@ -32,8 +34,9 @@ class Column {
   std::uint32_t append(std::size_t n, const T& value) {
     const std::uint32_t first = size_;
     if (n == 0) return first;
+    const T copy = value;
     T* rows = region_.at(region_.allocate<T>(n));
-    for (std::size_t i = 0; i < n; ++i) rows[i] = value;
+    for (std::size_t i = 0; i < n; ++i) rows[i] = copy;
     size_ += static_cast<std::uint32_t>(n);
     return first;
   }
@@ -41,7 +44,11 @@ class Column {
   std::uint32_t append(const T* values, std::size_t n) {
     const std::uint32_t first = size_;
     if (n == 0) return first;
-    std::memcpy(region_.at(region_.allocate<T>(n)), values, sizeof(T) * n);
+    const T* own = data();
+    const bool inside = values >= own && values < own + size_;  // rows of this column: found again after a move
+    const std::size_t from = inside ? static_cast<std::size_t>(values - own) : 0;
+    T* rows = region_.at(region_.allocate<T>(n));
+    std::memcpy(rows, inside ? data() + from : values, sizeof(T) * n);
     size_ += static_cast<std::uint32_t>(n);
     return first;
   }
