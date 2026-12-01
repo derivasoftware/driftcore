@@ -1,6 +1,6 @@
 // The Arena in the uses it is for (DS-708, DS-709, DS-741): one test per verification of design/ds/memory.ds
 // (driftcore dev/mem-design 22914cd), with the names it gives them; the titles cite MEMORY-TEST-CATALOGUE.md's ids.
-// A misuse is a death test in a checked build (DRIFT_MEMORY_CHECKS) and its Release twin finds nothing changed; an
+// A misuse is a death test in a checked build (DRIFT_MEMORY_CHECKS), unchecked in Release (v2.2); an
 // overflowing request and a failed chunk throw std::bad_alloc, each leaving the arena as it was (CST-00050-1).
 #include <gtest/gtest.h>
 
@@ -56,10 +56,6 @@ void expectAsSeen(const Arena& a, const Seen& seen) {
   EXPECT_EQ(a.mark().used, seen.mark.used);
 }
 
-#define DRIFT_SKIP_UNLESS_RELEASE()                                                                     \
-  do {                                                                                                  \
-    if (DRIFT_TEST_CHECKED_BUILD) GTEST_SKIP() << "a misuse stops a checked build; this is the Release twin"; \
-  } while (0)
 }  // namespace
 
 // ---- the standard containers
@@ -331,26 +327,6 @@ TEST(TestArenaRuns, AMarkAheadStopsInACheckedBuild) {
   DRIFT_EXPECT_MISUSE_ABORTS(arena.rewind(inChunk2));  // naming a chunk a trim gave back
 }
 
-// REQ-00523-1 (catalogue M2)
-TEST(TestArenaRuns, AMarkAheadChangesNothingInRelease) {
-  DRIFT_SKIP_UNLESS_RELEASE();
-  Arena arena(256);
-  const ArenaMark first = arena.mark();
-  static_cast<void>(arena.allocate(100, 8));
-  static_cast<void>(arena.allocate(500, 8));
-  const ArenaMark ahead = arena.mark();
-  arena.rewind(first);
-  static_cast<void>(arena.allocate(40, 8));
-  const Seen seen(arena);
-  arena.rewind(ahead);
-  expectAsSeen(arena, seen);
-  arena.reset();
-  arena.trim();
-  arena.rewind(ahead);  // a chunk that no longer exists: still nothing
-  EXPECT_EQ(arena.chunks(), 1u);
-  EXPECT_EQ(arena.inUse(), 0u);
-}
-
 // REQ-00531-1
 TEST(TestArenaRuns, AScopedRewindReturnsTheArenaToItsMarkWhenTheScopeEnds) {
   Arena arena(256);
@@ -453,13 +429,7 @@ TEST(TestArenaRuns, ATrimWithMemoryInUseStopsInACheckedBuild) {
   Arena arena(256);
   static_cast<void>(arena.allocate(100, 8));
   static_cast<void>(arena.allocate(1000, 8));
-  if (DRIFT_TEST_CHECKED_BUILD) {
-    DRIFT_EXPECT_MISUSE_ABORTS(arena.trim());
-  } else {
-    const Seen seen(arena);
-    arena.trim();  // Release: nothing
-    expectAsSeen(arena, seen);
-  }
+  DRIFT_EXPECT_MISUSE_ABORTS(arena.trim());  // unchecked in Release (design v2.2): no outcome to test there
 }
 
 // REQ-00359-2

@@ -1,6 +1,6 @@
 // The Region in the uses it is for (DS-708, DS-709, DS-741): one test per verification of design/ds/memory.ds
 // (driftcore dev/mem-design 22914cd), with the names it gives them; the titles cite MEMORY-TEST-CATALOGUE.md's ids.
-// A misuse is a death test in a checked build (DRIFT_MEMORY_CHECKS) and its Release twin finds nothing changed; a
+// A misuse is a death test in a checked build (DRIFT_MEMORY_CHECKS), unchecked in Release (v2.2); a
 // limit throws LimitExceeded and a failed block std::bad_alloc, each leaving the region as it was (CST-00050-1).
 #include <gtest/gtest.h>
 
@@ -66,10 +66,6 @@ void expectAsSeen(const Region& r, const Seen& seen) {
   EXPECT_EQ(r.relocations(), seen.relocations);
 }
 
-#define DRIFT_SKIP_UNLESS_RELEASE()                                                                     \
-  do {                                                                                                  \
-    if (DRIFT_TEST_CHECKED_BUILD) GTEST_SKIP() << "a misuse stops a checked build; this is the Release twin"; \
-  } while (0)
 }  // namespace
 
 // ---- offsets, growth and alignment
@@ -167,6 +163,11 @@ TEST(TestRegionRuns, ARegionHoldsOnlyPlainDataAlignedAtMostTo64Bytes) {
   static_assert(!Region::holds<Aligned<128>>(), "past the block's 64 bytes it is not");
   static_assert(!Region::holds<std::string>(), "a string owns memory elsewhere");
   static_assert(!Region::holds<std::vector<int>>(), "a vector owns memory elsewhere");
+  static_assert(!Region::holds<int*>(), "a pointer names memory outside the block");
+  // and asked at run time, as a caller choosing where to put a type does
+  const std::vector<bool> asked = {Region::holds<Row>(), Region::holds<Aligned<64>>(), Region::holds<int*>(),
+                                   Region::holds<std::string>(), Region::holds<Aligned<128>>()};
+  EXPECT_EQ(asked, (std::vector<bool>{true, true, false, false, false}));
   Region region(64);
   region.allocate<char>();
   EXPECT_EQ(reinterpret_cast<std::uintptr_t>(region.at(region.allocate<Aligned<64>>())) % 64, 0u);
@@ -225,6 +226,11 @@ TEST(TestRegionRuns, ARegionHoldsUpToTheReachAndThrowsLimitExceededPastIt) {
   Region part(64);
   part.allocate<char>();
   EXPECT_THROW(region.append(part), LimitExceeded);  // an append is held to the reach too
+  expectAsSeen(region, seen);
+  seam.lowerReach("Region", 500);  // a reach below what it already holds: nothing more, of any size
+  EXPECT_THROW(region.allocate<char>(), LimitExceeded);
+  EXPECT_THROW(region.allocate<std::uint64_t>(0x10000000), LimitExceeded);
+  EXPECT_THROW(region.append(part), LimitExceeded);
   expectAsSeen(region, seen);
 }
 
@@ -347,18 +353,6 @@ TEST(TestRegionRuns, ARewindToAMarkAheadStopsInACheckedBuild) {
   const std::uint32_t beforeReset = region.mark();
   region.reset();  // a mark from before a reset is ahead after it
   DRIFT_EXPECT_MISUSE_ABORTS(region.rewind(beforeReset));
-}
-
-// REQ-00352-2 (catalogue M2)
-TEST(TestRegionRuns, ARewindToAMarkAheadChangesNothingInRelease) {
-  DRIFT_SKIP_UNLESS_RELEASE();
-  Region region(256);
-  const Offset<std::uint32_t> values = region.allocate<std::uint32_t>(4);
-  region.at(values)[3] = 9;
-  const Seen seen(region);
-  region.rewind(region.mark() + 8);  // to min(mark, use): no old bytes come back
-  expectAsSeen(region, seen);
-  EXPECT_EQ(region.allocate<std::uint32_t>().bytes, 16u);
 }
 
 // REQ-00353-1
@@ -579,6 +573,8 @@ TEST(TestRegionRuns, AMovedRegionKeepsItsValuesAndTheSourceAllocatesAnew) {
   EXPECT_EQ(source.capacity(), 0u);
   EXPECT_EQ(source.data(), nullptr);
   source.rewind(0);              // a rewind to its mark of zero
+  source.trim();                 // a trim: no block to give back
+  EXPECT_EQ(source.capacity(), 0u);
   const Region copy(source);     // a copy of it is an empty region
   EXPECT_EQ(copy.used(), 0u);
   const Offset<std::uint64_t> fresh = source.allocate<std::uint64_t>();  // a new block from its estimate
@@ -689,6 +685,10 @@ TEST(TestRegionRuns, AnOffsetPastWhatItHoldsStopsInACheckedBuild) {
   DRIFT_EXPECT_MISUSE_ABORTS(region.at(Offset<std::uint32_t>{static_cast<std::uint32_t>(region.used())}));
   DRIFT_EXPECT_MISUSE_ABORTS(region.at(Offset<std::uint64_t>{4}));  // starts inside, ends past the use
   DRIFT_EXPECT_MISUSE_ABORTS(region.at(Offset<std::uint32_t>{}));   // no place
+  struct Wide {
+    std::uint64_t value[4];
+  };
+  DRIFT_EXPECT_MISUSE_ABORTS(region.at(Offset<Wide>{0}));  // a value wider than all the region holds
   const Region& readOnly = region;
   DRIFT_EXPECT_MISUSE_ABORTS(readOnly.at(stale));
 }

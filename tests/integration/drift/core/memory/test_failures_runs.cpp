@@ -170,6 +170,9 @@ TEST(TestFailuresRuns, EveryMisuseStopsWithItsMessageInACheckedBuild) {
         arena.deallocate(p, 64, 8);
       }(),
       "Arena.*deallocate");
+  if (DRIFT_TEST_SEAM) {  // the seam's own misuse: a name no LimitExceeded carries
+    DRIFT_EXPECT_MISUSE_SAYS(BlockSource::lowerReach("Regions", 10), "BlockSource.*lowerReach");
+  }
   // w2:p24: Column, Strings, Csr and Bitset's misuses here, each with its type and operation
 }
 
@@ -202,6 +205,18 @@ TEST(TestFailuresRuns, EveryLimitThrowsLimitExceededNamingTypeLimitAndRequest) {
     part.allocate<char>(1);
     expectLimit([&near, &part] { near.append(part); }, 100, "an append past the reach");
     expectLimit([&near] { near.allocate<char>(11); }, 100, "an allocation past a lowered reach");
+  }
+  if (DRIFT_TEST_SEAM) {  // the seam lowers each kind by the name its LimitExceeded carries, and no other kind
+    const std::pair<const char*, Reach> kinds[] = {{"Region", Reach::RegionBytes},          {"Column", Reach::ColumnRows},
+                                                   {"Strings names", Reach::StringsNames}, {"Strings bytes", Reach::StringsBytes},
+                                                   {"Csr", Reach::CsrNodes},               {"Bitset", Reach::BitsetIds}};
+    for (std::size_t k = 0; k < 6; ++k) {
+      Seam seam;
+      const std::size_t others = BlockSource::reach(kinds[(k + 1) % 6].second);
+      seam.lowerReach(kinds[k].first, 77);
+      EXPECT_EQ(BlockSource::reach(kinds[k].second), 77u) << kinds[k].first;
+      EXPECT_EQ(BlockSource::reach(kinds[(k + 1) % 6].second), others) << kinds[k].first;
+    }
   }
   // w2:p24: Column, Strings, Csr and Bitset's limits here, each naming its own type
 }

@@ -1,13 +1,14 @@
 // The block source's test seam, as the memory tests reach it (w2:pS, 2026-12-01). design/ds/memory.ds gives
 // BlockSource a seam in DRIFT_MEMORY_TESTING builds (fail the Nth request, lower a type's reach) but no C++ names yet;
 // every test reaches it through this header only, so the names the implementation settles change this file alone.
-// Proposed to w2:p3 in STATUS: BlockSource::failAt(nth), lowerReach(type, bytes), restore(), taken().
+// The design (v2.2) took w2:pS's names: BlockSource::failAt, lowerReach, forceHash, taken, restore.
 #ifndef DRIFT_CORE_TESTS_MEMORY_TEST_SEAM_HPP
 #define DRIFT_CORE_TESTS_MEMORY_TEST_SEAM_HPP
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <string_view>
 
 #include "drift/core/memory/BlockSource.hpp"
@@ -39,11 +40,14 @@ class Seam {
   void failAt(std::size_t nth) { BlockSource::failAt(nth); }
   // a type's reach in bytes, lowered so a test reaches it without taking gigabytes
   void lowerReach(std::string_view type, std::size_t bytes) { BlockSource::lowerReach(type, bytes); }
+  // every Strings text hashes to `hash`, so a test makes texts collide
+  void forceHash(std::uint32_t hash) { BlockSource::forceHash(hash); }
   // the blocks taken so far, so a test counts the takes of one operation
   std::size_t taken() const { return BlockSource::taken(); }
 #else
   void failAt(std::size_t) {}
   void lowerReach(std::string_view, std::size_t) {}
+  void forceHash(std::uint32_t) {}
   std::size_t taken() const { return 0; }
 #endif
 };
