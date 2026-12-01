@@ -103,24 +103,26 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00352-1 {
+    requirement REQ-00352-2 {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Region shall reject a rewind to a mark beyond what it has handed out, and stay as it was
+      title: The Region shall stop the program, in checked builds, on a rewind to a mark beyond what it has handed out
       text:
-        A mark ahead of where the Region stands is a caller's error: std::logic_error, nothing changed.
+        A mark ahead of where the Region stands is a caller's error: it aborts with a message in checked builds.
+        Revision 2 (DS-741): the Owner's rule of 2026-12-01, misuse aborts in checked builds and noexcept is kept;
+        revision 1 threw std::logic_error.
       rationale:
         Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
         estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: a mistaken mark shows at once instead of handing out places still in use.
-      verification VER-00413-1 {
+      verification VER-00413-2 {
         status: draft
-        title: An integration test rewinds a region past its use and finds the logic error and the region unchanged
+        title: A death test rewinds a region past its use in a checked build and finds it stops with its message
         method: test
         tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARewindToAMarkBeyondWhatWasHandedOutIsRejected
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARewindToAMarkBeyondWhatWasHandedOutStopsInACheckedBuild
       }
     }
 
@@ -210,7 +212,7 @@ package driftcore@drift {
         tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARegionHoldsOnlyPlainDataAlignedAtMostAsMaxAlign
     }
 
-    constraint CST-00016-1 {
+    constraint CST-00016-2 {
       tags: memory, performance
       status: draft
       category: design
@@ -218,17 +220,18 @@ package driftcore@drift {
       title: A Region shall span at most 4 GiB, the reach of a 32-bit offset
       rationale:
         Offsets are 32 bits (the layout principle: integer ids and offsets, compact columns); an allocation past their
-        reach is refused with std::length_error before any memory is taken.
+        reach aborts with a message in every build, before anything is written (a limit, CST-00050-1). Revision 2
+        (DS-741): revision 1 threw std::length_error.
     }
 
-    verification VER-00423-1 {
+    verification VER-00423-2 {
       status: draft
       @requirement REQ-00347-2
-      @constraint CST-00016-1
-      title: An integration test asks a region for 4 GiB and finds the length error with nothing taken
+      @constraint CST-00016-2
+      title: A death test asks a region for 4 GiB and finds it stops with its message
       method: test
       tests:
-        tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARegionSpansAtMostTheReachOfA32BitOffset
+        tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARegionSpansAtMostTheReachOfA32BitOffsetAndStopsPastIt
     }
 
     requirement REQ-00500-1 {
@@ -258,10 +261,10 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Region shall refuse a request whose size in bytes overflows, or would carry it past 4 GiB, before it takes any memory
+      title: The Region shall stop the program, naming the request, when its size in bytes overflows or would carry the region past 4 GiB, before it writes anything
       text:
         allocate<T>(n) computes n times sizeof(T) with an overflow check; a product past size_t, or an end past the
-        reach of a 32-bit offset, is std::length_error and the region is as it was.
+        reach of a 32-bit offset, aborts with a message in every build (a limit guards memory safety).
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
@@ -269,11 +272,11 @@ package driftcore@drift {
         Use: a size read from a file or computed from counts never wraps into a small allocation.
       verification VER-00561-1 {
         status: draft
-        title: Integration tests ask for counts whose byte size wraps size_t and whose end passes 4 GiB, and find each refused with nothing taken
+        title: Death tests ask for counts whose byte size wraps size_t and whose end passes 4 GiB, and find each stops with its message
         method: test
         tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ACountWhoseByteSizeWrapsIsRefusedBeforeTakingMemory
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AnEndPastFourGiBIsRefusedAndTheRegionIsUnchanged
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ACountWhoseByteSizeWrapsStopsWithItsMessage
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AnEndPastFourGiBStopsWithItsMessage
       }
     }
 
@@ -350,10 +353,10 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Region shall reject, in checked builds, an offset that does not lie wholly inside what it holds
+      title: The Region shall stop the program, in checked builds, on an offset that does not lie wholly inside what it holds
       text:
         at(offset) of an offset past the used bytes (a stale offset after a rewind, or one from another region that
-        lands outside this one) is std::out_of_range when DRIFT_MEMORY_CHECKS is on; it is a plain read otherwise.
+        lands outside this one) aborts with a message when DRIFT_MEMORY_CHECKS is on; it is a plain read otherwise.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
@@ -361,10 +364,10 @@ package driftcore@drift {
         Use: a stale offset shows in the test and sanitizer builds instead of reading reused bytes.
       verification VER-00565-1 {
         status: draft
-        title: Integration tests read through an offset taken before a rewind and one past the end, in a checked build, and find each refused
+        title: Death tests read through an offset taken before a rewind and one past the end, in a checked build, and find each stops with its message
         method: test
         tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AnOffsetPastWhatItHoldsIsRejectedInACheckedBuild
+          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AnOffsetPastWhatItHoldsStopsInACheckedBuild
       }
     }
 
@@ -592,10 +595,10 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Arena shall refuse a request whose size and alignment overflow, or whose alignment is not a power of two, before it takes any memory
+      title: The Arena shall stop the program, naming the request, when its size and alignment overflow, and in checked builds when its alignment is not a power of two
       text:
-        A size plus alignment past size_t is std::bad_alloc; an alignment that is not a power of two, or past 4 KiB,
-        is std::invalid_argument; the arena is as it was.
+        A size plus alignment past size_t aborts in every build (a limit); an alignment that is not a power of two, or
+        past 4 KiB, aborts in checked builds (a misuse); nothing is written first.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
@@ -603,11 +606,11 @@ package driftcore@drift {
         Use: a container's corrupt size never becomes a small allocation.
       verification VER-00571-1 {
         status: draft
-        title: Integration tests ask for size_t's maximum, for alignments 3, 24 and 8192, and find each refused with the counters unchanged
+        title: Death tests ask for size_t's maximum and for alignments 3, 24 and 8192, and find each stops with its message
         method: test
         tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnOverflowingRequestIsRefusedBeforeTakingMemory
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnAlignmentThatIsNotAPowerOfTwoIsRefused
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnOverflowingRequestStopsWithItsMessage
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnAlignmentThatIsNotAPowerOfTwoStopsInACheckedBuild
       }
     }
 
@@ -638,10 +641,10 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Arena shall rewind nested marks last in, first out, and reject in checked builds a mark ahead of where it stands
+      title: The Arena shall rewind nested marks last in, first out, and stop the program in checked builds on a mark ahead of where it stands
       text:
         Marks taken in order a, b, c are rewound c, b, a, each giving back what came after it, across chunks; rewinding
-        to a mark beyond the current position is std::logic_error in checked builds.
+        to a mark beyond the current position aborts with a message in checked builds.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
@@ -649,11 +652,11 @@ package driftcore@drift {
         Use: a backtracking search several levels deep, each level a scope.
       verification VER-00573-1 {
         status: draft
-        title: Integration tests nest marks across chunk boundaries, rewind them in order and out of order, and check what is reused and what is refused
+        title: Integration tests nest marks across chunk boundaries, rewind them in order and out of order, and check what is reused; a death test rewinds to a mark ahead
         method: test
         tests:
           tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.NestedMarksRewindLastInFirstOutAcrossChunks
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AMarkAheadOfThePositionIsRejected
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AMarkAheadOfThePositionStopsInACheckedBuild
       }
     }
 
@@ -841,10 +844,10 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Column shall reject, in checked builds, a row past its size
+      title: The Column shall stop the program, in checked builds, on a row past its size
       text:
-        operator[] and the row reads of a row index at or past size() are std::out_of_range when DRIFT_MEMORY_CHECKS
-        is on.
+        operator[] and the row reads of a row index at or past size() abort with a message when DRIFT_MEMORY_CHECKS
+        is on; truncate past size() too.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
@@ -852,10 +855,10 @@ package driftcore@drift {
         Use: a stale row after a truncate or reset shows in the test builds.
       verification VER-00592-1 {
         status: draft
-        title: Integration tests read a row after a truncate and past the end in a checked build and find each refused
+        title: Death tests read a row after a truncate and past the end in a checked build and find each stops with its message
         method: test
         tests:
-          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.ARowPastTheSizeIsRejectedInACheckedBuild
+          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.ARowPastTheSizeStopsInACheckedBuild
       }
     }
 
@@ -1040,9 +1043,9 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Strings shall refuse a text that would carry its bytes past 4 GiB, or a name past the last id, and stay as it was
+      title: The Strings shall stop the program, naming the limit, on a text that would carry its bytes past 4 GiB or a name past the last id
       text:
-        The check comes before anything is written: the blob, the columns and the table are unchanged.
+        The check comes before anything is written, in every build (a limit).
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
@@ -1050,10 +1053,10 @@ package driftcore@drift {
         Use: a pathological input does not corrupt the names already held.
       verification VER-00606-1 {
         status: draft
-        title: Integration tests intern past the byte limit (with a test hook lowering it) and past the id limit, and find each refused with every earlier name intact
+        title: Death tests intern past the byte limit and past the id limit (with a test hook lowering them) and find each stops with its message
         method: test
         tests:
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.APastTheLimitTextIsRefusedAndEveryNameStays
+          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.APastTheLimitTextStopsWithItsMessage
       }
     }
 
@@ -1107,10 +1110,10 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Csr shall refuse a pair whose node is past its nodes, and columns of two lengths, keeping its last build intact
+      title: The Csr shall stop the program, in checked builds, on a pair whose node is past its nodes or on columns of two lengths
       text:
-        Every pair is checked before anything is written; a refused build is std::out_of_range or
-        std::invalid_argument and the Csr still answers its last build.
+        Every pair is checked before anything is written; a misuse aborts with a message naming the pair or the
+        lengths.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
@@ -1118,10 +1121,10 @@ package driftcore@drift {
         Use: a reader's mistake shows at once and costs nothing already built.
       verification VER-00611-1 {
         status: draft
-        title: Integration tests build, then attempt builds with a node past the nodes and with columns of two lengths, and find the first build intact
+        title: Death tests build with a node past the nodes and with columns of two lengths in a checked build and find each stops with its message
         method: test
         tests:
-          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.ARefusedBuildLeavesTheLastBuildIntact
+          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.ABadPairOrTwoLengthsStopInACheckedBuild
       }
     }
 
@@ -1150,9 +1153,9 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Csr shall reject, in checked builds, a node past its nodes
+      title: The Csr shall stop the program, in checked builds, on a node past its nodes
       text:
-        targets(n) with n at or past nodes() is std::out_of_range when DRIFT_MEMORY_CHECKS is on.
+        targets(n) with n at or past nodes() aborts with a message when DRIFT_MEMORY_CHECKS is on.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
@@ -1160,10 +1163,10 @@ package driftcore@drift {
         Use: a stale node after a rebuild shows in the test builds.
       verification VER-00613-1 {
         status: draft
-        title: Integration tests ask for a node past the nodes in a checked build
+        title: Death tests ask for a node past the nodes in a checked build
         method: test
         tests:
-          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.ANodePastTheNodesIsRejectedInACheckedBuild
+          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.ANodePastTheNodesStopsInACheckedBuild
       }
     }
 
@@ -1216,10 +1219,10 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Bitset shall unite, intersect and subtract another set of its size a word at a time, and refuse a set of another size
+      title: The Bitset shall unite, intersect and subtract another set of its size a word at a time, and stop the program in checked builds on a set of another size
       text:
-        Each operation changes this set only and keeps the bits past its size clear; another size is
-        std::invalid_argument and the set is unchanged. A copy is a set of its own.
+        Each operation changes this set only and keeps the bits past its size clear; another size aborts with a
+        message in checked builds. A copy is a set of its own.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
@@ -1227,10 +1230,11 @@ package driftcore@drift {
         Use: a kind with its descendants as a union, an affected set as an intersection, a delta as a difference.
       verification VER-00621-1 {
         status: draft
-        title: Integration tests unite, intersect and subtract copies of sets whose size is not a multiple of 64, check every id, and find two sizes refused
+        title: Integration tests unite, intersect and subtract copies of sets whose size is not a multiple of 64 and check every id; a death test runs two sizes in a checked build
         method: test
         tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.SetsOfOneSizeAreUnitedIntersectedAndSubtractedAndTwoSizesAreRefused
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.SetsOfOneSizeAreUnitedIntersectedAndSubtracted
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.TwoSizesStopInACheckedBuild
       }
     }
 
@@ -1280,10 +1284,10 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Bitset shall refuse a size whose words would not fit, and stay as it was
+      title: The Bitset shall count the words of every size up to 2^32 - 1 without overflow, and stop the program on a size its block cannot hold
       text:
-        The word count is computed without overflow for every size up to 2^32 - 1; a size the block cannot hold is
-        std::length_error before anything changes.
+        The word count is computed in 64 bits; a size past the block's limit aborts with a message in every build
+        (a limit), before anything changes.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; the merged Column had a use-after-free only a reviewer caught. One
@@ -1291,10 +1295,11 @@ package driftcore@drift {
         Use: a corrupt entity count never becomes a set too small for its ids.
       verification VER-00624-1 {
         status: draft
-        title: Integration tests resize to 2^32 - 1 and to sizes around it (with a test hook on the block limit) and find the word count right or the size refused
+        title: Integration tests count the words of sizes around 2^32 - 1, and a death test resizes past the block limit (with a test hook lowering it)
         method: test
         tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.TheLargestSizesAreCountedWithoutOverflowOrRefused
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.TheLargestSizesAreCountedWithoutOverflow
+          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.ASizePastTheBlockStopsWithItsMessage
       }
     }
 
@@ -1348,23 +1353,29 @@ package driftcore@drift {
       status: draft
       category: design
       bok: BOK-00007-1
-      title: Every operation of the memory module that changes an object shall leave it as it was when it throws
+      title: Every operation of the memory module shall be noexcept, and every failure shall stop the program with a message naming the type, the operation and the condition
       rationale:
-        The strong guarantee: a refused request, an exhausted memory or a broken limit never leaves a half-built table,
-        a lost block or a column out of step with its siblings (the spike broke it in Csr::build and Strings::intern).
+        The Owner, 2026-12-01: misuse aborts in checked builds, noexcept kept. A misuse (an index, offset, id, node,
+        mark, alignment or size the caller got wrong) aborts in checked builds; a limit (a size past what a type can
+        address) aborts in every build; an exhausted memory terminates. Nothing returns with a half-done change, so no
+        caller ever sees the half-built tables the spike left (Csr::build, Strings::intern).
     }
 
     verification VER-00630-1 {
       status: draft
       @requirement REQ-00501-1
+      @requirement REQ-00511-1
       @requirement REQ-00546-1
       @requirement REQ-00551-1
       @requirement REQ-00564-1
       @constraint CST-00050-1
-      title: Integration tests inject an allocation failure at every allocation of every mutating operation of every type (a counting allocator hook) and compare the object with a copy taken before
+      title: A compile-time test checks every public operation is noexcept; death tests run every misuse in a checked build and every limit in every build, and an allocation-failure hook checks that exhausted memory terminates
       method: test
       tests:
-        tests/integration/drift/core/memory/test_failure_injection_runs.cpp::TestFailureInjectionRuns.EveryMutatingOperationIsUnchangedWhenItsNthAllocationFails
+        tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.EveryPublicOperationIsNoexcept
+        tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.EveryMisuseStopsWithItsMessageInACheckedBuild
+        tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.EveryLimitStopsWithItsMessageInEveryBuild
+        tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.ExhaustedMemoryTerminates
     }
 
     constraint CST-00051-1 {
@@ -1467,7 +1478,7 @@ package driftcore@drift {
       @requirement REQ-00540-1
       @requirement REQ-00381-1
       @constraint CST-00055-1
-      title: Integration tests fill each type to its last valid id (with a test hook lowering the limits) and find the next one refused and none() never handed out
+      title: Integration tests fill each type to its last valid id (with a test hook lowering the limits) and find none() never handed out; a death test asks for one more
       method: test
       tests:
         tests/integration/drift/core/memory/test_limits_runs.cpp::TestLimitsRuns.NoTypeHandsOutTheReservedNone
@@ -1503,8 +1514,9 @@ package driftcore@drift {
       bok: BOK-00007-1
       title: Every precondition of the memory module shall be checked in checked builds, and every size limit and overflow in every build
       rationale:
-        DRIFT_MEMORY_CHECKS (on in Debug, sanitizer and test builds; D2) checks indices, offsets, nodes, ids, marks and
-        alignments on the hot paths; limits and overflows are checked always, since they guard memory safety.
+        DRIFT_MEMORY_CHECKS (on in Debug, sanitizer and test builds) checks indices, offsets, nodes, ids, marks,
+        alignments and sizes of operands on the hot paths; limits and overflows are checked always, since they guard
+        memory safety. Both abort (CST-00050-1).
     }
 
     verification VER-00637-1 {
@@ -1513,11 +1525,11 @@ package driftcore@drift {
       @requirement REQ-00532-1
       @requirement REQ-00553-1
       @constraint CST-00057-1
-      title: Integration tests run every precondition violation in a checked build and find it refused; the Release CI build runs the limit tests
+      title: Death tests run every precondition violation in a checked build; the Release CI build runs the limit death tests
       method: test
       tests:
-        tests/integration/drift/core/memory/test_limits_runs.cpp::TestLimitsRuns.EveryPreconditionIsRefusedInACheckedBuild
-        tests/integration/drift/core/memory/test_limits_runs.cpp::TestLimitsRuns.EveryLimitIsRefusedInEveryBuild
+        tests/integration/drift/core/memory/test_limits_runs.cpp::TestLimitsRuns.EveryPreconditionStopsInACheckedBuild
+        tests/integration/drift/core/memory/test_limits_runs.cpp::TestLimitsRuns.EveryLimitStopsInEveryBuild
     }
 
     constraint CST-00058-1 {
@@ -1548,14 +1560,14 @@ package driftcore@drift {
       bok: BOK-00007-1
       title: A Strings table shall stay under three quarters full
       rationale:
-        Every probe then ends at an empty slot; a failed rehash leaves the old table, never an empty one.
+        Every probe then ends at an empty slot.
     }
 
     verification VER-00639-1 {
       status: draft
       @requirement REQ-00544-1
       @constraint CST-00059-1
-      title: The Strings property test checks the load after every step, and the failure-injection test fails each rehash
+      title: The Strings property test checks the load after every step
       method: test
       tests:
         tests/integration/drift/core/memory/test_strings_model.cpp::TestStringsModel.TheTableStaysUnderThreeQuartersFullAfterEveryStep
@@ -1601,7 +1613,7 @@ package driftcore@drift {
       @requirement REQ-00349-1
       @requirement REQ-00350-1
       @requirement REQ-00351-1
-      @requirement REQ-00352-1
+      @requirement REQ-00352-2
       @requirement REQ-00353-1
       @requirement REQ-00354-1
       @requirement REQ-00380-1
