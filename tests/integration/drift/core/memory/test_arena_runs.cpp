@@ -246,6 +246,13 @@ TEST(TestArenaRuns, ANewChunkNeverShiftsTheChunksBeforeIt) {
   EXPECT_EQ(arena.mark().used, mark.used);
   arena.rewind(ArenaMark{2, 0});
   EXPECT_EQ(arena.allocate(800, 8), inChunk2);  // the same chunk, the same bytes
+  arena.reset();
+  static_cast<void>(arena.allocate(100, 8));  // chunk 0 is the current one
+  static_cast<void>(arena.allocate(8000, 8));  // fits none: at the end, index 4, not after chunk 0
+  EXPECT_EQ(arena.chunks(), 5u);
+  EXPECT_EQ(arena.mark().chunk, 4u);
+  arena.rewind(ArenaMark{2, 0});  // chunk 2 is still chunk 2
+  EXPECT_EQ(arena.allocate(800, 8), inChunk2);
 }
 
 // ---- marks and rewinds
