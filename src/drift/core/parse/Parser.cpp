@@ -1,5 +1,12 @@
 #include "drift/core/parse/Parser.hpp"
 
+#include <memory>
+
+#include "drift/core/exec/IExecutor.hpp"
+#include "drift/core/exec/IUnit.hpp"
+#include "drift/core/exec/SequentialExecutor.hpp"
+#include "drift/core/exec/Slots.hpp"
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdio>
@@ -109,6 +116,45 @@ std::vector<std::string> Parser::expectedAt(const std::string& text, int line, i
   std::vector<std::string> words = Lookahead(*ts_tree_language(tree), state, Lookahead::symbolWordsOf(*language_)).words();
   ts_tree_delete(tree);
   return words;
+}
+
+std::vector<ParsedFile> Parser::parseAll(const std::vector<std::pair<std::string, std::string>>& texts) {
+  return parseAll(texts, exec::SequentialExecutor());  // one after another in this thread (REQ-00400-1)
+}
+
+namespace {
+
+/// One file of a workspace, parsed by the parser of the worker that runs it, into its own slot (REQ-00520-1): the texts
+/// and the language are read only for the whole phase, and no parser is shared between workers.
+class ParseUnit : public exec::IUnit {
+ public:
+  ParseUnit(const std::vector<std::pair<std::string, std::string>>& texts, const std::vector<Parser*>& parsers,
+            exec::Slots<ParsedFile>& out)
+      : texts_(texts), parsers_(parsers), out_(out) {}
+  void run(std::size_t i, std::size_t worker) const override { out_.at(i) = parsers_.at(worker)->parseText(texts_[i].first, texts_[i].second); }
+
+ private:
+  const std::vector<std::pair<std::string, std::string>>& texts_;
+  const std::vector<Parser*>& parsers_;
+  exec::Slots<ParsedFile>& out_;
+};
+
+}  // namespace
+
+std::vector<ParsedFile> Parser::parseAll(const std::vector<std::pair<std::string, std::string>>& texts, const exec::IExecutor& executor) {
+  // a parser per worker, made before the phase: worker 0 is this one, the others read the same language
+  std::vector<std::unique_ptr<Parser>> own;
+  std::vector<Parser*> parsers{this};
+  for (std::size_t w = 1; w < executor.jobs(); ++w) {
+    own.push_back(std::make_unique<Parser>(language_));
+    parsers.push_back(own.back().get());
+  }
+  exec::Slots<ParsedFile> out(texts.size());
+  executor.forEach(texts.size(), ParseUnit(texts, parsers, out));
+  std::vector<ParsedFile> files;  // moved out in the order given, not copied: -j1 costs what the loop of parseText did
+  files.reserve(texts.size());
+  for (std::size_t i = 0; i < texts.size(); ++i) files.push_back(std::move(out.at(i)));
+  return files;
 }
 
 ParsedFile Parser::parseFile(const std::string& path) {

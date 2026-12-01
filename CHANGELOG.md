@@ -8,6 +8,38 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.57
+
+- REQ-00519-1 says what the composer interface enforces: a temporary document is refused where compose is called;
+  the caller keeps the document alive, unmoved and unchanged while a sequence or table figure lives, and the box
+  composers keep their own copy. The lifetime test's static_asserts cover the two box composers too, and VER-00519-1
+  names what CI runs. No behaviour change (DS-749, w2:p23's note on !55).
+
+## 0.1.56
+
+- `Parser::parseAll(texts, executor)`: a workspace's files parsed through driftcore's exec, one unit per file, each
+  worker with a parser of its own, each file in its own slot; at any number of jobs the files are byte for byte those
+  of one thread, and one thread stays the default (REQ-00520-1). A file's parse depends on its text and language alone
+  (CST-00521-1), explained in BOK-00009-1. `parseAll(texts)` is the same call with the sequential executor (DS-747).
+
+## 0.1.55
+
+- `IComposer::compose` refuses a temporary document where the call is written: a figure points into the document it
+  was composed from, which must outlive it. The sequence composer's test composed a temporary one and read it after
+  it ended; every drawing draws the same bytes (DS-725; REQ-00519-1)
+
+## 0.1.54
+
+- exec: a new module runs a phase of independent units, sequentially by default (`ExecutorFactory::of()`) or on a
+  fixed pool of threads for more jobs, with each unit's result in its own slot and the lowest index's error
+  rethrown, the same at any number of jobs (DS-744; REQ-00306-1..REQ-00309-1)
+
+## 0.1.53
+
+- `Parser::parseAll(texts)`: a workspace's files read in one call, one after another in the caller's thread, each what
+  parseText gives alone, in the order given (REQ-00400-1, draft). The seam a tool reads its files through; nothing a
+  consumer gets changes (DS-743).
+
 ## 0.1.52
 
 - memory: Column's push and append take a row of the same column safely: they read their argument before

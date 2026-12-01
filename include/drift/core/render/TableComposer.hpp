@@ -15,6 +15,7 @@ namespace render {
 class TableComposer : public IComposer {
  public:
   explicit TableComposer(const Metrics& metrics) : metrics_(metrics) {}
+  using IComposer::compose;  // a temporary document is not composed (DS-725)
   Figure compose(const IrDocument& doc, int width) const override;
 
  private:

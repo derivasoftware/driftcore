@@ -47,9 +47,15 @@ TEST(TestRegion, ResetEmptiesItAndKeepsTheBlockAndItsHighWater) {
   EXPECT_EQ(region.highWater(), high);
 }
 
-TEST(TestRegion, RewindingAheadOfWhereItIsIsALogicError) {
+TEST(TestRegion, RewindingAheadOfWhereItIsIsAMisuse) {
+  // REQ-00352-2: a misuse aborts in a checked build and is unchecked in Release (design v2.2)
+#if defined(DRIFT_MEMORY_CHECKS)
   Region region(64);
-  EXPECT_THROW(region.rewind(8), std::logic_error);
+  region.allocate<char>(4);
+  EXPECT_DEATH(region.rewind(8), "Region::rewind");
+#else
+  GTEST_SKIP() << "a misuse is checked only when DRIFT_MEMORY_CHECKS is on";
+#endif
 }
 
 TEST(TestRegion, ACopyHoldsTheSameValuesInABlockOfItsOwn) {

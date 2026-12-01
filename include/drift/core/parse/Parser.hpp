@@ -3,10 +3,19 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "drift/core/parse/Language.hpp"
 #include "tree_sitter/api.h"
+
+namespace drift {
+namespace core {
+namespace exec {
+class IExecutor;
+}  // namespace exec
+}  // namespace core
+}  // namespace drift
 
 namespace drift {
 namespace core {
@@ -49,6 +58,14 @@ class Parser {
   /// A text read into a tree. A text that is not UTF-8 is read no further (DS-411): the file comes back marked at its
   /// first byte that is not part of a character, with the empty tree and no text, so nothing of it reaches the model.
   ParsedFile parseText(const std::string& path, const std::string& text);
+  /// Every (path, text) parsed as parseText parses it, one after another in this thread, the files in the order given
+  /// (REQ-00400-1): a workspace's files read in one call, each what parsing it alone gives.
+  std::vector<ParsedFile> parseAll(const std::vector<std::pair<std::string, std::string>>& texts);
+  /// The same files through `executor` (REQ-00520-1): one unit per file, each worker with a parser of its own over this
+  /// parser's language, each file's result in its own slot, read back in the order given. A file's parse depends on its
+  /// text and its language alone (CST-00521-1), so at any number of jobs the result is the one in this thread gives
+  /// (exec's CST-00018-1). The sequential executor is the default a caller gets from ExecutorFactory::of().
+  std::vector<ParsedFile> parseAll(const std::vector<std::pair<std::string, std::string>>& texts, const exec::IExecutor& executor);
   /// What the grammar takes at a place of a text (0-based line and column), read from the parse state
   /// after the last token before it: its keywords, "@annotation" and "key: value" (DS-84).
   std::vector<std::string> expectedAt(const std::string& text, int line, int column);

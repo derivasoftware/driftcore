@@ -171,6 +171,8 @@ TEST(TestArenaRuns, AnOverflowingRequestThrowsBadAllocAndChangesNothing) {
   for (std::size_t alignment = 1; alignment <= 4096; alignment *= 2) {
     EXPECT_THROW(static_cast<void>(arena.allocate(largest, alignment)), std::bad_alloc) << alignment;
     EXPECT_THROW(static_cast<void>(arena.allocate(largest - alignment + 1, alignment)), std::bad_alloc) << alignment;
+    // a size whose sum with its alignment fits but whose new chunk, rounded up to 64, wraps (w2:pC's probe, #6)
+    EXPECT_THROW(static_cast<void>(arena.allocate(largest - alignment - 20, alignment)), std::bad_alloc) << alignment;
     expectAsSeen(arena, seen);
   }
   EXPECT_NE(arena.allocate(8, 8), nullptr);  // and it still serves

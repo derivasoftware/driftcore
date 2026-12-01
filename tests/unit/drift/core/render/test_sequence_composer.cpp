@@ -54,7 +54,8 @@ drift::core::render::IrDocument twoLanes() {
 /// A sequence composed for SVG (DS-400, DS-464): its lanes, rows and frames in pixels, pointing into the document.
 TEST(TestSequenceComposer, InSvgTheLanesRowsAndFramesAreComposedInPixels) {
   const drift::core::render::Metrics m = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
-  const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, sketch::notation()).compose(twoLanes(), 0);
+  const drift::core::render::IrDocument doc = twoLanes();  // the figure points into it, so it outlives the figure (DS-725)
+  const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, sketch::notation()).compose(doc, 0);
   ASSERT_TRUE(figure.sequence.has_value());
   const drift::core::render::SequenceLayout& s = *figure.sequence;
   ASSERT_EQ(s.lanes.size(), 2u);
@@ -80,7 +81,8 @@ TEST(TestSequenceComposer, InSvgTheLanesRowsAndFramesAreComposedInPixels) {
 /// A sequence with no lifeline is composed empty, and the drawing says what it has.
 TEST(TestSequenceComposer, NoLifelineComposesNoLane) {
   const drift::core::render::Metrics m = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
-  const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, sketch::notation()).compose(drift::core::render::IrDocument(), 0);
+  const drift::core::render::IrDocument empty;
+  const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, sketch::notation()).compose(empty, 0);
   ASSERT_TRUE(figure.sequence.has_value());
   EXPECT_TRUE(figure.sequence->lanes.empty());
 }
@@ -89,7 +91,8 @@ TEST(TestSequenceComposer, NoLifelineComposesNoLane) {
 /// given the three rows a terminal draws them in.
 TEST(TestSequenceComposer, InATerminalTheSameProportionsAreCellsAndTheMarksGetTheirLeastRoom) {
   const drift::core::render::Metrics m = drift::core::render::Metrics::text(kTheme.measures(drift::core::theme::Sink::text));
-  const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, sketch::notation()).compose(twoLanes(), 0);
+  const drift::core::render::IrDocument doc = twoLanes();  // the figure points into it, so it outlives the figure (DS-725)
+  const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, sketch::notation()).compose(doc, 0);
   ASSERT_TRUE(figure.sequence.has_value());
   const drift::core::render::SequenceLayout& s = *figure.sequence;
   ASSERT_EQ(s.lanes.size(), 2u);

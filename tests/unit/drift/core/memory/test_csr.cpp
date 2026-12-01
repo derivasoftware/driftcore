@@ -149,7 +149,7 @@ TEST_F(TestCsr, APairPastTheNodesIsRefusedAndTheLastBuildStays) {
   Csr csr = built(3, {0, 2}, {1, 1});
   const Lists before = answer(csr);
   for (std::uint32_t bad : {3u, 4u, 0xFFFFFFFFu}) {
-    EXPECT_THROW(csr.build(3, column({0, 1, bad, 2}), column({0, 0, 0, 0})), std::out_of_range);
+    EXPECT_THROW(csr.build(3, column({0, 1, bad, 2}), column({0, 0, 0, 0})), std::invalid_argument);
     EXPECT_EQ(answer(csr), before);
     EXPECT_EQ(csr.nodes(), 3u);
     EXPECT_EQ(csr.edges(), 2u);
@@ -166,7 +166,7 @@ TEST_F(TestCsr, ColumnsOfTwoLengthsAreRefusedAndTheLastBuildStays) {
 
 TEST_F(TestCsr, ARefusedFirstBuildLeavesANewCsr) {
   Csr csr;
-  EXPECT_THROW(csr.build(1, column({1}), column({0})), std::out_of_range);
+  EXPECT_THROW(csr.build(1, column({1}), column({0})), std::invalid_argument);
   EXPECT_EQ(csr.nodes(), 0u);
   EXPECT_EQ(csr.edges(), 0u);
 }

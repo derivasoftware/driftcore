@@ -1,0 +1,202 @@
+// LLD of the exec namespace (drift::core::exec, DS-744): a generic executor for a phase of independent units. It knows
+// nothing of what it runs: forEach(n, unit) calls unit.run(i, worker) once for each index, and a unit writes only its own slot
+// of a Slots<T>, so what a phase computes is read back in index order, never in completion order. -j1 is the default
+// and the only executor in WebAssembly; a pool of threads runs a phase only when more jobs are asked for.
+
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
+  module exec {
+    requirement REQ-00306-1 {
+      tags: exec, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The executor shall run every unit of a phase exactly once and return after the last has finished
+      text:
+        forEach(n, unit) calls unit.run(i, worker) once for each i in [0, n), at any number of jobs, with fewer units
+        than jobs and with no unit at all; it returns only when every unit has finished.
+      rationale:
+        Owner, 2026-12-01 (PAR, w2:pC): a parallel core that knows nothing of what it runs, enabled by -jN with -j1 the
+        default, with byte-identical results at any N. Secondary to optimising -j1, so kept small.
+      verification VER-00328-1 {
+        status: draft
+        title: An integration test counts each index's runs at 1, 2, 4 and 8 jobs for no unit, one, fewer than the jobs and many, over many phases on one executor
+        method: test
+        tests:
+          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.EveryUnitRunsExactlyOnceAtAnyNumberOfJobs
+          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.AnEmptyPhaseRunsNothingAndReturns
+      }
+    }
+
+    requirement REQ-00307-1 {
+      tags: exec, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The executor shall leave each unit's result in that unit's slot
+      text:
+        Slots<T> holds one fixed slot per index, made before the phase; unit i writes slot i. Read in index order after
+        the phase, slot i holds what unit i computed, whatever the number of jobs and the order the units finished in.
+      rationale:
+        Owner, 2026-12-01 (PAR, w2:pC): ordered results are merged in index order, never in completion order.
+      verification VER-00329-1 {
+        status: draft
+        @constraint CST-00018-1
+        @constraint CST-00019-1
+        title: An integration test reads each unit's result at its index at 1, 2, 4 and 8 jobs, and finds the slots of -j1 at each of them a hundred times
+        method: test
+        tests:
+          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.EachUnitsResultLandsInItsOwnSlot
+          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.TheSlotsAreTheSameAtAnyNumberOfJobs
+      }
+    }
+
+    requirement REQ-00308-1 {
+      tags: exec, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The executor shall rethrow the error of the lowest index that failed, after every unit has run
+      text:
+        A unit that throws stops only itself. When the phase is over, the exception of the lowest failing index is
+        rethrown, so a run fails with the same error at any number of jobs.
+      rationale:
+        Owner, 2026-12-01 (PAR, w2:pC): the error a user sees must not depend on N or on timing.
+      verification VER-00330-1 {
+        status: draft
+        title: An integration test at 1, 2, 4 and 8 jobs, a hundred times each, makes two units throw and gets the lower one's error with every unit run
+        method: test
+        tests:
+          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.TheLowestIndexsErrorComesBackAtAnyNumberOfJobs
+      }
+    }
+
+    requirement REQ-00309-1 {
+      tags: exec, performance
+      status: draft
+      @refines SREQ-00021-1
+      title: The executor factory shall give the sequential executor by default and for one job or fewer
+      text:
+        ExecutorFactory::of(jobs) gives the SequentialExecutor when jobs is 1 (the default) or 0; for more jobs, a
+        PoolExecutor of that many threads.
+      rationale:
+        Owner, 2026-12-01 (PAR, w2:pC): -j1 stays the default and the Owner's main interest.
+      verification VER-00331-1 {
+        status: draft
+        @constraint CST-00020-1
+        title: An integration test asks the factory for no job count, for 0 and 1 jobs and finds the sequential executor, then for 4 and finds a pool of four threads, or one thread in WebAssembly
+        method: test
+        tests:
+          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.TheFactoryIsSequentialByDefaultAndForOneJobOrNone
+          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.TheFactoryGivesAPoolForMoreJobsAndOneThreadInWebAssembly
+      }
+    }
+
+    constraint CST-00018-1 {
+      tags: exec, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: The results of a phase at any number of jobs shall be byte-identical to its results at -j1
+      rationale:
+        Owner, 2026-12-01 (PAR, w2:pC): -jN is a speed-up only; no output may depend on N, on the worker index or on
+        the order the units finished in.
+    }
+
+    constraint CST-00019-1 {
+      tags: exec, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: A unit shall write only its own slot, and read only what is read-only for the whole phase
+      rationale:
+        Units never share a place to write, so a phase needs no lock and its result is the same in any order. Slots<T>
+        refuses bool, whose std::vector packs slots into shared words.
+    }
+
+    constraint CST-00020-1 {
+      tags: exec, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: In a WebAssembly build the executor factory shall give the sequential executor at any number of jobs
+      rationale:
+        WebAssembly runs one thread; the factory never makes a pool there.
+    }
+
+    rule exec-depends-on-no-engine-module {
+      title: nothing of exec depends on a module of the core outside exec, so any phase of any module may run on it
+      @requirement REQ-00306-1
+      for class c in driftcore@drift@core::exec
+      never depends(c, x), x in driftcore@drift@core, not x in driftcore@drift@core::exec
+    }
+
+    // one piece of a phase, run once per index; reads what is read-only for the phase, writes only its own slot
+    class IUnit {
+      @requirement REQ-00306-1
+      + ~IUnit()
+      + abstract run(i: std::size_t, worker: std::size_t) -> void
+    }
+
+    // runs a phase of independent units: every index once, the lowest index's error rethrown at the end
+    class IExecutor {
+      @requirement REQ-00306-1
+      @requirement REQ-00308-1
+      + ~IExecutor()
+      + abstract forEach(n: std::size_t, unit: IUnit) -> void
+      + abstract jobs() -> std::size_t
+    }
+
+    // one fixed slot per index of a phase; header-only, as a template
+    class Slots<T> {
+      @requirement REQ-00307-1
+      - owns many slots_: std::vector<T>
+      + Slots(n: std::size_t)
+      + at(i: std::size_t) -> T
+      + size() -> std::size_t
+      + all() -> std::vector<T>
+    }
+
+    // -j1: every index in order on the calling thread
+    class SequentialExecutor : IExecutor {
+      @requirement REQ-00306-1
+      @requirement REQ-00308-1
+      + forEach(n: std::size_t, unit: IUnit) -> void
+      + jobs() -> std::size_t
+    }
+
+    // -jN: a fixed pool, threads made once and joined on destruction; an atomic next index, a barrier, one error per index
+    class PoolExecutor : IExecutor {
+      @requirement REQ-00306-1
+      @requirement REQ-00308-1
+      - owns many threads_: std::vector<std::thread>
+      - call_: std::mutex
+      - mutex_: std::mutex
+      - start_: std::condition_variable
+      - done_: std::condition_variable
+      - refs unit_: IUnit
+      - n_: std::size_t
+      - next_: std::atomic<std::size_t>
+      - owns many errors_: std::vector<std::exception_ptr>
+      - running_: std::size_t
+      - generation_: std::size_t
+      - stop_: bool
+      + PoolExecutor(jobs: std::size_t)
+      + ~PoolExecutor()
+      + forEach(n: std::size_t, unit: IUnit) -> void
+      + jobs() -> std::size_t
+      - work(worker: std::size_t) -> void
+      - drain(worker: std::size_t) -> void
+    }
+
+    // the catalogue of executors: sequential by default
+    class ExecutorFactory {
+      @requirement REQ-00309-1
+      + static of(jobs: std::size_t) -> std::unique_ptr<IExecutor>
+    }
+  }
+  }
+}
+
+diagram CL_ExecNamespace {
+  kind: class
+  include: driftcore@drift@core::exec::*
+  show: ownership
+}
