@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-#include "../../../../support/Property.hpp"
+#include "../Property.hpp"
 #include "drift/core/memory/Column.hpp"
 
 namespace drift {
@@ -94,7 +94,16 @@ class ColumnDriver {
         model_.clear();
         break;
       case kCopy: column_ = std::make_unique<memory::Column<Row>>(*column_); break;
-      case kMove: column_ = std::make_unique<memory::Column<Row>>(std::move(*column_)); break;
+      case kMove: {
+        const Row* before = c.data();
+        auto target = std::make_unique<memory::Column<Row>>(std::move(c));
+        // the target keeps the source's block (pointers stay valid there); the source is empty and usable (R1, L17)
+        if (!model_.empty() && target->data() != before) throw Mismatch("a moved column's rows changed place");
+        if (c.size() != 0 || !c.empty()) throw Mismatch("a moved-from column still has rows");
+        if (c.push(row(s.b)) != 0 || !(c[0] == row(s.b))) throw Mismatch("a moved-from column is not usable");
+        column_ = std::move(target);
+        break;
+      }
       case kFresh:
         column_ = std::make_unique<memory::Column<Row>>(1 + s.a % 4);
         model_.clear();

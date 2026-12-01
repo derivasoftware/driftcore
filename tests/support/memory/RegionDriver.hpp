@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-#include "../../../../support/Property.hpp"
+#include "../Property.hpp"
 #include "drift/core/memory/Region.hpp"
 
 namespace drift {
@@ -58,7 +58,14 @@ class RegionDriver {
         marks_.clear();
         break;
       case kCopy: region_ = std::make_unique<memory::Region>(*region_); break;  // the copy carries on
-      case kMove: region_ = std::make_unique<memory::Region>(std::move(*region_)); break;  // the target carries on
+      case kMove: {  // the target carries on; the source is empty and usable (R1, R2, L17)
+        auto target = std::make_unique<memory::Region>(std::move(*region_));
+        if (region_->used() != 0) throw Mismatch("a moved-from region still uses bytes");
+        const std::uint32_t at = region_->allocate<std::uint64_t>(1).bytes;
+        if (region_->used() < at + sizeof(std::uint64_t)) throw Mismatch("a moved-from region does not allocate");
+        region_ = std::move(target);
+        break;
+      }
       case kFresh:
         region_ = std::make_unique<memory::Region>(s.a % 128);
         live_.clear();
@@ -116,6 +123,9 @@ class RegionDriver {
     if (reinterpret_cast<std::uintptr_t>(region_->data() + offset) % alignOf(type) != 0)
       throw Mismatch("an address not aligned for its type");
     if (offset + sizeOf(type) * n > region_->used()) throw Mismatch("an allocation past what the region says it used");
+    // a new place reads as zeros, after a rewind or a reset too (D4)
+    for (std::size_t i = 0; i < sizeOf(type) * n; ++i)
+      if (region_->data()[offset + i] != std::byte{0}) throw Mismatch("a new place is not zero at byte " + std::to_string(i));
     Live l{offset, type, n, std::vector<unsigned char>(sizeOf(type) * n)};
     for (std::size_t i = 0; i < l.bytes.size(); ++i) l.bytes[i] = static_cast<unsigned char>(s.c >> (8 * (i % 8)) ^ i);
     std::memcpy(const_cast<std::byte*>(region_->data()) + offset, l.bytes.data(), l.bytes.size());

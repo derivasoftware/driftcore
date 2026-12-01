@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-#include "../../../../support/Property.hpp"
+#include "../Property.hpp"
 #include "drift/core/memory/Arena.hpp"
 
 namespace drift {

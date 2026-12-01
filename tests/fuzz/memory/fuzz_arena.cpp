@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "../../property/drift/core/memory/ArenaDriver.hpp"
+#include "../../support/memory/ArenaDriver.hpp"
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
   return drift::core::test::fuzz<drift::core::test::ArenaDriver>(data, size);

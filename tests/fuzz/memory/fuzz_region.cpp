@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "../../property/drift/core/memory/RegionDriver.hpp"
+#include "../../support/memory/RegionDriver.hpp"
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
   return drift::core::test::fuzz<drift::core::test::RegionDriver>(data, size);

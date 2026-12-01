@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "../../property/drift/core/memory/ColumnDriver.hpp"
+#include "../../support/memory/ColumnDriver.hpp"
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
   return drift::core::test::fuzz<drift::core::test::ColumnDriver>(data, size);
