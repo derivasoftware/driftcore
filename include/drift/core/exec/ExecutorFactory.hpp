@@ -14,7 +14,10 @@ namespace exec {
 /// PoolExecutor of that many threads otherwise. The default is one job: sequential unless more are asked for.
 class ExecutorFactory {
  public:
+  /// At most most() jobs (REQ-00700-1): more are asked as that many, with the same result.
   static std::unique_ptr<IExecutor> of(std::size_t jobs = 1);
+  /// The most jobs an executor runs: the machine's hardware threads, at least one; one in WebAssembly.
+  static std::size_t most();
 };
 
 }  // namespace exec
