@@ -8,6 +8,11 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.48
+
+- A member line drawn as text is a requirement (REQ-00375-1): its mark first, the member after it, the blanks before
+  the mark left out; integration tests hold it (DS-711)
+
 ## 0.1.47
 
 - Design and knowledge only, nothing a consumer calls changes: why a syntax error after an earlier one is placed from
