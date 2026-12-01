@@ -133,3 +133,20 @@ TEST(TestRegionRuns, AScopedRewindReturnsTheRegionToItsMarkWhenTheScopeEnds) {
   }
   EXPECT_EQ(region.used(), before);
 }
+
+TEST(TestRegionRuns, ACopyHoldsTheSameValuesAtTheSameOffsetsInABlockOfItsOwn) {
+  Region region(128);
+  std::vector<Offset<Row>> rows;
+  for (std::uint32_t i = 0; i < 50; ++i) {
+    rows.push_back(region.allocate<Row>());
+    *region.at(rows.back()) = Row{i, i % 3, Offset<std::uint32_t>{}, 0};
+  }
+  Region snapshot(region);  // a snapshot: the bytes are the values
+  for (std::uint32_t i = 0; i < 50; ++i) region.at(rows[i])->id = 1000 + i;  // the original moves on
+  for (std::uint32_t i = 0; i < 50; ++i) EXPECT_EQ(snapshot.at(rows[i])->id, i);
+  EXPECT_EQ(snapshot.used(), region.used());
+  EXPECT_NE(snapshot.data(), region.data());
+  Region assigned(16);
+  assigned = snapshot;
+  EXPECT_EQ(assigned.at(rows[49])->kind, 49u % 3);
+}

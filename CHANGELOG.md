@@ -8,6 +8,12 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.50
+
+- memory: a Region copies as bytes into a block of its own (a snapshot: the same values at the same offsets),
+  and Column<T> holds one field of a table, its plain rows one after another in one block, a row named by
+  its index, reset in place for the next reload (DS-728; REQ-00380-1, REQ-00381-1, REQ-00382-1)
+
 ## 0.1.49
 
 - The text drawing of an edge whose route starts with a zero-length segment no longer reads a point before the route

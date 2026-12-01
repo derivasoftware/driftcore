@@ -15,6 +15,20 @@ constexpr std::size_t kReach = 0xFFFFFFFFu;  // the last byte a 32-bit offset ca
 Region::Region(std::size_t estimate)
     : block_(new std::byte[std::max<std::size_t>(estimate, 64)]), capacity_(std::max<std::size_t>(estimate, 64)) {}
 
+Region::Region(const Region& other)
+    : block_(new std::byte[other.capacity_]), capacity_(other.capacity_), used_(other.used_),
+      highWater_(other.highWater_), relocations_(other.relocations_) {
+  std::memcpy(block_.get(), other.block_.get(), used_);
+}
+
+Region& Region::operator=(const Region& other) {
+  if (this != &other) {
+    Region copy(other);
+    *this = std::move(copy);
+  }
+  return *this;
+}
+
 std::uint32_t Region::place(std::size_t bytes, std::size_t alignment) {
   const std::size_t start = (used_ + alignment - 1) / alignment * alignment;
   if (start + bytes > kReach) throw std::length_error("a Region holds at most 4 GiB");
