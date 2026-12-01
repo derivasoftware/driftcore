@@ -94,9 +94,12 @@ add_library(driftcore STATIC ${driftcore_SOURCES})
 add_library(driftcore::driftcore ALIAS driftcore)
 target_include_directories(driftcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(driftcore PUBLIC cxx_std_17)
+# exec's PoolExecutor runs a fixed pool of std::threads
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
 target_link_libraries(
   driftcore
-  PUBLIC driftcore::tree_sitter nlohmann_json::nlohmann_json
+  PUBLIC driftcore::tree_sitter nlohmann_json::nlohmann_json Threads::Threads
   PRIVATE miniz)
 # the memory module's builds (design/ds/memory.ds, the Owner's D1/D2/D9): checked builds abort on a misuse (on by
 # default in Debug), the testing seam of BlockSource (fail the nth block, lower a limit, force a hash) for the tests,

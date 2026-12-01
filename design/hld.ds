@@ -75,6 +75,11 @@ package driftcore {
           kind: library
         }
       }
+      module exec {
+        interface exec {
+          kind: library
+        }
+      }
     }
   }
 }
