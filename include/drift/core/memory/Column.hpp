@@ -119,8 +119,8 @@ class Column {
   // n more rows within the row limit (the Region holds the bytes to its own)
   void rowsFor(std::size_t n) const {
     const std::size_t limit = BlockSource::reach(Reach::ColumnRows);
-    if (n > limit - size_) {  // the rows the column would hold, saturated where they would wrap size_t
-      throw LimitExceeded("Column", limit, size_ + std::min(n, static_cast<std::size_t>(-1) - size_));
+    if (n > limit - size_) {  // the rows the column would hold, or the count asked where that sum would wrap size_t
+      throw LimitExceeded("Column", limit, n > static_cast<std::size_t>(-1) - size_ ? n : size_ + n);
     }
   }
 

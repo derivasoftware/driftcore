@@ -2,6 +2,7 @@
 #define DRIFT_CORE_MEMORY_CSR_HPP
 
 #include <cstdint>
+#include <utility>
 
 #include "drift/core/memory/Column.hpp"
 #include "drift/core/memory/CsrRange.hpp"
@@ -18,6 +19,15 @@ namespace memory {
 class Csr {
  public:
   explicit Csr(std::size_t estimateNodes = 0, std::size_t estimateEdges = 0);
+  Csr(const Csr&) = default;
+  Csr(Csr&&) noexcept = default;
+  /// Copy and swap: the copy is made whole first, so a block that fails leaves this relation as it was (CST-00050-1).
+  Csr& operator=(const Csr& other) {
+    Csr copy(other);
+    *this = std::move(copy);
+    return *this;
+  }
+  Csr& operator=(Csr&&) noexcept = default;
 
   /// over nodes [0, nodes) from pairs (from[i], to[i]); std::invalid_argument for columns of two lengths,
   /// a from past the nodes too (the Owner: bad input throws), LimitExceeded past the node limit; each leaves the last build

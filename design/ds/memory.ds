@@ -12,10 +12,10 @@
 // std::bad_alloc; a build's bad input throws std::invalid_argument; a throwing operation leaves the object as it was;
 // everything that takes no memory is noexcept.
 //
-// INVALIDATION TABLE (the constraint on handles). V valid and unchanged; R valid but may name other data (checked and
-// ASan builds poison it, so a read is reported); X invalid. Columns: P a pointer or reference from at, data or
-// operator[]; O an Offset, row index, id or node; W a view (Strings::view, CsrRange); C a pmr container, or a pointer
-// into one, on an Arena; M a mark. One parameterised test per row: TestLifetimesRuns.<Row>.
+// INVALIDATION TABLE (the constraint on handles). V valid and unchanged; R valid but may name other data (ASan builds
+// poison it, so a read is reported; a checked build stops on an Offset past the use); X invalid. Columns: P a pointer
+// or reference from at, data or operator[]; O an Offset, row index, id or node; W a view (Strings::view, CsrRange);
+// C a pmr container, or a pointer into one, on an Arena; M a mark. One test per row: TestLifetimesRuns.<Row>.
 //   Row                      P   O   W   C   M   notes
 //   AllocateThatRelocates    X   V   X   -   V   Region/Column grow, Strings intern/absorb, Csr build, Bitset resize
 //   AllocateThatFits         V   V   V   V   V   a find never invalidates anything
@@ -2069,6 +2069,7 @@ package driftcore@drift {
         tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.EveryAllocatingOperationIsUnchangedWhenItsNthBlockFails
         tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.EveryMisuseStopsWithItsMessageInACheckedBuild
         tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.EveryLimitThrowsLimitExceededNamingTypeLimitAndRequest
+        tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.ACopyAssignOfStringsOrCsrLeavesTheTargetAsItWasWhenABlockFails
     }
 
     constraint CST-00051-1 {
@@ -2246,7 +2247,7 @@ package driftcore@drift {
       @requirement REQ-00544-1
       @requirement REQ-00551-1
       @constraint CST-00058-1
-      title: One parameterised test per row of the table holds every kind of handle across the operation under ASan, with poisoning on (the test seam), and uses each as its cell says (catalogue L1-L21)
+      title: One test per row of the table holds every kind of handle across the operation under ASan, with poisoning on (the test seam), and uses each as its cell says (catalogue L1-L21)
       method: test
       tests:
         tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.AllocateThatRelocates
@@ -2691,7 +2692,7 @@ package driftcore@drift {
 
     // interned names: one blob, offset/length/hash columns and an open-addressing table of uint32 slots.
     // Not for: texts that change; ids that must survive a reset.
-    class Strings {
+    class Strings <<=>> {
       @requirement REQ-00542-1
       @requirement REQ-00543-1
       @requirement REQ-00544-1
@@ -2716,6 +2717,7 @@ package driftcore@drift {
       + reset() -> void
       + blobBytes() -> std::size_t
       + slotCount() -> std::size_t
+      operator =(other: Strings) -> Strings          // copy and swap: strong (CST on failures)
       - kMinimumSlots: std::uint32_t = 64
       - static mix(h: std::uint64_t) -> std::uint64_t
       - static hash(text: std::string_view) -> std::uint32_t    // our own, a word at a time (D8)
@@ -2738,7 +2740,7 @@ package driftcore@drift {
 
     // a relation's adjacency: targets[offsets[n] .. offsets[n+1]) for node n.
     // Not for: a relation that changes without a rebuild.
-    class Csr {
+    class Csr <<=>> {
       @requirement REQ-00551-1
       @requirement REQ-00552-1
       @requirement REQ-00553-1
@@ -2756,6 +2758,7 @@ package driftcore@drift {
       + edges() -> std::uint32_t
       + relocations() -> std::size_t
       + reset() -> void
+      operator =(other: Csr) -> Csr                  // copy and swap: strong (CST on failures)
     }
 
     // a dense set over ids [0, size): one bit each, in 64-bit words of a Column; the bits past size are clear.

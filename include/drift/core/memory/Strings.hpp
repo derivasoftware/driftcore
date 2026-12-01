@@ -2,6 +2,7 @@
 #define DRIFT_CORE_MEMORY_STRINGS_HPP
 
 #include <cstdint>
+#include <utility>
 #include <string_view>
 
 #include "drift/core/memory/Column.hpp"
@@ -20,7 +21,16 @@ class Strings {
   using NameId = std::uint32_t;
   static constexpr NameId none() noexcept { return 0xFFFFFFFFu; }
 
-  explicit Strings(std::size_t estimateNames = 0, std::size_t estimateBytes = 0);  // copies and moves are its columns
+  explicit Strings(std::size_t estimateNames = 0, std::size_t estimateBytes = 0);
+  Strings(const Strings&) = default;
+  Strings(Strings&&) noexcept = default;
+  /// Copy and swap: the copy is made whole first, so a block that fails leaves this table as it was (CST-00050-1).
+  Strings& operator=(const Strings& other) {
+    Strings copy(other);
+    *this = std::move(copy);
+    return *this;
+  }
+  Strings& operator=(Strings&&) noexcept = default;
 
   NameId intern(std::string_view text);     ///< its id, adding it when new; text may be a view of one it holds
   NameId find(std::string_view text) const noexcept;  ///< its id, or none()

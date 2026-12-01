@@ -181,12 +181,16 @@ release-publish:
 # misuse aborts here (checked build), handles used after they die are seen (ASan), and the seam runs
 memory-checked:
   extends: [.memory]
+  parallel:
+    matrix:
+      - COMPILER: [gcc, clang]  # poisoning keys on each compiler's ASan (w2:pC's N1)
   script:
+    - if [ "$COMPILER" = clang ]; then export CC=clang CXX=clang++; else export CC=gcc CXX=g++; fi
     - cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_MEMORY_TESTING=ON
       -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
       -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
     - cmake --build build-memory
-    - ctest --test-dir build-memory -L memory -LE benchmark --output-on-failure --output-junit memory-checked.junit.xml
+    - ctest --test-dir build-memory -L memory -LE benchmark --output-on-failure --output-junit memory-checked-$COMPILER.junit.xml
 
 # workers, phases and many readers, under ThreadSanitizer (no seam: its counters are for single-threaded tests)
 memory-tsan:
