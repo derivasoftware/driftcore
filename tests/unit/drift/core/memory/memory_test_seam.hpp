@@ -44,11 +44,14 @@ class Seam {
   void forceHash(std::uint32_t hash) { BlockSource::forceHash(hash); }
   // the blocks taken so far, so a test counts the takes of one operation
   std::size_t taken() const { return BlockSource::taken(); }
+  // every Strings text hashes to `hash`, so texts of one length are told apart by their bytes alone
+  void forceHash(std::uint32_t hash) { BlockSource::forceHash(hash); }
 #else
   void failAt(std::size_t) {}
   void lowerReach(std::string_view, std::size_t) {}
   void forceHash(std::uint32_t) {}
   std::size_t taken() const { return 0; }
+  void forceHash(std::uint32_t) {}
 #endif
 };
 
