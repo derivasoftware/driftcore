@@ -289,8 +289,9 @@ TEST(TestStringsRuns, PastTheLimitsInterningThrowsLimitExceeded) {
   }
 }
 
-// RED on dev/mem-impl 7d3c06b, reported to w2:p3: absorb makes room for every name of the other before it interns,
-// so a table at its name limit refuses names it already holds, though an intern of each would take no room.
+// Names it already holds take no room, through an absorb as through an intern: a table at its name limit absorbs
+// itself and a worker's table of names it holds (found red on 7d3c06b, fixed in eca8f23: absorb makes room only for
+// the names it lacks).
 TEST(TestStringsRuns, AFullTableAbsorbsTheNamesItHolds) {
   DRIFT_REQUIRE_SEAM();
   Seam seam;
