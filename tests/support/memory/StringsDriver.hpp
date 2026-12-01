@@ -28,13 +28,13 @@ class StringsDriver {
   static constexpr const char* name = "Strings";
   static void failAt(std::size_t nth) { failBlockAt(nth); }
   using NameId = std::uint32_t;
-  enum Kind : std::uint8_t { kInternNew, kInternKnown, kInternOwn, kFind, kReset, kAbsorb, kAbsorbSelf, kMove, kFresh, kKinds };
+  enum Kind : std::uint8_t { kInternNew, kInternKnown, kInternOwn, kFind, kReset, kAbsorb, kAbsorbSelf, kMove, kFresh, kCopy, kKinds };
 
   StringsDriver() : strings_(std::make_unique<memory::Strings>(1, 16)) {}  // small: the blob and table grow early
 
   Step draw(Rng& rng) {
     static const Kind weights[] = {kInternNew, kInternNew, kInternNew, kInternNew, kInternKnown, kInternKnown,
-                                   kInternOwn, kInternOwn, kFind, kFind, kFind, kAbsorb, kAbsorbSelf, kMove};
+                                   kInternOwn, kInternOwn, kFind, kFind, kFind, kAbsorb, kAbsorbSelf, kMove, kCopy};
     if (rng() % 256 == 0) return Step{kReset, rng(), rng(), rng()};
     if (rng() % 128 == 0) return Step{kFresh, rng(), rng(), rng()};
     return Step{static_cast<std::uint8_t>(weights[rng() % (sizeof weights / sizeof weights[0])]), rng(), rng(), rng()};
@@ -107,6 +107,19 @@ class StringsDriver {
         ids_.clear();
         texts_.clear();
         break;
+      case kCopy: {
+        // a copy holds the same names and is an interner of its own: what it interns the source does not hold
+        memory::Strings copy = t;
+        const std::string extra = "\x01copy-only-" + std::to_string(s.a);
+        if (copy.size() != t.size()) throw Mismatch("a copy holds another number of names");
+        for (NameId id = 0; id < t.size(); id += 1 + static_cast<NameId>(s.b % 7))
+          if (copy.view(id) != t.view(id)) throw Mismatch("a copy's text differs from the source's");
+        if (t.find(extra) == memory::Strings::none()) {
+          copy.intern(extra);
+          if (t.find(extra) != memory::Strings::none()) throw Mismatch("interning into a copy changed the source");
+        }
+        break;
+      }
     }
     invariants();
     if (!texts_.empty()) check(static_cast<NameId>(s.c % texts_.size()));
@@ -120,7 +133,7 @@ class StringsDriver {
   }
 
   static std::string describe(const Step& s) {
-    static const char* names[] = {"intern-new", "intern-known", "intern-own", "find", "reset", "absorb", "absorb-self", "move", "fresh"};
+    static const char* names[] = {"intern-new", "intern-known", "intern-own", "find", "reset", "absorb", "absorb-self", "move", "fresh", "copy"};
     return std::string(names[s.kind % kKinds]) + " " + std::to_string(s.a) + " " + std::to_string(s.b);
   }
 
