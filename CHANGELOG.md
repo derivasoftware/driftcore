@@ -8,6 +8,13 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.51
+
+- A text with no carriage return is read as it is, and one with CRLF line ends in runs between them, instead of a
+  byte at a time; the text is moved into the parsed file, not copied again. What a consumer gets is the same: CRLF read
+  as LF, every line and column where it was, now a requirement of its own (REQ-00376-1, draft). On DriftSpec's design
+  parsing runs 7% fewer instructions (DS-727).
+
 ## 0.1.50
 
 - memory: a Region copies as bytes into a block of its own (a snapshot: the same values at the same offsets),

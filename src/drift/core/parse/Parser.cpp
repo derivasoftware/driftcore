@@ -44,19 +44,32 @@ ParsedFile Parser::parseText(const std::string& path, const std::string& text) {
   }
   // a file written on Windows ends its lines in CRLF: read as LF, so no text the model keeps ends in a
   // carriage return; lines and columns stay where they were (DS-315)
+  // a text with no carriage return is read as it is; one with them is copied in runs between them, not a byte at a
+  // time, and the text is moved into the file, not copied again (REQ-00376-1)
   std::string read;
-  read.reserve(text.size());
-  for (std::size_t i = 0; i < text.size(); ++i)
-    if (!(text[i] == '\r' && i + 1 < text.size() && text[i + 1] == '\n')) read += text[i];
+  if (text.find('\r') == std::string::npos) {
+    read = text;
+  } else {
+    read.reserve(text.size());
+    std::size_t from = 0;
+    for (std::size_t cr = text.find('\r'); cr != std::string::npos; cr = text.find('\r', cr + 1)) {
+      if (cr + 1 < text.size() && text[cr + 1] == '\n') {
+        read.append(text, from, cr - from);
+        from = cr + 1;
+      }
+    }
+    read.append(text, from, std::string::npos);
+  }
   ParsedFile file;
   file.path = path;
   file.language = language_;
-  file.text = read;
-  TSTree* raw = ts_parser_parse_string(parser_.get(), nullptr, read.c_str(), static_cast<uint32_t>(read.size()));
+  file.text = std::move(read);
+  const std::string& read_ = file.text;
+  TSTree* raw = ts_parser_parse_string(parser_.get(), nullptr, read_.c_str(), static_cast<uint32_t>(read_.size()));
   file.tree = std::shared_ptr<TSTree>(raw, ts_tree_delete);
   file.hasSyntaxErrors = ts_node_has_error(ts_tree_root_node(raw));
   if (!file.hasSyntaxErrors) return file;
-  const SyntaxError syntax(read, *language_);
+  const SyntaxError syntax(read_, *language_);
   if (!syntax.place(ts_tree_root_node(raw), file)) {
     file.errorLine = 1;  // an error the walk cannot place: the file, as before
     file.errorColumn = 1;
