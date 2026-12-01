@@ -168,6 +168,56 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00520-1 {
+      status: draft
+      @refines REQ-00400-1
+      title: The parser shall parse the files of a workspace through an executor of N jobs, one unit per file, and give the files of one thread, in the order given
+      text:
+        Handed an executor (driftcore's exec), the parser runs one unit per file: each worker parses with a parser of its
+        own over the same language, and each file's tree, text and errors land in that file's slot, read back in the
+        order the files were given. At -j1, the sequential executor every caller gets by default, it is the loop of
+        REQ-00400-1; at any N the files are byte for byte the same.
+      rationale:
+        The Owner, 2026-12-01: driftcore is oriented to parallelism and enables it like make, -j1 by default and -jN on
+        request with byte-identical results; every gain is measured at -j1. A workspace's files are independent
+        (CST-00521-1), so they are parse's units; exec keeps the results byte-identical (CST-00018-1) as long as a unit
+        writes only its own slot (CST-00019-1). On DriftSpec's design ds check went from 238 ms at -j1 to 215 ms at -j8
+        (STORE phase 2, spike/parse-fast; DS-747).
+      tags: parse, workspace, exec
+      verification VER-00520-1 {
+        status: draft
+        title: An integration test parses forty-two files through executors of 1, 2, 4 and 8 jobs twenty times each and finds every file byte for byte what one thread gives, in the order given
+        method: test
+        tests:
+          tests/integration/drift/core/parse/test_parse_all.cpp::TestParseAll.FilesParsedThroughAnExecutorOfAnyJobsAreWhatOneThreadGives
+      }
+    }
+
+    constraint CST-00521-1 {
+      tags: parse, exec
+      status: draft
+      category: design
+      bok: BOK-00009-1
+      title: Parsing a file shall depend on nothing but its text and its language
+      text:
+        A file's tree, its text as read and its syntax errors follow from its text and the language it is read in
+        alone: no parser state outlives a file, the language's tables and its external scanner hold nothing between
+        calls, and no file reads another. So files may be parsed in any order, by any parser of the language, at once.
+      rationale:
+        It is what makes a file a unit of work for exec (REQ-00520-1): with it, -jN gives what -j1 gives. A language
+        whose external scanner kept state between files would break it, and parse would have to stay in one thread for
+        that language (DS-747).
+    }
+
+    verification VER-00521-1 {
+      status: draft
+      @constraint CST-00521-1
+      title: An integration test finds a file parsed alone, by a parser that read every other file and on four workers at once the same, byte for byte
+      method: test
+      tests:
+        tests/integration/drift/core/parse/test_parse_all.cpp::TestParseAll.AFilesParseDependsOnItsTextAndLanguageAlone
+    }
+
     // ---- what parse is, as requirements and the rules that hold them (DS-374) ---------------------------------------
     requirement REQ-00176-1 {
       tags: architecture, parse
@@ -210,11 +260,13 @@ package driftcore@drift {
     }
 
     // ---- the principles of parse, as rules (DS-374) -----------------------------------------------------------
+    // exec runs a phase of any module and knows nothing of what it runs (exec.ds): parse may hand its files to it
+    // (REQ-00520-1, DS-747) and still read only syntax
     rule parse-depends-only-on-text {
-      title: no class of parse depends on a module of the core but text, so parsing reads syntax and what it means is the tool's
+      title: no class of parse depends on a module of the core but text and exec, so parsing reads syntax and what it means is the tool's
       @requirement REQ-00176-1
       for class c in driftcore@drift@core::parse
-      never depends(c, x), x in driftcore@drift@core, not x in driftcore@drift@core::parse, not x in driftcore@drift@core::text
+      never depends(c, x), x in driftcore@drift@core, not x in driftcore@drift@core::parse, not x in driftcore@drift@core::text, not x in driftcore@drift@core::exec
     }
 
     rule parse-operations-belong-to-classes {
@@ -265,6 +317,10 @@ package driftcore@drift {
       + language() -> TSLanguage             // the grammar it reads with; a parsed file carries it in its tree (DS-374)
       + parseAll(texts: std::vector<std::pair<std::string, std::string>>) -> std::vector<ParsedFile> {
         @requirement REQ-00400-1
+      }
+      + parseAll(texts: std::vector<std::pair<std::string, std::string>>, executor: driftcore@drift@core::exec::IExecutor) -> std::vector<ParsedFile> {
+        @requirement REQ-00520-1
+        @constraint CST-00521-1
       }
       + parseText(path: std::string, text: std::string) -> ParsedFile {
         @requirement REQ-00376-1

@@ -8,6 +8,13 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.56
+
+- `Parser::parseAll(texts, executor)`: a workspace's files parsed through driftcore's exec, one unit per file, each
+  worker with a parser of its own, each file in its own slot; at any number of jobs the files are byte for byte those
+  of one thread, and one thread stays the default (REQ-00520-1). A file's parse depends on its text and language alone
+  (CST-00521-1), explained in BOK-00009-1. `parseAll(texts)` is the same call with the sequential executor (DS-747).
+
 ## 0.1.55
 
 - `IComposer::compose` refuses a temporary document where the call is written: a figure points into the document it
