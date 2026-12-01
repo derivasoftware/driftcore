@@ -396,12 +396,14 @@ package driftcore@drift {
         the store research (spike/store-poc, SPEEDUP.md): the rule engine's facts over dense ids and the
         data-oriented store hold their tables as columns of plain rows (the Owner's layout principle, BOK-00007-1).
         Use: the columns of an identity graph or of a rule engine's facts, scanned field by field.
-      verification VER-00441-1 {
+      verification VER-00441-2 {
         status: draft
-        title: An integration test fills two columns of one table row by row and in bulk past their first block, and reads every row by its index and through one pointer
+        title: Integration tests fill two columns of one table row by row and in bulk past their first block and read every row by its index and through one pointer, and push and append rows of a column into itself while its block moves
+        rationale: Revision 2 (DS-739): push and append read their argument after allocate could move the block, a use-after-free when the argument was a row of the same column; the regression test is the second one.
         method: test
         tests:
           tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.AColumnHoldsAFieldsRowsInOneBlockEachNamedByItsIndex
+          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.ARowOfTheColumnItselfIsPushedAndAppendedEvenWhenTheBlockMoves
       }
     }
 

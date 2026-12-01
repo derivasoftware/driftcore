@@ -8,6 +8,11 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.52
+
+- memory: Column's push and append take a row of the same column safely: they read their argument before
+  the block can move, where they read it after and touched freed memory when it relocated (DS-739; VER-00441-2)
+
 ## 0.1.51
 
 - A text with no carriage return is read as it is, and one with CRLF line ends in runs between them, instead of a
