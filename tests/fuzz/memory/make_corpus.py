@@ -2,7 +2,8 @@
 """Writes the seed corpus of the memory module's libFuzzer targets (MEMORY-TEST-CATALOGUE.md section 8, P2).
 
 Each seed is a scenario written as steps a reader can follow, encoded as the targets read them
-(tests/support/Property.hpp, fuzz()): seven bytes a step, the kind and three 16-bit little-endian numbers. A kind is
+(tests/support/Property.hpp, fuzz()): seven bytes a step, the kind and three 16-bit little-endian numbers; the kind
+byte's top two bits, when set, make that step's first, second or third block request fail (none here). A kind is
 its index in the driver's Kind enum, so the names below follow each driver's enum in order; a driver that gains a kind
 adds it last and this file with it, and the seeds are written again (python3 make_corpus.py).
 
