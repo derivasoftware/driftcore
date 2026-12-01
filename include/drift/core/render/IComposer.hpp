@@ -15,6 +15,9 @@ class IComposer {
   virtual ~IComposer() = default;
   /// The figure of `doc`, within `width`.
   virtual Figure compose(const IrDocument& doc, int width) const = 0;
+  /// A temporary document is not composed (DS-725): a figure may point into the document it was composed from, which
+  /// must outlive it, and a temporary ends with the call's full expression.
+  Figure compose(const IrDocument&& doc, int width) const = delete;
 };
 
 }  // namespace render
