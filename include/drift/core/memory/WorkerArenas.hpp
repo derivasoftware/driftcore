@@ -20,7 +20,7 @@ class WorkerArenas {
   WorkerArenas(std::size_t workers, std::size_t estimate);
 
   Arena& of(std::size_t worker) noexcept {
-    DRIFT_MEMORY_EXPECT(worker < arenas_.size(), "WorkerArenas::of", "a worker past the count");
+    Misuse::expect(worker < arenas_.size(), "WorkerArenas::of", "a worker past the count");
     return *arenas_[worker];
   }
   std::size_t workers() const noexcept { return arenas_.size(); }

@@ -20,17 +20,13 @@ class Strings {
   using NameId = std::uint32_t;
   static constexpr NameId none() noexcept { return 0xFFFFFFFFu; }
 
-  explicit Strings(std::size_t estimateNames = 0, std::size_t estimateBytes = 0);
-  Strings(const Strings&) = default;
-  Strings& operator=(const Strings&) = default;
-  Strings(Strings&&) noexcept = default;
-  Strings& operator=(Strings&&) noexcept = default;
+  explicit Strings(std::size_t estimateNames = 0, std::size_t estimateBytes = 0);  // copies and moves are its columns
 
   NameId intern(std::string_view text);     ///< its id, adding it when new; text may be a view of one it holds
   NameId find(std::string_view text) const noexcept;  ///< its id, or none()
   /// the exact bytes of an id; valid until the next intern, absorb or reset
   std::string_view view(NameId id) const noexcept {
-    DRIFT_MEMORY_EXPECT(id < size(), "Strings::view", "an id past the size");
+    Misuse::expect(id < size(), "Strings::view", "an id past the size");
     return std::string_view(blob_.data() + offset_[id], length_[id]);
   }
   /// interns other's texts in other's id order; answer[i] is the id here of other's id i

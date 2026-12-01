@@ -4,7 +4,6 @@
 #include <gtest/gtest.h>
 
 // written ahead of the code (the memory module's redesign): until Strings.hpp exists, the fixture says so and skips
-#if __has_include("drift/core/memory/Strings.hpp")
 
 #include "../../../../support/memory/StringsDriver.hpp"
 
@@ -30,7 +29,3 @@ TEST_F(TestStringsModel, TheTableStaysUnderThreeQuartersFullAfterEveryStep) {
 }
 
 }  // namespace
-
-#else
-TEST(TestStringsModel, WaitsForTheDesignedHeader) { GTEST_SKIP() << "drift/core/memory/Strings.hpp is not written yet"; }
-#endif

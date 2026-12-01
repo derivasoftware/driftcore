@@ -4,7 +4,6 @@
 #include <gtest/gtest.h>
 
 // written ahead of the code (the memory module's redesign): until Bitset.hpp exists, the fixture says so and skips
-#if __has_include("drift/core/memory/Bitset.hpp")
 
 #include "../../../../support/memory/BitsetDriver.hpp"
 
@@ -30,7 +29,3 @@ TEST_F(TestBitsetModel, TheBitsPastTheSizeStayClearAfterEveryStep) {
 }
 
 }  // namespace
-
-#else
-TEST(TestBitsetModel, WaitsForTheDesignedHeader) { GTEST_SKIP() << "drift/core/memory/Bitset.hpp is not written yet"; }
-#endif

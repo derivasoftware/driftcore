@@ -75,7 +75,7 @@ void BlockSource::failAt(std::size_t nth) noexcept { seam().failAt = nth; }
 void BlockSource::lowerReach(std::string_view type, std::size_t limit) noexcept {
   std::size_t k = 0;
   while (k + 1 < kKinds && kName[k] != type) ++k;
-  DRIFT_MEMORY_EXPECT(kName[k] == type, "BlockSource::lowerReach", "a type with no limit");
+  Misuse::expect(kName[k] == type, "BlockSource::lowerReach", "a type with no limit");
   seam().reach[k] = limit;
 }
 
@@ -91,6 +91,13 @@ void BlockSource::restore() noexcept {
   seam() = Seam{};
   seam().taken = taken;
 }
+#else
+// outside a testing build the seam does nothing: no failure, no limit lowered, no hash forced, no count
+void BlockSource::failAt(std::size_t) noexcept {}
+void BlockSource::lowerReach(std::string_view, std::size_t) noexcept {}
+void BlockSource::forceHash(std::uint32_t) noexcept {}
+std::size_t BlockSource::taken() noexcept { return 0; }
+void BlockSource::restore() noexcept {}
 #endif
 
 }  // namespace memory

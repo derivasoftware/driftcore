@@ -48,12 +48,12 @@ class Region {
   /// The values at an offset; valid until the next allocate, append, trim, reset or move (see the table).
   template <class T>
   T* at(Offset<T> offset) noexcept {
-    DRIFT_MEMORY_EXPECT(inside(offset.bytes, sizeof(T)), "Region::at", "an offset past what the region holds");
+    Misuse::expect(inside(offset.bytes, sizeof(T)), "Region::at", "an offset past what the region holds");
     return reinterpret_cast<T*>(block_ + offset.bytes);
   }
   template <class T>
   const T* at(Offset<T> offset) const noexcept {
-    DRIFT_MEMORY_EXPECT(inside(offset.bytes, sizeof(T)), "Region::at", "an offset past what the region holds");
+    Misuse::expect(inside(offset.bytes, sizeof(T)), "Region::at", "an offset past what the region holds");
     return reinterpret_cast<const T*>(block_ + offset.bytes);
   }
 

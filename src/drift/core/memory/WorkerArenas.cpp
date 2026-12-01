@@ -7,7 +7,7 @@ namespace core {
 namespace memory {
 
 WorkerArenas::WorkerArenas(std::size_t workers, std::size_t estimate) {
-  DRIFT_MEMORY_EXPECT(workers != 0, "WorkerArenas::WorkerArenas", "a phase with no worker");
+  Misuse::expect(workers != 0, "WorkerArenas::WorkerArenas", "a phase with no worker");
   const std::size_t count = std::max<std::size_t>(workers, 1);
   arenas_.reserve(count);
   for (std::size_t w = 0; w < count; ++w) arenas_.push_back(std::make_unique<Arena>(estimate));

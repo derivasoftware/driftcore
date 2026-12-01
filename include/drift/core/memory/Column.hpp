@@ -62,9 +62,8 @@ class Column {
                        std::less_equal<const T*>()(values + n, rows + size_);
     const bool outside = rows == nullptr || std::less_equal<const T*>()(values + n, rows) ||
                          std::greater_equal<const T*>()(values, end);
-    DRIFT_MEMORY_EXPECT(among || outside, "Column::append",
+    Misuse::expect(among || outside, "Column::append",
                         "a range neither wholly among the rows nor wholly outside the block");
-    static_cast<void>(outside);  // read only by the check
     const std::size_t from = among ? static_cast<std::size_t>(values - rows) : 0;
     rowsFor(n);
     T* into = region_.at(region_.template allocate<T>(n));
@@ -82,18 +81,18 @@ class Column {
   }
   /// keeps the rows below `rows` and the block
   void truncate(std::uint32_t rows) noexcept {
-    DRIFT_MEMORY_EXPECT(rows <= size_, "Column::truncate", "a truncate past the size");
+    Misuse::expect(rows <= size_, "Column::truncate", "a truncate past the size");
     if (rows >= size_) return;
     region_.rewind(static_cast<std::uint32_t>(sizeof(T) * rows));
     size_ = rows;
   }
 
   T& operator[](std::uint32_t row) noexcept {
-    DRIFT_MEMORY_EXPECT(row < size_, "Column::operator[]", "a row past the size");
+    Misuse::expect(row < size_, "Column::operator[]", "a row past the size");
     return data()[row];
   }
   const T& operator[](std::uint32_t row) const noexcept {
-    DRIFT_MEMORY_EXPECT(row < size_, "Column::operator[]", "a row past the size");
+    Misuse::expect(row < size_, "Column::operator[]", "a row past the size");
     return data()[row];
   }
   T* data() noexcept { return reinterpret_cast<T*>(const_cast<std::byte*>(region_.data())); }

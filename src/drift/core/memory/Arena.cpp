@@ -40,7 +40,7 @@ Arena::~Arena() {
 }
 
 void* Arena::do_allocate(std::size_t bytes, std::size_t alignment) {
-  DRIFT_MEMORY_EXPECT(alignment != 0 && (alignment & (alignment - 1)) == 0 && alignment <= kMaxAlignment,
+  Misuse::expect(alignment != 0 && (alignment & (alignment - 1)) == 0 && alignment <= kMaxAlignment,
                       "Arena::allocate", "an alignment that is not a power of two up to 4 KiB");
   if (bytes > kMax - alignment) throw std::bad_alloc();
   // where the request goes, decided before anything changes: the current chunk, a kept one after it, or a new one
@@ -90,7 +90,7 @@ void Arena::do_deallocate(void* p, std::size_t bytes, std::size_t alignment) noe
     const std::size_t standing = k < current_ ? chunks_[k].filled : k == current_ ? used_ : 0;
     live = end <= standing;
   }
-  DRIFT_MEMORY_EXPECT(live, "Arena::deallocate", "memory a rewind, reset or trim already gave back");
+  Misuse::expect(live, "Arena::deallocate", "memory a rewind, reset or trim already gave back");
 #else
   static_cast<void>(p);
   static_cast<void>(bytes);
@@ -99,8 +99,7 @@ void Arena::do_deallocate(void* p, std::size_t bytes, std::size_t alignment) noe
 
 void Arena::rewind(ArenaMark mark) noexcept {
   const bool behind = mark.chunk < current_ || (mark.chunk == current_ && mark.used <= used_);
-  static_cast<void>(behind);  // read only by the check
-  DRIFT_MEMORY_EXPECT(behind, "Arena::rewind", "a mark ahead of where the arena stands");
+  Misuse::expect(behind, "Arena::rewind", "a mark ahead of where the arena stands");
   for (std::size_t k = mark.chunk; k < current_; ++k) {
     before_ -= chunks_[k].filled;
     chunks_[k].filled = 0;
@@ -110,7 +109,7 @@ void Arena::rewind(ArenaMark mark) noexcept {
 }
 
 void Arena::trim() noexcept {
-  DRIFT_MEMORY_EXPECT(inUse() == 0, "Arena::trim", "a trim while memory is in use");
+  Misuse::expect(inUse() == 0, "Arena::trim", "a trim while memory is in use");
   for (std::size_t k = 1; k < chunks_.size(); ++k) BlockSource::give(chunks_[k].bytes, chunks_[k].size);
   chunks_.resize(1);
   current_ = 0;

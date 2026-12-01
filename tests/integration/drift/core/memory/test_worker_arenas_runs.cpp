@@ -3,7 +3,6 @@
 // section 11: TH1, TH2, TH5, TH6). Misuse (a worker past the count) aborts in checked builds: a death test elsewhere.
 #include <gtest/gtest.h>
 
-#if __has_include("drift/core/memory/WorkerArenas.hpp")
 #include <cstddef>
 #include <cstdint>
 #include <memory_resource>
@@ -95,6 +94,3 @@ TEST_F(TestWorkerArenasRuns, NoTwoWorkersArenasShareACacheLine) {
 }
 
 }  // namespace
-#else
-TEST(TestWorkerArenasRuns, WaitsForTheDesignedHeader) { GTEST_SKIP() << "drift/core/memory/WorkerArenas.hpp is not written yet"; }
-#endif

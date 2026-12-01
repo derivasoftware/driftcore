@@ -12,6 +12,22 @@ namespace memory {
 /// which throw.
 class Misuse {
  public:
+#if defined(DRIFT_MEMORY_CHECKS)
+  static constexpr bool kChecked = true;
+#else
+  static constexpr bool kChecked = false;
+#endif
+
+  /// Checks a precondition in a checked build; nothing in Release, where the condition is not even needed.
+  static void expect(bool holds, const char* where, const char* what) noexcept {
+    if constexpr (kChecked) {
+      if (!holds) stop(where, what);
+    } else {
+      static_cast<void>(holds);
+      static_cast<void>(where);
+      static_cast<void>(what);
+    }
+  }
   [[noreturn]] static void stop(const char* where, const char* what) noexcept;
 };
 
@@ -19,12 +35,5 @@ class Misuse {
 }  // namespace core
 }  // namespace drift
 
-// Checks a precondition in checked builds (DRIFT_MEMORY_CHECKS: Debug, sanitizer and test builds); nothing in Release.
-#if defined(DRIFT_MEMORY_CHECKS)
-#define DRIFT_MEMORY_EXPECT(condition, where, what) \
-  ((condition) ? static_cast<void>(0) : ::drift::core::memory::Misuse::stop(where, what))
-#else
-#define DRIFT_MEMORY_EXPECT(condition, where, what) static_cast<void>(0)
-#endif
 
 #endif  // DRIFT_CORE_MEMORY_MISUSE_HPP

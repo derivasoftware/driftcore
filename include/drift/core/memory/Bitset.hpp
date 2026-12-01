@@ -23,17 +23,17 @@ class Bitset {
 
   void resize(std::uint32_t bits);  ///< every id clear at the new size; the block kept
   void set(std::uint32_t id) noexcept {
-    DRIFT_MEMORY_EXPECT(id < bits_, "Bitset::set", "an id past the size");
+    Misuse::expect(id < bits_, "Bitset::set", "an id past the size");
     changed();
     words_[id >> 6] |= bit(id);
   }
   void clear(std::uint32_t id) noexcept {
-    DRIFT_MEMORY_EXPECT(id < bits_, "Bitset::clear", "an id past the size");
+    Misuse::expect(id < bits_, "Bitset::clear", "an id past the size");
     changed();
     words_[id >> 6] &= ~bit(id);
   }
   bool test(std::uint32_t id) const noexcept {
-    DRIFT_MEMORY_EXPECT(id < bits_, "Bitset::test", "an id past the size");
+    Misuse::expect(id < bits_, "Bitset::test", "an id past the size");
     return (words_[id >> 6] & bit(id)) != 0;
   }
   std::uint32_t count() const noexcept;
@@ -44,18 +44,16 @@ class Bitset {
   void intersect(const Bitset& other) noexcept;  ///< this &= other
   void subtract(const Bitset& other) noexcept;   ///< this &= ~other
 
-  /// calls f(id) for every member, ascending; f must not change the set (checked builds count the changes)
+  /// calls f with each member, lowest id first; f must not change the set (checked builds count the changes)
   template <class F>
   void forEach(F f) const {
-#if defined(DRIFT_MEMORY_CHECKS)
     const std::uint64_t before = changes_;
-#endif
     const std::uint32_t words = words_.size();
     for (std::uint32_t w = 0; w < words; ++w) {
       std::uint64_t word = words_.data()[w];
       while (word != 0) {
         f(w * 64u + static_cast<std::uint32_t>(__builtin_ctzll(word)));
-        DRIFT_MEMORY_EXPECT(changes_ == before, "Bitset::forEach", "the visit changed the set");
+        Misuse::expect(changes_ == before, "Bitset::forEach", "the visit changed the set");
         word &= word - 1;
       }
     }
@@ -67,21 +65,15 @@ class Bitset {
  private:
   static std::uint64_t bit(std::uint32_t id) noexcept { return std::uint64_t{1} << (id & 63u); }
   void sameSize(const Bitset& other, const char* where) const noexcept {
-    static_cast<void>(other);
-    static_cast<void>(where);
-    DRIFT_MEMORY_EXPECT(other.bits_ == bits_, where, "a set of another size");
+    Misuse::expect(other.bits_ == bits_, where, "a set of another size");
   }
   void changed() noexcept {
-#if defined(DRIFT_MEMORY_CHECKS)
-    ++changes_;
-#endif
+    if constexpr (Misuse::kChecked) ++changes_;  // what forEach compares, in checked builds
   }
 
   Column<std::uint64_t> words_;
   std::uint32_t bits_ = 0;
-#if defined(DRIFT_MEMORY_CHECKS)
-  std::uint64_t changes_ = 0;
-#endif
+  std::uint64_t changes_ = 0;  ///< counted in checked builds only; the class is the same in every build
 };
 
 }  // namespace memory

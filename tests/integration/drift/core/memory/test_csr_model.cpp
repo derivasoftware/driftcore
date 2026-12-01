@@ -4,7 +4,6 @@
 #include <gtest/gtest.h>
 
 // written ahead of the code (the memory module's redesign): until Csr.hpp exists, the fixture says so and skips
-#if __has_include("drift/core/memory/Csr.hpp")
 
 #include "../../../../support/memory/CsrDriver.hpp"
 
@@ -24,7 +23,3 @@ TEST_F(TestCsrModel, RandomRelationsMatchAListOfLists) {
 }
 
 }  // namespace
-
-#else
-TEST(TestCsrModel, WaitsForTheDesignedHeader) { GTEST_SKIP() << "drift/core/memory/Csr.hpp is not written yet"; }
-#endif

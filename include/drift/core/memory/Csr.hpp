@@ -32,7 +32,7 @@ class Csr {
   /// a from past the nodes too (the Owner: bad input throws), LimitExceeded past the node limit; each leaves the last build
   void build(std::uint32_t nodes, const Column<std::uint32_t>& from, const Column<std::uint32_t>& to);
   CsrRange targets(std::uint32_t node) const noexcept {
-    DRIFT_MEMORY_EXPECT(node < nodes(), "Csr::targets", "a node past the nodes");
+    Misuse::expect(node < nodes(), "Csr::targets", "a node past the nodes");
     const std::uint32_t* t = targets_.data();
     const std::uint32_t* o = offsets_.data();
     return CsrRange{t + o[node], t + o[node + 1]};

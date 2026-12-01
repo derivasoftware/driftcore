@@ -115,7 +115,7 @@ std::uint32_t Region::append(const Region& other) {
 }
 
 void Region::rewind(std::uint32_t mark) noexcept {
-  DRIFT_MEMORY_EXPECT(mark <= used_, "Region::rewind", "a mark ahead of where the region stands");
+  Misuse::expect(mark <= used_, "Region::rewind", "a mark ahead of where the region stands");
   if (mark < used_) {
     std::memset(block_ + mark, 0, used_ - mark);  // every byte past the use is zero (D4)
     used_ = mark;

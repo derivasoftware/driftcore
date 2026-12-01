@@ -15,8 +15,7 @@ namespace memory {
 class RegionRewind {
  public:
   explicit RegionRewind(Region& region) noexcept : region_(region), mark_(region.mark()) {}
-  RegionRewind(const RegionRewind&) = delete;
-  RegionRewind& operator=(const RegionRewind&) = delete;
+  RegionRewind(RegionRewind&&) = delete;  // and so no copy and no assignment
   ~RegionRewind() { region_.rewind(mark_); }
 
  private:
@@ -29,8 +28,7 @@ class RegionRewind {
 class ArenaRewind {
  public:
   explicit ArenaRewind(Arena& arena) noexcept : arena_(arena), mark_(arena.mark()) {}
-  ArenaRewind(const ArenaRewind&) = delete;
-  ArenaRewind& operator=(const ArenaRewind&) = delete;
+  ArenaRewind(ArenaRewind&&) = delete;  // and so no copy and no assignment
   ~ArenaRewind() { arena_.rewind(mark_); }
 
  private:

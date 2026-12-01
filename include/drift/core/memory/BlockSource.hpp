@@ -39,7 +39,7 @@ class BlockSource {
   /// Strings' hash of a text: the computed one, or the forced one in a testing build
   static std::uint32_t hashed(std::uint32_t computed) noexcept;
 
-#if defined(DRIFT_MEMORY_TESTING)
+  // the seam: declared in every build, acting only in DRIFT_MEMORY_TESTING builds
   static void failAt(std::size_t nth) noexcept;  ///< the nth take from now throws std::bad_alloc; 0 = never
   /// a kind's limit, by the name a LimitExceeded carries ("Region", "Column", "Strings names", "Strings bytes", "Csr",
   /// "Bitset"); another name is a misuse
@@ -47,7 +47,6 @@ class BlockSource {
   static void forceHash(std::uint32_t hash) noexcept;  ///< every Strings text hashes to `hash`
   static std::size_t taken() noexcept;                 ///< the takes so far
   static void restore() noexcept;                      ///< no failure, every limit and the hash as they are by default
-#endif
 };
 
 }  // namespace memory

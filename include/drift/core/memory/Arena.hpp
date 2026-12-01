@@ -34,10 +34,7 @@ class alignas(64) Arena final : public std::pmr::memory_resource {
   static constexpr std::size_t kMaxAlignment = 4096;
 
   explicit Arena(std::size_t estimate = kMinimumChunk);
-  Arena(const Arena&) = delete;
-  Arena& operator=(const Arena&) = delete;
-  Arena(Arena&&) = delete;
-  Arena& operator=(Arena&&) = delete;
+  Arena(Arena&&) = delete;  // and so no copy and no assignment either: containers hold its address
   ~Arena() override;
 
   ArenaMark mark() const noexcept { return ArenaMark{current_, used_}; }
