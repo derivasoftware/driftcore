@@ -15,6 +15,7 @@ namespace render {
 class BoxesSvgComposer : public IComposer {
  public:
   BoxesSvgComposer(const Metrics& metrics, const Notation& notation) : metrics_(metrics), notation_(notation) {}
+  using IComposer::compose;  // a temporary document is not composed (DS-725)
   Figure compose(const IrDocument& doc, int width) const override;
 
  private:

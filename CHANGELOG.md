@@ -8,6 +8,12 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.55
+
+- `IComposer::compose` refuses a temporary document where the call is written: a figure points into the document it
+  was composed from, which must outlive it. The sequence composer's test composed a temporary one and read it after
+  it ended; every drawing draws the same bytes (DS-725; REQ-00519-1)
+
 ## 0.1.54
 
 - exec: a new module runs a phase of independent units, sequentially by default (`ExecutorFactory::of()`) or on a
