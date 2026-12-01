@@ -6,8 +6,11 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <list>
 #include <memory>
 #include <memory_resource>
+#include <new>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -21,6 +24,7 @@
 #include "drift/core/memory/Region.hpp"
 #include "drift/core/memory/Strings.hpp"
 #include "../../../../unit/drift/core/memory/memory_test_build.hpp"
+#include "../../../../unit/drift/core/memory/memory_test_seam.hpp"
 
 using namespace drift::core::memory;
 
@@ -41,6 +45,12 @@ T read(const T* p) {
 #define EXPECT_POISONED(statement)                         \
   do {                                                     \
     if (DRIFT_TEST_ASAN) EXPECT_DEATH(statement, "use-after-poison"); \
+  } while (0)
+// an X cell for a container: the free a checked build stops, or ASan's report when the container's destructor reads
+// its own poisoned nodes first (a list walks them); either way the stale container is seen
+#define EXPECT_STALE_CONTAINER(statement)                                                     \
+  do {                                                                                        \
+    if (DRIFT_TEST_CHECKED_BUILD) EXPECT_DEATH(statement, "misuse|use-after-poison"); \
   } while (0)
 // an X cell a checked build stops
 #define EXPECT_MISUSE(statement)                                     \
@@ -66,6 +76,9 @@ TEST(TestLifetimesRuns, AllocateThatRelocates) {
   EXPECT_EQ(region.at(o)[3], 33u);     // O: V
   EXPECT_EQ(m, 64u);                   // M: V
   EXPECT_FREED(read(p + 3));           // P: X
+  region.rewind(m);                    // and the mark still rewinds to where the region stood
+  EXPECT_EQ(region.used(), 64u);
+  EXPECT_EQ(region.at(o)[3], 33u);
 
   Column<std::uint32_t> rows;
   for (std::uint32_t i = 0; rows.size() < rows.capacityRows(); ++i) rows.push(i);
@@ -142,6 +155,10 @@ TEST(TestLifetimesRuns, RewindAtOrBelow) {
   EXPECT_POISONED(read(p));                         // P: R
   EXPECT_MISUSE(static_cast<void>(region.at(after)));  // O: X in a checked build
   EXPECT_MISUSE(region.rewind(later));              // M after the mark: X
+  const Offset<std::uint32_t> again = region.allocate<std::uint32_t>(4);  // the bytes handed out again
+  ASSERT_EQ(again.bytes, after.bytes);
+  EXPECT_EQ(read(p), 0u);                // P: R, valid again and naming the new (zero-filled) data
+  EXPECT_EQ(region.at(after)[3], 0u);    // O: likewise
 
   Column<std::uint32_t> rows = column({1, 2, 3, 4});
   const std::uint32_t* row = rows.data();
@@ -155,6 +172,18 @@ TEST(TestLifetimesRuns, RewindAtOrBelow) {
   q[1] = 9;
   arena.rewind(am);
   EXPECT_POISONED(read(q + 1));  // P into the arena: R
+  static_cast<void>(arena.allocate(64, 8));
+  const ArenaMark past = arena.mark();
+  arena.rewind(am);
+  EXPECT_MISUSE(arena.rewind(past));  // M after the mark: X
+  EXPECT_STALE_CONTAINER(([] {
+    Arena listArena(4096);
+    const ArenaMark lm = listArena.mark();
+    std::optional<std::pmr::list<int>> nodes;
+    nodes.emplace(std::initializer_list<int>{1, 2, 3}, &listArena);
+    listArena.rewind(lm);
+    nodes.reset();  // C: X, a node container freed after its rewind
+  }()));
   {
     Arena inner(4096);
     const ArenaMark im = inner.mark();
@@ -194,6 +223,9 @@ TEST(TestLifetimesRuns, Reset) {
   EXPECT_POISONED(read(p));                       // P: R
   EXPECT_MISUSE(static_cast<void>(region.at(o)));  // O: X
   region.rewind(0);                               // the mark of zero: V
+  EXPECT_MISUSE(region.rewind(16));               // a mark taken before the reset: X
+  region.allocate<std::uint32_t>(4);
+  EXPECT_EQ(read(p), 0u);                         // P: R, the new data once handed out again
 
   Strings names;
   const Strings::NameId id = names.intern("gone");
@@ -204,8 +236,18 @@ TEST(TestLifetimesRuns, Reset) {
 
   Arena arena(4096);
   auto* q = static_cast<int*>(arena.allocate(sizeof(int), alignof(int)));
+  const ArenaMark taken = arena.mark();
   arena.reset();
   EXPECT_POISONED(read(q));  // R
+  EXPECT_MISUSE(arena.rewind(taken));  // M: X, the mark of zero stays
+  arena.rewind(ArenaMark{0, 0});
+  EXPECT_STALE_CONTAINER(([] {
+    Arena listArena(4096);
+    std::optional<std::pmr::list<int>> nodes;
+    nodes.emplace(std::initializer_list<int>{1, 2, 3}, &listArena);
+    listArena.reset();
+    nodes.reset();  // C: X
+  }()));
 }
 
 TEST(TestLifetimesRuns, RegionTrim) {
@@ -266,6 +308,12 @@ TEST(TestLifetimesRuns, Move) {
   target.rewind(m);                    // M in the target: V
   EXPECT_MISUSE(static_cast<void>(region.at(o)));  // in the source: X
   EXPECT_MISUSE(region.rewind(m));
+  Region assigned(64);
+  assigned.allocate<std::uint64_t>(3);  // a block of its own, freed by the assignment
+  assigned = std::move(target);
+  EXPECT_EQ(read(p + 2), 42u);          // move-assignment: the block goes with it too
+  EXPECT_EQ(assigned.at(o)[2], 42u);
+  EXPECT_MISUSE(static_cast<void>(target.at(o)));
 
   Strings names;
   const Strings::NameId id = names.intern("moved");
@@ -311,6 +359,29 @@ TEST(TestLifetimesRuns, EveryOperationOnAMovedFromObjectBehavesAsOnANewOne) {
   region.reset();
   Region copy(region);
   EXPECT_EQ(copy, region);
+  const auto everything = [](Region& r) {  // every Region operation, and what each answered
+    std::vector<std::size_t> answers{r.used(), r.mark()};
+    r.rewind(0);
+    r.reset();
+    r.trim();
+    const Offset<std::uint32_t> a = r.allocate<std::uint32_t>(3);
+    r.at(a)[2] = 5;
+    Region other(64);
+    other.allocate<char>(7);
+    answers.insert(answers.end(), {a.bytes, r.at(a)[2], std::size_t{r.allocate<char>(0).valid()}, r.append(other),
+                                   r.append(r), r.used(), std::size_t{Region(r) == r}});
+    r.rewind(12);
+    r.trim();
+    answers.insert(answers.end(), {r.used(), r.at(a)[2]});
+    return answers;
+  };
+  Region fromMove(64), fromAssign(64), target(64), fresh(64), fresh2(64);
+  fromMove.allocate<std::uint64_t>(30);
+  fromAssign.allocate<char>(9);
+  Region took(std::move(fromMove));
+  target = std::move(fromAssign);
+  EXPECT_EQ(everything(fromMove), everything(fresh));     // moved from by construction
+  EXPECT_EQ(everything(fromAssign), everything(fresh2));  // and by assignment
 
   Column<std::uint32_t> rows = column({1, 2});
   Column<std::uint32_t> c2(std::move(rows));
@@ -366,6 +437,32 @@ TEST(TestLifetimesRuns, EveryTypeFreesOnlyWhatItTookAndLeaksNothing) {
     set.set(4999);
     Bitset other = set;
     other.unite(set);
+  }
+  if (DRIFT_TEST_SEAM) {  // the failure paths free what they took before the failure (Region, Arena)
+    drift::core::memory::testing::Seam seam;
+    Region region(64);
+    region.allocate<char>(64);
+    Region part(64);
+    part.allocate<char>(100);
+    for (std::size_t nth = 1; nth <= 2; ++nth) {
+      seam.failAt(nth);
+      try {
+        region.append(region);
+      } catch (const std::bad_alloc&) {
+      }
+      seam.failAt(nth);
+      try {
+        Region copy(part);
+        copy.allocate<char>(1000);
+      } catch (const std::bad_alloc&) {
+      }
+    }
+    Arena arena(256);
+    seam.failAt(1);
+    try {
+      static_cast<void>(arena.allocate(5000, 8));
+    } catch (const std::bad_alloc&) {
+    }
   }
   SUCCEED();
 }
