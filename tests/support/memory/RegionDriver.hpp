@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "../Property.hpp"
+#include "Failures.hpp"
 #include "drift/core/memory/Region.hpp"
 
 namespace drift {
@@ -30,6 +31,7 @@ struct alignas(16) Wide {
 class RegionDriver {
  public:
   static constexpr const char* name = "Region";
+  static void failAt(std::size_t nth) { failBlockAt(nth); }
   enum Kind : std::uint8_t { kAllocate, kWrite, kMark, kRewind, kReset, kCopy, kMove, kFresh, kKinds };
 
   RegionDriver() : region_(std::make_unique<memory::Region>(64)) {}  // small: it relocates early and often
@@ -57,16 +59,18 @@ class RegionDriver {
         live_.clear();
         marks_.clear();
         break;
-      case kCopy:  // the copy carries on, as a new region (REQ-00380-2): its relocations start at zero
+      case kCopy:  // the copy carries on, as a new region (REQ-00380-2): relocations start at zero, high water its use
         region_ = std::make_unique<memory::Region>(*region_);
+        if (region_->relocations() != 0) throw Mismatch("a copy's relocations do not start at zero");
+        if (region_->highWater() != region_->used()) throw Mismatch("a copy's high water is not its use");
         relocations_ = 0;
         break;
       case kMove: {  // the target carries on; the source is empty and usable (R1, R2, L17)
-        auto target = std::make_unique<memory::Region>(std::move(*region_));
-        if (region_->used() != 0) throw Mismatch("a moved-from region still uses bytes");
-        const std::uint32_t at = region_->allocate<std::uint64_t>(1).bytes;
-        if (region_->used() < at + sizeof(std::uint64_t)) throw Mismatch("a moved-from region does not allocate");
-        region_ = std::move(target);
+        std::unique_ptr<memory::Region> source = std::move(region_);
+        region_ = std::make_unique<memory::Region>(std::move(*source));
+        if (source->used() != 0) throw Mismatch("a moved-from region still uses bytes");
+        const std::uint32_t at = source->allocate<std::uint64_t>(1).bytes;
+        if (source->used() < at + sizeof(std::uint64_t)) throw Mismatch("a moved-from region does not allocate");
         break;
       }
       case kFresh:

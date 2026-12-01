@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "../Property.hpp"
+#include "Failures.hpp"
 #include "drift/core/memory/Arena.hpp"
 
 namespace drift {
@@ -26,6 +27,7 @@ namespace test {
 class ArenaDriver {
  public:
   static constexpr const char* name = "Arena";
+  static void failAt(std::size_t nth) { failBlockAt(nth); }
   enum Kind : std::uint8_t { kAllocate, kWrite, kMark, kRewind, kReset, kTrim, kVector, kFresh, kKinds };
 
   ArenaDriver() : arenaOwned_(std::make_unique<memory::Arena>(256)) {}  // the smallest first chunk: chunks open early
@@ -69,10 +71,10 @@ class ArenaDriver {
         if (arena().chunks() != 1) throw Mismatch("a trim that kept more than the first chunk");
         break;
       case kVector: vector(s); break;
-      case kFresh:
+      case kFresh:  // the new arena first: if it cannot be made, the old one and the model stay
+        arenaOwned_ = std::make_unique<memory::Arena>(s.a % 1024);
         live_.clear();
         marks_.clear();
-        arenaOwned_ = std::make_unique<memory::Arena>(s.a % 1024);
         break;
     }
     checkCounters();
