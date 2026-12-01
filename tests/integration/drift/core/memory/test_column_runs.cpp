@@ -149,6 +149,18 @@ TEST(TestColumnRuns, RowsPastTheLimitThrowLimitExceeded) {
   EXPECT_THROW(wide.reserve(wraps), LimitExceeded);
   EXPECT_THROW(Column<std::uint64_t>{wraps}, LimitExceeded);
   EXPECT_TRUE(wide.empty());
+  // more rows than size_t can count above those held: the request named is the count asked, not a wrapped sum
+  Column<std::uint8_t> held;
+  held.append(10, 1);
+  const std::size_t huge = std::numeric_limits<std::size_t>::max() - 5;
+  try {
+    held.append(huge, 0);
+    ADD_FAILURE() << "a count past size_t above the rows held was taken";
+  } catch (const LimitExceeded& e) {
+    EXPECT_EQ(e.type(), "Column");
+    EXPECT_EQ(e.requested(), huge);
+  }
+  EXPECT_EQ(held.size(), 10u);
 
   DRIFT_REQUIRE_SEAM();
   Seam seam;
