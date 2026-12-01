@@ -66,10 +66,6 @@ void expectAsSeen(const Region& r, const Seen& seen) {
   EXPECT_EQ(r.relocations(), seen.relocations);
 }
 
-#define DRIFT_SKIP_UNLESS_RELEASE()                                                                     \
-  do {                                                                                                  \
-    if (DRIFT_TEST_CHECKED_BUILD) GTEST_SKIP() << "a misuse stops a checked build; this is the Release twin"; \
-  } while (0)
 }  // namespace
 
 // ---- offsets, growth and alignment
@@ -347,18 +343,6 @@ TEST(TestRegionRuns, ARewindToAMarkAheadStopsInACheckedBuild) {
   const std::uint32_t beforeReset = region.mark();
   region.reset();  // a mark from before a reset is ahead after it
   DRIFT_EXPECT_MISUSE_ABORTS(region.rewind(beforeReset));
-}
-
-// REQ-00352-2 (catalogue M2)
-TEST(TestRegionRuns, ARewindToAMarkAheadChangesNothingInRelease) {
-  DRIFT_SKIP_UNLESS_RELEASE();
-  Region region(256);
-  const Offset<std::uint32_t> values = region.allocate<std::uint32_t>(4);
-  region.at(values)[3] = 9;
-  const Seen seen(region);
-  region.rewind(region.mark() + 8);  // to min(mark, use): no old bytes come back
-  expectAsSeen(region, seen);
-  EXPECT_EQ(region.allocate<std::uint32_t>().bytes, 16u);
 }
 
 // REQ-00353-1

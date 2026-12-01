@@ -12,12 +12,12 @@ namespace memory {
 /// principle: data a GPU could take as is). Plain data: trivially copyable, four bytes.
 template <class T>
 struct Offset {
-  static constexpr std::uint32_t noPlace() { return 0xFFFFFFFFu; }  ///< the default: no place
+  static constexpr std::uint32_t noPlace() noexcept { return 0xFFFFFFFFu; }  ///< the default: no place
   std::uint32_t bytes = noPlace();
 
-  bool valid() const { return bytes != noPlace(); }
-  bool operator==(Offset other) const { return bytes == other.bytes; }
-  bool operator!=(Offset other) const { return bytes != other.bytes; }
+  bool valid() const noexcept { return bytes != noPlace(); }
+  bool operator==(Offset other) const noexcept { return bytes == other.bytes; }
+  bool operator!=(Offset other) const noexcept { return bytes != other.bytes; }
 };
 
 }  // namespace memory

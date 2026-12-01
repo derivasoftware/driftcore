@@ -98,6 +98,28 @@ target_link_libraries(
   driftcore
   PUBLIC driftcore::tree_sitter nlohmann_json::nlohmann_json
   PRIVATE miniz)
+# the memory module's builds (design/ds/memory.ds, the Owner's D1/D2/D9): checked builds abort on a misuse (on by
+# default in Debug), the testing seam of BlockSource (fail the nth block, lower a limit, force a hash) for the tests,
+# and a coverage build that writes the profile before a misuse aborts. PUBLIC: every user sees the same classes.
+if(NOT DEFINED DRIFTCORE_MEMORY_CHECKS)
+  if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(DRIFTCORE_MEMORY_CHECKS ON)
+  else()
+    set(DRIFTCORE_MEMORY_CHECKS OFF)
+  endif()
+endif()
+option(DRIFTCORE_MEMORY_CHECKS "Abort with a message on a misuse of drift::core::memory" ${DRIFTCORE_MEMORY_CHECKS})
+option(DRIFTCORE_MEMORY_TESTING "Build drift::core::memory's test seam" OFF)
+option(DRIFTCORE_MEMORY_COVERAGE "Write the coverage profile before a memory misuse aborts" OFF)
+if(DRIFTCORE_MEMORY_CHECKS)
+  target_compile_definitions(driftcore PUBLIC DRIFT_MEMORY_CHECKS)
+endif()
+if(DRIFTCORE_MEMORY_TESTING)
+  target_compile_definitions(driftcore PUBLIC DRIFT_MEMORY_TESTING)
+endif()
+if(DRIFTCORE_MEMORY_COVERAGE)
+  target_compile_definitions(driftcore PUBLIC DRIFT_MEMORY_COVERAGE)
+endif()
 if(DRIFTCORE_WARNINGS AND NOT MSVC)
   target_compile_options(driftcore PRIVATE -Wall -Wextra -Wpedantic)
 endif()

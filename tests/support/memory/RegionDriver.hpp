@@ -57,7 +57,10 @@ class RegionDriver {
         live_.clear();
         marks_.clear();
         break;
-      case kCopy: region_ = std::make_unique<memory::Region>(*region_); break;  // the copy carries on
+      case kCopy:  // the copy carries on, as a new region (REQ-00380-2): its relocations start at zero
+        region_ = std::make_unique<memory::Region>(*region_);
+        relocations_ = 0;
+        break;
       case kMove: {  // the target carries on; the source is empty and usable (R1, R2, L17)
         auto target = std::make_unique<memory::Region>(std::move(*region_));
         if (region_->used() != 0) throw Mismatch("a moved-from region still uses bytes");
