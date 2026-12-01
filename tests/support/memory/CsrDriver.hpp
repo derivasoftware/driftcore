@@ -48,7 +48,7 @@ class CsrDriver {
         lists_.clear();
         return;
       case kBadPair: {
-        // bad input, not misuse: a pair from past the nodes throws in every build and the last build stays (D1, E4)
+        // bad input, not misuse: a pair from past the nodes throws std::invalid_argument in every build and the last build stays (D1, E4)
         const std::uint32_t nodes = static_cast<std::uint32_t>(s.a % 50);
         memory::Column<std::uint32_t> from(1), to(1);
         for (std::uint64_t i = 0, n = s.b % 20; i < n; ++i) {
@@ -60,7 +60,7 @@ class CsrDriver {
         bool threw = false;
         try {
           csr_->build(nodes, from, to);
-        } catch (const std::out_of_range&) {
+        } catch (const std::invalid_argument&) {
           threw = true;
         }
         if (!threw) throw Mismatch("a pair past the nodes was not refused");
