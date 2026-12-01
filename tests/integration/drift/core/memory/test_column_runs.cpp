@@ -2,11 +2,19 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <limits>
 #include <string>
+#include <utility>
+#include <vector>
 
+#include "../../../../unit/drift/core/memory/memory_test_build.hpp"
+#include "../../../../unit/drift/core/memory/memory_test_seam.hpp"
 #include "drift/core/memory/Column.hpp"
+#include "drift/core/memory/LimitExceeded.hpp"
 
 using drift::core::memory::Column;
+using drift::core::memory::LimitExceeded;
+using drift::core::memory::testing::Seam;
 
 TEST(TestColumnRuns, AColumnHoldsAFieldsRowsInOneBlockEachNamedByItsIndex) {
   Column<std::uint32_t> kind(4), parent(4);  // a table as a structure of arrays: one Column per field
@@ -65,4 +73,135 @@ TEST(TestColumnRuns, ARowOfTheColumnItselfIsPushedAndAppendedEvenWhenTheBlockMov
   EXPECT_EQ(copied[c], 301u);
   EXPECT_EQ(copied[c + 2], 303u);
   EXPECT_GE(pushed.relocations() + filled.relocations() + copied.relocations(), 3u);
+}
+
+TEST(TestColumnRuns, AReservedColumnFillsToItsReserveWithoutRelocating) {
+  Column<std::uint64_t> ids(2);
+  ids.reserve(5000);
+  const std::size_t relocations = ids.relocations();
+  const std::uint64_t* block = ids.data();  // taken after the reserve: valid while the rows fit (catalogue L4)
+  for (std::uint64_t i = 0; i < 5000; ++i) ids.push(i * 3);
+  EXPECT_EQ(ids.relocations(), relocations);
+  EXPECT_EQ(ids.data(), block);
+  for (std::uint32_t i = 0; i < 5000; ++i) EXPECT_EQ(block[i], i * 3u);
+}
+
+TEST(TestColumnRuns, ATruncatedColumnKeepsTheRowsBelowTheCut) {
+  Column<std::uint32_t> trail;  // a rule engine's trail of bindings, undone to a mark
+  for (std::uint32_t i = 0; i < 400; ++i) trail.push(i);
+  const std::size_t capacity = trail.capacityRows();
+  const std::size_t relocations = trail.relocations();
+  for (std::uint32_t cut : {300u, 120u, 1u, 0u}) {
+    trail.truncate(cut);
+    ASSERT_EQ(trail.size(), cut);
+    for (std::uint32_t i = 0; i < cut; ++i) ASSERT_EQ(trail[i], i);
+  }
+  for (std::uint32_t i = 0; i < 400; ++i) trail.push(1000 + i);  // grows again in the same block
+  EXPECT_EQ(trail[399], 1399u);
+  EXPECT_EQ(trail.capacityRows(), capacity);
+  EXPECT_EQ(trail.relocations(), relocations);
+}
+
+TEST(TestColumnRuns, ATruncatePastTheSizeStopsInACheckedBuild) {
+  DRIFT_EXPECT_MISUSE_ABORTS({
+    Column<std::uint32_t> c;
+    c.append(10, 1u);
+    c.truncate(11);
+  });
+}
+
+TEST(TestColumnRuns, ARowPastTheSizeStopsInACheckedBuild) {
+  DRIFT_EXPECT_MISUSE_ABORTS({
+    Column<std::uint32_t> c(64);
+    c.append(10, 1u);
+    c.truncate(4);
+    volatile std::uint32_t read = c[7];  // a row the truncate cut, inside the block
+    static_cast<void>(read);
+  });
+  DRIFT_EXPECT_MISUSE_ABORTS({
+    const Column<std::uint32_t> c(64);
+    volatile std::uint32_t read = c[0];  // past the end of an empty column
+    static_cast<void>(read);
+  });
+}
+
+TEST(TestColumnRuns, AnAppendFromAPartlyOverlappingRangeStopsInACheckedBuild) {
+  DRIFT_EXPECT_MISUSE_ABORTS({
+    Column<std::uint32_t> c(64);
+    c.append(10, 1u);
+    c.append(c.data() + 8, 4);  // rows 8 and 9, then two the column does not hold
+  });
+}
+
+TEST(TestColumnRuns, AnAppendFromTheSpareRoomStopsInACheckedBuild) {
+  DRIFT_EXPECT_MISUSE_ABORTS({
+    Column<std::uint32_t> c(64);
+    c.append(10, 1u);
+    c.append(c.data() + 20, 2);  // inside the block, past the rows: bytes the next relocation leaves behind
+  });
+}
+
+TEST(TestColumnRuns, RowsPastTheLimitThrowLimitExceeded) {
+  // a count whose bytes wrap size_t: refused in every build, before anything is taken
+  Column<std::uint64_t> wide;
+  const std::size_t wraps = std::numeric_limits<std::size_t>::max() / sizeof(std::uint64_t) + 2;
+  EXPECT_THROW(wide.append(wraps, 0), LimitExceeded);
+  EXPECT_THROW(wide.reserve(wraps), LimitExceeded);
+  EXPECT_THROW(Column<std::uint64_t>{wraps}, LimitExceeded);
+  EXPECT_TRUE(wide.empty());
+
+  DRIFT_REQUIRE_SEAM();
+  Seam seam;
+  seam.lowerReach("Column", 100);  // the row limit, lowered so a test reaches it without gigabytes
+  Column<std::uint32_t> c(8);
+  c.append(99, 7u);
+  EXPECT_EQ(c.push(8), 99u);  // the last row the limit allows
+  try {
+    c.push(9);
+    ADD_FAILURE() << "a row past the limit was taken";
+  } catch (const LimitExceeded& e) {
+    EXPECT_EQ(e.type(), "Column");
+    EXPECT_EQ(e.limit(), 100u);
+    EXPECT_EQ(e.requested(), 101u);
+  }
+  EXPECT_THROW(c.append(5, 1u), LimitExceeded);
+  const std::uint32_t outside[] = {1, 2};
+  EXPECT_THROW(c.append(outside, 2), LimitExceeded);
+  EXPECT_EQ(c.size(), 100u);  // as it was
+  EXPECT_EQ(c[99], 8u);
+  EXPECT_THROW(Column<std::uint32_t>{101}, LimitExceeded);  // an estimate past the limit
+  EXPECT_NO_THROW(Column<std::uint32_t>{100});
+  c.truncate(50);
+  EXPECT_EQ(c.append(50, 3u), 50u);  // room again below the limit
+}
+
+TEST(TestColumnRuns, AMovedFromColumnIsEmptyAndUsable) {
+  Column<std::uint32_t> source;
+  source.append(300, 9u);
+  const std::uint32_t* block = source.data();
+  Column<std::uint32_t> target(std::move(source));
+  EXPECT_EQ(target.data(), block);  // the block moves with the column: pointers stay valid in the target
+  EXPECT_EQ(target.size(), 300u);
+  EXPECT_TRUE(source.empty());  // NOLINT(bugprone-use-after-move): the moved-from state is what is tested
+  EXPECT_EQ(source.size(), 0u);
+  const std::uint32_t outside[] = {4, 5, 6};
+  EXPECT_EQ(source.append(outside, 3), 0u);  // a column with no block takes rows from outside
+  EXPECT_EQ(source.push(7), 3u);
+  EXPECT_EQ(source.append(2, 8u), 4u);
+  EXPECT_EQ(std::vector<std::uint32_t>(source.data(), source.data() + source.size()),
+            (std::vector<std::uint32_t>{4, 5, 6, 7, 8, 8}));
+
+  Column<std::uint32_t> assigned;
+  assigned.append(5, 1u);
+  assigned = std::move(target);
+  EXPECT_EQ(assigned.size(), 300u);
+  EXPECT_TRUE(target.empty());  // NOLINT(bugprone-use-after-move)
+  target.reserve(10);
+  target.truncate(0);
+  target.reset();
+  EXPECT_EQ(target.push(1), 0u);
+
+  Column<std::uint32_t> fresh;
+  Column<std::uint32_t> emptied(std::move(fresh));
+  EXPECT_EQ(fresh.append(static_cast<const std::uint32_t*>(nullptr), 0), 0u);  // NOLINT(bugprone-use-after-move)
 }
