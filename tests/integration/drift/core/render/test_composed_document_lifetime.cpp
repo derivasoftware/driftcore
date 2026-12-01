@@ -7,6 +7,8 @@
 
 #include "sketch/Notation.hpp"
 #include "sketch/Palette.hpp"
+#include "drift/core/render/BoxesSvgComposer.hpp"
+#include "drift/core/render/BoxesTextComposer.hpp"
 #include "drift/core/render/ComposerFactory.hpp"
 #include "drift/core/render/Figure.hpp"
 #include "drift/core/render/IComposer.hpp"
@@ -29,12 +31,14 @@ struct Composes : std::false_type {};
 template <typename C, typename D>
 struct Composes<C, D, std::void_t<decltype(std::declval<const C&>().compose(std::declval<D>(), 0))>> : std::true_type {};
 
-// A figure points into the document it was composed from, so a temporary document is refused where it is written
-// (DS-725): through the interface and through each composer that draws a document as it is.
+// A temporary document is refused where it is written (DS-725): through the interface and through each composer,
+// those that draw a document as it is and the box composers that keep their own copy.
 static_assert(Composes<drift::core::render::IComposer, const IrDocument&>::value, "a held document is composed");
 static_assert(!Composes<drift::core::render::IComposer, IrDocument>::value, "a temporary document is not composed");
 static_assert(!Composes<drift::core::render::SequenceComposer, IrDocument>::value, "a temporary document is not composed");
 static_assert(!Composes<drift::core::render::TableComposer, IrDocument>::value, "a temporary document is not composed");
+static_assert(!Composes<drift::core::render::BoxesSvgComposer, IrDocument>::value, "a temporary document is not composed");
+static_assert(!Composes<drift::core::render::BoxesTextComposer, IrDocument>::value, "a temporary document is not composed");
 
 drift::core::render::IrNode lifeline(const std::string& id, const std::string& label) {
   drift::core::render::IrNode n;
@@ -74,7 +78,7 @@ IrDocument twoLanes() {
 }  // namespace
 
 /// A sequence composed through the factory, from a document its caller holds: every lane, message and frame the figure
-/// reads points into that document, and reads its text while the figure lives (clean under ASan and UBSan).
+/// reads points into that document, and reads its text while the figure lives.
 TEST(TestComposedDocumentLifetime, ASequenceFigureReadsOnlyTheDocumentItsCallerHolds) {
   const drift::core::render::Metrics m = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
   const IrDocument doc = twoLanes();
