@@ -8,6 +8,12 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.53
+
+- exec: a new module runs a phase of independent units, sequentially by default (`ExecutorFactory::of()`) or on a
+  fixed pool of threads for more jobs, with each unit's result in its own slot and the lowest index's error
+  rethrown, the same at any number of jobs (DS-744; REQ-00306-1..REQ-00309-1)
+
 ## 0.1.52
 
 - memory: Column's push and append take a row of the same column safely: they read their argument before
