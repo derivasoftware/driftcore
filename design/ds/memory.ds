@@ -28,6 +28,12 @@
 //                                                with it); an Arena is never moved
 //   Destroy                  X   X   X   X   X
 //
+// SMALL DECISIONS (w2:pS, w2:p24): minimums: a Region 64 bytes, an Arena's first chunk 256 bytes, a Column with no
+// estimate a 64-byte region, a Strings table the next power of two at or above 4/3 of its estimate and at least 64
+// slots; trim() is no relocation (relocations count growth); append(nullptr, 0) and reserve(0) are legal and change
+// nothing; absorb(*this) adds nothing; Bitset(0) takes part in the algebra and two empty sets of different sizes
+// differ; clear and test past the size are misuses like set; consecutive Csr ranges are adjacent in one block.
+//
 // DROPPED, with the reason: a region identity on Offset and on marks in checked builds (w2:pC, catalogue M4). An
 // Offset must be 4 bytes in every build, because rows holding offsets are dumped and mapped; bounds checks and
 // poisoning catch a foreign offset that lands outside; one that lands inside stays undetected.
@@ -42,7 +48,7 @@
 //   the binder and the other checks: not decided yet; Arena through pmr only.
 //
 // TESTS AND BUILDS (a test names its artefact through the verification that lists it; titles cite the catalogue):
-//   checked-build death tests (misuse)     Debug, ASan+UBSan, TSan
+//   checked-build death tests (misuse)     Debug, ASan+UBSan, TSan (a checked AND an ASan build in CI, or they skip)
 //   limit and failure tests                every build, Release included
 //   lifetime table and model tests         ASan+UBSan; valgrind memcheck for the table, and the models at a smaller count
 //   thread tests                           TSan
@@ -1602,21 +1608,22 @@ package driftcore@drift {
       tags: memory, performance
       status: draft
       @refines SREQ-00021-1
-      title: The Csr shall stop the program, in checked builds, on a pair whose node is past its nodes or on columns of two lengths
+      title: The Csr shall throw std::invalid_argument, before it writes anything, on a pair whose from node is past its nodes or on columns of two lengths
       text:
-        The pairs are the caller's own ids, so a bad one is a misuse: checked builds check every pair before anything is
-        written; Release does not check.
+        Every pair's from is checked before anything is written, in every build, so a refused build leaves the last build
+        (or a new Csr) as it was; a to may be any id. A build's bad input is data, not a misuse (w2:pC's D1, kept by
+        w2:p24's tests): the fourth kind of failure the first constraint names.
       rationale:
         Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
         implementation and very many tests; one capability per requirement, invariants as constraints, every
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
-        Use: a reader's wrong id shows in the test builds.
+        Use: a reader's wrong pair is reported and costs nothing already built.
       verification VER-00609-1 {
         status: draft
-        title: Death tests build with a node past the nodes and with columns of two lengths in a checked build (catalogue E4, LM10)
+        title: Integration tests build, then attempt builds with a node past the nodes and with columns of two lengths, and find std::invalid_argument and the first build intact (catalogue E4, LM10)
         method: test
         tests:
-          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.ABadPairOrTwoLengthsStopInACheckedBuild
+          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.ABadPairOrTwoLengthsThrowAndLeaveTheLastBuild
       }
     }
 
@@ -1951,12 +1958,13 @@ package driftcore@drift {
       status: draft
       category: design
       bok: BOK-00007-1
-      title: Every failure of the memory module shall be one of three kinds: a misuse stops the program in checked builds, a limit throws LimitExceeded and an exhausted memory throws std::bad_alloc
+      title: Every failure of the memory module shall be one of four kinds: a misuse stops the program in checked builds, a limit throws LimitExceeded, an exhausted memory throws std::bad_alloc and a build's bad input throws std::invalid_argument
       rationale:
         The Owner, 2026-12-01: misuse aborts with a message in checked builds (DRIFT_MEMORY_CHECKS: Debug, sanitizer and
         test builds), unchecked in Release; OOM and limits still throw (std::bad_alloc; LimitExceeded, a
         std::length_error naming the type, the limit and the request). A throwing operation gives the strong
-        guarantee. Nothing else is thrown, and nothing aborts outside checked builds.
+        guarantee. A build's bad input (Csr pairs) throws std::invalid_argument, also with the strong guarantee (w2:pC's
+        D1, flagged for the Owner). Nothing else is thrown, and nothing aborts outside checked builds.
     }
 
     verification VER-00625-1 {
@@ -2332,7 +2340,10 @@ package driftcore@drift {
       title: The memory module's sources shall be covered to 100% of their lines and 100% of their branches by its tests, measured in CI, and a branch no test can reach shall be removed or explained in this design
       rationale:
         The Owner, 2026-12-01 (D9): no exemptions. llvm-cov over src/drift/core/memory and include/drift/core/memory in
-        a job of its own, failing below 100%.
+        a job of its own, on the checked build (the checks exist only there), failing below 100%. A death test's child
+        dies in abort(), so in a coverage build (DRIFT_MEMORY_COVERAGE) the misuse handler writes the profile first,
+        LLVM_PROFILE_FILE carries %p so each child writes its own, and llvm-profdata merges them (w2:p23). A Release
+        job runs the same tests with the checks compiled out (death tests skipped).
     }
 
     verification VER-00642-1 {
@@ -2356,7 +2367,9 @@ package driftcore@drift {
       operator !=(other: Offset) -> bool
     }
 
-    // what a limit throws: the type, the limit and the request. Not for: misuse, which stops the program.
+    // what a limit throws, in drift/core/memory/LimitExceeded.hpp: the type, and the limit and the request in the type's
+    // own unit (Region bytes, Column rows, Strings names or bytes as type() says, Csr nodes, Bitset ids).
+    // Not for: misuse, which stops the program.
     class LimitExceeded : std::length_error {
       @requirement REQ-00502-1
       - type_: std::string
@@ -2368,13 +2381,20 @@ package driftcore@drift {
       + requested() -> std::size_t
     }
 
-    // where every block of the module comes from, aligned to 64 bytes; in DRIFT_MEMORY_TESTING builds its seam fails
-    // the Nth request, lowers each type's reach and forces Strings' hash. Not for: anything outside the module.
+    // where every block of the module comes from, aligned to 64 bytes. In DRIFT_MEMORY_TESTING builds its seam
+    // (w2:pS's API): failAt(n) makes the nth take() from now throw std::bad_alloc (0 = never), lowerReach(type, bytes)
+    // lowers a type's reach, forceHash(h) gives every Strings text the hash h, taken() counts the takes, restore()
+    // undoes all. Not for: anything outside the module.
     class BlockSource {
       @requirement REQ-00504-1
       + static take(bytes: std::size_t) -> std::byte*
       + static give(block: std::byte*, bytes: std::size_t) -> void
       + static reach(type: std::string_view) -> std::size_t
+      + static failAt(nth: std::size_t) -> void
+      + static lowerReach(type: std::string_view, bytes: std::size_t) -> void
+      + static forceHash(hash: std::uint32_t) -> void
+      + static taken() -> std::size_t
+      + static restore() -> void
     }
 
     // one contiguous block of plain data, aligned to 64 bytes, addressed by Offset.
