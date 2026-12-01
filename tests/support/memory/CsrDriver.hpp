@@ -23,13 +23,14 @@ namespace test {
 class CsrDriver {
  public:
   static constexpr const char* name = "Csr";
-  enum Kind : std::uint8_t { kBuild, kBuildReversed, kReset, kFresh, kBadPair, kKinds };
+  enum Kind : std::uint8_t { kBuild, kBuildReversed, kReset, kFresh, kBadPair, kOneColumn, kTwoLengths, kCopy, kMove, kKinds };
 
   CsrDriver() : csr_(std::make_unique<memory::Csr>(1, 1)) {}
 
   Step draw(Rng& rng) {
-    const std::uint64_t r = rng() % 32;
-    const Kind k = r < 13 ? kBuild : r < 26 ? kBuildReversed : r < 28 ? kReset : r < 30 ? kFresh : kBadPair;
+    const std::uint64_t r = rng() % 40;
+    const Kind k = r < 13 ? kBuild : r < 26 ? kBuildReversed : r < 28 ? kReset : r < 30 ? kFresh : r < 32 ? kBadPair
+                 : r < 35 ? kOneColumn : r < 36 ? kTwoLengths : r < 38 ? kCopy : kMove;
     return Step{static_cast<std::uint8_t>(k), rng(), rng(), rng()};
   }
 
@@ -66,6 +67,55 @@ class CsrDriver {
         verify();  // the last build, whole
         return;
       }
+      case kOneColumn: {
+        // one column as both ends (AL11): every pair a self-loop
+        const std::uint32_t nodes = static_cast<std::uint32_t>(1 + s.a % 100);
+        memory::Column<std::uint32_t> ends(1);
+        Rng pick(s.c);
+        for (std::uint64_t i = 0, n = s.b % 300; i < n; ++i) ends.push(static_cast<std::uint32_t>(pick() % nodes));
+        csr_->build(nodes, ends, ends);
+        lists_.assign(nodes, {});
+        for (std::uint32_t i = 0; i < ends.size(); ++i) lists_[ends[i]].push_back(ends[i]);
+        verify();
+        return;
+      }
+      case kTwoLengths: {
+        // columns of two lengths: refused in every build, the last build stays (REQ-00551-1)
+        memory::Column<std::uint32_t> from(1), to(1);
+        for (std::uint64_t i = 0, n = s.b % 10; i < n; ++i) from.push(0);
+        for (std::uint64_t i = 0, n = s.b % 10 + 1 + s.c % 5; i < n; ++i) to.push(0);
+        bool threw = false;
+        try {
+          csr_->build(1, from, to);
+        } catch (const std::invalid_argument&) {
+          threw = true;
+        }
+        if (!threw) throw Mismatch("columns of two lengths were not refused");
+        verify();
+        return;
+      }
+      case kCopy: {
+        // a copy answers the same and is a Csr of its own: a build of the source leaves it as it was
+        auto copy = std::make_unique<memory::Csr>(*csr_);
+        csr_.swap(copy);
+        verify();
+        csr_.swap(copy);
+        copy->reset();  // the copy changes; the source does not notice
+        verify();
+        return;
+      }
+      case kMove: {
+        // the target answers the last build; the source is empty and usable (CST-00052-1)
+        auto target = std::make_unique<memory::Csr>(std::move(*csr_));
+        if (csr_->nodes() != 0 || csr_->edges() != 0) throw Mismatch("a moved-from Csr still has nodes or edges");
+        memory::Column<std::uint32_t> one(1);
+        one.push(0);
+        csr_->build(1, one, one);
+        if (csr_->targets(0).size() != 1) throw Mismatch("a moved-from Csr is not usable");
+        csr_ = std::move(target);
+        verify();
+        return;
+      }
     }
   }
 
@@ -86,7 +136,7 @@ class CsrDriver {
   }
 
   static std::string describe(const Step& s) {
-    static const char* names[] = {"build", "build-reversed", "reset", "fresh", "bad-pair"};
+    static const char* names[] = {"build", "build-reversed", "reset", "fresh", "bad-pair", "one-column", "two-lengths", "copy", "move"};
     return std::string(names[s.kind % kKinds]) + " " + std::to_string(s.a) + " " + std::to_string(s.b);
   }
 

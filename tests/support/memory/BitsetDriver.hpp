@@ -22,7 +22,7 @@ namespace test {
 class BitsetDriver {
  public:
   static constexpr const char* name = "Bitset";
-  enum Kind : std::uint8_t { kSet, kClear, kTest, kResize, kUnite, kIntersect, kSubtract, kSelf, kEqual, kKinds };
+  enum Kind : std::uint8_t { kSet, kClear, kTest, kResize, kUnite, kIntersect, kSubtract, kSelf, kEqual, kCopy, kMove, kKinds };
 
   BitsetDriver() {
     for (int i = 0; i < 2; ++i) sets_[i] = std::make_unique<memory::Bitset>(0);
@@ -30,7 +30,7 @@ class BitsetDriver {
 
   Step draw(Rng& rng) {
     static const Kind weights[] = {kSet, kSet, kSet, kSet, kClear, kClear, kTest, kTest, kResize,
-                                   kUnite, kIntersect, kSubtract, kSelf, kEqual};
+                                   kUnite, kIntersect, kSubtract, kSelf, kEqual, kCopy, kMove};
     return Step{static_cast<std::uint8_t>(weights[rng() % (sizeof weights / sizeof weights[0])]), rng(), rng(), rng()};
   }
 
@@ -79,6 +79,18 @@ class BitsetDriver {
         if ((*sets_[0] == *sets_[1]) != expected) throw Mismatch("equality differs from the models'");
         break;
       }
+      case kCopy:  // into the other set, by construction or by assignment: a set of its own from then on (REQ-00561-1)
+        if (s.b % 2 == 0) sets_[1 - i] = std::make_unique<memory::Bitset>(b);
+        else *sets_[1 - i] = b;
+        models_[1 - i] = m;
+        if (!(*sets_[1 - i] == b)) throw Mismatch("a copy is not equal to its source");
+        break;
+      case kMove:  // into the other set: it takes the members, the source is empty at size 0 and usable (CST-00052-1)
+        if (s.b % 2 == 0) sets_[1 - i] = std::make_unique<memory::Bitset>(std::move(b));
+        else *sets_[1 - i] = std::move(b);
+        models_[1 - i] = m;
+        m.clear();
+        break;
     }
     check(0, s.c);
     check(1, s.c >> 1);
@@ -93,7 +105,7 @@ class BitsetDriver {
   }
 
   static std::string describe(const Step& s) {
-    static const char* names[] = {"set", "clear", "test", "resize", "unite", "intersect", "subtract", "self", "equal"};
+    static const char* names[] = {"set", "clear", "test", "resize", "unite", "intersect", "subtract", "self", "equal", "copy", "move"};
     return std::string(names[s.kind % kKinds]) + " set" + std::to_string(s.a & 1) + " " + std::to_string(s.b);
   }
 
