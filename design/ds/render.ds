@@ -38,20 +38,25 @@ package driftcore@drift {
     requirement REQ-00519-1 {
       status: draft
       @refines SREQ-00021-1
-      title: The composer shall compose only a document its caller holds for as long as the figure lives
+      title: The composer interface shall refuse a temporary document where compose is called
       text:
-        A figure drawn as its document is points into that document: its lanes, messages, frames, columns and rows
-        read the document's nodes, edges and text. Composing takes a document its caller holds; a temporary document
-        is refused where the call is written, so a figure reads only a document that is still there.
+        Composing takes a document its caller holds; a temporary document is refused where the call is written, through
+        the interface and through each composer. That is all the interface enforces. The caller owes the rest: the
+        document outlives the figure and does not move or change while the figure lives, because the sequence and table
+        composers draw the document as it is, and their lanes, messages, frames, columns and rows point into its nodes,
+        edges and text. The box composers keep their own copy (the document bundled), so their figure reads nothing of
+        the caller's.
       rationale:
         DS-725: the sequence composer's own unit test composed a temporary document and read the lanes, messages and
         frames after the temporary had ended (stack-use-after-scope under ASan, a heap-use-after-free under TSan in the
         PAR PoC). Every caller in driftcore held its document; the interface now says so, and every drawing draws the
-        same bytes as before.
+        same bytes as before. The fix was reproduced under ASan by hand, not in CI. A held document that ends, moves
+        or changes before its figure still dangles for sequence and table; the interface does not refuse it (w2:p23's
+        review of !55, DS-749).
       tags: render, driftcore
       verification VER-00519-1 {
         status: draft
-        title: An integration test composes a held sequence document, clean under ASan and UBSan, and a temporary one does not compile
+        title: An integration test in the normal build composes a held sequence document, and a temporary one compiles for none of the four composers
         method: test
         tests:
           tests/integration/drift/core/render/test_composed_document_lifetime.cpp::TestComposedDocumentLifetime.ASequenceFigureReadsOnlyTheDocumentItsCallerHolds

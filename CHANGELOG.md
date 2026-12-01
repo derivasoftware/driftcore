@@ -8,6 +8,13 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.57
+
+- REQ-00519-1 says what the composer interface enforces: a temporary document is refused where compose is called;
+  the caller keeps the document alive, unmoved and unchanged while a sequence or table figure lives, and the box
+  composers keep their own copy. The lifetime test's static_asserts cover the two box composers too, and VER-00519-1
+  names what CI runs. No behaviour change (DS-749, w2:p23's note on !55).
+
 ## 0.1.56
 
 - `Parser::parseAll(texts, executor)`: a workspace's files parsed through driftcore's exec, one unit per file, each
