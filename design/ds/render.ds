@@ -13,6 +13,28 @@ package driftcore@drift {
     @requirement REQ-00214-2                 // every operation of render is a member of a class (DS-372)
     @requirement REQ-00217-2                 // a drawing places nothing: it draws a figure composed below it (DS-464)
 
+    // DS-716: found by the store PoC under ASan and UBSan
+    requirement REQ-00305-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The text drawing of an edge shall read only the points of its route, a zero-length segment included
+      text:
+        Drawing an edge in character cells, each corner's previous and next points are points of the route: a route
+        whose first segment has zero length is drawn from its own points, and the line runs on to its target.
+      rationale:
+        DS-716: a route whose first segment had zero length was a corner at its start, and the corner took the point
+        two before it, one before the route's first point. The store PoC's sanitizer build caught the read. Every
+        other route draws the same cells as before.
+      tags: render, text, driftcore
+      verification VER-00323-1 {
+        status: draft
+        title: An integration test draws an edge whose route starts with a zero-length segment, clean under ASan and UBSan
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_edge_routes.cpp::TestEdgeRoutes.ARouteThatStartsWithAZeroLengthSegmentIsDrawnFromItsOwnPoints
+      }
+    }
+
     // DS-687, written as a requirement by DS-711 (the Owner, 2026-11-30)
     requirement REQ-00375-1 {
       status: draft
@@ -852,6 +874,7 @@ package driftcore@drift {
       @requirement REQ-00344-1
       @requirement REQ-00345-1
       @requirement REQ-00375-1                // a member line: its mark, then the member (DS-687)
+      @requirement REQ-00305-1                // an edge reads only its route's points (DS-716)
       - owns pen_: TextPen
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
       + Text(theme: theme::Theme, notation: Notation)
