@@ -123,7 +123,7 @@ package driftcore@drift {
     requirement REQ-00376-1 {
       status: approved
       @refines REQ-00008-4
-      title: The parser shall read a text's CRLF line ends as LF, every line and column where it was, and read a text with no carriage return as it is
+      title: The parser shall read a text's CRLF line ends as LF and keep every other byte, every line and column where it was
       text:
         A carriage return just before a line feed is dropped; every other byte is kept, a lone carriage return
         included. So a file written on Windows gives the tree, the text and the errors its LF form gives, and no text
