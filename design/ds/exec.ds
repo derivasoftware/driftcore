@@ -89,6 +89,49 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00700-1 {
+      status: draft
+      @refines REQ-00309-1
+      title: The executor factory shall give at most as many jobs as the machine has hardware threads, at least one, and the same result for any number asked
+      text:
+        Asked for more jobs than the machine's hardware threads (std::thread::hardware_concurrency, one when the machine
+        cannot say, one in WebAssembly), the factory gives that many; a tool says the bound in its -j help. Since a
+        phase's results are byte-identical at any number of jobs (CST-00018-1), the bound changes only how long it takes.
+      rationale:
+        w2:p23's review of driftspec !515 (DS-750): -j4000 made four thousand threads. More threads than the machine runs
+        at once only cost their stacks and their switching.
+      tags: exec, parallel
+      verification VER-00700-1 {
+        status: draft
+        title: An integration test asks the factory for four thousand jobs and for one past the machine's threads, gets most() jobs, and finds a phase's results and error those of one thread
+        method: test
+        tests:
+          tests/integration/drift/core/exec/test_executor_limits.cpp::TestExecutorLimits.JobsPastTheMachinesThreadsAreTheMachinesThreads
+      }
+    }
+
+    requirement REQ-00701-1 {
+      status: draft
+      @refines REQ-00306-1
+      title: A pool that cannot make every thread it is asked for shall run with the threads it made, or in the calling thread when it made none, with the same result
+      text:
+        A thread the system refuses (std::system_error, or std::bad_alloc for its state) ends the pool's making of threads: it runs every phase with the
+        workers it has, and says how many in jobs(); with none, every unit of a phase runs in the calling thread as worker
+        0. Every unit still runs once, each result lands in its slot, and the error rethrown is the lowest index's, as at
+        any number of jobs.
+      rationale:
+        w2:p23's review of driftspec !515 (DS-750): a pool that threw while making its threads left a tool with no way
+        to run at all, though one thread is always enough to give the result.
+      tags: exec, parallel
+      verification VER-00701-1 {
+        status: draft
+        title: An integration test makes pools allowed three threads of eight and none, and finds jobs() three and one, every worker below it, and the results and error of one thread
+        method: test
+        tests:
+          tests/integration/drift/core/exec/test_executor_limits.cpp::TestExecutorLimits.APoolThatCannotMakeEveryThreadRunsWithTheOnesItMade
+      }
+    }
+
     constraint CST-00018-1 {
       tags: exec, performance
       status: draft
@@ -178,7 +221,9 @@ package driftcore@drift {
       - running_: std::size_t
       - generation_: std::size_t
       - stop_: bool
-      + PoolExecutor(jobs: std::size_t)
+      + PoolExecutor(jobs: std::size_t, limit: std::size_t) {
+        @requirement REQ-00701-1             // as many threads as the system lets it make
+      }
       + ~PoolExecutor()
       + forEach(n: std::size_t, unit: IUnit) -> void
       + jobs() -> std::size_t
@@ -189,7 +234,9 @@ package driftcore@drift {
     // the catalogue of executors: sequential by default
     class ExecutorFactory {
       @requirement REQ-00309-1
+      @requirement REQ-00700-1
       + static of(jobs: std::size_t) -> std::unique_ptr<IExecutor>
+      + static most() -> std::size_t         // the machine's hardware threads, at least one
     }
   }
   }

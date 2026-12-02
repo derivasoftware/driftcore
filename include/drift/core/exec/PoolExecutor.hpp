@@ -5,6 +5,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <exception>
+#include <limits>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -21,7 +22,10 @@ namespace exec {
 /// Not copyable: its mutexes and threads are not.
 class PoolExecutor : public IExecutor {
  public:
-  explicit PoolExecutor(std::size_t jobs);
+  /// A pool of `jobs` threads, as many as the system lets it make (REQ-00701-1): a thread it cannot create, or one past
+  /// `limit` (a test's stand-in for the system's refusal), ends the making; it runs with the workers it has, and with
+  /// none it runs every unit in the calling thread. jobs() says how many it has. The result is the same either way.
+  explicit PoolExecutor(std::size_t jobs, std::size_t limit = std::numeric_limits<std::size_t>::max());
   ~PoolExecutor() override;
 
   void forEach(std::size_t n, const IUnit& unit) const override;

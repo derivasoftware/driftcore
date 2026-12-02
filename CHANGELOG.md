@@ -8,6 +8,13 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.59
+
+- `ExecutorFactory::of(N)` gives at most `ExecutorFactory::most()` jobs, the machine's hardware threads (at least one),
+  so `-j4000` no longer makes four thousand threads; the result is the same. A `PoolExecutor` that cannot make every
+  thread it is asked for runs with the ones it made, or in the calling thread with none, the same result; `jobs()`
+  says how many. From w2:p23's review of driftspec !515 (DS-750).
+
 ## 0.1.58
 
 - The memory module, drift::core::memory: BlockSource (64-byte aligned, zero-filled blocks), Region (an offset
