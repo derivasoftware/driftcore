@@ -75,7 +75,7 @@ package driftcore@drift {
 
     requirement REQ-00347-2 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall hand out each place as an offset from its start that names the same value after the region grows or moves
       text:
@@ -89,7 +89,7 @@ package driftcore@drift {
         mapped as is (a GPU sharing the memory).
         Revision 2 (DS-709): revision 1 named every Region behaviour at once; each is now its own requirement.
       verification VER-00408-2 {
-        status: draft
+        status: approved
         title: An integration test fills a region past its block with rows that point at each other by offset, and reads them all back after it grows and after a move
         method: test
         tests:
@@ -99,7 +99,7 @@ package driftcore@drift {
 
     requirement REQ-00349-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall take a first block of the estimated size and grow only when an allocation does not fit
       text:
@@ -111,7 +111,7 @@ package driftcore@drift {
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: a run sized from its last high water allocates once.
       verification VER-00410-1 {
-        status: draft
+        status: approved
         title: An integration test fills a region exactly to its estimate without a relocation, and one allocation more relocates it once
         method: test
         tests:
@@ -121,7 +121,7 @@ package driftcore@drift {
 
     requirement REQ-00350-2 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall align each place it hands out for the type placed there, up to 64 bytes
       text:
@@ -135,7 +135,7 @@ package driftcore@drift {
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: values are read in place, as the type they are, with no copy.
       verification VER-00411-2 {
-        status: draft
+        status: approved
         title: Integration tests interleave single bytes with 2, 4, 8, 16, 32 and 64-byte aligned values and find each aligned, also after a relocation (catalogue AN1, AN5)
         method: test
         tests:
@@ -146,7 +146,7 @@ package driftcore@drift {
 
     requirement REQ-00351-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall give back, on a rewind to a mark, every place handed out after the mark
       text:
@@ -158,7 +158,7 @@ package driftcore@drift {
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: a search undoes a step on backtracking instead of copying what it built.
       verification VER-00412-1 {
-        status: draft
+        status: approved
         title: An integration test rewinds a region to a mark and gets the first place handed out after the mark again
         method: test
         tests:
@@ -168,7 +168,7 @@ package driftcore@drift {
 
     requirement REQ-00352-2 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall stop the program, in checked builds, on a rewind to a mark ahead of where it stands
       text:
@@ -181,7 +181,7 @@ package driftcore@drift {
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: a mistaken mark shows at once instead of handing out places still in use.
       verification VER-00413-2 {
-        status: draft
+        status: approved
         title: A death test rewinds a region past its use, and after a reset under a live mark, in a checked build (catalogue M2, M5, M6)
         method: test
         tests:
@@ -191,7 +191,7 @@ package driftcore@drift {
 
     requirement REQ-00353-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall keep its block when reset, so the next run allocates in it without growing
       text:
@@ -202,7 +202,7 @@ package driftcore@drift {
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: the playground, the live viewer and the language server run again and again on one region.
       verification VER-00414-1 {
-        status: draft
+        status: approved
         title: An integration test resets a grown region and runs the same allocations again without a relocation
         method: test
         tests:
@@ -212,7 +212,7 @@ package driftcore@drift {
 
     requirement REQ-00354-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall report its high water, the most it has held, as the estimate of the next run
       text:
@@ -223,7 +223,7 @@ package driftcore@drift {
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: a caller sizes the next run's region so it never grows.
       verification VER-00415-1 {
-        status: draft
+        status: approved
         title: An integration test reads the high water after a rewind and sizes a second region from it that never relocates
         method: test
         tests:
@@ -233,7 +233,7 @@ package driftcore@drift {
 
     requirement REQ-00380-2 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall copy as a new region, holding the same values at the same offsets
       text:
@@ -247,7 +247,7 @@ package driftcore@drift {
         data-oriented store hold their tables as columns of plain rows (the Owner's layout principle, BOK-00007-1).
         Use: a snapshot of a run's tables, kept while the next run changes the original.
       verification VER-00440-2 {
-        status: draft
+        status: approved
         title: Integration tests copy and copy-assign regions, also onto themselves, change the original, and read the old values at the same offsets in the copies, with the copy's capacity and counters as stated (catalogue L14, L15, R3, R4)
         method: test
         tests:
@@ -258,7 +258,7 @@ package driftcore@drift {
 
     constraint CST-00015-2 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: Every value a Region holds shall be plain data of fixed width: trivially copyable, holding no pointer, aligned at most to 64 bytes
@@ -271,7 +271,7 @@ package driftcore@drift {
     }
 
     verification VER-00422-2 {
-      status: draft
+      status: approved
       @requirement REQ-00347-2
       @constraint CST-00015-2
       title: Integration tests ask holds<T> of plain, pointer-holding, string, vector and 128-byte aligned types, a compile-fail target allocates an over-aligned type, and a test checks every row type in use for fixed-width fields and no pointer (catalogue AN2)
@@ -283,7 +283,7 @@ package driftcore@drift {
 
     constraint CST-00016-2 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: A Region shall hold at most 4 GiB minus one byte, the reach of a 32-bit offset with 0xFFFFFFFF kept for no place
@@ -295,7 +295,7 @@ package driftcore@drift {
     }
 
     verification VER-00423-2 {
-      status: draft
+      status: approved
       @requirement REQ-00347-2
       @constraint CST-00016-2
       title: Integration tests allocate to exactly the reach and one byte past it (the block source's limit lowered by the test seam), and make a region with an estimate past the reach (catalogue LM2, LM11, R5)
@@ -307,7 +307,7 @@ package driftcore@drift {
 
     requirement REQ-00500-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall take a block of 64 bytes when made with an estimate below 64, and grow from there
       text:
@@ -318,7 +318,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a region made before its size is known, and a region left by a move.
       verification VER-00560-1 {
-        status: draft
+        status: approved
         title: Integration tests make regions with estimates 0, 1 and 63 and allocate past them (catalogue R2, R5)
         method: test
         tests:
@@ -328,7 +328,7 @@ package driftcore@drift {
 
     requirement REQ-00501-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall leave the region it was moved from empty, with no block, so its next allocation takes a block of its own
       text:
@@ -341,7 +341,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a region handed from a phase to its caller is never written through a block it no longer owns.
       verification VER-00561-1 {
-        status: draft
+        status: approved
         title: Integration tests move regions by construction, by assignment and onto themselves, read old offsets and pointers in the target, and allocate, copy and rewind on the source (catalogue R1, R2, R3, L17, L18)
         method: test
         tests:
@@ -352,7 +352,7 @@ package driftcore@drift {
 
     requirement REQ-00502-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall throw LimitExceeded, before it writes anything, for a request whose size in bytes overflows or would carry it past its reach
       text:
@@ -364,7 +364,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a count read from a file never wraps into a small allocation.
       verification VER-00562-1 {
-        status: draft
+        status: approved
         title: Integration tests ask for counts whose byte size wraps size_t and whose end passes the reach, and find LimitExceeded and the region unchanged (catalogue LM1, LM2)
         method: test
         tests:
@@ -375,7 +375,7 @@ package driftcore@drift {
 
     requirement REQ-00503-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall answer a request for zero values with no place
       text:
@@ -387,7 +387,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: an empty table names no place instead of the next table's.
       verification VER-00563-1 {
-        status: draft
+        status: approved
         title: Integration tests allocate zero values at the start, in the middle and at the reach (catalogue LM3)
         method: test
         tests:
@@ -397,7 +397,7 @@ package driftcore@drift {
 
     requirement REQ-00504-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall throw std::bad_alloc when its block source cannot give it a larger block, and stay as it was
       text:
@@ -408,7 +408,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a run that runs out of memory fails without corrupting what it holds.
       verification VER-00564-1 {
-        status: draft
+        status: approved
         title: Integration tests make the block source fail at the Nth request (the test seam) during allocate, copy and append, and compare the region with a copy taken before (catalogue E1, SE1)
         method: test
         tests:
@@ -418,7 +418,7 @@ package driftcore@drift {
 
     requirement REQ-00505-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall hand out every place zero-filled, padding included
       text:
@@ -430,7 +430,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a region dumped, compared byte for byte (the identity gate) or mapped to another device means the same.
       verification VER-00565-1 {
-        status: draft
+        status: approved
         title: Integration tests allocate after a rewind over written bytes and after a reset and find the place and its padding zero; two regions built alike compare equal
         method: test
         tests:
@@ -441,7 +441,7 @@ package driftcore@drift {
 
     requirement REQ-00506-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall append the bytes of another region at a base aligned to 64 bytes, and answer that base
       text:
@@ -453,7 +453,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: the sections of a parallel phase merged in unit order after it, without a lock during it.
       verification VER-00566-1 {
-        status: draft
+        status: approved
         title: Integration tests append regions holding offsets into themselves, rebase them by the answered base, append a region to itself, and get the same bytes whatever order the units ran in
         method: test
         tests:
@@ -465,7 +465,7 @@ package driftcore@drift {
 
     requirement REQ-00507-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall give back, on a trim, the part of its block above max(estimate, use)
       text:
@@ -476,7 +476,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a long-lived caller after one unusually large run.
       verification VER-00567-1 {
-        status: draft
+        status: approved
         title: Integration tests grow a region, rewind it, trim it, and read every kept offset
         method: test
         tests:
@@ -486,7 +486,7 @@ package driftcore@drift {
 
     requirement REQ-00508-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall stop the program, in checked builds, on an offset that does not lie wholly inside what it holds
       text:
@@ -498,7 +498,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a stale offset after a rewind or reset shows in the test and sanitizer builds.
       verification VER-00568-1 {
-        status: draft
+        status: approved
         title: Death tests read through an offset taken before a rewind and one past the end in a checked build (catalogue L8, SE3)
         method: test
         tests:
@@ -508,7 +508,7 @@ package driftcore@drift {
 
     requirement REQ-00509-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall compare equal to another region holding the same used bytes
       text:
@@ -519,7 +519,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a snapshot checked against its source; the identity gate of a region dump.
       verification VER-00569-1 {
-        status: draft
+        status: approved
         title: Integration tests compare regions with the same bytes at different capacities, and regions differing in one byte or in length
         method: test
         tests:
@@ -529,7 +529,7 @@ package driftcore@drift {
 
     requirement REQ-00510-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall give a mark of where it stands, valid until a rewind below it or a reset
       text:
@@ -540,7 +540,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a backtracking step remembers where it began.
       verification VER-00570-1 {
-        status: draft
+        status: approved
         title: Integration tests take marks, nest them, and check each names the use at the time (catalogue M1, M3)
         method: test
         tests:
@@ -550,7 +550,7 @@ package driftcore@drift {
 
     requirement REQ-00511-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall report its use, its capacity and how often it grew
       text:
@@ -562,7 +562,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: tests and benchmarks count relocations; a caller sizes the next run.
       verification VER-00571-1 {
-        status: draft
+        status: approved
         title: Integration tests read the counters through growth, rewind, reset, trim, copy and move (catalogue R6)
         method: test
         tests:
@@ -572,7 +572,7 @@ package driftcore@drift {
 
     requirement REQ-00512-1 {
       tags: memory, testing
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall behave as a reference model under any sequence of allocations, marks, rewinds, resets, copies, moves, appends and trims
       text:
@@ -584,7 +584,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: the combinations no hand-written test thinks of.
       verification VER-00572-1 {
-        status: draft
+        status: approved
         title: A property test drives a Region and its model through seeded random operations (100k per pipeline, millions nightly, fewer under valgrind), and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
         tests:
@@ -596,7 +596,7 @@ package driftcore@drift {
 
     requirement REQ-00348-2 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall serve the standard containers as a std::pmr::memory_resource, aligned as each request asks
       text:
@@ -610,7 +610,7 @@ package driftcore@drift {
         on top as the Owner asked.
         Revision 2 (DS-709): revision 1 named every Arena behaviour at once; each is now its own requirement.
       verification VER-00409-2 {
-        status: draft
+        status: approved
         title: An integration test runs vectors of bytes, integers and 32-byte-aligned blocks on an arena and checks their alignment and that the arena equals only itself
         method: test
         tests:
@@ -620,7 +620,7 @@ package driftcore@drift {
 
     requirement REQ-00355-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall take a first chunk of the estimated size and a further chunk only for a request that does not fit, without moving what it handed out
       text:
@@ -632,7 +632,7 @@ package driftcore@drift {
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: pointers into the arena stay valid while it grows.
       verification VER-00416-1 {
-        status: draft
+        status: approved
         title: An integration test fills an arena's first chunk, then makes a request larger than it, and finds a second chunk and the first data where it was
         method: test
         tests:
@@ -642,7 +642,7 @@ package driftcore@drift {
 
     requirement REQ-00356-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall give back, on a rewind to a mark, everything allocated after the mark
       text:
@@ -654,7 +654,7 @@ package driftcore@drift {
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: a backtracking search undoes its bindings instead of copying them.
       verification VER-00417-1 {
-        status: draft
+        status: approved
         title: An integration test runs a backtracking search whose steps rewind the arena, finds its answers in order and nothing left in use, and gets the same bytes again after a rewind
         method: test
         tests:
@@ -664,7 +664,7 @@ package driftcore@drift {
 
     requirement REQ-00357-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall keep every chunk when reset, so the next run takes no new chunk
       text:
@@ -675,7 +675,7 @@ package driftcore@drift {
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: the playground, the live viewer and the language server run again and again on one arena.
       verification VER-00418-1 {
-        status: draft
+        status: approved
         title: An integration test runs the same work three times with a reset between and finds the same chunk count each time
         method: test
         tests:
@@ -685,7 +685,7 @@ package driftcore@drift {
 
     requirement REQ-00358-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall give back, on a trim after a reset, every chunk past the first
       text:
@@ -696,7 +696,7 @@ package driftcore@drift {
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: a long-lived caller after an unusually large run.
       verification VER-00419-1 {
-        status: draft
+        status: approved
         title: An integration test grows an arena to several chunks, resets and trims it, and finds one chunk that still serves
         method: test
         tests:
@@ -706,7 +706,7 @@ package driftcore@drift {
 
     requirement REQ-00359-2 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall report its allocations, its bytes in use and its high water, the bytes in use excluding the unused tails of earlier chunks
       text:
@@ -720,7 +720,7 @@ package driftcore@drift {
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: the next run's estimate, and the allocation counts the ARENA measurements compare.
       verification VER-00420-2 {
-        status: draft
+        status: approved
         title: Integration tests allocate across a skip to a new chunk and read the counters, the unused tail excluded, before and after a reset (catalogue A2, A3)
         method: test
         tests:
@@ -731,7 +731,7 @@ package driftcore@drift {
 
     constraint CST-00017-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: An Arena shall give memory back only by a rewind, a reset or a trim, never one allocation at a time
@@ -741,7 +741,7 @@ package driftcore@drift {
     }
 
     verification VER-00424-1 {
-      status: draft
+      status: approved
       @requirement REQ-00348-2
       @constraint CST-00017-1
       title: An integration test frees an allocation and a container's buffer and finds the bytes still in use until the reset
@@ -752,7 +752,7 @@ package driftcore@drift {
 
     requirement REQ-00513-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall serve a request of zero bytes with a valid pointer that may be given back
       text:
@@ -763,7 +763,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: containers asking for empty buffers.
       verification VER-00573-1 {
-        status: draft
+        status: approved
         title: Integration tests ask for zero bytes at the start of a chunk, at its end and after a reset
         method: test
         tests:
@@ -773,7 +773,7 @@ package driftcore@drift {
 
     requirement REQ-00514-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall serve every power-of-two alignment up to 4 KiB, opening a chunk that fits when the current one cannot
       text:
@@ -784,7 +784,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: SIMD rows aligned to 32 or 64 bytes; page-aligned scratch buffers.
       verification VER-00574-1 {
-        status: draft
+        status: approved
         title: Integration tests ask for every power-of-two alignment from 1 to 4096 at every offset within a chunk (catalogue AN3)
         method: test
         tests:
@@ -794,7 +794,7 @@ package driftcore@drift {
 
     requirement REQ-00515-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall stop the program, in checked builds, on an alignment that is not a power of two or is past 4 KiB
       text:
@@ -805,7 +805,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a caller's wrong alignment shows in the test builds.
       verification VER-00575-1 {
-        status: draft
+        status: approved
         title: Death tests ask for alignments 3, 24 and 8192 in a checked build (catalogue AN4)
         method: test
         tests:
@@ -815,7 +815,7 @@ package driftcore@drift {
 
     requirement REQ-00516-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall throw std::bad_alloc for a request whose size and alignment overflow, before it writes anything
       text:
@@ -827,7 +827,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a container's corrupt size never becomes a small allocation.
       verification VER-00576-1 {
-        status: draft
+        status: approved
         title: Integration tests ask for sizes near size_t's maximum at every alignment and find std::bad_alloc and the counters unchanged (catalogue LM4)
         method: test
         tests:
@@ -837,7 +837,7 @@ package driftcore@drift {
 
     requirement REQ-00517-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall throw std::bad_alloc when its block source cannot give it a chunk, and stay as it was
       text:
@@ -848,7 +848,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a run that runs out of memory fails without corrupting the containers already on the arena.
       verification VER-00577-1 {
-        status: draft
+        status: approved
         title: Integration tests make the block source fail when a chunk is opened and read the counters and every live allocation (catalogue E5, SE1)
         method: test
         tests:
@@ -858,7 +858,7 @@ package driftcore@drift {
 
     requirement REQ-00518-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall make each further regular chunk twice the size of the last
       text:
@@ -869,7 +869,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a run that outgrows its estimate pays a few chunks, not one per request.
       verification VER-00578-1 {
-        status: draft
+        status: approved
         title: Integration tests allocate a hundred times the estimate in small requests and count the chunks
         method: test
         tests:
@@ -879,7 +879,7 @@ package driftcore@drift {
 
     requirement REQ-00521-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall serve a request larger than the next regular chunk from a chunk sized to it, without changing the next regular size
       text:
@@ -890,7 +890,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: one large buffer does not inflate every later chunk.
       verification VER-00579-1 {
-        status: draft
+        status: approved
         title: Integration tests make one large request between small ones and check the chunk sizes (catalogue LM5)
         method: test
         tests:
@@ -900,7 +900,7 @@ package driftcore@drift {
 
     requirement REQ-00523-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall add each new chunk after every chunk it holds, so a chunk's index never changes while the arena lives
       text:
@@ -912,7 +912,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: marks stay meaningful across chunk reuse.
       verification VER-00580-1 {
-        status: draft
+        status: approved
         title: Integration tests reset, make a first request larger than chunk 1, and check marks taken in later chunks before it (catalogue M7)
         method: test
         tests:
@@ -922,7 +922,7 @@ package driftcore@drift {
 
     requirement REQ-00524-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall give a mark of where it stands, valid until a rewind below it, a reset or a trim
       text:
@@ -933,7 +933,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a backtracking step remembers where it began.
       verification VER-00581-1 {
-        status: draft
+        status: approved
         title: Integration tests take marks in several chunks and check each (catalogue M1)
         method: test
         tests:
@@ -943,7 +943,7 @@ package driftcore@drift {
 
     requirement REQ-00525-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall rewind nested marks last in, first out, across chunks
       text:
@@ -955,7 +955,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a backtracking search several levels deep.
       verification VER-00582-1 {
-        status: draft
+        status: approved
         title: Integration tests nest marks across chunk boundaries and rewind them in order and twice (catalogue M1, M3)
         method: test
         tests:
@@ -965,7 +965,7 @@ package driftcore@drift {
 
     requirement REQ-00526-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall stop the program, in checked builds, on a rewind to a mark ahead of where it stands
       text:
@@ -977,7 +977,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a stale mark shows in the test builds.
       verification VER-00583-1 {
-        status: draft
+        status: approved
         title: Death tests rewind out of order, after a reset and after a trim in a checked build (catalogue M2, M5)
         method: test
         tests:
@@ -987,7 +987,7 @@ package driftcore@drift {
 
     requirement REQ-00527-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall stop the program, in checked builds, on a trim while any of its memory is in use
       text:
@@ -998,7 +998,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a trim never frees memory a container still holds.
       verification VER-00584-1 {
-        status: draft
+        status: approved
         title: A death test trims an arena with a live allocation in a checked build (catalogue L13, M8)
         method: test
         tests:
@@ -1008,7 +1008,7 @@ package driftcore@drift {
 
     requirement REQ-00528-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall stop the program, in checked builds, when memory it gave back by a rewind, reset or trim is deallocated
       text:
@@ -1020,7 +1020,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a pmr container that outlives the rewind below it shows in the test builds, whatever its element type.
       verification VER-00585-1 {
-        status: draft
+        status: approved
         title: Death tests destroy a pmr list made after a mark once the mark is rewound, grow a container made before a mark after it, and declare a guard after its containers, in a checked build (catalogue L10, L21)
         method: test
         tests:
@@ -1031,7 +1031,7 @@ package driftcore@drift {
 
     requirement REQ-00529-1 {
       tags: memory, testing
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Arena shall behave as a reference model under any sequence of allocations, marks, rewinds, resets and trims
       text:
@@ -1043,7 +1043,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: the combinations no hand-written test thinks of.
       verification VER-00586-1 {
-        status: draft
+        status: approved
         title: A property test drives an Arena and its model of live intervals through seeded random operations, writing a pattern into each allocation, and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
         tests:
@@ -1055,7 +1055,7 @@ package driftcore@drift {
 
     requirement REQ-00530-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The WorkerArenas shall give each worker of a phase an Arena of its own, made before the phase and sized from an estimate
       text:
@@ -1067,7 +1067,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: the units of a parallel phase allocate without contention (-jN).
       verification VER-00587-1 {
-        status: draft
+        status: approved
         title: Integration tests run units on 1, 2, 8 and 64 workers and check every arena's address and contents at the join; death tests ask for zero workers and a worker past the count (catalogue TH1, TH7, W1, L19)
         method: test
         tests:
@@ -1079,7 +1079,7 @@ package driftcore@drift {
 
     requirement REQ-00531-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The WorkerArenas shall reset every worker's arena between phases, keeping its chunks
       text:
@@ -1090,7 +1090,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: the next phase allocates nothing it allocated before.
       verification VER-00588-1 {
-        status: draft
+        status: approved
         title: Integration tests run two phases with a reset between and find no new chunk in the second (catalogue TH5)
         method: test
         tests:
@@ -1100,7 +1100,7 @@ package driftcore@drift {
 
     requirement REQ-00532-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The WorkerArenas shall report the highest high water of its workers as the next phase's estimate per worker
       text:
@@ -1111,7 +1111,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: each worker of the next run starts at the size the busiest one needed.
       verification VER-00589-1 {
-        status: draft
+        status: approved
         title: Integration tests load workers unevenly and read the maximum and the chunk count
         method: test
         tests:
@@ -1121,7 +1121,7 @@ package driftcore@drift {
 
     requirement REQ-00533-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The WorkerArenas shall keep each worker's arena on cache lines of its own
       text:
@@ -1132,7 +1132,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: workers do not slow each other through false sharing.
       verification VER-00590-1 {
-        status: draft
+        status: approved
         title: Integration tests check the address and size of every worker's arena object (catalogue TH6)
         method: test
         tests:
@@ -1144,7 +1144,7 @@ package driftcore@drift {
 
     requirement REQ-00381-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Column shall hold the rows of one field one after another in one block, each row named by its index
       text:
@@ -1157,7 +1157,7 @@ package driftcore@drift {
         data-oriented store hold their tables as columns of plain rows (the Owner's layout principle, BOK-00007-1).
         Use: the columns of an identity graph or of a rule engine's facts, scanned field by field.
       verification VER-00441-2 {
-        status: draft
+        status: approved
         title: Integration tests fill two columns of one table row by row and in bulk past their first block and read every row by its index and through one pointer, and push and append rows of a column into itself while its block moves
         rationale: Revision 2 (DS-739): push and append read their argument after allocate could move the block, a use-after-free when the argument was a row of the same column; the regression test is the second one.
         method: test
@@ -1169,7 +1169,7 @@ package driftcore@drift {
 
     requirement REQ-00382-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Column shall keep its block when reset, so the next fill of the same size grows nothing
       text:
@@ -1181,7 +1181,7 @@ package driftcore@drift {
         data-oriented store hold their tables as columns of plain rows (the Owner's layout principle, BOK-00007-1).
         Use: a reload of the same workspace fills its columns without allocating.
       verification VER-00442-1 {
-        status: draft
+        status: approved
         title: An integration test fills a column, resets it, refills it to the same size and finds no further relocation
         method: test
         tests:
@@ -1191,7 +1191,7 @@ package driftcore@drift {
 
     requirement REQ-00535-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Column shall reserve room for a number of rows in one growth, so a known size fills without relocating
       text:
@@ -1203,7 +1203,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a load that knows its entity count fills its columns in place.
       verification VER-00592-1 {
-        status: draft
+        status: approved
         title: Integration tests reserve, take data(), fill to the reserve, and check the pointer and every value (catalogue L4)
         method: test
         tests:
@@ -1213,7 +1213,7 @@ package driftcore@drift {
 
     requirement REQ-00536-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Column shall truncate to fewer rows, keeping its block and the rows below the cut
       text:
@@ -1224,7 +1224,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a rule engine's trail of bindings undone to a mark instead of copied.
       verification VER-00593-1 {
-        status: draft
+        status: approved
         title: Integration tests truncate in steps to zero and grow again; a death test truncates past the size
         method: test
         tests:
@@ -1235,7 +1235,7 @@ package driftcore@drift {
 
     requirement REQ-00537-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Column shall stop the program, in checked builds, on a row past its size
       text:
@@ -1246,7 +1246,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a stale row after a truncate or reset shows in the test builds.
       verification VER-00594-1 {
-        status: draft
+        status: approved
         title: Death tests read a row after a truncate and past the end in a checked build (catalogue SE3)
         method: test
         tests:
@@ -1256,7 +1256,7 @@ package driftcore@drift {
 
     requirement REQ-00538-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Column shall stop the program, in checked builds, on an append from a range that is neither wholly among its rows nor wholly outside its block
       text:
@@ -1268,7 +1268,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: the aliasing class of DS-739 cannot come back through a partly overlapping range.
       verification VER-00595-1 {
-        status: draft
+        status: approved
         title: Death tests append from an overlapping range and from the spare room in a checked build (catalogue AL4, AL5, AL9)
         method: test
         tests:
@@ -1279,7 +1279,7 @@ package driftcore@drift {
 
     requirement REQ-00539-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Column shall throw LimitExceeded, before it writes anything, for rows past 2^32 - 1 or bytes past its region's reach
       text:
@@ -1290,7 +1290,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a corrupt count never wraps the size.
       verification VER-00596-1 {
-        status: draft
+        status: approved
         title: Integration tests append past the row limit and make a column whose estimate wraps, with the limits lowered by the test seam (catalogue LM6, C1)
         method: test
         tests:
@@ -1300,7 +1300,7 @@ package driftcore@drift {
 
     requirement REQ-00540-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Column shall leave the column it was moved from empty and usable
       text:
@@ -1311,7 +1311,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a column handed out of a phase.
       verification VER-00597-1 {
-        status: draft
+        status: approved
         title: Integration tests move columns and push on the source (catalogue L17)
         method: test
         tests:
@@ -1321,7 +1321,7 @@ package driftcore@drift {
 
     requirement REQ-00541-1 {
       tags: memory, testing
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Column shall behave as a std::vector under any sequence of pushes, appends from itself and from outside, reserves, truncates, resets, copies and moves
       text:
@@ -1333,7 +1333,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: the aliasing and lifetime combinations no hand-written test thinks of (DS-739 was one).
       verification VER-00598-1 {
-        status: draft
+        status: approved
         title: A property test drives a Column and a std::vector through seeded random operations under ASan, and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
         tests:
@@ -1345,7 +1345,7 @@ package driftcore@drift {
 
     requirement REQ-00360-2 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The RegionRewind shall return its Region to the mark taken when it was made, when its scope ends
       text:
@@ -1359,7 +1359,7 @@ package driftcore@drift {
         allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
         Use: one backtracking step written as one scope.
       verification VER-00421-2 {
-        status: draft
+        status: approved
         title: Integration tests allocate in a scope with a RegionRewind, nested twice, and find the region back at each mark; a death test resets the region under a live guard in a checked build
         method: test
         tests:
@@ -1370,7 +1370,7 @@ package driftcore@drift {
 
     requirement REQ-00534-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The ArenaRewind shall return its Arena to the mark taken when it was made, when its scope ends
       text:
@@ -1381,7 +1381,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: one backtracking step written as one scope, its containers inside it.
       verification VER-00591-1 {
-        status: draft
+        status: approved
         title: Integration tests allocate pmr containers in a scope with an ArenaRewind, nested twice, and find the arena back at each mark
         method: test
         tests:
@@ -1393,7 +1393,7 @@ package driftcore@drift {
 
     requirement REQ-00542-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Strings shall intern each distinct text once and name it by a dense id given in the order the texts arrive
       text:
@@ -1405,7 +1405,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a workspace's qualified names held once, every entity and reference holding an id.
       verification VER-00599-1 {
-        status: draft
+        status: approved
         title: Integration tests intern names with repeats, the empty text, embedded zeros, non-ASCII UTF-8, shared prefixes and views of its own texts while the blob grows (catalogue AL7, AL8)
         method: test
         tests:
@@ -1416,7 +1416,7 @@ package driftcore@drift {
 
     requirement REQ-00543-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Strings shall find a text's id without adding it, and answer none for a text it does not hold
       text:
@@ -1427,7 +1427,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: resolving a written reference to an entity in constant time.
       verification VER-00600-1 {
-        status: draft
+        status: approved
         title: Integration tests find present and absent texts, on an empty table, and texts forced to one hash by the test seam (catalogue SE4)
         method: test
         tests:
@@ -1438,7 +1438,7 @@ package driftcore@drift {
 
     requirement REQ-00544-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Strings shall give back the exact bytes an id names, valid until the next intern, absorb or reset
       text:
@@ -1449,7 +1449,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a tool prints an id through its name.
       verification VER-00601-1 {
-        status: draft
+        status: approved
         title: Integration tests read back every text after the blob and the table grew; a death test views an id past the size (catalogue L3, L5, L9)
         method: test
         tests:
@@ -1460,7 +1460,7 @@ package driftcore@drift {
 
     requirement REQ-00545-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Strings shall forget every name on reset and keep its table, so a reload of the same names rehashes nothing
       text:
@@ -1471,7 +1471,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a reload of the same workspace interns its names without allocating or rehashing.
       verification VER-00602-1 {
-        status: draft
+        status: approved
         title: Integration tests reset an interner and reintern the same names without a rehash
         method: test
         tests:
@@ -1481,7 +1481,7 @@ package driftcore@drift {
 
     requirement REQ-00546-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Strings shall size its table from the estimate of names, so as many names intern without a rehash
       text:
@@ -1492,7 +1492,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a load sized from the last run's count interns in one table.
       verification VER-00603-1 {
-        status: draft
+        status: approved
         title: Integration tests intern exactly the estimated count without a rehash and one more past the bound with one (catalogue S1)
         method: test
         tests:
@@ -1502,7 +1502,7 @@ package driftcore@drift {
 
     requirement REQ-00547-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Strings shall absorb another interner's names in its order, answering the merged id of each of the other's ids
       text:
@@ -1515,7 +1515,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: the per-worker interners of a parallel phase merged after it.
       verification VER-00604-1 {
-        status: draft
+        status: approved
         title: Integration tests split a name list among 1, 2 and 8 interners, absorb them in order, absorb one into itself, and compare with one interner given the whole list
         method: test
         tests:
@@ -1526,7 +1526,7 @@ package driftcore@drift {
 
     requirement REQ-00548-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Strings shall leave its names as they were when an intern or absorb throws
       text:
@@ -1538,7 +1538,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a failed intern never leaves an id whose text is another's (the spike's defect).
       verification VER-00605-1 {
-        status: draft
+        status: approved
         title: Integration tests make the block source fail at every request of an intern and an absorb and compare the interner with a copy taken before (catalogue E3, SE1)
         method: test
         tests:
@@ -1548,7 +1548,7 @@ package driftcore@drift {
 
     requirement REQ-00549-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Strings shall throw LimitExceeded, before it writes anything, past 2^30 names or 4 GiB - 1 bytes of text
       text:
@@ -1560,7 +1560,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a pathological input does not corrupt the names held.
       verification VER-00606-1 {
-        status: draft
+        status: approved
         title: Integration tests intern past each limit with the limits lowered by the test seam (catalogue LM9)
         method: test
         tests:
@@ -1570,7 +1570,7 @@ package driftcore@drift {
 
     requirement REQ-00550-1 {
       tags: memory, testing
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Strings shall behave as a hash map from text to id under any sequence of interns, finds, views, absorbs and resets
       text:
@@ -1582,7 +1582,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: the combinations no hand-written test thinks of.
       verification VER-00607-1 {
-        status: draft
+        status: approved
         title: A property test drives Strings and its model through seeded random operations, and a libFuzzer target interns fuzzed byte strings (catalogue P1, P2)
         method: test
         tests:
@@ -1594,7 +1594,7 @@ package driftcore@drift {
 
     requirement REQ-00551-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Csr shall list each node's targets of a relation, built from a flat table of pairs, in the order the pairs were given
       text:
@@ -1606,7 +1606,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a rule engine's joins walk a relation and its inverse by node.
       verification VER-00608-1 {
-        status: draft
+        status: approved
         title: Integration tests build forward and reverse from scrambled pairs with empty nodes, self loops, repeated pairs and one column as both ends (catalogue AL11, AL12)
         method: test
         tests:
@@ -1616,7 +1616,7 @@ package driftcore@drift {
 
     requirement REQ-00552-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Csr shall throw std::invalid_argument, before it writes anything, on a pair whose from node is past its nodes or on columns of two lengths
       text:
@@ -1629,7 +1629,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a reader's wrong pair is reported and costs nothing already built.
       verification VER-00609-1 {
-        status: draft
+        status: approved
         title: Integration tests build, then attempt builds with a node past the nodes and with columns of two lengths, and find std::invalid_argument and the first build intact (catalogue E4, LM10)
         method: test
         tests:
@@ -1639,7 +1639,7 @@ package driftcore@drift {
 
     requirement REQ-00553-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Csr shall throw LimitExceeded, before it writes anything, for more than 2^32 - 2 nodes
       text:
@@ -1650,7 +1650,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a corrupt node count never wraps.
       verification VER-00610-1 {
-        status: draft
+        status: approved
         title: Integration tests build at the node limit and past it with the limit lowered by the test seam (catalogue LM10)
         method: test
         tests:
@@ -1660,7 +1660,7 @@ package driftcore@drift {
 
     requirement REQ-00554-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Csr shall be rebuilt in place, growing nothing for a build no larger than the last
       text:
@@ -1671,7 +1671,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: each reload rebuilds the workspace's relations without allocating.
       verification VER-00611-1 {
-        status: draft
+        status: approved
         title: Integration tests rebuild from a different relation of the same size and find no further growth
         method: test
         tests:
@@ -1681,7 +1681,7 @@ package driftcore@drift {
 
     requirement REQ-00555-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Csr shall stop the program, in checked builds, on a node past its nodes
       text:
@@ -1692,7 +1692,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a stale node shows in the test builds.
       verification VER-00612-1 {
-        status: draft
+        status: approved
         title: Death tests ask for a node past the nodes, also on an empty Csr, in a checked build (catalogue K1)
         method: test
         tests:
@@ -1702,7 +1702,7 @@ package driftcore@drift {
 
     requirement REQ-00556-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Csr shall report its nodes, its edges and how often its columns grew
       text:
@@ -1713,7 +1713,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: readers size their loops; benchmarks count growth.
       verification VER-00613-1 {
-        status: draft
+        status: approved
         title: Integration tests read the counts of new, built, rebuilt and reset Csrs
         method: test
         tests:
@@ -1723,7 +1723,7 @@ package driftcore@drift {
 
     requirement REQ-00557-1 {
       tags: memory, testing
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Csr shall answer as a list of lists under any relation and any sequence of rebuilds
       text:
@@ -1734,7 +1734,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: the shapes no hand-written test thinks of.
       verification VER-00614-1 {
-        status: draft
+        status: approved
         title: A property test builds seeded random relations forward and reverse and compares each with a list of lists
         method: test
         tests:
@@ -1746,7 +1746,7 @@ package driftcore@drift {
 
     requirement REQ-00558-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall set, clear and test each id below its size
       text:
@@ -1757,7 +1757,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: which entities are of a kind; which were affected by an edit.
       verification VER-00615-1 {
-        status: draft
+        status: approved
         title: Integration tests set, clear and test ids at 0, 63, 64 and size - 1 against a naive set; a death test sets an id past the size (catalogue LM8)
         method: test
         tests:
@@ -1768,7 +1768,7 @@ package driftcore@drift {
 
     requirement REQ-00559-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall count its members
       text:
@@ -1779,7 +1779,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: how many entities a set holds.
       verification VER-00616-1 {
-        status: draft
+        status: approved
         title: Integration tests count sets of sizes around word boundaries
         method: test
         tests:
@@ -1789,7 +1789,7 @@ package driftcore@drift {
 
     requirement REQ-00560-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall unite another set of its size into itself, a word at a time
       text:
@@ -1800,7 +1800,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a kind with its descendants.
       verification VER-00617-1 {
-        status: draft
+        status: approved
         title: Integration tests unite copies and a set with itself, for sizes not a multiple of 64 (catalogue AL13)
         method: test
         tests:
@@ -1810,7 +1810,7 @@ package driftcore@drift {
 
     requirement REQ-00561-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall intersect itself with another set of its size, a word at a time
       text:
@@ -1821,7 +1821,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: an affected set within a kind.
       verification VER-00618-1 {
-        status: draft
+        status: approved
         title: Integration tests intersect copies and a set with itself, for sizes not a multiple of 64 (catalogue AL13)
         method: test
         tests:
@@ -1831,7 +1831,7 @@ package driftcore@drift {
 
     requirement REQ-00562-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall subtract another set of its size from itself, a word at a time
       text:
@@ -1842,7 +1842,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a delta: what one set holds and the other does not.
       verification VER-00619-1 {
-        status: draft
+        status: approved
         title: Integration tests subtract copies and a set from itself, for sizes not a multiple of 64 (catalogue AL13)
         method: test
         tests:
@@ -1852,7 +1852,7 @@ package driftcore@drift {
 
     requirement REQ-00563-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall stop the program, in checked builds, on set algebra with a set of another size
       text:
@@ -1863,7 +1863,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a set of the wrong table shows in the test builds.
       verification VER-00620-1 {
-        status: draft
+        status: approved
         title: Death tests unite, intersect and subtract sets of two sizes in a checked build
         method: test
         tests:
@@ -1873,7 +1873,7 @@ package driftcore@drift {
 
     requirement REQ-00564-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall visit its members in ascending order of id
       text:
@@ -1884,7 +1884,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a reader walks a set in id order, which keeps every output in one order.
       verification VER-00621-1 {
-        status: draft
+        status: approved
         title: Integration tests visit sets filled out of order, empty and full
         method: test
         tests:
@@ -1894,7 +1894,7 @@ package driftcore@drift {
 
     requirement REQ-00565-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall stop the program, in checked builds, when a visit changes the set
       text:
@@ -1905,7 +1905,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a visit that edits what it walks shows in the test builds.
       verification VER-00622-1 {
-        status: draft
+        status: approved
         title: A death test changes the set from forEach's callback in a checked build (catalogue AL14)
         method: test
         tests:
@@ -1915,7 +1915,7 @@ package driftcore@drift {
 
     requirement REQ-00566-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall be resized in place with every id clear, growing nothing for the size it had
       text:
@@ -1926,7 +1926,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: each reload sizes its sets to the workspace's entities without allocating.
       verification VER-00623-1 {
-        status: draft
+        status: approved
         title: Integration tests resize filled sets to their own size, smaller and larger
         method: test
         tests:
@@ -1936,7 +1936,7 @@ package driftcore@drift {
 
     requirement REQ-00567-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall count the words of every size up to 2^32 - 1 without overflow
       text:
@@ -1947,7 +1947,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a large entity count never becomes a set too small for its ids.
       verification VER-00624-1 {
-        status: draft
+        status: approved
         title: Integration tests count the words of sizes around 2^32 - 1 (catalogue LM7)
         method: test
         tests:
@@ -1957,7 +1957,7 @@ package driftcore@drift {
 
     requirement REQ-00568-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall throw LimitExceeded, before it changes anything, for a size past its limit
       text:
@@ -1968,7 +1968,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a size past what a set can hold is reported.
       verification VER-00625-1 {
-        status: draft
+        status: approved
         title: Integration tests resize past the limit lowered by the test seam (catalogue LM7)
         method: test
         tests:
@@ -1978,7 +1978,7 @@ package driftcore@drift {
 
     requirement REQ-00569-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall compare equal to a set of the same size with the same members
       text:
@@ -1989,7 +1989,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a delta checked against an expected set.
       verification VER-00626-1 {
-        status: draft
+        status: approved
         title: Integration tests compare sets built by different operations to the same members, and sets differing in size or one member
         method: test
         tests:
@@ -1999,7 +1999,7 @@ package driftcore@drift {
 
     requirement REQ-00570-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall leave the set it was moved from empty and usable
       text:
@@ -2010,7 +2010,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: a set handed out of a phase.
       verification VER-00627-1 {
-        status: draft
+        status: approved
         title: Integration tests move sets and resize and set on the source (catalogue L17)
         method: test
         tests:
@@ -2020,7 +2020,7 @@ package driftcore@drift {
 
     requirement REQ-00571-1 {
       tags: memory, testing
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Bitset shall behave as a std::vector<bool> under any sequence of sets, clears, set algebra, copies and resizes
       text:
@@ -2032,7 +2032,7 @@ package driftcore@drift {
         lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
         Use: the combinations no hand-written test thinks of.
       verification VER-00628-1 {
-        status: draft
+        status: approved
         title: A property test drives Bitsets and their models through seeded random operations, and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
         tests:
@@ -2044,7 +2044,7 @@ package driftcore@drift {
 
     constraint CST-00050-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: Every failure of the memory module shall be one of four kinds: a misuse stops the program in checked builds, a limit throws LimitExceeded, an exhausted memory throws std::bad_alloc and a build's bad input throws std::invalid_argument
@@ -2057,7 +2057,7 @@ package driftcore@drift {
     }
 
     verification VER-00629-1 {
-      status: draft
+      status: approved
       @requirement REQ-00502-1
       @requirement REQ-00504-1
       @requirement REQ-00517-1
@@ -2074,7 +2074,7 @@ package driftcore@drift {
 
     constraint CST-00051-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: Every operation of the memory module that takes no memory shall be noexcept in every build
@@ -2085,7 +2085,7 @@ package driftcore@drift {
     }
 
     verification VER-00630-1 {
-      status: draft
+      status: approved
       @requirement REQ-00526-1
       @constraint CST-00051-1
       title: A compile-time test checks noexcept on every listed operation of every type
@@ -2096,7 +2096,7 @@ package driftcore@drift {
 
     constraint CST-00052-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: Every object of the memory module shall be read by any number of threads at once while none writes it, written by one thread at a time, and hold no lock and no atomic
@@ -2106,7 +2106,7 @@ package driftcore@drift {
     }
 
     verification VER-00631-1 {
-      status: draft
+      status: approved
       @requirement REQ-00530-1
       @constraint CST-00052-1
       title: A TSan build reads one object of each type from 8 threads; a static test finds no mutex, atomic or thread_local in the module's sources
@@ -2118,7 +2118,7 @@ package driftcore@drift {
 
     constraint CST-00053-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: In a parallel phase each unit shall write only its worker's arena and its own result slot, read no other worker's memory before the join, and be merged after the join in unit order
@@ -2128,7 +2128,7 @@ package driftcore@drift {
     }
 
     verification VER-00632-1 {
-      status: draft
+      status: approved
       @requirement REQ-00530-1
       @requirement REQ-00531-1
       @requirement REQ-00506-1
@@ -2143,7 +2143,7 @@ package driftcore@drift {
 
     constraint CST-00054-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: Every block of the memory module shall be owned by exactly one object and freed only by it, and no offset, index, id, view, range or mark shall own memory
@@ -2153,7 +2153,7 @@ package driftcore@drift {
     }
 
     verification VER-00633-1 {
-      status: draft
+      status: approved
       @requirement REQ-00501-1
       @constraint CST-00054-1
       title: The model tests run under ASan and valgrind memcheck with no leak, double free or invalid free reported
@@ -2164,7 +2164,7 @@ package driftcore@drift {
 
     constraint CST-00055-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: An object of the memory module that was moved from shall be empty and valid, every operation on it behaving as on a new one
@@ -2173,7 +2173,7 @@ package driftcore@drift {
     }
 
     verification VER-00634-1 {
-      status: draft
+      status: approved
       @requirement REQ-00501-1
       @requirement REQ-00540-1
       @requirement REQ-00570-1
@@ -2186,7 +2186,7 @@ package driftcore@drift {
 
     constraint CST-00056-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: An Arena shall be neither copied nor moved
@@ -2196,7 +2196,7 @@ package driftcore@drift {
     }
 
     verification VER-00635-1 {
-      status: draft
+      status: approved
       @requirement REQ-00348-2
       @constraint CST-00056-1
       title: A compile-time test checks Arena is neither copy- nor move-constructible nor assignable (catalogue L16, L19)
@@ -2207,7 +2207,7 @@ package driftcore@drift {
 
     constraint CST-00057-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: A container on an Arena shall be destroyed before any rewind, reset or trim gives back memory it holds, and an ArenaRewind shall be declared before the containers it covers
@@ -2217,7 +2217,7 @@ package driftcore@drift {
     }
 
     verification VER-00636-1 {
-      status: draft
+      status: approved
       @requirement REQ-00528-1
       @requirement REQ-00534-1
       @constraint CST-00057-1
@@ -2229,7 +2229,7 @@ package driftcore@drift {
 
     constraint CST-00058-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: Every handle the memory module hands out shall be valid exactly as this design's invalidation table states, and no type of the module shall keep one across an operation that invalidates it
@@ -2240,7 +2240,7 @@ package driftcore@drift {
     }
 
     verification VER-00637-1 {
-      status: draft
+      status: approved
       @requirement REQ-00501-1
       @requirement REQ-00347-2
       @requirement REQ-00381-1
@@ -2265,7 +2265,7 @@ package driftcore@drift {
 
     constraint CST-00059-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: Every allocation, push, intern and set operation of the memory module shall take amortised constant time, and every counter be kept in constant time
@@ -2274,7 +2274,7 @@ package driftcore@drift {
     }
 
     verification VER-00638-1 {
-      status: draft
+      status: approved
       @requirement REQ-00353-1
       @requirement REQ-00357-1
       @requirement REQ-00382-1
@@ -2289,7 +2289,7 @@ package driftcore@drift {
 
     constraint CST-00060-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: Every index, offset and id the memory module hands out shall be a 32-bit unsigned integer, dense from zero, with 0xFFFFFFFF naming nothing, within each type's limit
@@ -2300,7 +2300,7 @@ package driftcore@drift {
     }
 
     verification VER-00639-1 {
-      status: draft
+      status: approved
       @requirement REQ-00503-1
       @requirement REQ-00549-1
       @requirement REQ-00553-1
@@ -2313,7 +2313,7 @@ package driftcore@drift {
 
     constraint CST-00062-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: The same operations shall give the same ids, offsets and bytes in every run, at any number of workers, and on Linux and wasm32
@@ -2324,7 +2324,7 @@ package driftcore@drift {
     }
 
     verification VER-00640-1 {
-      status: draft
+      status: approved
       @requirement REQ-00505-1
       @requirement REQ-00506-1
       @requirement REQ-00547-1
@@ -2338,7 +2338,7 @@ package driftcore@drift {
 
     constraint CST-00063-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: Every precondition of the memory module shall be checked in checked builds and compiled out of Release, and every limit and overflow checked in every build
@@ -2348,7 +2348,7 @@ package driftcore@drift {
     }
 
     verification VER-00642-1 {
-      status: draft
+      status: approved
       @requirement REQ-00508-1
       @requirement REQ-00537-1
       @requirement REQ-00555-1
@@ -2363,7 +2363,7 @@ package driftcore@drift {
 
     constraint CST-00064-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: A Bitset's bits past its size shall always be clear
@@ -2372,7 +2372,7 @@ package driftcore@drift {
     }
 
     verification VER-00643-1 {
-      status: draft
+      status: approved
       @requirement REQ-00559-1
       @requirement REQ-00569-1
       @requirement REQ-00560-1
@@ -2385,7 +2385,7 @@ package driftcore@drift {
 
     constraint CST-00065-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: A Strings table shall stay under three quarters full
@@ -2394,7 +2394,7 @@ package driftcore@drift {
     }
 
     verification VER-00644-1 {
-      status: draft
+      status: approved
       @requirement REQ-00546-1
       @constraint CST-00065-1
       title: The Strings property test checks the load after every step
@@ -2405,7 +2405,7 @@ package driftcore@drift {
 
     constraint CST-00066-1 {
       tags: memory, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: The memory module's sources shall be covered to 100% of their lines and 100% of their branches by its tests, measured in CI, and a branch no test can reach shall be removed or explained in this design
@@ -2418,7 +2418,7 @@ package driftcore@drift {
     }
 
     verification VER-00645-1 {
-      status: draft
+      status: approved
       @requirement REQ-00512-1
       @constraint CST-00066-1
       title: CI's memory-coverage job builds the checked build with llvm-cov, runs the module's tests (each death test's child writing its own profile), merges the profiles and fails below 100% of lines or branches
