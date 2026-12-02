@@ -95,7 +95,7 @@ package driftcore@drift {
 
 
     requirement REQ-00361-1 {
-      status: draft
+      status: approved
       @refines REQ-00080-4
       title: After an earlier error, the parser shall name the box a syntax error sits in from the text before it, its opening tokens less its closing ones
       text:
@@ -112,7 +112,7 @@ package driftcore@drift {
         context that trusts the tree again brings the wrong box back visibly. The reasoning: BOK-00008-1.
       tags: parse, syntax
       verification VER-00425-1 {
-        status: draft
+        status: approved
         title: An integration test confirms that after an earlier error each later error names the box the text before it left open, and with none the tree's
         method: test
         tests:
@@ -121,7 +121,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00376-1 {
-      status: draft
+      status: approved
       @refines REQ-00008-4
       title: The parser shall read a text's CRLF line ends as LF, every line and column where it was, and read a text with no carriage return as it is
       text:
@@ -136,7 +136,7 @@ package driftcore@drift {
         Parser::parseText from 322M to 301M instructions on driftspec's design (callgrind, ds check at -j1).
       tags: parse, text
       verification VER-00436-1 {
-        status: draft
+        status: approved
         title: An integration test confirms CRLF line ends are read as LF with the same tree, text and error places as the LF text, and every other byte as it is
         method: test
         tests:
