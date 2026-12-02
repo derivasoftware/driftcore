@@ -8,7 +8,7 @@ package driftcore@drift {
   module exec {
     requirement REQ-00306-1 {
       tags: exec, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The executor shall run every unit of a phase exactly once and return after the last has finished
       text:
@@ -18,7 +18,7 @@ package driftcore@drift {
         Owner, 2026-12-01 (PAR, w2:pC): a parallel core that knows nothing of what it runs, enabled by -jN with -j1 the
         default, with byte-identical results at any N. Secondary to optimising -j1, so kept small.
       verification VER-00328-1 {
-        status: draft
+        status: approved
         title: An integration test counts each index's runs at 1, 2, 4 and 8 jobs for no unit, one, fewer than the jobs and many, over many phases on one executor
         method: test
         tests:
@@ -29,7 +29,7 @@ package driftcore@drift {
 
     requirement REQ-00307-1 {
       tags: exec, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The executor shall leave each unit's result in that unit's slot
       text:
@@ -38,7 +38,7 @@ package driftcore@drift {
       rationale:
         Owner, 2026-12-01 (PAR, w2:pC): ordered results are merged in index order, never in completion order.
       verification VER-00329-1 {
-        status: draft
+        status: approved
         @constraint CST-00018-1
         @constraint CST-00019-1
         title: An integration test reads each unit's result at its index at 1, 2, 4 and 8 jobs, and finds the slots of -j1 at each of them a hundred times
@@ -51,7 +51,7 @@ package driftcore@drift {
 
     requirement REQ-00308-1 {
       tags: exec, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The executor shall rethrow the error of the lowest index that failed, after every unit has run
       text:
@@ -60,7 +60,7 @@ package driftcore@drift {
       rationale:
         Owner, 2026-12-01 (PAR, w2:pC): the error a user sees must not depend on N or on timing.
       verification VER-00330-1 {
-        status: draft
+        status: approved
         title: An integration test at 1, 2, 4 and 8 jobs, a hundred times each, makes two units throw and gets the lower one's error with every unit run
         method: test
         tests:
@@ -70,7 +70,7 @@ package driftcore@drift {
 
     requirement REQ-00309-1 {
       tags: exec, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The executor factory shall give the sequential executor by default and for one job or fewer
       text:
@@ -79,7 +79,7 @@ package driftcore@drift {
       rationale:
         Owner, 2026-12-01 (PAR, w2:pC): -j1 stays the default and the Owner's main interest.
       verification VER-00331-1 {
-        status: draft
+        status: approved
         @constraint CST-00020-1
         title: An integration test asks the factory for no job count, for 0 and 1 jobs and finds the sequential executor, then for 4 and finds a pool of four threads, or one thread in WebAssembly
         method: test

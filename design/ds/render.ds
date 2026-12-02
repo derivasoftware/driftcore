@@ -15,7 +15,7 @@ package driftcore@drift {
 
     // DS-716: found by the store PoC under ASan and UBSan
     requirement REQ-00305-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The text drawing of an edge shall read only the points of its route, a zero-length segment included
       text:
@@ -27,7 +27,7 @@ package driftcore@drift {
         other route draws the same cells as before.
       tags: render, text, driftcore
       verification VER-00323-1 {
-        status: draft
+        status: approved
         title: An integration test draws an edge whose route starts with a zero-length segment, clean under ASan and UBSan
         method: test
         tests:
@@ -65,7 +65,7 @@ package driftcore@drift {
 
     // DS-687, written as a requirement by DS-711 (the Owner, 2026-11-30)
     requirement REQ-00375-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: A member line drawn as text shall show its visibility mark first and the member after it, the blanks before the mark left out
       text:
@@ -78,7 +78,7 @@ package driftcore@drift {
         expression refused it; a text drawing shows it the same either way, so it is said here and not required.
       tags: render, text, driftcore
       verification VER-00435-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm each mark is drawn before its member and the blanks before a mark are not drawn
         method: test
         tests:

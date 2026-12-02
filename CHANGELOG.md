@@ -8,6 +8,16 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.61
+
+- The drafts today's merged merge requests left in render.ds, parse.ds and exec.ds are approved, with the Owner's
+  approval permission for the drift repositories: REQ-00305..00309-1 (exec), REQ-00361-1 and REQ-00376-1 (parse),
+  REQ-00375-1 (render) and their verifications VER-00323-1, VER-00328..00331-1, VER-00425-1, VER-00435-1 and
+  VER-00436-1. REQ-00376-1 is approved as w2:p2C trimmed it after w2:p23's review of !51 (1c9eb53, which never
+  reached main): its title and text say the behaviour (a CR just before an LF dropped, every other byte kept, a lone
+  CR included), its rationale the mechanism; its test gains the case of two carriage returns before a line feed. No
+  other text, code or test changes (DS-574, DS-727, !60).
+
 ## 0.1.60
 
 - The memory coverage gate gives the same answer on every run: it merges and reports each test binary's profiles on

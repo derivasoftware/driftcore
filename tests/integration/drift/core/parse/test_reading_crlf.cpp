@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <cstdlib>
 #include <string>
 
 #include "drift/core/parse/Parser.hpp"
@@ -22,6 +23,7 @@ TEST(TestReadingCrlf, CrlfLineEndsAreReadAsLfAndEveryOtherByteAsItIs) {
   free(a);
   free(b);
   EXPECT_EQ(parser.parseText("m.sk", "a\rb\r\nc\r").text, "a\rb\nc\r");  // only a CR before an LF goes
+  EXPECT_EQ(parser.parseText("d.sk", "a\r\r\nb").text, "a\r\nb");        // of two, the one before the LF
   const auto broken = parser.parseText("b.sk", "group p {\r\n  bad { }\r\n}\r\n");
   ASSERT_TRUE(broken.hasSyntaxErrors);
   EXPECT_EQ(broken.errorLine, 2);  // where the error sits, as in the LF text
