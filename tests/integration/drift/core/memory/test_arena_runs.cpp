@@ -153,13 +153,28 @@ TEST(TestArenaRuns, EveryPowerOfTwoAlignmentUpTo4KiBIsHonoured) {
   std::memset(p, 1, 1024);  // and all of it is the arena's (ASan)
 }
 
+// REQ-00514-1 (catalogue AN3): the padding an alignment needs is more than the chunk has left, on every run (w2:p23)
+TEST(TestArenaRuns, AnAlignmentWhosePaddingPassesTheChunkEndTakesANewChunk) {
+  DRIFT_REQUIRE_SEAM();
+  drift::core::memory::testing::Seam seam;
+  seam.placeAt(64);  // the chunk starts 64 bytes past a 4 KiB boundary, whatever the heap does
+  Arena arena(256);
+  static_cast<void>(arena.allocate(248, 1));  // 8 bytes left, at 312 past the boundary
+  void* p = arena.allocate(8, 4096);          // the padding to the next boundary, 3784 bytes, passes the chunk's end
+  EXPECT_EQ(reinterpret_cast<std::uintptr_t>(p) % 4096, 0u);
+  EXPECT_EQ(arena.chunks(), 2u);  // met in a new chunk
+  EXPECT_EQ(arena.mark().chunk, 1u);
+}
+
 // REQ-00515-1 (catalogue AN4)
 TEST(TestArenaRuns, AnAlignmentThatIsNotAPowerOfTwoStopsInACheckedBuild) {
   Arena arena(256);
-  DRIFT_EXPECT_MISUSE_ABORTS(static_cast<void>(arena.allocate(8, 3)));
-  DRIFT_EXPECT_MISUSE_ABORTS(static_cast<void>(arena.allocate(8, 24)));
-  DRIFT_EXPECT_MISUSE_ABORTS(static_cast<void>(arena.allocate(8, 8192)));  // a power of two past 4 KiB
-  DRIFT_EXPECT_MISUSE_ABORTS(static_cast<void>(arena.allocate(8, 0)));     // no alignment at all
+  // read at run time: Clang warns about a constant alignment that is no power of two
+  volatile std::size_t three = 3, twentyFour = 24, eightKiB = 8192, none = 0;
+  DRIFT_EXPECT_MISUSE_ABORTS(static_cast<void>(arena.allocate(8, three)));
+  DRIFT_EXPECT_MISUSE_ABORTS(static_cast<void>(arena.allocate(8, twentyFour)));
+  DRIFT_EXPECT_MISUSE_ABORTS(static_cast<void>(arena.allocate(8, eightKiB)));  // a power of two past 4 KiB
+  DRIFT_EXPECT_MISUSE_ABORTS(static_cast<void>(arena.allocate(8, none)));      // no alignment at all
 }
 
 // REQ-00516-1 (catalogue LM4)

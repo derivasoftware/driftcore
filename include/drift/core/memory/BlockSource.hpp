@@ -46,10 +46,14 @@ class BlockSource {
   static void lowerReach(std::string_view type, std::size_t limit) noexcept;
   static void forceHash(std::uint32_t hash) noexcept;  ///< every Strings text hashes to `hash`
   static std::size_t taken() noexcept;                 ///< the takes so far
-  static void restore() noexcept;                      ///< no failure, every limit and the hash as they are by default
+  /// every block taken from now on starts `offset` bytes past a kPlacement boundary (a multiple of kAlignment, under
+  /// kPlacement), so a test fixes where a block falls against a large alignment instead of taking the heap's word
+  static void placeAt(std::size_t offset) noexcept;
+  static void restore() noexcept;  ///< no failure, every limit, the hash and the placement as they are by default
 
  private:
   static constexpr std::size_t kKinds = 6;
+  static constexpr std::size_t kPlacement = 4096;  ///< testing builds take every block on this boundary, plus placement_
   static constexpr std::size_t kDefaultReach[kKinds] = {
       0xFFFFFFFFu,            // RegionBytes
       0xFFFFFFFFu,            // ColumnRows
@@ -66,6 +70,7 @@ class BlockSource {
   static std::size_t reach_[kKinds];
   static bool hashForced_;
   static std::uint32_t hash_;
+  static std::size_t placement_;
 };
 
 }  // namespace memory

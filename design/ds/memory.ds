@@ -789,6 +789,7 @@ package driftcore@drift {
         method: test
         tests:
           tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.EveryPowerOfTwoAlignmentUpTo4KiBIsHonoured
+          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnAlignmentWhosePaddingPassesTheChunkEndTakesANewChunk
       }
     }
 
@@ -2475,7 +2476,8 @@ package driftcore@drift {
     // hash. Its seam (w2:pS's API) is declared in every build and acts only in DRIFT_MEMORY_TESTING builds: failAt(n)
     // makes the nth take() from now throw std::bad_alloc (0 = never), lowerReach(type, limit) lowers a kind's limit by
     // its LimitExceeded name (another name is a misuse), forceHash(h) gives every text the hash h, taken() counts the
-    // takes, restore() undoes all. Not for: anything outside the module.
+    // takes, placeAt(offset) starts every block that many bytes past a 4 KiB boundary (testing builds take each block
+    // on that boundary), restore() undoes all. Not for: anything outside the module.
     class BlockSource {
       @requirement REQ-00504-1
       + kAlignment: std::size_t = 64             // a constant (DriftSpec has no static attribute)
@@ -2487,8 +2489,10 @@ package driftcore@drift {
       + static lowerReach(type: std::string_view, limit: std::size_t) -> void
       + static forceHash(hash: std::uint32_t) -> void
       + static taken() -> std::size_t
+      + static placeAt(offset: std::size_t) -> void
       + static restore() -> void
       - kKinds: std::size_t = 6                   // constants
+      - kPlacement: std::size_t = 4096
       - kDefaultReach: std::size_t                // arrays, one per kind
       - kName: std::string_view
       - failAt_: std::size_t                      // the seam's settings, static
@@ -2496,6 +2500,7 @@ package driftcore@drift {
       - reach_: std::size_t
       - hashForced_: bool
       - hash_: std::uint32_t
+      - placement_: std::size_t
     }
 
     // one contiguous block of plain data, aligned to 64 bytes, addressed by Offset.

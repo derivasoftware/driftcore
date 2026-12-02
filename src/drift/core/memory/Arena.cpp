@@ -17,7 +17,10 @@ std::size_t Arena::fit(const std::byte* base, std::size_t size, std::size_t used
                        std::size_t alignment) noexcept {
   const std::uintptr_t at = reinterpret_cast<std::uintptr_t>(base) + used;
   const std::size_t pad = (alignment - at % alignment) % alignment;
-  if (used > size || pad > size - used || bytes > size - used - pad) return kNoFit;
+  // used never passes size: every caller gives a chunk's own use or 0 (no branch for what cannot happen, D9)
+  if (pad > size - used || bytes > size - used - pad) {
+    return kNoFit;
+  }
   return pad + bytes;
 }
 

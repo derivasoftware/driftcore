@@ -63,6 +63,26 @@ TEST(TestBlockSource, LoweringTheLimitOfAnUnknownTypeIsAMisuse) {
   DRIFT_EXPECT_MISUSE_ABORTS(BlockSource::lowerReach("Regions", 10));
 }
 
+TEST(TestBlockSource, APlacementPutsEveryBlockThatFarPastA4KiBBoundaryAndRestoreTakesItBack) {
+  DRIFT_REQUIRE_SEAM();
+  Seam seam;
+  seam.placeAt(192);
+  std::byte* placed = BlockSource::take(100);
+  EXPECT_EQ(reinterpret_cast<std::uintptr_t>(placed) % 4096, 192u);
+  EXPECT_EQ(placed[99], std::byte{0});  // zero-filled, every byte its own (ASan)
+  BlockSource::give(placed, 100);       // found back from its boundary (ASan: no leak, no bad free)
+  BlockSource::restore();
+  std::byte* plain = BlockSource::take(64);
+  EXPECT_EQ(reinterpret_cast<std::uintptr_t>(plain) % 4096, 0u);
+  BlockSource::give(plain, 64);
+}
+
+TEST(TestBlockSource, APlacementOffTheBlockAlignmentOrPastTheBoundaryIsAMisuse) {
+  DRIFT_REQUIRE_SEAM();
+  DRIFT_EXPECT_MISUSE_ABORTS(BlockSource::placeAt(32));
+  DRIFT_EXPECT_MISUSE_ABORTS(BlockSource::placeAt(4096));
+}
+
 TEST(TestBlockSource, OutsideATestingBuildTheSeamDoesNothing) {
   if (DRIFT_TEST_SEAM) GTEST_SKIP() << "the seam acts in this build";
   BlockSource::failAt(1);
@@ -73,5 +93,9 @@ TEST(TestBlockSource, OutsideATestingBuildTheSeamDoesNothing) {
   BlockSource::forceHash(1u);
   EXPECT_EQ(BlockSource::hashed(5u), 5u);
   EXPECT_EQ(BlockSource::taken(), 0u);
+  BlockSource::placeAt(64);
+  std::byte* unplaced = BlockSource::take(64);
+  EXPECT_EQ(reinterpret_cast<std::uintptr_t>(unplaced) % kBlockAlignment, 0u);
+  BlockSource::give(unplaced, 64);
   BlockSource::restore();
 }
