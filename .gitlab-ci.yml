@@ -165,6 +165,33 @@ release-publish:
 # The memory module's own jobs (design/ds/memory.ds, TESTS AND BUILDS; the Owner's D9): its tests carry the ctest
 # label `memory` (the benchmarks also `benchmark`, which run in cpp-test's Release build only). Each job builds what
 # it needs in its own folder; one build at a time on the shared host, as the variables above say.
+# clang and LLVM 18 for the memory jobs that need them: the runner's own when present, else the toolchain
+# ci-templates' cpp-evidence keeps in $HOME/.cache/argos-llvm-18 (fetched there once per runner, the same recipe)
+.memory-llvm:
+  script:
+    - |
+      if ! { command -v clang++ && command -v llvm-cov-18 && command -v llvm-profdata-18 && command -v llvm-symbolizer-18; } >/dev/null 2>&1; then
+        LLVM_HOME="$HOME/.cache/argos-llvm-18"
+        (
+          flock -x 201
+          if [ ! -x "$LLVM_HOME/bin/clang++" ]; then
+            mkdir -p "$HOME/.local/bin"
+            [ -x "$HOME/.local/bin/micromamba" ] || curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xj -C "$HOME/.local" bin/micromamba
+            rm -rf "$LLVM_HOME"
+            "$HOME/.local/bin/micromamba" create -y -q -r "$HOME/.cache/argos-mamba" -p "$LLVM_HOME" -c conda-forge \
+              "clang=18" "clangxx=18" "llvm-tools=18" "compiler-rt=18"
+          fi
+        ) 201>/tmp/argos-llvm-18.lock
+        for cfg in "$LLVM_HOME/bin/x86_64-conda-linux-gnu.cfg" "$LLVM_HOME/bin/clang.cfg" "$LLVM_HOME/bin/clang++.cfg"; do
+          printf -- '--gcc-toolchain=/usr\n' > "$cfg"
+        done
+        export PATH="$LLVM_HOME/bin:$PATH"
+        mkdir -p "$CI_PROJECT_DIR/.llvm-bin"
+        for t in llvm-profdata llvm-cov llvm-symbolizer; do ln -sf "$LLVM_HOME/bin/$t" "$CI_PROJECT_DIR/.llvm-bin/$t-18"; done
+        export PATH="$CI_PROJECT_DIR/.llvm-bin:$PATH"
+      fi
+      clang++ --version | head -1
+
 .memory:
   extends: [.on-mr, .ccache]
   stage: test
@@ -185,6 +212,7 @@ memory-checked:
     matrix:
       - COMPILER: [gcc, clang]  # poisoning keys on each compiler's ASan (w2:pC's N1)
   script:
+    - !reference [.memory-llvm, script]
     - if [ "$COMPILER" = clang ]; then export CC=clang CXX=clang++; else export CC=gcc CXX=g++; fi
     - cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_MEMORY_TESTING=ON
       -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
@@ -221,6 +249,7 @@ memory-memcheck:
 memory-coverage:
   extends: [.memory]
   script:
+    - !reference [.memory-llvm, script]
     - CC=clang CXX=clang++ cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_MEMORY_TESTING=ON
       -DDRIFTCORE_MEMORY_COVERAGE=ON -DCMAKE_CXX_FLAGS="-fprofile-instr-generate -fcoverage-mapping"
       -DCMAKE_EXE_LINKER_FLAGS="-fprofile-instr-generate"
@@ -231,6 +260,7 @@ memory-coverage:
 memory-fuzz:
   extends: [.memory]
   script:
+    - !reference [.memory-llvm, script]
     - CC=clang CXX=clang++ cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_FUZZ=ON
       -DDRIFTCORE_BUILD_TESTS=ON
     - cmake --build build-memory --target fuzz_region fuzz_arena fuzz_column fuzz_strings fuzz_csr fuzz_bitset
