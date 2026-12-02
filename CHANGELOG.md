@@ -8,6 +8,14 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.60
+
+- The memory coverage gate gives the same answer on every run: it merges and reports each test binary's profiles on
+  its own and combines the reports per source line and branch. One merge of every binary's profiles lost the death
+  tests' counts at random and mixed counters across binaries, so memory-coverage failed some MRs (!60) and passed
+  others on the same code. A header function a binary does not use no longer counts as unrun there, and a function
+  no test runs is reported. Arena's fit drops a test that could never hold (a chunk's use past its size). DS-741.
+
 ## 0.1.59
 
 - `ExecutorFactory::of(N)` gives at most `ExecutorFactory::most()` jobs, the machine's hardware threads (at least one),

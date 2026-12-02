@@ -7,8 +7,10 @@
 BUILD_DIR is a clang build with -fprofile-instr-generate -fcoverage-mapping, DRIFTCORE_MEMORY_TESTING and
 DRIFTCORE_MEMORY_COVERAGE on. Each memory test runs with its own profile per process (LLVM_PROFILE_FILE=...%p) and
 threadsafe death tests, so a death test's child, which re-executes the binary and dies in abort(), writes its own
-counts (w2:p23). The profiles are merged; a template's instantiations are combined per source line and branch. Exits 1
-naming every uncovered line and every branch taken only one way.
+counts (w2:p23). Each binary's profiles are merged and reported on their own, and the reports are combined per source
+line and branch (a template's instantiations too): one llvm-profdata merge of every binary's profiles at once lost the
+death children's counts at random (250/250 one run, 251/252 the next, on the same build; DS-741). Exits 1 naming every
+uncovered line and every branch taken only one way.
 """
 
 import argparse
@@ -50,11 +52,6 @@ def main() -> int:
     if failed:
         print("memory tests failed: " + ", ".join(failed))
         return 1
-    data = build / "memory.profdata"
-    subprocess.run([f"llvm-profdata{a.llvm_suffix}", "merge", "-o", str(data), *map(str, prof.glob("*.profraw"))], check=True)
-    objects = [str(binaries[0])] + [x for b in binaries[1:] for x in ("-object", str(b))]
-    shown = subprocess.run([f"llvm-cov{a.llvm_suffix}", "show", *objects, f"-instr-profile={data}", "-show-branches=count",
-                            *map(str, SOURCES)], capture_output=True, text=True, check=True).stdout
     counts = defaultdict(float)
     branches = defaultdict(lambda: [0.0, 0.0])
     text = {}
@@ -63,23 +60,48 @@ def main() -> int:
     def number(c: str) -> float:
         return float(c.rstrip("kKMG")) * {"k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9}.get(c[-1], 1)
 
-    for line in shown.splitlines():
-        if line.startswith("/") and line.endswith(":"):
-            current = os.path.relpath(line[:-1], ROOT)
-            continue
-        m = re.match(r"\s*(\d+)\|\s*([\d.kKMG]+)?\|(.*)", line)
-        if m and current:
-            key = (current, int(m.group(1)))
-            text[key] = m.group(3).strip()
-            if m.group(2):
-                counts[key] = max(counts[key], number(m.group(2)))
-            elif key not in counts:
-                counts.setdefault(key, -1)
-        b = re.search(r"Branch \((\d+):(\d+)\): \[True: ([\d.kKMG]+), False: ([\d.kKMG]+)\]", line)
-        if b and current:
-            k = (current, int(b.group(1)), int(b.group(2)))
-            branches[k][0] += number(b.group(3))
-            branches[k][1] += number(b.group(4))
+    # every function of the sources: (file, first line, last line) -> runs over all binaries. A binary that does not
+    # use a header's inline function still maps it, every line 0 (a discarded if constexpr branch and a preprocessed
+    # #else included): its lines count only from binaries that ran the function, and a function no binary ran is a gap
+    runs = defaultdict(float)
+    for b in binaries:  # one binary, its own profiles: the merge every report rests on stays small and exact
+        data = prof / f"{b.name}.profdata"
+        subprocess.run([f"llvm-profdata{a.llvm_suffix}", "merge", "-o", str(data),
+                        *map(str, prof.glob(f"{b.name}-*.profraw"))], check=True)
+        exported = json.loads(subprocess.run([f"llvm-cov{a.llvm_suffix}", "export", str(b), f"-instr-profile={data}",
+                                              "-skip-expansions", *map(str, SOURCES)],
+                                             capture_output=True, text=True, check=True).stdout)
+        unrun = defaultdict(list)  # file -> line ranges of the functions this binary never ran
+        for f in exported["data"][0]["functions"]:
+            spans = [(r[0], r[2]) for r in f["regions"] if r[5] == 0 and r[7] == 0]  # this file's code regions
+            if not spans or Path(f["filenames"][0]).resolve() not in SOURCES:  # the module's own functions only
+                continue
+            where = (os.path.relpath(f["filenames"][0], ROOT), min(s for s, _ in spans), max(e for _, e in spans))
+            runs[where] += f["count"]
+            if f["count"] == 0:
+                unrun[where[0]].append(where[1:])
+        shown = subprocess.run([f"llvm-cov{a.llvm_suffix}", "show", str(b), f"-instr-profile={data}",
+                                "-show-branches=count", *map(str, SOURCES)], capture_output=True, text=True,
+                               check=True).stdout
+        for line in shown.splitlines():
+            if line.startswith("/") and line.endswith(":"):
+                current = os.path.relpath(line[:-1], ROOT)
+                continue
+            m = re.match(r"\s*(\d+)\|\s*([\d.kKMG]+)?\|(.*)", line)
+            if m and current:
+                key = (current, int(m.group(1)))
+                text[key] = m.group(3).strip()
+                dead = any(s <= key[1] <= e for s, e in unrun[current])
+                if m.group(2) and not (dead and number(m.group(2)) == 0):
+                    counts[key] = max(counts[key], number(m.group(2)))
+                elif key not in counts:
+                    counts.setdefault(key, -1)
+            br = re.search(r"Branch \((\d+):(\d+)\): \[True: ([\d.kKMG]+), False: ([\d.kKMG]+)\]", line)
+            if br and current:
+                k = (current, int(br.group(1)), int(br.group(2)))
+                branches[k][0] += number(br.group(3))
+                branches[k][1] += number(br.group(4))
+    never = sorted(k for k, n in runs.items() if n == 0)
     lines = [k for k, v in counts.items() if v == 0]
     oneway = [k for k, (t, f) in branches.items() if t == 0 or f == 0]
     executable = sum(1 for v in counts.values() if v >= 0)
@@ -90,7 +112,9 @@ def main() -> int:
     for k in sorted(oneway):
         t, f = branches[k]
         print(f"  one-way branch {k[0]}:{k[1]}:{k[2]} true {int(t)} false {int(f)}  {text.get((k[0], k[1]), '')[:90]}")
-    return 1 if lines or oneway else 0
+    for f, s, e in never:
+        print(f"  function no test ran {f}:{s}-{e}  {text.get((f, s), '')[:90]}")
+    return 1 if lines or oneway or never else 0
 
 
 if __name__ == "__main__":
