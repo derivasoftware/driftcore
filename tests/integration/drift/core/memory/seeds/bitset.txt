@@ -1,0 +1,1 @@
+# Bitset: seeds once found failing, one "seed steps" per line (MEMORY-TEST-CATALOGUE.md section 8)

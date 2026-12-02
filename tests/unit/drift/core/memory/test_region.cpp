@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+#include "drift/core/memory/LimitExceeded.hpp"
 #include "drift/core/memory/Region.hpp"
 
 using drift::core::memory::Offset;
@@ -47,9 +48,15 @@ TEST(TestRegion, ResetEmptiesItAndKeepsTheBlockAndItsHighWater) {
   EXPECT_EQ(region.highWater(), high);
 }
 
-TEST(TestRegion, RewindingAheadOfWhereItIsIsALogicError) {
+TEST(TestRegion, RewindingAheadOfWhereItIsIsAMisuse) {
+  // REQ-00352-2: a misuse aborts in a checked build and is unchecked in Release (design v2.2)
+#if defined(DRIFT_MEMORY_CHECKS)
   Region region(64);
-  EXPECT_THROW(region.rewind(8), std::logic_error);
+  region.allocate<char>(4);
+  EXPECT_DEATH(region.rewind(8), "Region::rewind");
+#else
+  GTEST_SKIP() << "a misuse is checked only when DRIFT_MEMORY_CHECKS is on";
+#endif
 }
 
 TEST(TestRegion, ACopyHoldsTheSameValuesInABlockOfItsOwn) {
@@ -63,4 +70,14 @@ TEST(TestRegion, ACopyHoldsTheSameValuesInABlockOfItsOwn) {
   Region assigned(8);
   assigned = copy;
   EXPECT_EQ(assigned.at(at)[2], 42u);
+}
+
+TEST(TestRegion, AReservePastTheReachThrowsLimitExceededAndAReserveWithinItKeepsTheUse) {
+  Region region(64);
+  region.allocate<std::uint32_t>(4);
+  EXPECT_THROW(region.reserve(std::size_t{1} << 33), drift::core::memory::LimitExceeded);
+  region.reserve(4096);
+  EXPECT_GE(region.capacity(), 4096u);
+  EXPECT_EQ(region.used(), 16u);
+  EXPECT_EQ(region.highWater(), 16u);  // a reserve is no use
 }

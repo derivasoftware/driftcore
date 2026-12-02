@@ -161,3 +161,128 @@ release-publish:
         curl -fsS -A ci-release -H "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "dist/$f" "$BASE/$f"; echo
       done
       echo "published driftcore $V: $BASE/"
+
+# The memory module's own jobs (design/ds/memory.ds, TESTS AND BUILDS; the Owner's D9): its tests carry the ctest
+# label `memory` (the benchmarks also `benchmark`, which run in cpp-test's Release build only). Each job builds what
+# it needs in its own folder; one build at a time on the shared host, as the variables above say.
+# clang and LLVM 18 for the memory jobs that need them: the runner's own when present, else the toolchain
+# ci-templates' cpp-evidence keeps in $HOME/.cache/argos-llvm-18 (fetched there once per runner, the same recipe)
+.memory-llvm:
+  script:
+    - |
+      if ! { command -v clang++ && command -v llvm-cov-18 && command -v llvm-profdata-18 && command -v llvm-symbolizer-18; } >/dev/null 2>&1; then
+        LLVM_HOME="$HOME/.cache/argos-llvm-18"
+        (
+          flock -x 201
+          if [ ! -x "$LLVM_HOME/bin/clang++" ]; then
+            mkdir -p "$HOME/.local/bin"
+            [ -x "$HOME/.local/bin/micromamba" ] || curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xj -C "$HOME/.local" bin/micromamba
+            rm -rf "$LLVM_HOME"
+            "$HOME/.local/bin/micromamba" create -y -q -r "$HOME/.cache/argos-mamba" -p "$LLVM_HOME" -c conda-forge \
+              "clang=18" "clangxx=18" "llvm-tools=18" "compiler-rt=18"
+          fi
+        ) 201>/tmp/argos-llvm-18.lock
+        for cfg in "$LLVM_HOME/bin/x86_64-conda-linux-gnu.cfg" "$LLVM_HOME/bin/clang.cfg" "$LLVM_HOME/bin/clang++.cfg"; do
+          printf -- '--gcc-toolchain=/usr\n' > "$cfg"
+        done
+        export PATH="$LLVM_HOME/bin:$PATH"
+        mkdir -p "$CI_PROJECT_DIR/.llvm-bin"
+        for t in llvm-profdata llvm-cov llvm-symbolizer; do ln -sf "$LLVM_HOME/bin/$t" "$CI_PROJECT_DIR/.llvm-bin/$t-18"; done
+        export PATH="$CI_PROJECT_DIR/.llvm-bin:$PATH"
+      fi
+      clang++ --version | head -1
+
+.memory:
+  extends: [.on-mr, .ccache]
+  stage: test
+  needs: []
+  variables:
+    CCACHE_NAME: $CI_PROJECT_NAME-memory
+  artifacts:
+    when: always
+    paths: [build-memory/*.junit.xml]
+    reports:
+      junit: build-memory/*.junit.xml
+    expire_in: 1 week
+
+# misuse aborts here (checked build), handles used after they die are seen (ASan), and the seam runs
+memory-checked:
+  extends: [.memory]
+  parallel:
+    matrix:
+      - COMPILER: [gcc, clang]  # poisoning keys on each compiler's ASan (w2:pC's N1)
+  script:
+    - !reference [.memory-llvm, script]
+    - if [ "$COMPILER" = clang ]; then export CC=clang CXX=clang++; else export CC=gcc CXX=g++; fi
+    - cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_MEMORY_TESTING=ON
+      -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
+      -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+    - cmake --build build-memory
+    - ctest --test-dir build-memory -L memory -LE benchmark --output-on-failure --output-junit memory-checked-$COMPILER.junit.xml
+
+# workers, phases and many readers, under ThreadSanitizer (no seam: its counters are for single-threaded tests)
+memory-tsan:
+  extends: [.memory]
+  script:
+    - cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=RelWithDebInfo -DDRIFTCORE_MEMORY_CHECKS=ON
+      -DCMAKE_CXX_FLAGS="-fsanitize=thread" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
+    - cmake --build build-memory
+    - setarch "$(uname -m)" -R ctest --test-dir build-memory -L memory -LE benchmark --output-on-failure
+      --output-junit memory-tsan.junit.xml
+
+# valgrind memcheck over the same tests, the property drivers at a smaller count (memcheck is 20-50x slower)
+memory-memcheck:
+  extends: [.memory]
+  variables:
+    DRIFT_PROPERTY_STEPS: "2000"
+  script:
+    # valgrind: the runner's own when present, else conda-forge's in $HOME, fetched once per runner like the LLVM
+    - |
+      if ! command -v valgrind >/dev/null 2>&1; then
+        VALGRIND_HOME="$HOME/.cache/argos-valgrind"
+        (
+          flock -x 202
+          if [ ! -x "$VALGRIND_HOME/bin/valgrind" ]; then
+            mkdir -p "$HOME/.local/bin"
+            [ -x "$HOME/.local/bin/micromamba" ] || curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xj -C "$HOME/.local" bin/micromamba
+            rm -rf "$VALGRIND_HOME"
+            "$HOME/.local/bin/micromamba" create -y -q -r "$HOME/.cache/argos-mamba" -p "$VALGRIND_HOME" -c conda-forge valgrind
+          fi
+        ) 202>/tmp/argos-valgrind.lock
+        export PATH="$VALGRIND_HOME/bin:$PATH"
+      fi
+      valgrind --version
+    - cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_MEMORY_TESTING=ON
+    - cmake --build build-memory
+    - |
+      set -eu
+      for t in $(ctest --test-dir build-memory -N -L memory -LE benchmark | sed -n 's/.*Test *#[0-9]*: //p'); do
+        valgrind --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite --trace-children=no \
+          "build-memory/$t" --gtest_output="xml:build-memory/$t.junit.xml"
+      done
+
+# 100% of lines and branches of the module, on the checked build (tools/memory_coverage.py says what is missing)
+memory-coverage:
+  extends: [.memory]
+  script:
+    - !reference [.memory-llvm, script]
+    - CC=clang CXX=clang++ cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_MEMORY_TESTING=ON
+      -DDRIFTCORE_MEMORY_COVERAGE=ON -DCMAKE_CXX_FLAGS="-fprofile-instr-generate -fcoverage-mapping"
+      -DCMAKE_EXE_LINKER_FLAGS="-fprofile-instr-generate"
+    - cmake --build build-memory
+    - python3 tools/memory_coverage.py build-memory
+
+# the property drivers as libFuzzer targets, 60 s each from the kept seeds
+memory-fuzz:
+  extends: [.memory]
+  script:
+    - !reference [.memory-llvm, script]
+    - CC=clang CXX=clang++ cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_FUZZ=ON
+      -DDRIFTCORE_BUILD_TESTS=ON
+    - cmake --build build-memory --target fuzz_region fuzz_arena fuzz_column fuzz_strings fuzz_csr fuzz_bitset
+    - |
+      set -eu
+      for target in region arena column strings csr bitset; do
+        mkdir -p "build-memory/corpus-$target"
+        "build-memory/fuzz_$target" -max_total_time=60 "build-memory/corpus-$target"
+      done
