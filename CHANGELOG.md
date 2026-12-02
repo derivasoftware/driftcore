@@ -8,6 +8,18 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.1.58
+
+- The memory module, drift::core::memory: BlockSource (64-byte aligned, zero-filled blocks), Region (an offset
+  space that grows by doubling), Arena (a pmr resource with marks, rewinds and geometric chunks), WorkerArenas
+  (one arena per worker), Column, Bitset, Csr and Strings, with the scoped rewinds. A misuse stops a checked build
+  (DRIFTCORE_MEMORY_CHECKS, on in Debug) and is unchecked in Release; a limit throws LimitExceeded, an exhausted
+  memory std::bad_alloc and a Csr's bad input std::invalid_argument, all with the strong guarantee; what takes no
+  memory is noexcept. Given-back bytes are poisoned under ASan (GCC and Clang). Designed in design/ds/memory.ds
+  (86 requirements, 19 constraints, 105 verifications); tests labelled `memory`, gated at 100% lines and branches
+  by tools/memory_coverage.py, with checked (GCC and Clang), TSan, valgrind, coverage and fuzz jobs on every MR.
+  DS-741.
+
 ## 0.1.57
 
 - REQ-00519-1 says what the composer interface enforces: a temporary document is refused where compose is called;
