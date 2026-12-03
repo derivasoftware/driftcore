@@ -8,6 +8,11 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.2
+
+- A large file with one or many syntax errors is read in time that grows with its size, not its square: 40,000 unclosed
+  lines took 33 s, and 4,000 separate errors 28 s; both take under 0.1 s. The errors are the same (DS-813).
+
 ## 0.2.1
 
 - A parser made with no grammar, or with one its tree-sitter does not read, is refused with std::invalid_argument: it crashed on its first text (DS-819).

@@ -2,6 +2,8 @@
 #include <utility>
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <chrono>
 #include <memory>
 #include <string>
 
@@ -104,6 +106,25 @@ TEST_F(TestSyntaxErrors, AfterAnEarlierErrorAnErrorSitsInTheBoxTheTextLeftItIn) 
   const auto once = parser.parseText("z.sk", "group p {\n  box A {\n    bad here\n  }\n}\n");
   ASSERT_FALSE(once.errors.empty());
   EXPECT_NE(once.errors[0].detail.find(" in a box"), std::string::npos) << once.errors[0].detail;
+}
+
+/// Describing a file's errors costs in proportion to its size (CST-00841-1): four times the lines cost about four times
+/// as much, not sixteen, whether many lines stand open after one error or each line is an error of its own. The two
+/// sizes are timed in one run, so the bound does not depend on the machine.
+TEST_F(TestSyntaxErrors, FourTimesTheLinesCostFarLessThanSixteenTimes) {
+  drift::core::parse::Parser parser{sketch::language()};
+  const auto cost = [&parser](const std::string& line, int lines) {
+    std::string text = "group p {\n";
+    for (int i = 0; i < lines; ++i) text += line;
+    auto best = std::chrono::steady_clock::duration::max();
+    for (int run = 0; run < 3; ++run) {
+      const auto start = std::chrono::steady_clock::now();
+      EXPECT_TRUE(parser.parseText("x.sk", text).hasSyntaxErrors);
+      best = std::min(best, std::chrono::steady_clock::now() - start);
+    }
+    return std::chrono::duration<double>(best).count();
+  };
+  for (const std::string line : {"group g {\n", "  bad { }\n  box B { }\n"}) EXPECT_LT(cost(line, 8000), 9 * cost(line, 2000)) << line;
 }
 
 }  // namespace

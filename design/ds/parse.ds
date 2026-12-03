@@ -67,6 +67,29 @@ package driftcore@drift {
       }
     }
 
+    constraint CST-00841-1 {
+      tags: parse, syntax
+      status: draft
+      category: design
+      bok: BOK-00009-1
+      title: Describing the syntax errors of a file shall read its tree in a fixed number of walks
+      text:
+        What finds and describes the errors of a file reads the tree in a fixed number of walks, however many errors the
+        file has, and asks tree-sitter for no node's parent, sibling or child by number. So a file costs in proportion to
+        its size and to the depth its errors sit at.
+      rationale:
+        DS-813: tree-sitter finds each of those by counting from the first, so 40,000 lines after an error took 33 s;
+        and a walk of the whole tree for each error made 4,000 errors take 28 s.
+    }
+    verification VER-00841-1 {
+      status: draft
+      @constraint CST-00841-1
+      title: An integration test times two sizes of a file with open lines and of a file with an error on each, in one run
+      method: test
+      tests:
+        tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.FourTimesTheLinesCostFarLessThanSixteenTimes
+    }
+
     requirement REQ-00080-4 {
       status: approved
       @refines SREQ-00021-1
@@ -357,17 +380,46 @@ package driftcore@drift {
       + SyntaxError(text: std::string, language: Language)
       + place(node: TSNode, file: ParsedFile) -> bool
       + every(node: TSNode) -> std::vector<FileError>     // each error under node no other error holds, placed as place() does, in order (DS-653)
-      - static independent(node: TSNode, out: std::vector<TSNode>) -> void
-      - contextOf(node: TSNode) -> std::string            // the language's words for the nearest node around it it names
+      - placeAt(nodes: SyntaxNodes, i: std::size_t, file: ParsedFile) -> bool
+      - contextOf(nodes: SyntaxNodes, i: std::size_t) -> std::string            // the language's words for the nearest node around it it names
       - placeOf(node: TSNode) -> std::string              // the language's words for a node of its type; none when it names none
-      - meantPlace(node: TSNode) -> std::string {         // after an earlier error, the box the text before node left it in (DS-659)
+      - meantPlace(nodes: SyntaxNodes, i: std::size_t) -> std::string {         // after an earlier error, the box the text before it left it in (DS-659)
         @requirement REQ-00361-1
       }
-      - static errorBefore(node: TSNode) -> bool
-      - static delimiters(node: TSNode, opener: std::string, closer: std::string) -> bool   // the tokens a box opens and closes with, its own
-      - static pairsUnder(node: TSNode, out: std::set<std::pair<std::string, std::string>>) -> void
-      - static depthBefore(node: TSNode, at: uint32_t, pairs: std::set<std::pair<std::string, std::string>>) -> int
-      - expectedAt(node: TSNode) -> std::string           // what the grammar takes where it starts, in its language's words; "" when recovery lost its place
+      - expectedAt(nodes: SyntaxNodes, i: std::size_t) -> std::string           // what the grammar takes where it starts, in its language's words; "" when recovery lost its place
+    }
+
+    class SyntaxEntry {                      // one node of SyntaxNodes: what tree-sitter would count again to say
+      @requirement REQ-00080-4
+      + node: TSNode
+      + parent: std::size_t
+      + before: std::size_t
+      + children: std::vector<std::size_t>
+      + lastWhole: std::size_t
+      + error: bool
+      + flagged: bool
+      + box: bool
+    }
+
+    // internal: no consumer names it; the nodes of one tree in document order, read in one walk (DS-813)
+    class SyntaxNodes {
+      @requirement REQ-00080-4
+      @constraint CST-00841-1
+      + none: std::size_t                     // a constant: a place in no node
+      - owns many entries_: std::vector<SyntaxEntry>
+      - firstErrorEnd_: std::uint32_t
+      - depths_: std::vector<std::pair<std::uint32_t, int>>
+      + SyntaxNodes(root: TSNode)
+      + node(i: std::size_t) -> TSNode
+      + parent(i: std::size_t) -> std::size_t
+      + before(i: std::size_t) -> std::size_t
+      + children(i: std::size_t) -> std::vector<std::size_t>
+      + isError(i: std::size_t) -> bool
+      + errorBefore(at: std::uint32_t) -> bool
+      + depthBefore(at: std::uint32_t) -> int
+      + lastBefore(i: std::size_t, at: std::uint32_t) -> std::size_t
+      + isBox(i: std::size_t) -> bool
+      - delimiters(i: std::size_t, out: std::pair<std::string, std::string>) -> bool
     }
 
     class Lookahead {                        // internal: no consumer names it; what the grammar takes in one parse state: an error's hint and an editor's completion (DS-374)
@@ -400,25 +452,25 @@ package driftcore@drift {
     }
 
     // An error node may wrap a whole block: a narrower error inside it is found first.
-    sequence SyntaxError::place {
+    sequence SyntaxError::placeAt {
       opt the node is an error {
         loop each child with an error {
-          self -> place(child, file) -> found
+          self -> placeAt(nodes, child, file) -> found
           opt the child placed it {
             return true
           }
         }
       }
       opt the node is an error or a missing token {
-        self -> contextOf(node) -> where
-        self -> expectedAt(node) -> takes
+        self -> contextOf(nodes, i) -> where
+        self -> expectedAt(nodes, i) -> takes
         return true
       }
       opt nothing under the node has an error {
         return false
       }
       loop each child {
-        self -> place(child, file) -> found
+        self -> placeAt(nodes, child, file) -> found
         opt the child placed it {
           return true
         }
