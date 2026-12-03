@@ -405,6 +405,7 @@ package driftcore@drift {
     class SyntaxNodes {
       @requirement REQ-00080-4
       @constraint CST-00841-1
+      + none: std::size_t                     // a constant: a place in no node
       - owns many entries_: std::vector<SyntaxEntry>
       - firstErrorEnd_: std::uint32_t
       - depths_: std::vector<std::pair<std::uint32_t, int>>
