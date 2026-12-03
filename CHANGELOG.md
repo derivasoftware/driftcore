@@ -4,9 +4,14 @@ driftcore's versions, newest first. Every merge request bumps `version.json` onc
 and adds its line here under that version (the `changelog` job checks it). A line says what changed for a
 consumer of driftcore, then the card and the merge request.
 
-A version heading carries no marker: every merged version is published to this project's package registry
-(release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
-first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
+A version heading carries no marker: since 0.1.24 every merged version is published to this project's package
+registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
+`v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
+
+## 0.2.14
+
+- The docs say what happens to a merged version: it is published to the registry (since 0.1.24) and tagged
+  `v<version>` (since 0.1.45). They said that no version had a tag yet. No code changes (DS-793).
 
 ## 0.2.13
 

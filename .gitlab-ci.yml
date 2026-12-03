@@ -99,8 +99,8 @@ changelog:
       print(f"CHANGELOG.md: {version} has its entry")
       PY
 
-# A release (DS-611, the Owner's rule: GitLab's own package registry, releases only; no tag, no GitHub, no
-# public step: driftcore's first tag goes out with DriftSpec 0.3). release-build makes on every pipeline what
+# A release (DS-611, the Owner's rule: GitLab's own package registry, releases only; no GitHub, no
+# public step; ci-templates' version-tag job tags each merged version). release-build makes on every pipeline what
 # the version in version.json would publish, so each merge request proves its release: the source archive
 # driftcore-<v>.tar.gz (git archive of the commit, prefix driftcore-<v>/), its .sha256, the release notes
 # (that version's CHANGELOG.md section) and CHANGELOG.md. release-publish, on main only, uploads them to this
