@@ -29,8 +29,10 @@ entries follow. The Owner approved the minor bump on 2026-12-03 (DS-782).
   nested else in its own frame; cheaper text drawings. `IComposer::compose` refuses a temporary document where the
   call is written.
 - For a tool that takes driftcore: the HLD declares each module's interface, `tools/check_core_surface.py` checks a
-  consumer's declared surface against driftcore's design, the README names the public API, and every version is
-  published to this project's package registry (RELEASING.md).
+  consumer's declared surface against driftcore's design, the README names the public API, and every version
+  since 0.1.24 is published to this project's package registry (RELEASING.md).
+- Removed: `SeverityTable::standard()` (0.1.22; a language hands its own table) and the fallback to DriftSpec's
+  symbol words (0.1.30; a language hands its own, or is completed and told only in its keywords).
 
 ## 0.1.61
 
