@@ -449,7 +449,7 @@ package driftcore@drift {
       tags: render, layout
       status: draft
       @refines REQ-00007-2
-      title: A drawing of a sequence shall write an else's label under its line and inside its frame
+      title: An SVG drawing of a sequence shall write an else's label under its line and inside its frame
       text:
         A branch after the first starts at a line across its frame; its label is written below that line, so the line
         never crosses it, and the frame is at least as wide as its longest label.
@@ -458,7 +458,7 @@ package driftcore@drift {
         whole condition there, not one word.
       verification VER-00811-1 {
         status: draft
-        title: An integration test draws a frame with an else and a long else if and finds each label under its line and the frame wide enough for the longest
+        title: An integration test draws as SVG a frame with an else and a long else if and finds each label under its line and the frame wide enough for the longest
         method: test
         tests:
           tests/integration/drift/core/render/test_divider_label.cpp::TestDividerLabel.ALabelIsUnderItsLineAndInsideItsFrame
