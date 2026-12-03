@@ -27,7 +27,10 @@ namespace core {
 namespace parse {
 
 Parser::Parser(std::shared_ptr<const Language> language) : language_(std::move(language)), parser_(ts_parser_new(), ts_parser_delete) {
-  ts_parser_set_language(parser_.get(), language_->grammar);
+  // tree-sitter takes no grammar as one and refuses one made for another version; either would crash on the first text
+  if (!language_ || !language_->grammar) throw std::invalid_argument("a parser needs a language with a grammar");
+  if (!ts_parser_set_language(parser_.get(), language_->grammar))
+    throw std::invalid_argument("the grammar was generated for a version of tree-sitter this one does not read");
 }
 
 ParsedFile Parser::parseText(const std::string& path, const std::string& text) {

@@ -8,6 +8,10 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.1
+
+- A parser made with no grammar, or with one its tree-sitter does not read, is refused with std::invalid_argument: it crashed on its first text (DS-819).
+
 ## 0.2.0
 
 The first minor version. The code is 0.1.61's: this section gathers what the 0.1.x versions brought, whose own
