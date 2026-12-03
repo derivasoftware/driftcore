@@ -8,6 +8,32 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.0
+
+The first minor version. The code is 0.1.61's: this section gathers what the 0.1.x versions brought, whose own
+entries follow. The Owner approved the minor bump on 2026-12-03 (DS-782).
+
+- The language-free core of DriftSpec as a library of its own, `drift::core`, headers under `include/drift/core/`:
+  parsing, text, layout, render, theme, emit, format and findings. A language hands it its grammar, words, notation,
+  palette, page styles and severities; since 0.1.30 the core names no DriftSpec word (doc/LEAKS.md is the record).
+- memory: a new module. Region, Arena, WorkerArenas, Column, Bitset, Csr and Strings, over 64-byte aligned,
+  zero-filled blocks; marks, rewinds and resets that keep the memory for the next run. A misuse stops a checked
+  build (`DRIFTCORE_MEMORY_CHECKS`, on in Debug) and is unchecked in Release. A limit throws `LimitExceeded`,
+  exhausted memory `std::bad_alloc` and a Csr's bad input `std::invalid_argument`, each leaving the object as it was.
+- exec: a new module. `ExecutorFactory::of(N)` runs a phase of independent units, sequentially by default or on a
+  pool of at most the machine's hardware threads, with the same results at any number of jobs.
+- parse: `Parser::parseAll(texts, executor)` parses a workspace's files, each as it would be alone, the same bytes at
+  any number of jobs. A parsed file lists every place it does not parse (`ParsedFile::errors`). A syntax error after
+  an earlier one names the box it sits in, in the language's words. A text with CRLF line ends is read in runs.
+- render and layout: lanes, gateways, start and end events; tips at both ends, capsule badges and dashed frames; a
+  nested else in its own frame; cheaper text drawings. `IComposer::compose` refuses a temporary document where the
+  call is written.
+- For a tool that takes driftcore: the HLD declares each module's interface, `tools/check_core_surface.py` checks a
+  consumer's declared surface against driftcore's design, the README names the public API, and every version
+  since 0.1.24 is published to this project's package registry (RELEASING.md).
+- Removed: `SeverityTable::standard()` (0.1.22; a language hands its own table) and the fallback to DriftSpec's
+  symbol words (0.1.30; a language hands its own, or is completed and told only in its keywords).
+
 ## 0.1.61
 
 - The drafts today's merged merge requests left in render.ds, parse.ds and exec.ds are approved, with the Owner's
