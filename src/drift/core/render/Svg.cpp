@@ -462,8 +462,8 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
       const int dy = d.y;  // in the lead reserved above its row
       out << "<line class=\"pr-frame-divider\" data-divider-row=\"" << d.row << "\" data-y=\"" << dy << "\" x1=\"" << f.left << "\" y1=\""
           << dy - f.top << "\" x2=\"" << f.right << "\" y2=\"" << dy - f.top << "\"/>";
-      out << "<text class=\"pr-frame-cond\" data-divider-row=\"" << d.row << "\" data-y=\"" << dy << "\" x=\"" << f.left + 8 << "\" y=\""
-          << dy - f.top + 4 << "\">[" << text::escapeXml(d.label) << "]</text>";
+      out << "<text class=\"pr-frame-cond\" data-divider-row=\"" << d.row << "\" data-y=\"" << dy + 9 << "\" x=\"" << f.left + 8 << "\" y=\""
+          << dy - f.top + 13 << "\">[" << text::escapeXml(d.label) << "]</text>";
     }
     out << "</g>\n";
   }

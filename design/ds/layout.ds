@@ -358,6 +358,7 @@ package driftcore@drift {
       + classifierLength: std::size_t
       + labelLength: std::size_t
       + dividers: std::vector<int>
+      + dividerLength: std::size_t           // the longest of its elses' labels, in characters (DS-582)
     }
 
     // where a sequence lands, in the sink's units: a place per lane, per row and per frame, its size, and the
