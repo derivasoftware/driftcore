@@ -63,6 +63,24 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00783-1 {
+      tags: render, svg
+      status: draft
+      @refines SREQ-00021-1
+      title: A member line drawn as SVG shall be drawn whatever its length
+      text: A line of a hundred thousand characters and more is drawn, on a stack of any size, as a short one is.
+      rationale:
+        Independent analysis before 0.3, SAFE-02 and DCD-03 (DS-817): the line was read with regular expressions whose
+        stack grows with it, and a name of 20,000 characters ended the Python process that drew its class.
+      verification VER-00783-1 {
+        status: draft
+        title: An integration test draws a method and an attribute of two hundred thousand characters as SVG on a thread with a small stack
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_long_member_lines.cpp::TestLongMemberLines.ALongLineIsDrawnOnASmallStack
+      }
+    }
+
     // DS-687, written as a requirement by DS-711 (the Owner, 2026-11-30)
     requirement REQ-00375-1 {
       status: approved
@@ -846,8 +864,28 @@ package driftcore@drift {
       return result
     }
 
+    // a member's line as its parts, read by hand in one pass (DS-817)
+    dataclass MemberLine {
+      @requirement REQ-00783-1
+      + read: bool                           // false for a line that goes on after its first line
+      + visibility: char
+      + modifiers: std::string
+      + body: std::string
+      + form: Form
+      + name: std::string
+      + parameters: std::string
+      + typed: bool
+      + type: std::string
+      + defaulted: bool
+      + defaultValue: std::string
+      + static of(line: std::string) -> MemberLine
+      - readMethod() -> void
+      - readAttribute() -> void
+    }
+
     class Svg {                              // the SVG drawing, with its links, tooltips and script
       @requirement REQ-00007-2
+      @requirement REQ-00783-1
       @requirement REQ-00231-2
       @requirement REQ-00312-1
       @requirement REQ-00340-1

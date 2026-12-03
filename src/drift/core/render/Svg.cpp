@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "drift/core/render/MemberLine.hpp"
 #include "drift/core/render/ComposerFactory.hpp"
 #include "drift/core/render/EdgeMarkup.hpp"
 #include "drift/core/render/Lane.hpp"
@@ -185,22 +186,17 @@ std::string Svg::typed(const std::string& type) {
 /// One member line of `ds render` (`+ abstract run(model: Model) -> list<Finding>`,
 /// `- items: list<T> = 0`) tokenised into the engine's syntax-coloured tspans.
 std::pair<std::string, std::string> Svg::memberMarkup(const std::string& line) {
-  static const std::regex head(R"(^\s*([+\-#~])?\s*((?:(?:abstract|static|const)\s+)*)(.*)$)");
-  static const std::regex method(R"(^([^\s(]+)\s*\((.*)\)\s*(?:->\s*(.+))?$)");
-  static const std::regex attribute(R"(^([^\s:]+)\s*:\s*([^=]+?)(?:\s*=\s*(.+))?$)");
   static const std::map<char, std::string> visibility = {{'+', "public"}, {'-', "private"}, {'#', "protected"}, {'~', "package"}};
-  std::smatch m;
-  if (!std::regex_match(line, m, head)) return {"", text::escapeXml(line)};
-  const std::string vis = m[1].matched ? visibility.at(m[1].str()[0]) : "";
-  const std::string modifiers = m[2].str();
-  const std::string body = std::string(text::trimSpaces(m[3].str()));
+  const MemberLine member = MemberLine::of(line);
+  if (!member.read) return {"", text::escapeXml(line)};
+  const std::string vis = member.visibility ? visibility.at(member.visibility) : "";
+  const std::string& modifiers = member.modifiers;
   std::string nameClass = "pr-name";
   if (modifiers.find("static") != std::string::npos) nameClass += " pr-static";
   if (modifiers.find("abstract") != std::string::npos) nameClass += " pr-abstract-member";
-  std::smatch mm;
-  if (std::regex_match(body, mm, method)) {
+  if (member.form == MemberLine::Form::Method) {
     std::string params;
-    for (const auto& p : splitParams(mm[2].str())) {
+    for (const auto& p : splitParams(member.parameters)) {
       if (!params.empty()) params += "<tspan class=\"pr-punct\">, </tspan>";
       const auto colon = p.find(':');
       params += colon == std::string::npos
@@ -208,18 +204,18 @@ std::pair<std::string, std::string> Svg::memberMarkup(const std::string& line) {
                     : "<tspan class=\"pr-param\">" + text::escapeXml(std::string(text::trimSpaces(p.substr(0, colon)))) +
                           "</tspan><tspan class=\"pr-punct\">: </tspan>" + typed(p.substr(colon + 1));
     }
-    const std::string returns = mm[3].matched ? "<tspan class=\"pr-punct\"> -> </tspan>" + typed(mm[3].str()) : "";
-    return {vis, "<tspan class=\"" + nameClass + "\">" + text::escapeXml(mm[1].str()) + "</tspan><tspan class=\"pr-punct\">(</tspan>" +
+    const std::string returns = member.typed ? "<tspan class=\"pr-punct\"> -> </tspan>" + typed(member.type) : "";
+    return {vis, "<tspan class=\"" + nameClass + "\">" + text::escapeXml(member.name) + "</tspan><tspan class=\"pr-punct\">(</tspan>" +
                      params + "<tspan class=\"pr-punct\">)</tspan>" + returns};
   }
-  if (std::regex_match(body, mm, attribute)) {
-    const std::string def = mm[3].matched ? "<tspan class=\"pr-punct\"> = </tspan><tspan class=\"pr-param\">" +
-                                                text::escapeXml(std::string(text::trimSpaces(mm[3].str()))) + "</tspan>"
+  if (member.form == MemberLine::Form::Attribute) {
+    const std::string def = member.defaulted ? "<tspan class=\"pr-punct\"> = </tspan><tspan class=\"pr-param\">" +
+                                                text::escapeXml(std::string(text::trimSpaces(member.defaultValue))) + "</tspan>"
                                           : "";
-    return {vis, "<tspan class=\"" + nameClass + "\">" + text::escapeXml(mm[1].str()) + "</tspan><tspan class=\"pr-punct\"> : </tspan>" +
-                     typed(mm[2].str()) + def};
+    return {vis, "<tspan class=\"" + nameClass + "\">" + text::escapeXml(member.name) + "</tspan><tspan class=\"pr-punct\"> : </tspan>" +
+                     typed(member.type) + def};
   }
-  return {vis, "<tspan class=\"" + nameClass + "\">" + text::escapeXml(body) + "</tspan>"};
+  return {vis, "<tspan class=\"" + nameClass + "\">" + text::escapeXml(member.body) + "</tspan>"};
 }
 
 std::string Svg::emitNode(const Placed& p, const std::string& px) const {
