@@ -50,6 +50,7 @@ struct ParsedFile {
 class Parser {
  public:
   /// A parser of `language`, which every file it parses carries.
+  /// std::invalid_argument when the language has no grammar, or one this tree-sitter does not read (REQ-00784-1).
   explicit Parser(std::shared_ptr<const Language> language);
 
   /// The grammar this parser reads with: its symbols name the kinds of node (DS-355). A parsed file carries it

@@ -50,6 +50,23 @@ package driftcore@drift {
     }
 
 
+    requirement REQ-00784-1 {
+      tags: parse
+      status: draft
+      @refines REQ-00008-4
+      title: A parser shall be refused when it is made with no grammar, or with one its tree-sitter does not read
+      text: std::invalid_argument, where the parser is made.
+      rationale: Independent analysis before 0.3, DCD-14 (DS-819). It was made without a word and crashed on its first text.
+      verification VER-00784-1 {
+        status: draft
+        title: Integration tests confirm a parser with no language, with no grammar and with a grammar of another version is refused
+        method: test
+        tests:
+          tests/integration/drift/core/parse/test_refused_grammar.cpp::TestRefusedGrammar.ALanguageWithNoGrammarIsRefused
+          tests/integration/drift/core/parse/test_refused_grammar.cpp::TestRefusedGrammar.AGrammarOfAnotherVersionIsRefused
+      }
+    }
+
     requirement REQ-00080-4 {
       status: approved
       @refines SREQ-00021-1
@@ -311,6 +328,7 @@ package driftcore@drift {
 
     class Parser {                           // the tree-sitter parser with the language it is handed
       @requirement REQ-00008-4
+      @requirement REQ-00784-1
       - shares language_: std::shared_ptr<const Language>
       - owns parser_: std::unique_ptr<TSParser, void (*)(TSParser*)>   // freed with it: moved, never copied
       + Parser(language: std::shared_ptr<const Language>)
