@@ -879,6 +879,9 @@ package driftcore@drift {
       + defaulted: bool
       + defaultValue: std::string
       + static of(line: std::string) -> MemberLine
+      - static blank(c: char) -> bool
+      - static pastBlanks(text: std::string, at: std::size_t) -> std::size_t
+      - static restOf(text: std::string, at: std::size_t, out: std::string) -> bool
       - readMethod() -> void
       - readAttribute() -> void
     }

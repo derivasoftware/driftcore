@@ -1,6 +1,7 @@
 #ifndef DRIFT_CORE_RENDER_MEMBERLINE_HPP
 #define DRIFT_CORE_RENDER_MEMBERLINE_HPP
 
+#include <cstddef>
 #include <string>
 
 namespace drift {
@@ -25,6 +26,10 @@ struct MemberLine {
   static MemberLine of(const std::string& line);
 
  private:
+  static bool blank(char c);
+  static std::size_t pastBlanks(const std::string& text, std::size_t at);
+  /// The text from `at` to the end without the blanks before it; of blanks alone, the last one; false when there is none.
+  static bool restOf(const std::string& text, std::size_t at, std::string& out);
   void readMethod();
   void readAttribute();
 };

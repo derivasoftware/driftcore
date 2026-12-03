@@ -8,22 +8,19 @@ namespace drift {
 namespace core {
 namespace render {
 
-namespace {
-bool blank(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r'; }
+bool MemberLine::blank(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r'; }
 
-std::size_t pastBlanks(const std::string& text, std::size_t at) {
+std::size_t MemberLine::pastBlanks(const std::string& text, std::size_t at) {
   while (at < text.size() && blank(text[at])) ++at;
   return at;
 }
 
-// the text from `at` to the end without the blanks before it; of blanks alone, the last one; false when there is none
-bool restOf(const std::string& text, std::size_t at, std::string& out) {
+bool MemberLine::restOf(const std::string& text, std::size_t at, std::string& out) {
   if (at >= text.size()) return false;
   const std::size_t start = pastBlanks(text, at);
   out = text.substr(start == text.size() ? start - 1 : start);
   return true;
 }
-}  // namespace
 
 MemberLine MemberLine::of(const std::string& line) {
   MemberLine out;
