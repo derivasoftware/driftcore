@@ -11,7 +11,8 @@ first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer take
 ## 0.2.5
 
 - CI: the memory jobs (checked builds with gcc and clang, ThreadSanitizer, memcheck, coverage, fuzzing) run on main
-  every night, not in merge requests, so a merge request's pipeline is short (DS-869).
+  every night. In a merge request they are optional steps started by hand, which never block it, so its pipeline
+  is short (DS-869).
 
 ## 0.2.4
 

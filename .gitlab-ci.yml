@@ -192,12 +192,16 @@ release-publish:
       fi
       clang++ --version | head -1
 
-# They run on main by a nightly schedule, or when started by hand from the web page, never in a merge request: a merge
-# request's pipeline must take under five minutes (the Owner, 2026-12-04, DS-869), and these take 6 to 15 minutes each.
+# They run on main by a nightly schedule, or when started by hand from the web page. In a merge request they are
+# optional manual steps: anyone may start one with a click, and none blocks the pipeline or the merge. A merge request's
+# pipeline must take under five minutes (the Owner, 2026-12-04, DS-869), and these take 6 to 15 minutes each.
 .memory:
   extends: [.ccache]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && ($CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web")
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+      allow_failure: true
   stage: test
   needs: []
   variables:
