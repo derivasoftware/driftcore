@@ -19,7 +19,8 @@ Layering Layerer::of(const Component& c, const std::vector<Rect>& rel) const {
   // sizes: pseudo nodes take no room
   std::vector<int> widths, heights;
   for (int k : c.nodes) {
-    widths.push_back(k < 0 ? 0 : rel[k].w);
+    const auto loops = c.beside.find(k);  // what stands beside it starts past its loops
+    widths.push_back(k < 0 ? 0 : rel[k].w + (loops == c.beside.end() ? 0 : loops->second));
     heights.push_back(k < 0 ? 0 : rel[k].h);
   }
   // break cycles: an edge that closes a cycle in a DFS over model order is reversed

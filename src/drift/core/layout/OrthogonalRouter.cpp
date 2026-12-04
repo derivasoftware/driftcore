@@ -63,10 +63,10 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     const int t = routing.ends[i].second;
     if (f < 0 || t < 0 || f != t) continue;
     const Rect& r = routing.boxes[f];
-    const int nth = loops[f]++;
-    const int reach = (nth + 1) * 3 * S.lane;
+    const int reach = loops[f] + 3 * S.lane;
+    loops[f] = reach + (i < routing.rooms.size() ? routing.rooms[i] : 0);  // the next one goes round its label
     const int top = r.y + r.h / 4;
-    const int bottom = r.y + r.h - r.h / 4;
+    const int bottom = r.y + r.h - std::max(1, r.h / 4);  // on the box, however few lines it has
     out[i] = {{r.x + r.w, top}, {r.x + r.w + reach, top}, {r.x + r.w + reach, bottom}, {r.x + r.w, bottom}};
   }
   std::map<std::pair<size_t, bool>, Point> anchors;

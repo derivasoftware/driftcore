@@ -8,6 +8,10 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.10
+
+- A link from a box to itself has room of its own: its label is whole in text and SVG, the next box starts past it, and a second one goes round the first's label (DS-845).
+
 ## 0.2.9
 
 - A document whose boxes hold each other is refused with `std::invalid_argument`, which names a box. Before, they were

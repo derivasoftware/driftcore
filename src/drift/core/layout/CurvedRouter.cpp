@@ -79,9 +79,9 @@ std::map<std::size_t, Route> CurvedRouter::route(const Routing& routing) const {
     r.shape = Route::Shape::curve;
     if (f == t) {  // a loop beside the right side: out a quarter down, back a quarter up, wider for each one before
       const Rect& b = routing.boxes[f];
-      const int nth = loops[f]++;
       const double x = b.x + b.w;
-      const double reach = 3.0 * S.lane * (nth + 1);
+      const double reach = loops[f] + 3.0 * S.lane;
+      loops[f] = static_cast<int>(reach) + (i < routing.rooms.size() ? routing.rooms[i] : 0);  // the next one goes round its label
       const double top = b.y + b.h / 4.0, bottom = b.y + 3.0 * b.h / 4.0;
       r.points = {{x, std::round(top)},
                   {x + reach, std::round(top - S.lane / 2.0)},

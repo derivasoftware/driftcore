@@ -193,8 +193,11 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
     if (p.x == r.x) p.x -= 1;
     (void)first;
   };
-  outside(route.points.front(), e.from, true);
-  outside(route.points.back(), e.to, false);
+  const bool loop = e.from == e.to;  // it leaves by the right side and comes back: no border to step off
+  if (!loop) {
+    outside(route.points.front(), e.from, true);
+    outside(route.points.back(), e.to, false);
+  }
   std::vector<Point>& pts = route.points;
   for (size_t i = 1; i < pts.size(); ++i) {
     const Point a = pts[i - 1], b = pts[i];
@@ -253,6 +256,7 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
         best = i - 1;
       }
     }
+    if (loop && pts.size() == 4) best = 1;  // beside its far side, where the box does not cover it
     const Point a = pts[best], b = pts[best + 1];
     const auto lines = text::linesOf(change == e.refs.end() ? e.label : pen.changeMarkOf(change->second).mark + std::string(" ") + e.label);
     if (a.y == b.y) {
@@ -341,6 +345,13 @@ Grid Text::classGrid(const Figure& figure) const {
     maxY = std::max(maxY, p.rect.y + p.rect.h + 1);
   }
   for (const auto& r : lay.routes) {
+    const IrEdge& e = doc.edges[r.first];
+    if (e.from == e.to && !e.label.empty()) {  // a loop's label is written beyond it: the canvas holds it whole
+      int far = 0, wide = 0;
+      for (const auto& pt : r.second.points) far = std::max(far, pt.x);
+      for (const auto& line : text::linesOf(e.label)) wide = std::max(wide, static_cast<int>(line.size()));
+      maxX = std::max(maxX, far + 2 + wide + 2);
+    }
     for (const auto& pt : r.second.points) {
       minX = std::min(minX, pt.x - 1);
       minY = std::min(minY, pt.y - 2);

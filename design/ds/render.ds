@@ -911,6 +911,7 @@ package driftcore@drift {
       + sizeOf(node: IrNode) -> Rect                                  // from its text alone
       + place(doc: IrDocument, maxWidth: int, asItsKind: bool) -> LayoutResult   // layered, wrapped to the width, routed as its kind asks (DS-443)
       - static longest(lines: std::vector<std::string>) -> size_t
+      - loopLabel(e: IrEdge) -> double
       - static boundsOf(result: LayoutResult) -> Rect                 // the least rectangle holding the origin and all it placed (DS-524)
     }
 

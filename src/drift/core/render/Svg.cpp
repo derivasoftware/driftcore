@@ -373,7 +373,7 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
     out.label = "<text class=\"pr-edge-label\"" + std::string(left ? " text-anchor=\"end\"" : "") + " x=\"" + num(x) + "\" y=\"" + num(y) +
                 "\">" + (lines.size() == 1 ? text::escapeXml(e.label) : rows) + "</text>";
   } else if (!e.label.empty() && points.size() >= 2) {
-    // beside the midpoint of the longest segment
+    // beside the midpoint of the longest segment; a loop's beside its far side
     size_t best = 0;
     int bestLen = -1;
     for (size_t i = 1; i < points.size(); ++i) {
@@ -383,10 +383,11 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
         best = i - 1;
       }
     }
+    if (e.from == e.to && points.size() == 4) best = 1;
     const Point a = points[best];
     const Point b = points[best + 1];
     const int x = (a.x + b.x) / 2 + 6;
-    const int y = (a.y + b.y) / 2 - 4;
+    const int y = (a.y + b.y) / 2 + (e.from == e.to ? 4 : -4);  // a loop's in the middle of it, clear of the one round it
     const auto lines = text::linesOf(e.label);
     std::string rows;
     for (size_t i = 0; i < lines.size(); ++i)
@@ -683,6 +684,15 @@ std::string Svg::draw(const Figure& figure) const {
     }
   }
   if (lay.placed.empty()) extend(0, 0), extend(10, 10);
+  for (const auto& r : lay.routes) {  // the label of a loop stands beyond it
+    const IrEdge& e = doc.edges[r.first];
+    if (e.from != e.to) continue;
+    int far = 0, low = 0;
+    std::size_t wide = 0;
+    for (const auto& pt : r.second.points) far = std::max(far, pt.x), low = std::max(low, pt.y);
+    for (const auto& line : text::linesOf(e.label)) wide = std::max(wide, line.size());
+    if (wide > 0) extend(far + 6 + static_cast<int>(wide) * M.CHAR_W, low);
+  }
   if (figure.canvas) {  // the frame the caller gives, whatever this drawing holds: a pair drawn alike (DS-549)
     minX = figure.canvas->x;
     minY = figure.canvas->y;

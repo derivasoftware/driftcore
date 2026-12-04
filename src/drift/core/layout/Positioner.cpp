@@ -230,7 +230,7 @@ void Positioner::apply(Layering& L, Component& c, std::vector<Rect>& rel) const 
     Rect& r = rel[c.nodes[v]];
     r.x = x[v];
     r.y = rowY[layer[v]] + lineTop[v];
-    c.w = std::max(c.w, r.x + r.w);
+    c.w = std::max(c.w, x[v] + widths[v]);  // its loops are in its width
     c.h = std::max(c.h, r.y + r.h);
     const int l = layer[v];
     c.bands[c.nodes[v]] = {rowY[l] + rowH[l], rowY[l] + rowH[l] + (l < depth ? gapBelow[l] : S.gapY)};
