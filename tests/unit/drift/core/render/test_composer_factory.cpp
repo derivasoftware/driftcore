@@ -18,7 +18,6 @@
 namespace {
 
 /// The style the drawings are written in, made once for the file (DS-393).
-const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::IrNode box(const std::string& id, const std::string& label) {
   drift::core::render::IrNode n;
@@ -42,7 +41,7 @@ drift::core::render::IrDocument twoBoxes() {
 
 /// The one place that names the composers (DS-400), by kind and technology.
 TEST(TestComposerFactory, EachKindAndTechnologyHasItsComposerAndAnyOtherIsRefused) {
-  const drift::core::render::Metrics m = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
+  const drift::core::render::Metrics m = drift::core::render::Metrics::svg(sketch::theme().measures(drift::core::theme::Sink::svg));
   const auto svg = drift::core::render::ComposerFactory::of("boxes", "svg", m, sketch::notation());
   EXPECT_NE(dynamic_cast<const drift::core::render::BoxesSvgComposer*>(svg.get()), nullptr);
   const auto text = drift::core::render::ComposerFactory::of("boxes", "text", m, sketch::notation());

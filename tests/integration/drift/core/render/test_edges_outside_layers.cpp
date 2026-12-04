@@ -45,11 +45,10 @@ const char* const kWageWithBows = R"({"ir":1,"title":"wage-bows","kind":"dag","n
   {"from":"wage","to":"union","kind":"directed"},{"from":"region","to":"exper","kind":"undirected"},
   {"from":"parent_educ","to":"wage","kind":"bidirected"},{"from":"ability","to":"region","kind":"bidirected"}]})";
 
-const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::LayoutResult placed(const drift::core::render::IrDocument& doc) {
   static const drift::core::render::Notation notation = causal();
-  return drift::core::render::Layout(drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg)), notation).place(doc, 0, true);
+  return drift::core::render::Layout(drift::core::render::Metrics::svg(sketch::theme().measures(drift::core::theme::Sink::svg)), notation).place(doc, 0, true);
 }
 
 /// The rows of a placement, top to bottom, each left to right, by node id.
@@ -84,7 +83,7 @@ TEST(TestEdgesOutsideLayers, AnEdgeThatOrdersNoLayerKeepsEveryBoxInItsRowAndTheR
   // the control: the same edges ordering the layers bend the hierarchy, and the rows are no longer causa's
   drift::core::render::Notation ordering = causal();
   ordering.edge("bidirected", {Tip::arrow, Tip::arrow, true, false, false, true, false});
-  const auto bent = drift::core::render::Layout(drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg)), ordering).place(withBows, 0, true);
+  const auto bent = drift::core::render::Layout(drift::core::render::Metrics::svg(sketch::theme().measures(drift::core::theme::Sink::svg)), ordering).place(withBows, 0, true);
   EXPECT_NE(rows(bent), causa);
 }
 

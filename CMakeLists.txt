@@ -165,9 +165,33 @@ if(DRIFTCORE_BUILD_TESTS)
   enable_testing()
   file(GLOB_RECURSE driftcore_TESTS CONFIGURE_DEPENDS
        ${CMAKE_CURRENT_SOURCE_DIR}/tests/*/test_*.cpp)
+  # one test program per folder of tests (tests/<unit|integration>/drift/core/<module>), not one per file: the
+  # evidence job reads each program's coverage map once, so 20 programs record in about 60% of the time 153 took
+  # (DS-876). A test file builds what it shares at its first use, never before main, so a test is not recorded as
+  # reaching what only another file's tests use.
+  set(driftcore_TEST_GROUPS)
   foreach(test_src IN LISTS driftcore_TESTS)
-    get_filename_component(test_name ${test_src} NAME_WE)
-    add_executable(${test_name} ${test_src})
+    file(RELATIVE_PATH rel ${CMAKE_CURRENT_SOURCE_DIR}/tests ${test_src})
+    get_filename_component(dir ${rel} DIRECTORY)
+    string(REPLACE "/drift/core" "" dir ${dir})
+    string(REPLACE "/" "_" group ${dir})
+    # the benchmarks count allocations and run in a plain Release build only: a program of their own
+    if(test_src MATCHES "benchmarks")
+      get_filename_component(group ${test_src} NAME_WE)
+      string(REPLACE "test_" "" group ${group})
+    endif()
+    list(APPEND driftcore_TEST_GROUPS ${group})
+    list(APPEND driftcore_TESTS_${group} ${test_src})
+  endforeach()
+  list(REMOVE_DUPLICATES driftcore_TEST_GROUPS)
+  set(driftcore_TESTS)
+  foreach(group IN LISTS driftcore_TEST_GROUPS)
+    list(APPEND driftcore_TESTS test_${group})
+  endforeach()
+  foreach(test_src IN LISTS driftcore_TESTS)
+    set(test_name ${test_src})
+    string(REPLACE "test_" "" group ${test_name})
+    add_executable(${test_name} ${driftcore_TESTS_${group}})
     target_link_libraries(${test_name} PRIVATE driftcore driftcore_fixture_sketch
                                                GTest::gtest_main)
     target_compile_definitions(
@@ -178,7 +202,7 @@ if(DRIFTCORE_BUILD_TESTS)
     add_test(NAME ${test_name} COMMAND ${test_name})
     # the memory module's tests carry a label of their own, for its sanitizer, memcheck and coverage jobs; its
     # benchmarks count allocations and run in a plain Release build only
-    if(test_src MATCHES "/memory/")
+    if(test_src MATCHES "_memory$|benchmarks")
       if(test_name MATCHES "benchmarks")
         set_tests_properties(${test_name} PROPERTIES LABELS "memory;benchmark")
       else()
