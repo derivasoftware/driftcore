@@ -8,10 +8,40 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
-## 0.2.15
+## 0.2.21
 
 - A box, a lane, a message and a frame are as wide as their text's characters, not its bytes: an accented label
   made its box too wide. Drawings with only plain letters do not change (DS-866).
+
+## 0.2.20
+
+- A theme is refused when its palette lacks any of the ten tokens the terminal's roles name, or writes one in another
+  form than #rrggbb. Before, added, removed, renamed and changed went unchecked, and a palette without one failed later,
+  while drawing, with an error that did not say what was wrong (REQ-00844-1, DS-886).
+- Integration tests now verify REQ-00840-1, REQ-00842-1, REQ-00843-1, REQ-00844-1 and REQ-00845-1 the way a consumer
+  calls driftcore, and the sweep's count of edges drawn through a box has a verification of its own (DS-886).
+
+## 0.2.19
+
+- A sequence drawing shows its "fold" marks only where it can fold: they stay hidden until the drawing's own script
+  runs. A static picture of a sequence no longer offers a fold that does nothing (DS-865).
+
+## 0.2.18
+
+- What a drawing writes lies inside its picture: a label left beside an arrow's middle, frames nested round a sequence's first lane, and in text a long label between narrow boxes; a sequence opened on its own takes its dark frame colours (DS-863).
+
+## 0.2.17
+
+- The tests are built as one program per folder, not one per file (21 instead of 153), so the evidence job records
+  them in less time. The sketch fixture builds its theme at first use (DS-876).
+
+## 0.2.16
+
+- A test lays out 200 generated graphs: no box overlaps another or leaves its container, every edge gets a route, and the edges drawn through a box are counted, today's 738 of 2,941 their ceiling, not a goal. Nothing a consumer calls changes (DS-867).
+
+## 0.2.15
+
+- What keeps a reference to a notation, a document or a parsed file refuses a temporary one where it is made: `Svg(theme, Notation())` and `TreeReader(parser.parseText(...))` no longer compile. They read freed memory before. A temporary used and dropped in one line is refused too: hold it in a variable (DS-864).
 
 ## 0.2.14
 

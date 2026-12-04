@@ -23,7 +23,6 @@ namespace {
 using drift::core::render::Figure;
 using drift::core::render::IrDocument;
 
-const drift::core::theme::Theme kTheme{sketch::palette()};
 
 /// Whether a composer of type C composes a document of the value category D (a temporary when D is not a reference).
 template <typename C, typename D, typename = void>
@@ -80,7 +79,7 @@ IrDocument twoLanes() {
 /// A sequence composed through the factory, from a document its caller holds: every lane, message and frame the figure
 /// reads points into that document, and reads its text while the figure lives.
 TEST(TestComposedDocumentLifetime, ASequenceFigureReadsOnlyTheDocumentItsCallerHolds) {
-  const drift::core::render::Metrics m = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
+  const drift::core::render::Metrics m = drift::core::render::Metrics::svg(sketch::theme().measures(drift::core::theme::Sink::svg));
   const IrDocument doc = twoLanes();
   const Figure figure = drift::core::render::ComposerFactory::of("sequence", "svg", m, sketch::notation())->compose(doc, 0);
   EXPECT_EQ(&figure.document(), &doc);

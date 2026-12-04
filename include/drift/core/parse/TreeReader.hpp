@@ -30,6 +30,8 @@ class TreeReader {
   /// A reader of `file`, which it does not keep beyond itself; each field the file's language names is resolved to its id
   /// once, and a field the grammar lacks throws std::logic_error.
   explicit TreeReader(const ParsedFile& file) : file_(file), ids_(resolve(language(), file.language->fields)) {}
+  // a temporary file is refused: the reader keeps a reference to it (DS-864)
+  explicit TreeReader(const ParsedFile&& file) = delete;
 
   /// Whether `node` is of the grammar's `type`.
   static bool is(TSNode node, const char* type) { return std::strcmp(ts_node_type(node), type) == 0; }

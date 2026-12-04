@@ -25,13 +25,12 @@ drift::core::render::IrDocument order() {
   return doc;
 }
 
-const drift::core::theme::Theme kTheme{sketch::palette()};
 
 /// A table composed for a sink (DS-464): its columns, rows and lines placed, the svg's in pixels, a terminal's in cells
 /// with its marks written.
 TEST(TestTableComposer, TheColumnsRowsAndLinesAreComposedForTheSink) {
   const drift::core::render::IrDocument doc = order();
-  const drift::core::render::Figure svg = drift::core::render::TableComposer(drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg))).compose(doc, 0);
+  const drift::core::render::Figure svg = drift::core::render::TableComposer(drift::core::render::Metrics::svg(sketch::theme().measures(drift::core::theme::Sink::svg))).compose(doc, 0);
   ASSERT_TRUE(svg.table.has_value());
   EXPECT_EQ(svg.table->columnWidth.size(), 3u);
   EXPECT_EQ(svg.table->headHeight, 38);
@@ -39,7 +38,7 @@ TEST(TestTableComposer, TheColumnsRowsAndLinesAreComposedForTheSink) {
   EXPECT_EQ(svg.table->cells[1][1], (std::vector<std::string>{"Desk::rush"}));
   EXPECT_EQ(&svg.document(), &doc);
   const drift::core::render::Figure text =
-      drift::core::render::TableComposer(drift::core::render::Metrics::text(kTheme.measures(drift::core::theme::Sink::text))).compose(doc, 0);
+      drift::core::render::TableComposer(drift::core::render::Metrics::text(sketch::theme().measures(drift::core::theme::Sink::text))).compose(doc, 0);
   EXPECT_EQ(text.table->cells[1][1], (std::vector<std::string>{"! Desk::rush"}));
   EXPECT_EQ(text.table->cells[0][1], (std::vector<std::string>{"\xC2\xB7"}));
   EXPECT_EQ(text.table->padX, 2);

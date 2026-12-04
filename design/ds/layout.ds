@@ -64,6 +64,15 @@ package driftcore@drift {
           tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.EachLoopOfABoxStartsAndEndsAtAPointOfItsOwn
           tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.EachLoopOfAShortBoxInTextHasRowsOfItsOwnOffTheCorners
           tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.ALabelWithAccentsTakesTheRoomOfItsCharacters
+          tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryBoxOfTwoHundredGeneratedGraphsLandsInsideItsParentApartFromTheOthers
+          tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryEdgeOfTwoHundredGeneratedGraphsIsRouted
+      }
+      verification VER-00848-1 {
+        status: draft
+        title: An integration test counts the edges drawn through a box in 200 generated graphs and fails when there are more than today
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.TheEdgesDrawnThroughABoxAreCountedAndDoNotRiseAboveTodays
       }
     }
 

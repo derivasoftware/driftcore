@@ -24,6 +24,8 @@ class SequenceProjection {
   /// row is negative or not below the document's edges, a frame's start or end or a divider at a row no message is drawn
   /// at, and a frame that ends before it starts throw std::invalid_argument (REQ-00840-1).
   SequenceProjection(const IrDocument& doc, const Notation& notation);
+  // a temporary document is refused: what is kept beside the graph points into it (DS-864)
+  SequenceProjection(const IrDocument&& doc, const Notation& notation) = delete;
 
   const layout::SequenceGraph& graph() const { return graph_; }
   const std::vector<const IrNode*>& lanes() const { return lanes_; }            ///< the lifeline of each lane

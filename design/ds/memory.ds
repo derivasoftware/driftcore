@@ -2480,8 +2480,11 @@ package driftcore@drift {
 
     // what a checked build does with a misuse: prints where and what, writes the coverage profile in a coverage build,
     // aborts. Not for: limits and exhausted memory, which throw.
+    // REQ-00846-1: Misuse checks only where DRIFT_MEMORY_CHECKS is on, which the build turns on in Debug; the
+    // other half of that requirement, the consumer's cache left alone, is CMakeLists.txt's and has no class
     class Misuse {
       @requirement REQ-00508-1
+      @requirement REQ-00846-1
       + static expect(holds: bool, where: const char*, what: const char*) -> void
       + static stop(where: const char*, what: const char*) -> void
     }

@@ -26,6 +26,8 @@ class Svg {
   /// Draws in `theme`: its measures size the text and its stylesheets go into every drawing (DS-393). It reads the
   /// language's words by `notation`, which outlives it (driftcore L4 to L7).
   Svg(const theme::Theme& theme, const Notation& notation);
+  // a temporary is refused: this keeps a reference to it (DS-864)
+  Svg(const theme::Theme& theme, const Notation&& notation) = delete;
 
   /// `maxWidth` in pixels (0 = unbounded): the drawing wraps to it.
   std::string render(const IrDocument& doc, int maxWidth = 0) const;
@@ -46,6 +48,9 @@ class Svg {
   /// One member line of `ds render` (`+ abstract run(model: Model) -> list<Finding>`,
   /// `- items: list<T> = 0`) tokenised into the engine's syntax-coloured tspans.
   static std::pair<std::string, std::string> memberMarkup(const std::string& line);
+  /// Where a label the router did not place starts (DS-863): beside the middle of the segment Route::labelSegment
+  /// chooses, a `loop`'s a little lower. One place for the drawing and for the canvas that must hold it.
+  static Point besideTheMiddle(const std::vector<Point>& points, bool loop);
   /// A number written in whole pixels.
   static std::string num(int v) { return std::to_string(v); }
   /// A position computed in doubles, drawn in whole pixels.

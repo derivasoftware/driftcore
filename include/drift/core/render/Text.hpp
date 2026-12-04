@@ -95,6 +95,8 @@ class Text {
   /// Draws in `theme`: its measures in cells and its terminal palette (DS-393). It reads the language's words by
   /// `notation`, which outlives it (driftcore L4 to L7).
   Text(const theme::Theme& theme, const Notation& notation);
+  // a temporary is refused: this keeps a reference to it (DS-864)
+  Text(const theme::Theme& theme, const Notation&& notation) = delete;
 
   /// With `color`, ANSI colours follow the SVG palette roles (name, type, visibility).
   /// `maxWidth` in columns (0 = unbounded): the drawing wraps to it. A drawing past 128 million cells, or of more
@@ -127,6 +129,8 @@ class Text {
   Grid classGrid(const Figure& figure) const;
   /// Whether a node of the document is a lifeline.
   bool isSequence(const IrDocument& doc) const;
+  /// A label's lines written on one row, as a horizontal segment carries them (DS-863).
+  static std::string joinedOnARow(const std::vector<std::string>& lines);
   /// The grid keeps a one-cell margin on each side: the layout gets the rest.
   static int contentWidth(int maxWidth);
   /// A drawing that is a table (DS-251): a row of headings, a rule under it, and a row for each of its rows; a
