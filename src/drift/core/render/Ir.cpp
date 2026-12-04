@@ -3,6 +3,7 @@
 #include <cctype>
 #include <map>
 #include <nlohmann/json.hpp>
+#include <stdexcept>
 
 namespace drift {
 namespace core {
@@ -34,59 +35,75 @@ IrEdge IrEdge::between(const std::string& from, const std::string& to, const std
 IrDocument IrDocument::parse(const std::string& json) {
   const nlohmann::json j = nlohmann::json::parse(json);
   IrDocument doc;
-  doc.kind = text(j, "kind");
-  doc.title = text(j, "title");
-  doc.notice = text(j, "notice");
-  for (const auto& part : j.value("parts", nlohmann::json::array())) doc.parts.push_back(part.get<std::string>());
-  if (j.contains("table")) {
-    const auto& t = j["table"];
-    doc.table.emplace();
-    doc.table->corner = text(t, "corner");
-    for (const auto& column : t.value("columns", nlohmann::json::array())) doc.table->columns.push_back(column.get<std::string>());
-    for (const auto& r : t.value("rows", nlohmann::json::array())) {
-      IrRow row{text(r, "label"), text(r, "title"), {}};
-      for (const auto& c : r.value("cells", nlohmann::json::array()))
-        row.cells.push_back({text(c, "text"), text(c, "kind"), text(c, "title")});
-      doc.table->rows.push_back(row);
+  const char* place = "the document";  // what is being read, and how many of it are read already
+  const std::size_t* read = nullptr;
+  std::size_t nodesRead = 0;
+  std::size_t edgesRead = 0;
+  try {
+    doc.kind = text(j, "kind");
+    doc.title = text(j, "title");
+    doc.notice = text(j, "notice");
+    for (const auto& part : j.value("parts", nlohmann::json::array())) doc.parts.push_back(part.get<std::string>());
+    place = "the table";
+    if (j.contains("table")) {
+      const auto& t = j["table"];
+      doc.table.emplace();
+      doc.table->corner = text(t, "corner");
+      for (const auto& column : t.value("columns", nlohmann::json::array())) doc.table->columns.push_back(column.get<std::string>());
+      for (const auto& r : t.value("rows", nlohmann::json::array())) {
+        IrRow row{text(r, "label"), text(r, "title"), {}};
+        for (const auto& c : r.value("cells", nlohmann::json::array()))
+          row.cells.push_back({text(c, "text"), text(c, "kind"), text(c, "title")});
+        doc.table->rows.push_back(row);
+      }
     }
-  }
-  for (const auto& n : j.value("nodes", nlohmann::json::array())) {
-    IrNode node;
-    node.id = text(n, "id");
-    node.kind = text(n, "kind");
-    node.label = text(n, "label");
-    node.classifier = text(n, "classifier");
-    node.stereotype = text(n, "stereotype");
-    node.parent = text(n, "parent");
-    node.title = text(n, "title");
-    node.href = text(n, "href");
-    if (n.contains("abstract")) node.abstract = n["abstract"].get<bool>();
-    node.part = text(n, "part");
-    node.refs = refsOf(n);
-    for (const auto& section : n.value("sections", nlohmann::json::array())) {
-      std::vector<std::string> lines;
-      for (const auto& line : section) lines.push_back(line.get<std::string>());
-      node.sections.push_back(lines);
+    place = "node";
+    read = &nodesRead;
+    for (const auto& n : j.value("nodes", nlohmann::json::array())) {
+      IrNode node;
+      node.id = text(n, "id");
+      node.kind = text(n, "kind");
+      node.label = text(n, "label");
+      node.classifier = text(n, "classifier");
+      node.stereotype = text(n, "stereotype");
+      node.parent = text(n, "parent");
+      node.title = text(n, "title");
+      node.href = text(n, "href");
+      if (n.contains("abstract")) node.abstract = n["abstract"].get<bool>();
+      node.part = text(n, "part");
+      node.refs = refsOf(n);
+      for (const auto& section : n.value("sections", nlohmann::json::array())) {
+        std::vector<std::string> lines;
+        for (const auto& line : section) lines.push_back(line.get<std::string>());
+        node.sections.push_back(lines);
+      }
+      for (const auto& k : n.value("sectionKinds", nlohmann::json::array())) node.sectionKinds.push_back(k.get<std::string>());
+      if (n.contains("span") && n["span"].size() == 2) node.span = {n["span"][0].get<int>(), n["span"][1].get<int>()};
+      for (const auto& d : n.value("dividers", nlohmann::json::array()))
+        node.dividers.push_back({d.value("at", 0), d.value("label", std::string())});
+      doc.nodes.push_back(node);
+      ++nodesRead;
     }
-    for (const auto& k : n.value("sectionKinds", nlohmann::json::array())) node.sectionKinds.push_back(k.get<std::string>());
-    if (n.contains("span") && n["span"].size() == 2) node.span = {n["span"][0].get<int>(), n["span"][1].get<int>()};
-    for (const auto& d : n.value("dividers", nlohmann::json::array()))
-      node.dividers.push_back({d.value("at", 0), d.value("label", std::string())});
-    doc.nodes.push_back(node);
-  }
-  for (const auto& e : j.value("edges", nlohmann::json::array())) {
-    IrEdge edge;
-    edge.from = text(e, "from");
-    edge.to = text(e, "to");
-    edge.kind = text(e, "kind");
-    edge.label = text(e, "label");
-    edge.title = text(e, "title");
-    edge.href = text(e, "href");
-    edge.part = text(e, "part");
-    edge.dashed = e.value("dashed", false);
-    edge.order = e.value("order", -1);
-    edge.refs = refsOf(e);
-    doc.edges.push_back(edge);
+    place = "edge";
+    read = &edgesRead;
+    for (const auto& e : j.value("edges", nlohmann::json::array())) {
+      IrEdge edge;
+      edge.from = text(e, "from");
+      edge.to = text(e, "to");
+      edge.kind = text(e, "kind");
+      edge.label = text(e, "label");
+      edge.title = text(e, "title");
+      edge.href = text(e, "href");
+      edge.part = text(e, "part");
+      edge.dashed = e.value("dashed", false);
+      edge.order = e.value("order", -1);
+      edge.refs = refsOf(e);
+      doc.edges.push_back(edge);
+      ++edgesRead;
+    }
+  } catch (const nlohmann::json::type_error&) {
+    throw std::invalid_argument("not a render-IR drawing: " + std::string(place) + (read ? " " + std::to_string(*read + 1) : std::string()) +
+                                " holds a value of the wrong type");
   }
   return doc;
 }

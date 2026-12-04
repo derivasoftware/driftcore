@@ -64,12 +64,18 @@ third_party(
   c4b4c25a4eb81883448ff8924e6dba95c800094a198dc9ce66a292ac2ef8e018
   ORIGIN
   https://github.com/richgel999/miniz/archive/refs/tags/3.0.2.tar.gz)
-set(CMAKE_POLICY_VERSION_MINIMUM 3.5) # miniz still declares an old minimum
-set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(BUILD_FUZZERS OFF CACHE BOOL "" FORCE)
-set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(INSTALL_PROJECT OFF CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(nlohmann_json miniz)
+# What the third parties are told is said in this function's own scope, as plain variables their option() reads
+# (CMP0077), so a consumer's cache is left as the consumer wrote it (DS-841).
+function(driftcore_third_parties)
+  set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+  set(CMAKE_POLICY_VERSION_MINIMUM 3.5) # miniz still declares an old minimum
+  set(BUILD_EXAMPLES OFF)
+  set(BUILD_FUZZERS OFF)
+  set(BUILD_SHARED_LIBS OFF)
+  set(INSTALL_PROJECT OFF)
+  FetchContent_MakeAvailable(nlohmann_json miniz)
+endfunction()
+driftcore_third_parties()
 
 # the tree-sitter runtime, one target for the core and every grammar a tool
 # hands it; a consumer that already defines it is reused
@@ -104,17 +110,13 @@ target_link_libraries(
 # the memory module's builds (design/ds/memory.ds, the Owner's D1/D2/D9): checked builds abort on a misuse (on by
 # default in Debug), the testing seam of BlockSource (fail the nth block, lower a limit, force a hash) for the tests,
 # and a coverage build that writes the profile before a misuse aborts. PUBLIC: every user sees the same classes.
-if(NOT DEFINED DRIFTCORE_MEMORY_CHECKS)
-  if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    set(DRIFTCORE_MEMORY_CHECKS ON)
-  else()
-    set(DRIFTCORE_MEMORY_CHECKS OFF)
-  endif()
-endif()
-option(DRIFTCORE_MEMORY_CHECKS "Abort with a message on a misuse of drift::core::memory" ${DRIFTCORE_MEMORY_CHECKS})
+# DRIFTCORE_MEMORY_CHECKS, when set, says it for every configuration; unset, it follows the configuration being
+# built, so a multi-configuration generator (Visual Studio, Xcode) checks its Debug builds too (DS-841).
 option(DRIFTCORE_MEMORY_TESTING "Build drift::core::memory's test seam" OFF)
 option(DRIFTCORE_MEMORY_COVERAGE "Write the coverage profile before a memory misuse aborts" OFF)
-if(DRIFTCORE_MEMORY_CHECKS)
+if(NOT DEFINED DRIFTCORE_MEMORY_CHECKS)
+  target_compile_definitions(driftcore PUBLIC $<$<CONFIG:Debug>:DRIFT_MEMORY_CHECKS>)
+elseif(DRIFTCORE_MEMORY_CHECKS)
   target_compile_definitions(driftcore PUBLIC DRIFT_MEMORY_CHECKS)
 endif()
 if(DRIFTCORE_MEMORY_TESTING)
@@ -171,7 +173,8 @@ if(DRIFTCORE_BUILD_TESTS)
     target_compile_definitions(
       ${test_name}
       PRIVATE SKETCH_CORPUS_DIR="${fixture}/tests/corpus"
-              DRIFTCORE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+              DRIFTCORE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+              DRIFTCORE_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}")
     add_test(NAME ${test_name} COMMAND ${test_name})
     # the memory module's tests carry a label of their own, for its sanitizer, memcheck and coverage jobs; its
     # benchmarks count allocations and run in a plain Release build only
@@ -183,15 +186,20 @@ if(DRIFTCORE_BUILD_TESTS)
       endif()
     endif()
   endforeach()
-  # the memory module's property drivers as libFuzzer targets (MEMORY-TEST-CATALOGUE.md §8, P2): clang only, opt-in
+  # libFuzzer targets, clang only, opt-in: the memory module's property drivers (MEMORY-TEST-CATALOGUE.md §8, P2), and
+  # what reads a user's file: the parser in sketch, and a render-IR document drawn (DS-805). The libraries they run are
+  # instrumented too, or the fuzzer sees no path and the sanitizers no access inside them.
   option(DRIFTCORE_FUZZ "Build the libFuzzer targets of tests/fuzz" OFF)
   if(DRIFTCORE_FUZZ)
+    foreach(fuzzed driftcore driftcore_fixture_sketch driftcore_tree_sitter)
+      target_compile_options(${fuzzed} PRIVATE -fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined)
+    endforeach()
     file(GLOB driftcore_FUZZ CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/fuzz/*/fuzz_*.cpp)
     foreach(fuzz_src IN LISTS driftcore_FUZZ)
       get_filename_component(fuzz_name ${fuzz_src} NAME_WE)
       add_executable(${fuzz_name} ${fuzz_src})
-      target_link_libraries(${fuzz_name} PRIVATE driftcore)
-      target_compile_options(${fuzz_name} PRIVATE -fsanitize=fuzzer,address,undefined)
+      target_link_libraries(${fuzz_name} PRIVATE driftcore driftcore_fixture_sketch)
+      target_compile_options(${fuzz_name} PRIVATE -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined)
       target_link_options(${fuzz_name} PRIVATE -fsanitize=fuzzer,address,undefined)
       # its seed corpus replayed as a test (no fuzzing: -runs=0 runs each seed once); the CI job fuzzes from it
       get_filename_component(fuzz_dir ${fuzz_src} DIRECTORY)

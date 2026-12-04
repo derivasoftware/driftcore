@@ -89,7 +89,10 @@ Placement Framer::run(const IRouter& router) {
   Routing routing;
   routing.boxes = std::move(abs);
   routing.ends.reserve(edges_.size());
-  for (const Edge& e : edges_) routing.ends.push_back({nodeAt(e.from), nodeAt(e.to)});
+  for (const Edge& e : edges_) {
+    routing.ends.push_back({nodeAt(e.from), nodeAt(e.to)});
+    routing.rooms.push_back(static_cast<int>(e.room));
+  }
   for (std::size_t i = 0; i < edges_.size(); ++i)
     if (!edges_[i].layers) routing.outside.insert(i);  // the router takes them round what lies between (DS-525)
   routing.ways = std::move(ways_);
@@ -99,6 +102,16 @@ Placement Framer::run(const IRouter& router) {
 }
 
 int Framer::nodeAt(std::size_t number) const { return number < nodeOf_.size() ? nodeOf_[number] : -1; }
+
+std::map<int, int> Framer::loops(const Component& c) const {
+  std::map<int, int> out;
+  for (const Edge& e : edges_) {
+    const int n = nodeAt(e.from);
+    if (n < 0 || e.from != e.to || std::find(c.nodes.begin(), c.nodes.end(), n) == c.nodes.end()) continue;
+    out[n] += 3 * S.lane + static_cast<int>(e.room);
+  }
+  return out;
+}
 
 int Framer::ancestorIn(int node, int frameParent) const {
   while (node >= 0 && parent_[node] != frameParent) node = parent_[node];
@@ -310,6 +323,7 @@ void Framer::lanes(int parent, int available) {
   if (sink) c.nodes.push_back(Component::sink);
 
   // layered as one graph, each node in its lane's column; a dummy of a long edge in the column of the end above it
+  c.beside = loops(c);
   Layering L = Layerer(S).of(c, rel_);
   L.column.assign(L.total, -1);
   for (int v = 0; v < L.real; ++v)
@@ -362,6 +376,7 @@ void Framer::lanes(int parent, int available) {
 }
 
 void Framer::layered(Component& c, int available) {
+  c.beside = loops(c);
   Layering L = Layerer(S).of(c, rel_);
   Orderer::order(L);
   const Positioner positioner(S, lanes_);

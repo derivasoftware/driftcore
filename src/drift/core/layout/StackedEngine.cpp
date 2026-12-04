@@ -48,6 +48,9 @@ SequencePlacement StackedEngine::place(const SequenceGraph& graph) const {
     if (i + 1 < count) x += gap[i];
   }
   int width = centre.back() + half(count - 1) + S.edge + S.marginX;
+  for (const SequenceMessage& m : messages)  // the last lane has no gap to make room for what it says to itself
+    if (m.from == m.to && m.to + 1 == count)
+      width = std::max(width, centre[m.to] + S.selfWidth + S.selfLead + static_cast<int>(m.labelLength) * S.advance + S.selfTail);
 
   // ---- frames and rows
   struct Frame {
@@ -136,6 +139,9 @@ SequencePlacement StackedEngine::place(const SequenceGraph& graph) const {
     const int labelW = S.frameLabelLead + static_cast<int>(f.block->classifierLength) * S.smallAdvance + S.frameLabelGap +
                        static_cast<int>(f.block->labelLength) * S.smallAdvance + S.frameLabelTail;
     f.right = std::max(f.right, f.left + labelW);
+    // a divider's label is written inside the frame, in brackets: an else if's condition may be the longest of them
+    const int dividerW = f.block->dividerLength == 0 ? 0 : S.frameLabelLead + static_cast<int>(f.block->dividerLength + 2) * S.smallAdvance + S.frameLabelTail;
+    f.right = std::max(f.right, f.left + dividerW);
     width = std::max(width, f.right + S.marginX);
   }
 

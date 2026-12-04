@@ -177,9 +177,10 @@ TEST_F(TestJsonSink, UncheckedItWritesTheFieldsInTheOrderGiven) {
   EXPECT_EQ(sink.result(), R"({"b":1,"a":2})");
 }
 
-TEST_F(TestJsonSink, CheckedItRefusesADocumentThatIsNoJson) {
-  const auto refused = [](void (*write)(drift::core::emit::ISink&)) {
-    drift::core::emit::JsonSink sink(false, true);
+/// Checked or not (REQ-00843-1): a Release build refuses a caller's mistake rather than write what is no JSON.
+TEST_F(TestJsonSink, ADocumentThatIsNoJsonIsRefusedInEveryBuild) {
+  const auto refusedBy = [](void (*write)(drift::core::emit::ISink&), bool checked) {
+    drift::core::emit::JsonSink sink(false, checked);
     try {
       write(sink);
       (void)sink.result();
@@ -187,6 +188,10 @@ TEST_F(TestJsonSink, CheckedItRefusesADocumentThatIsNoJson) {
       return true;
     }
     return false;
+  };
+  const auto refused = [&refusedBy](void (*write)(drift::core::emit::ISink&)) {
+    EXPECT_EQ(refusedBy(write, true), refusedBy(write, false));
+    return refusedBy(write, false);
   };
   EXPECT_TRUE(refused([](drift::core::emit::ISink& s) { s.beginList().field("a"); }));                // a field in a list
   EXPECT_TRUE(refused([](drift::core::emit::ISink& s) { s.beginRecord().value("a"); }));              // a value without its field
@@ -196,7 +201,8 @@ TEST_F(TestJsonSink, CheckedItRefusesADocumentThatIsNoJson) {
   EXPECT_TRUE(refused([](drift::core::emit::ISink& s) { s.endRecord(); }));                           // nothing open
   EXPECT_TRUE(refused([](drift::core::emit::ISink& s) { s.beginList(); }));                           // the result of an open list
   EXPECT_TRUE(refused([](drift::core::emit::ISink& s) { s.null().null(); }));                         // two documents in one
-  EXPECT_TRUE(refused([](drift::core::emit::ISink&) {}));                                             // nothing written
+  EXPECT_TRUE(refusedBy([](drift::core::emit::ISink&) {}, true));  // nothing written: refused when checked only
+  EXPECT_FALSE(refusedBy([](drift::core::emit::ISink&) {}, false));
   EXPECT_FALSE(refused([](drift::core::emit::ISink& s) { s.beginRecord().field("a").null().endRecord(); }));
 }
 

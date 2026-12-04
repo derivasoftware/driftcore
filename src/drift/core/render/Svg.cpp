@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <iomanip>
 #include <limits>
 #include <map>
 #include <regex>
@@ -280,10 +281,26 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
     out << "<rect x=\"" << r.x << "\" y=\"" << r.y << "\" width=\"" << r.w << "\" height=\"" << r.h << "\" rx=\"" << rad << "\"/>";
     int ty = r.y + M.PAD_X + 12;
     const int bandH = n.sections.empty() ? r.h : M.PAD_X + 12 + (n.stereotype.empty() ? 0 : M.LINE_H) + M.SECTION_GAP + 6;
-    if (!state)
-      out << "<path class=\"pr-head\" d=\"M" << r.x + rad << "," << r.y << " H" << r.x + r.w - rad << " A" << rad << "," << rad << " 0 0 1 "
-          << r.x + r.w << "," << r.y + rad << " V" << r.y + bandH << " H" << r.x << " V" << r.y + rad << " A" << rad << "," << rad
-          << " 0 0 1 " << r.x + rad << "," << r.y << " Z\"/>";
+    if (!state) {
+      // the head band sits half the outline's width inside it, so its fill never covers the outline (DS-860): the
+      // outline is 1 px in every palette, and a half is written with one decimal, exact at any size
+      const auto half = [](int v, int towards) {
+        std::ostringstream at;
+        at << std::fixed << std::setprecision(1) << v + 0.5 * towards;
+        return at.str();
+      };
+      const int in = rad - 1;  // the corner's radius, inside the outline
+      const std::string arc = " A" + std::to_string(in) + ".5," + std::to_string(in) + ".5 0 0 1 ";
+      out << "<path class=\"pr-head\" d=\"M" << r.x + rad << "," << half(r.y, 1) << " H" << r.x + r.w - rad << arc
+          << half(r.x + r.w, -1) << "," << r.y + rad;
+      if (bandH < r.h) {  // a band over compartments: its bottom is the line above them
+        out << " V" << r.y + bandH << " H" << half(r.x, 1);
+      } else {  // a band that is the whole box: inside the bottom too, with the outline's round corners
+        out << " V" << r.y + r.h - rad << arc << r.x + r.w - rad << "," << half(r.y + r.h, -1) << " H" << r.x + rad << arc
+            << half(r.x, 1) << "," << r.y + r.h - rad;
+      }
+      out << " V" << r.y + rad << arc << r.x + rad << "," << half(r.y, 1) << " Z\"/>";
+    }
     if (!n.stereotype.empty()) {
       out << "<text class=\"pr-stereo\" x=\"" << r.x + M.PAD_X << "\" y=\"" << ty - 2 << "\">"
           << text::escapeXml("\xC2\xAB" + n.stereotype + "\xC2\xBB") << "</text>";
@@ -373,7 +390,7 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
     out.label = "<text class=\"pr-edge-label\"" + std::string(left ? " text-anchor=\"end\"" : "") + " x=\"" + num(x) + "\" y=\"" + num(y) +
                 "\">" + (lines.size() == 1 ? text::escapeXml(e.label) : rows) + "</text>";
   } else if (!e.label.empty() && points.size() >= 2) {
-    // beside the midpoint of the longest segment
+    // beside the midpoint of the longest segment; a loop's beside its far side
     size_t best = 0;
     int bestLen = -1;
     for (size_t i = 1; i < points.size(); ++i) {
@@ -383,10 +400,11 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
         best = i - 1;
       }
     }
+    if (e.from == e.to && points.size() == 4) best = 1;
     const Point a = points[best];
     const Point b = points[best + 1];
     const int x = (a.x + b.x) / 2 + 6;
-    const int y = (a.y + b.y) / 2 - 4;
+    const int y = (a.y + b.y) / 2 + (e.from == e.to ? 4 : -4);  // a loop's in the middle of it, clear of the one round it
     const auto lines = text::linesOf(e.label);
     std::string rows;
     for (size_t i = 0; i < lines.size(); ++i)
@@ -462,8 +480,8 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
       const int dy = d.y;  // in the lead reserved above its row
       out << "<line class=\"pr-frame-divider\" data-divider-row=\"" << d.row << "\" data-y=\"" << dy << "\" x1=\"" << f.left << "\" y1=\""
           << dy - f.top << "\" x2=\"" << f.right << "\" y2=\"" << dy - f.top << "\"/>";
-      out << "<text class=\"pr-frame-cond\" data-divider-row=\"" << d.row << "\" data-y=\"" << dy << "\" x=\"" << f.left + 8 << "\" y=\""
-          << dy - f.top + 4 << "\">[" << text::escapeXml(d.label) << "]</text>";
+      out << "<text class=\"pr-frame-cond\" data-divider-row=\"" << d.row << "\" data-y=\"" << dy + 9 << "\" x=\"" << f.left + 8 << "\" y=\""
+          << dy - f.top + 13 << "\">[" << text::escapeXml(d.label) << "]</text>";
     }
     out << "</g>\n";
   }
@@ -683,6 +701,15 @@ std::string Svg::draw(const Figure& figure) const {
     }
   }
   if (lay.placed.empty()) extend(0, 0), extend(10, 10);
+  for (const auto& r : lay.routes) {  // the label of a loop stands beyond it
+    const IrEdge& e = doc.edges[r.first];
+    if (e.from != e.to) continue;
+    int far = 0, low = 0;
+    std::size_t wide = 0;
+    for (const auto& pt : r.second.points) far = std::max(far, pt.x), low = std::max(low, pt.y);
+    for (const auto& line : text::linesOf(e.label)) wide = std::max(wide, text::characters(line));
+    if (wide > 0) extend(far + 6 + static_cast<int>(wide) * M.CHAR_W, low);
+  }
   if (figure.canvas) {  // the frame the caller gives, whatever this drawing holds: a pair drawn alike (DS-549)
     minX = figure.canvas->x;
     minY = figure.canvas->y;

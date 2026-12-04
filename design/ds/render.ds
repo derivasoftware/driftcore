@@ -222,6 +222,26 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00873-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A box drawing in SVG shall keep a box's head band inside its outline, so the outline shows whole in any palette
+      text:
+        The band at the head of a box starts half the outline's width inside the outline, on its top and its sides; a band
+        that is the whole box ends inside the bottom too, with round corners. Its fill, the page's colour in a light
+        palette, then never covers the outline.
+      rationale: The analysis before 0.3 (DIA-14, DS-860): in the light theme the band covered the top and sides of every box.
+      tags: render, svg, driftcore
+      verification VER-00874-1 {
+        status: draft
+        title: An integration test draws a box with a compartment and one without and finds each head band half a pixel inside the outline
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_head_inside_outline.cpp::TestHeadInsideOutline.TheHeadBandStartsHalfAPixelInsideTheOutline
+          tests/integration/drift/core/render/test_head_inside_outline.cpp::TestHeadInsideOutline.ABandThatIsTheWholeBoxEndsInsideTheBottomWithRoundCorners
+      }
+    }
+
     requirement REQ-00312-1 {
       status: approved
       @refines SREQ-00021-1
@@ -289,6 +309,67 @@ package driftcore@drift {
         tests:
           tests/integration/drift/core/render/test_theme_without_sequences.cpp::TestThemeWithoutSequences.AThemeWithNoSequencePaletteDrawsAGraph
           tests/integration/drift/core/render/test_theme_without_sequences.cpp::TestThemeWithoutSequences.AThemeWithNoSequencePaletteRefusesASequence
+      }
+    }
+
+    requirement REQ-00840-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall refuse a sequence that names a row it has no message at
+      text:
+        A render-IR sequence is refused with an error that says what is wrong when a message's row is negative or not
+        below the number of the document's edges, when a frame's start or end or a divider is at a row where no message
+        is drawn, or when a frame ends before it starts. A frame with a negative start is not drawn. Every other
+        sequence is drawn as before.
+      rationale:
+        DS-809: a message with no order has row -1, and the stacked layout wrote outside its rows; a huge order asked for
+        as many rows; a frame or a divider past the last message was drawn wrong or failed unclearly. Found by the
+        first run of fuzz_ir (DS-805) and by the reviews of !65. driftspec numbers its rows from 0 without gaps.
+      tags: render, driftcore
+      verification VER-00840-1 {
+        status: draft
+        title: A unit test projects a sequence with each wrong row and is refused with an error that names it, and projects the right one
+        method: test
+        tests:
+          tests/unit/drift/core/render/test_sequence_projection.cpp::TestSequenceProjection.ARowThatIsNoPlaceInTheDocumentIsRefused
+      }
+    }
+
+    requirement REQ-00842-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall refuse a document whose boxes hold each other
+      text:
+        A document in which a box is inside itself through its parents is refused with an error that names the box, or a box
+        inside one. A box that names itself as its parent, or a parent the document lacks, is drawn at the top, as before.
+      rationale:
+        DS-822 (DCD-05): such a box was inside nothing that is drawn, so it got an empty place and the drawing said nothing.
+      tags: render, driftcore
+      verification VER-00842-1 {
+        status: draft
+        title: A unit test draws two boxes that hold each other as SVG and as text and is refused with the box named
+        method: test
+        tests:
+          tests/unit/drift/core/render/test_layout_cycle.cpp::TestLayoutCycle.BoxesThatHoldEachOtherAreRefused
+      }
+    }
+
+    requirement REQ-00845-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall refuse JSON that is no render IR with an error that says where it is wrong
+      text:
+        JSON with a value of the wrong type is refused with an error that names the document, the table, or which node or edge
+        holds it. A text that is not JSON is refused as before.
+      rationale:
+        DS-839 (DCD-08): the JSON library's own message came out, which says nothing of a drawing.
+      tags: render, driftcore
+      verification VER-00845-1 {
+        status: draft
+        title: A unit test reads eleven JSON texts of another shape and each is refused in words of the render IR
+        method: test
+        tests:
+          tests/unit/drift/core/render/test_ir_document.cpp::TestIrDocumentShape.JsonThatIsNoRenderIrIsRefusedInItsOwnWords
       }
     }
 
@@ -384,6 +465,7 @@ package driftcore@drift {
     }
 
     dataclass IrDocument {
+      @requirement REQ-00845-1
       @requirement REQ-00007-2
       + kind: std::string                    // the diagram's kind, how it is drawn (DS-443)
       + title: std::string
@@ -443,6 +525,26 @@ package driftcore@drift {
         title: ds check of driftcore's design holds the rule that no function is written in render's module
         method: analysis
         text: The rule is part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).
+      }
+    }
+
+    requirement REQ-00811-1 {
+      tags: render, layout
+      status: draft
+      @refines REQ-00007-2
+      title: An SVG drawing of a sequence shall write an else's label under its line and inside its frame
+      text:
+        A branch after the first starts at a line across its frame; its label is written below that line, so the line
+        never crosses it, and the frame is at least as wide as its longest label.
+      rationale:
+        Owner, 2026-12-03 (DS-582): the label sat on the line, which struck it through; a chain of else if writes a
+        whole condition there, not one word.
+      verification VER-00811-1 {
+        status: draft
+        title: An integration test draws as SVG a frame with an else and a long else if and finds each label under its line and the frame wide enough for the longest
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_divider_label.cpp::TestDividerLabel.ALabelIsUnderItsLineAndInsideItsFrame
       }
     }
 
@@ -703,6 +805,7 @@ package driftcore@drift {
     class SequenceProjection {
       @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
+      @requirement REQ-00840-1
       - owns graph_: layout::SequenceGraph
       - refs many lanes_: std::vector<const IrNode*>
       - refs many messages_: std::vector<const IrEdge*>
@@ -867,6 +970,7 @@ package driftcore@drift {
     // The layout itself, in one table of metrics (DS-185).
     class Layout {
       @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
+      @requirement REQ-00842-1
       @requirement REQ-00007-2
       @requirement REQ-00342-1
       @requirement REQ-00343-1
@@ -877,6 +981,7 @@ package driftcore@drift {
       + sizeOf(node: IrNode) -> Rect                                  // from its text alone
       + place(doc: IrDocument, maxWidth: int, asItsKind: bool) -> LayoutResult   // layered, wrapped to the width, routed as its kind asks (DS-443)
       - static longest(lines: std::vector<std::string>) -> size_t
+      - loopLabel(e: IrEdge) -> double
       - static boundsOf(result: LayoutResult) -> Rect                 // the least rectangle holding the origin and all it placed (DS-524)
     }
 
@@ -922,11 +1027,13 @@ package driftcore@drift {
       @requirement REQ-00783-1
       @requirement REQ-00231-2
       @requirement REQ-00312-1
+      @requirement REQ-00873-1
       @requirement REQ-00340-1
       @requirement REQ-00342-1
       @requirement REQ-00343-1
       @requirement REQ-00344-1
       @requirement REQ-00345-1
+      @requirement REQ-00811-1
       - owns metrics_: Metrics                 // in pixels, its text measured as the theme measures it
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
       - style_: std::string                    // the stylesheet every drawing carries, written from the theme

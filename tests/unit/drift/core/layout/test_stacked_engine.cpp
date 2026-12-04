@@ -69,6 +69,20 @@ TEST(TestStackedEngine, AnElseIsDrawnAboveAFrameItsBranchStartsWith) {
   EXPECT_LT(p.blocks[1].dividers[0].y, p.rows[2].line);
 }
 
+/// A divider's label is written inside its frame: a frame whose longest else says more than its own label is as wide as that.
+TEST(TestStackedEngine, AFrameHoldsItsLongestElse) {
+  drift::core::layout::SequenceGraph g;
+  g.lanes = {{4, false}, {4, false}};
+  g.messages = {{0, 1, 3, 0}, {0, 1, 3, 1}};
+  g.blocks = {{0, 1, 3, 5, {1}, 4}};
+  const int narrow = svgEngine().place(g).blocks[0].right;
+  g.blocks[0].dividerLength = 200;
+  const drift::core::layout::SequencePlacement p = svgEngine().place(g);
+  EXPECT_GT(p.blocks[0].right, narrow);
+  EXPECT_GT(p.blocks[0].right - p.blocks[0].left, 200);
+  EXPECT_GE(p.width, p.blocks[0].right);
+}
+
 /// An empty first branch: the else at the frame's own first row is drawn under its header.
 TEST(TestStackedEngine, AnElseAtTheFramesFirstRowIsDrawnUnderItsHeader) {
   drift::core::layout::SequenceGraph g;
@@ -99,6 +113,15 @@ TEST(TestStackedEngine, NoLanePlacesNothing) {
   const drift::core::layout::SequencePlacement p = svgEngine().place(drift::core::layout::SequenceGraph());
   EXPECT_TRUE(p.lanes.empty());
   EXPECT_EQ(p.width, 0);
+}
+
+/// The last lane's message to itself has room for its whole label, as any other lane's has (DIA-16, DS-849).
+TEST(TestStackedEngine, TheLastLanesSelfMessageFitsInTheWidth) {
+  drift::core::layout::SequenceGraph g;
+  g.lanes = {{4, false}, {4, false}};
+  g.messages = {{0, 1, 3, 0}, {1, 1, 40, 1}};
+  const drift::core::layout::SequencePlacement p = svgEngine().place(g);
+  EXPECT_GE(p.width, p.lanes[1].centre + p.selfWidth + 40 * 8);
 }
 
 }  // namespace

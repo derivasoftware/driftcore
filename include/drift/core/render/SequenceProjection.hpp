@@ -20,7 +20,9 @@ namespace render {
 /// each lane, message and block stands for is kept beside the graph, in the same order, pointing into the document.
 class SequenceProjection {
  public:
-  /// The lanes of `doc`, reading which of its nodes are lifelines and which are actors by `notation`.
+  /// The lanes of `doc`, reading which of its nodes are lifelines and which are actors by `notation`. A message whose
+  /// row is negative or not below the document's edges, a frame's start or end or a divider at a row no message is drawn
+  /// at, and a frame that ends before it starts throw std::invalid_argument (REQ-00840-1).
   SequenceProjection(const IrDocument& doc, const Notation& notation);
   // a temporary document is refused: what is kept beside the graph points into it (DS-864)
   SequenceProjection(const IrDocument&& doc, const Notation& notation) = delete;

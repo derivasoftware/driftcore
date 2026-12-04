@@ -1,9 +1,9 @@
-#include <vector>
 #include <gtest/gtest.h>
 
 #include <cstdint>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "sketch/Palette.hpp"
 #include "drift/core/theme/Theme.hpp"
@@ -69,6 +69,30 @@ TEST(TestTheme, TheTerminalHasAColourForEveryRole) {
   for (const auto& t : theme.terminal()) EXPECT_EQ(theme.sgr(t.role), t.sgr);
   EXPECT_EQ(theme.sgr(drift::core::theme::Role::added), "32");
   EXPECT_EQ(theme.sgr(drift::core::theme::Role::edge), "");  // the terminal's own colour
+}
+
+/// What a palette must hold is checked where the theme is made (REQ-00844-1), and the error names the token.
+TEST(TestThemePalette, APaletteWithoutATokenOrWithAColourInAnotherFormIsRefused) {
+  using drift::core::theme::Palette;
+  const auto said = [](const std::string& name, const char* value) -> std::string {
+    const Palette plain = Palette::plain();
+    std::vector<drift::core::theme::Token> tokens;
+    for (auto t : plain.tokens()) {
+      if (t.name == name && value == nullptr) continue;
+      if (t.name == name) t.light = value;
+      tokens.push_back(t);
+    }
+    try {
+      drift::core::theme::Theme theme(Palette(tokens, {}, "", {}, "", {}));
+    } catch (const std::invalid_argument& e) {
+      return e.what();
+    }
+    return "";
+  };
+  EXPECT_EQ(said("muted", nullptr), "the palette has no token muted, which the theme needs");
+  for (const char* value : {"red", "#fff", "var(--x)", "rgb(1,2,3)", "", "#12345g", "#1234567"})
+    EXPECT_EQ(said("muted", value), "the palette's token muted is \"" + std::string(value) + "\": its light colour must be written #rrggbb");
+  EXPECT_EQ(said("muted", "#12aBcF"), "");
 }
 
 }  // namespace

@@ -22,6 +22,7 @@ struct Component {
   std::vector<Projected> bows;  // edges that order no layer (DS-525): upper is the from end, lower the to end
   std::map<std::size_t, std::vector<Waypoint>> ways;  // by edge index, upper to lower
   std::map<int, Band> bands;                          // by kid: the gap under its layer
+  std::map<int, int> beside;  // by kid: the room its loops take on its right side
   int w = 0;
   int h = 0;
 };
