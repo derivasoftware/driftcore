@@ -8,6 +8,11 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.6
+
+- A render-IR sequence whose message, frame or divider names a row it has no message at is refused with
+  `std::invalid_argument`. Before, a message with no order wrote outside the layout's memory (DS-809).
+
 ## 0.2.5
 
 - CI: the memory jobs (checked builds with gcc and clang, ThreadSanitizer, memcheck, coverage, fuzzing) run on main

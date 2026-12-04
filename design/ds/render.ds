@@ -268,6 +268,29 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00840-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall refuse a sequence that names a row it has no message at
+      text:
+        A render-IR sequence is refused with an error that says what is wrong when a message's row is negative or not
+        below the number of the document's edges, when a frame's start or end or a divider is at a row where no message
+        is drawn, or when a frame ends before it starts. A frame with a negative start is not drawn. Every other
+        sequence is drawn as before.
+      rationale:
+        DS-809: a message with no order has row -1, and the stacked layout wrote outside its rows; a huge order asked for
+        as many rows; a frame or a divider past the last message was drawn wrong or failed unclearly. Found by the
+        first run of fuzz_ir (DS-805) and by the reviews of !65. driftspec numbers its rows from 0 without gaps.
+      tags: render, driftcore
+      verification VER-00840-1 {
+        status: draft
+        title: A unit test projects a sequence with each wrong row and is refused with an error that names it, and projects the right one
+        method: test
+        tests:
+          tests/unit/drift/core/render/test_sequence_projection.cpp::TestSequenceProjection.ARowThatIsNoPlaceInTheDocumentIsRefused
+      }
+    }
+
     requirement REQ-00007-2 {
       status: approved
       @refines SREQ-00021-1
@@ -675,6 +698,7 @@ package driftcore@drift {
     // row, frames that span rows as blocks; what each stands for kept beside it, in the same order (DS-464)
     class SequenceProjection {
       @requirement REQ-00007-2
+      @requirement REQ-00840-1
       - owns graph_: layout::SequenceGraph
       - refs many lanes_: std::vector<const IrNode*>
       - refs many messages_: std::vector<const IrEdge*>
