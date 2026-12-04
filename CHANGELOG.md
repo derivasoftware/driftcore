@@ -8,6 +8,13 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.7
+
+- The nightly memory jobs (and their manual steps in a merge request) run every test under ASan, UBSan and
+  ThreadSanitizer, where they ran the memory module's alone, and the fuzz job
+  starts from the kept seeds and gains two targets: a file in the fixture language parsed, and a render-IR document
+  drawn as SVG and as text. The seeds hold the input of DS-809. No code of the library changes (DS-805).
+
 ## 0.2.6
 
 - A render-IR sequence whose message, frame or divider names a row it has no message at is refused with
