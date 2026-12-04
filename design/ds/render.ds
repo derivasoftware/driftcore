@@ -291,6 +291,25 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00842-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall refuse a document whose boxes hold each other
+      text:
+        A document in which a box is inside itself through its parents is refused with an error that names the box, or a box
+        inside one. A box that names itself as its parent, or a parent the document lacks, is drawn at the top, as before.
+      rationale:
+        DS-822 (DCD-05): such a box was inside nothing that is drawn, so it got an empty place and the drawing said nothing.
+      tags: render, driftcore
+      verification VER-00842-1 {
+        status: draft
+        title: A unit test draws two boxes that hold each other as SVG and as text and is refused with the box named
+        method: test
+        tests:
+          tests/unit/drift/core/render/test_layout_cycle.cpp::TestLayoutCycle.BoxesThatHoldEachOtherAreRefused
+      }
+    }
+
     requirement REQ-00007-2 {
       status: approved
       @refines SREQ-00021-1
@@ -881,6 +900,7 @@ package driftcore@drift {
 
     // The layout itself, in one table of metrics (DS-185).
     class Layout {
+      @requirement REQ-00842-1
       @requirement REQ-00007-2
       @requirement REQ-00342-1
       @requirement REQ-00343-1
