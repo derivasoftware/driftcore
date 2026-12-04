@@ -400,6 +400,31 @@ package driftcore@drift {
         tests/integration/drift/core/render/test_fold_mark.cpp::TestFoldMark.TheMarkShowsOnlyOnceTheDrawingsScriptHasRun
     }
 
+    requirement REQ-00884-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The SVG shall draw a container's name and an edge's label over the lines, each on a patch of what lies under it
+      text:
+        A container's name is drawn after the lines, on a patch of the container's colour, so an edge into the
+        container passes under its name. An edge's label is drawn on a patch of the colour under it, the container's
+        or the box's, so no line crosses it, nor the gaps between its words. The patch takes its colour from the
+        palette's own colour names, so a palette needs no new style for it.
+      rationale:
+        DIA-19 of the 0.3 analysis (DS-891): in TOUR_Buy two arrows crossed the name "warehouse"; in CALLS_inih lines
+        crossed "passes as handler" between its words. A spike for the Owner (code-f3, option A).
+      tags: render, svg
+    }
+
+    verification VER-00885-1 {
+      status: draft
+      @requirement REQ-00884-1
+      title: Integration tests confirm a container's name comes after the lines on a patch, and an edge's label sits on a patch
+      method: test
+      tests:
+        tests/integration/drift/core/render/test_names_over_lines.cpp::TestNamesOverLines.AContainersNameIsDrawnAfterTheLinesOnAPatchOfItsColour
+        tests/integration/drift/core/render/test_names_over_lines.cpp::TestNamesOverLines.AnEdgesLabelIsDrawnOnAPatch
+    }
+
     requirement REQ-00007-2 {
       status: approved
       @refines SREQ-00021-1
@@ -1050,6 +1075,7 @@ package driftcore@drift {
     }
 
     class Svg {                              // the SVG drawing, with its links, tooltips and script
+      @requirement REQ-00884-1
       @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       @requirement REQ-00783-1
@@ -1079,6 +1105,7 @@ package driftcore@drift {
       - static typed(type: std::string) -> std::string
       - static memberMarkup(line: std::string) -> std::pair<std::string, std::string>   // a member's line as coloured tspans
       - static besideTheMiddle(points: std::vector<Point>, loop: bool) -> Point   // where a label the router did not place starts (DS-863)
+      - labelWidth(lines: std::vector<std::string>) -> int   // the widest line as an 11 px label or name (DS-891)
       - static num(v: int) -> std::string                            // and a double: whole pixels
       - emitNode(p: Placed, px: std::string) -> std::string          // a box, a container, a lane band, a note, a diamond or a ring where it was placed
       - emitEdge(e: IrEdge, route: Route, px: std::string) -> EdgeMarkup   // drawn as the notation says its kind is
@@ -1094,6 +1121,8 @@ package driftcore@drift {
       @requirement REQ-00007-2
       + path: std::string
       + label: std::string
+      + owns labelBox: Rect                  // the area its label covers (DS-891)
+      + hasLabel: bool
     }
 
     // a lifeline of a sequence drawn in SVG: its node, the x of its centre and the width of its head

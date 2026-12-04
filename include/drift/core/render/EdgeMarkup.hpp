@@ -3,6 +3,8 @@
 
 #include <string>
 
+#include "drift/core/render/Layout.hpp"
+
 namespace drift {
 namespace core {
 namespace render {
@@ -11,6 +13,8 @@ namespace render {
 struct EdgeMarkup {
   std::string path;
   std::string label;
+  Rect labelBox{};          ///< the area its label covers, when it has one (DS-891)
+  bool hasLabel = false;
 };
 
 }  // namespace render

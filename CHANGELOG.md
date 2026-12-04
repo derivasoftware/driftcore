@@ -8,6 +8,10 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
+## 0.2.21
+
+- In an SVG drawing, a container's name and an edge's label are drawn over the lines, each on a patch of the colour under it. An edge into a container passes under its name instead of through it, and no line crosses a label, not even between its words. The patch uses the palette's existing colours, so no palette needs a new style (DS-891, DIA-19 of driftspec's 0.3 analysis; a spike for the Owner).
+
 ## 0.2.20
 
 - A theme is refused when its palette lacks any of the ten tokens the terminal's roles name, or writes one in another
