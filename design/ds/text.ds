@@ -121,3 +121,9 @@ package driftcore@drift {
   }
   }
 }
+
+// The text module: its one class, Utf8, which counts and checks the characters of a text (DS-896).
+diagram CL_Text {
+  kind: class
+  include: driftcore@drift@core::text::*
+}

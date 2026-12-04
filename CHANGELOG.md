@@ -8,6 +8,11 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
+## 0.2.21
+
+- The design has a class diagram for the memory module, CL_Memory, and one for the text module, CL_Text. They were the
+  only two modules without one, so the viewer showed them empty (DS-896).
+
 ## 0.2.20
 
 - A theme is refused when its palette lacks any of the ten tokens the terminal's roles name, or writes one in another
