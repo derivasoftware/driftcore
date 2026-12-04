@@ -90,7 +90,7 @@ package driftcore@drift {
         title: An integration test configures a consumer that sets BUILD_TESTS and BUILD_SHARED_LIBS and finds both kept and no option of driftcore's libraries in its cache
         method: test
         tests:
-          tests/integration/drift/core/build/test_as_subproject.cpp::TestAsSubproject.ItLeavesTheConsumersOwnOptionsAsTheConsumerSaidThem
+          tests/integration/drift/core/subproject/test_as_subproject.cpp::TestAsSubproject.ItLeavesTheConsumersOwnOptionsAsTheConsumerSaidThem
       }
     }
 
