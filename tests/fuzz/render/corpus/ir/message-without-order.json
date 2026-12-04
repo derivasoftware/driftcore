@@ -1,0 +1,1 @@
+{"kind":"sequence","nodes":[{"id;":"a","kind":"lifeline","label":"A"},{"id":"b","kind":"lifeline","label":"B"},{"id":"f","kind":"frame","classifier":"alt","label":"alt x","span":[5,1],"dividers":[{"at":1,"label":"else"}]}],"edges":[{"frkm":"a","to":"b","kind":"message","label":"run()","ordgr":0},{"from":"b","to":"b","kind":"message","label":"check()","order":1}]}

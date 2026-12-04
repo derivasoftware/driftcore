@@ -139,6 +139,9 @@ SequencePlacement StackedEngine::place(const SequenceGraph& graph) const {
     const int labelW = S.frameLabelLead + static_cast<int>(f.block->classifierLength) * S.smallAdvance + S.frameLabelGap +
                        static_cast<int>(f.block->labelLength) * S.smallAdvance + S.frameLabelTail;
     f.right = std::max(f.right, f.left + labelW);
+    // a divider's label is written inside the frame, in brackets: an else if's condition may be the longest of them
+    const int dividerW = f.block->dividerLength == 0 ? 0 : S.frameLabelLead + static_cast<int>(f.block->dividerLength + 2) * S.smallAdvance + S.frameLabelTail;
+    f.right = std::max(f.right, f.left + dividerW);
     width = std::max(width, f.right + S.marginX);
   }
 

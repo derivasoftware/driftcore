@@ -33,6 +33,8 @@ class Framer {
  private:
   /// The frame laid out under a number, or -1 when the number is no frame under the root.
   int nodeAt(std::size_t number) const;
+  /// By box of a component, the room its edges with itself take on its right side, their labels included.
+  std::map<int, int> loops(const Component& c) const;
   /// The ancestor of `node` that is a kid of `frameParent`, or -1.
   int ancestorIn(int node, int frameParent) const;
   /// The kid of a lane of `frameParent` that holds `node`, or the kid of `frameParent` itself when that is no lane;

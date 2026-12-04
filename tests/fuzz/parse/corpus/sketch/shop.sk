@@ -1,0 +1,12 @@
+// a shop: a till among its widgets
+group shop {
+  title: what a shop holds
+  box Till : Register, Drawer {
+    label: the till
+    @tag till
+  }
+  box Register { }
+  box Drawer {
+    @tag drawer
+  }
+}

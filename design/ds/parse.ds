@@ -130,6 +130,8 @@ package driftcore@drift {
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.WhatAPlaceTakesIsSaidInTheWordsOfTheLanguageItWasReadIn
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.EveryPlaceAFileDoesNotParseIsListedInOrder
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AfterAnEarlierErrorAnErrorSitsInTheBoxTheTextLeftItIn
+          tests/integration/drift/core/parse/test_deep_syntax_errors.cpp::TestDeepSyntaxErrors.AnErrorTwentyThousandLevelsDeepIsFoundOnASmallStack
+          tests/integration/drift/core/parse/test_deep_syntax_errors.cpp::TestDeepSyntaxErrors.AnErrorAFewLevelsDeepIsPlacedAsBefore
       }
     }
 
@@ -380,7 +382,8 @@ package driftcore@drift {
       + SyntaxError(text: std::string, language: Language)
       + place(node: TSNode, file: ParsedFile) -> bool
       + every(node: TSNode) -> std::vector<FileError>     // each error under node no other error holds, placed as place() does, in order (DS-653)
-      - placeAt(nodes: SyntaxNodes, i: std::size_t, file: ParsedFile) -> bool
+      - placeAt(nodes: SyntaxNodes, start: std::size_t, file: ParsedFile) -> bool   // one loop over a list of its own, at any depth (DS-830)
+      - describe(nodes: SyntaxNodes, i: std::size_t, file: ParsedFile) -> void   // where the error at i sits and what it is
       - contextOf(nodes: SyntaxNodes, i: std::size_t) -> std::string            // the language's words for the nearest node around it it names
       - placeOf(node: TSNode) -> std::string              // the language's words for a node of its type; none when it names none
       - meantPlace(nodes: SyntaxNodes, i: std::size_t) -> std::string {         // after an earlier error, the box the text before it left it in (DS-659)
@@ -451,31 +454,29 @@ package driftcore@drift {
       return file
     }
 
-    // An error node may wrap a whole block: a narrower error inside it is found first.
+    // An error node may wrap a whole block: a narrower error inside it is found first. The nodes still to look at
+    // are kept in a list, so a file nested any number of levels deep is searched on any stack (DS-830).
     sequence SyntaxError::placeAt {
-      opt the node is an error {
-        loop each child with an error {
-          self -> placeAt(nodes, child, file) -> found
-          opt the child placed it {
+      loop while a node is left to look at {
+        opt it is an error whose children placed nothing {
+          self -> describe(nodes, i, file)
+          return true
+        }
+        alt the node is an error {
+          // its children with an error are looked at first, in order, then the error itself
+        } else {
+          opt the node is a missing token {
+            self -> describe(nodes, i, file)
             return true
           }
         }
       }
-      opt the node is an error or a missing token {
-        self -> contextOf(nodes, i) -> where
-        self -> expectedAt(nodes, i) -> takes
-        return true
-      }
-      opt nothing under the node has an error {
-        return false
-      }
-      loop each child {
-        self -> placeAt(nodes, child, file) -> found
-        opt the child placed it {
-          return true
-        }
-      }
       return false
+    }
+
+    sequence SyntaxError::describe {
+      self -> contextOf(nodes, i) -> where
+      self -> expectedAt(nodes, i) -> takes
     }
 
     // The file cannot be opened: it throws, and nothing comes back.

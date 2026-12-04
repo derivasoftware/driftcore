@@ -1,0 +1,1 @@
+{"kind":"class","nodes":[{"id":"p","kind":"container","label":"p"},{"id":"a","kind":"box","label":"A","parent":"p","sections":[["- items: list<T> = 0"],["+ abstract run(m: Model, n: map<A, B>) -> list<F>"]],"sectionKinds":["fields","actions"]},{"id":"n","kind":"note","label":"a note"}],"edges":[{"from":"a","to":"n","kind":"attachment","label":"l"}]}

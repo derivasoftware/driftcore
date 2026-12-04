@@ -8,10 +8,47 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
-## 0.2.4
+## 0.2.11
 
 - A message a sequence's last lifeline sends itself has room for its whole label, in SVG and text: `helper(a)` was cut to
   `helper(` (DIA-16, DS-849).
+
+## 0.2.10
+
+- A link from a box to itself has room of its own: its label is whole in text and SVG, the next box starts past it, and a second one goes round the first's label (DS-845).
+
+## 0.2.9
+
+- A document whose boxes hold each other is refused with `std::invalid_argument`, which names a box. Before, they were
+  drawn as a few stray marks and nothing was said (DS-822).
+- The JSON sink refuses a write that would make its document no JSON in every build. Before, a Release build wrote it
+  (DS-823).
+
+## 0.2.8
+
+- In an SVG drawing, an else's label is drawn under its line and inside its frame, which is as wide as its longest label (DS-582).
+
+## 0.2.7
+
+- The nightly memory jobs (and their manual steps in a merge request) run every test under ASan, UBSan and
+  ThreadSanitizer, where they ran the memory module's alone, and the fuzz job
+  starts from the kept seeds and gains two targets: a file in the fixture language parsed, and a render-IR document
+  drawn as SVG and as text. The seeds hold the input of DS-809. No code of the library changes (DS-805).
+
+## 0.2.6
+
+- A render-IR sequence whose message, frame or divider names a row it has no message at is refused with
+  `std::invalid_argument`. Before, a message with no order wrote outside the layout's memory (DS-809).
+
+## 0.2.5
+
+- CI: the memory jobs (checked builds with gcc and clang, ThreadSanitizer, memcheck, coverage, fuzzing) run on main
+  every night. In a merge request they are optional steps started by hand, which never block it, so its pipeline
+  is short (DS-869).
+
+## 0.2.4
+
+- A syntax error under any number of nested blocks is found on any stack: the search for it called itself once per level, and a broken file 60,000 levels deep ended the Python process (DS-830).
 
 ## 0.2.3
 

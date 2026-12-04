@@ -18,6 +18,7 @@ struct Edge {
   /// it orders the layers; one that does not (a symmetric relation) still joins its ends' component, crosses the
   /// layers between them like a long edge and is routed, but bends no hierarchy (DS-525)
   bool layers = true;
+  double room = 0;  ///< what its label takes beside a box, when it joins the box with itself
 };
 
 }  // namespace layout
