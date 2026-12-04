@@ -377,6 +377,29 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00875-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A sequence drawing shall show its fold marks only where its script runs
+      text:
+        A sequence drawing hides its fold marks until its own script has run and marked the drawing as wired. Where
+        the script does not run, as in a picture or in a page that inserts the drawing as text, no mark promises a
+        fold that cannot happen.
+      rationale:
+        DIA-19 of the 0.3 analysis (DS-865): every static sequence picture showed "fold" beside each expanded call,
+        and nothing folded.
+      tags: render, svg, sequence
+    }
+
+    verification VER-00876-1 {
+      status: draft
+      @requirement REQ-00875-1
+      title: An integration test confirms a fold mark is hidden until the drawing's script marks it as wired
+      method: test
+      tests:
+        tests/integration/drift/core/render/test_fold_mark.cpp::TestFoldMark.TheMarkShowsOnlyOnceTheDrawingsScriptHasRun
+    }
+
     requirement REQ-00007-2 {
       status: approved
       @refines SREQ-00021-1
@@ -1031,6 +1054,7 @@ package driftcore@drift {
       @requirement REQ-00007-2
       @requirement REQ-00783-1
       @requirement REQ-00231-2
+      @requirement REQ-00875-1
       @requirement REQ-00312-1
       @requirement REQ-00873-1
       @requirement REQ-00340-1
