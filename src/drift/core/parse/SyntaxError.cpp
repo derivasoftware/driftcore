@@ -54,40 +54,62 @@ std::string SyntaxError::expectedAt(const SyntaxNodes& nodes, std::size_t i) con
 
 bool SyntaxError::place(TSNode node, ParsedFile& file) const { return placeAt(SyntaxNodes(node), 0, file); }
 
-bool SyntaxError::placeAt(const SyntaxNodes& nodes, std::size_t i, ParsedFile& file) const {
+// The first error under `start`, in the order a walk down the tree meets them, with a narrower error inside an error
+// found before it (recovery may wrap a whole block). The walk keeps its own list of nodes still to look at, so a file
+// nested any number of levels deep is searched on any stack (DS-830): it called itself once per level.
+bool SyntaxError::placeAt(const SyntaxNodes& nodes, std::size_t start, ParsedFile& file) const {
+  struct Step {
+    std::size_t node;
+    bool describe;  ///< an error whose children placed nothing: it is the place
+  };
+  std::vector<Step> left{{start, false}};
+  while (!left.empty()) {
+    const Step step = left.back();
+    left.pop_back();
+    if (step.describe) {
+      describe(nodes, step.node, file);
+      return true;
+    }
+    const std::size_t i = step.node;
+    const TSNode node = nodes.node(i);
+    const std::vector<std::size_t>& children = nodes.children(i);
+    if (nodes.isError(i)) {  // its children with an error first, in order; then the error itself
+      left.push_back({i, true});
+      for (auto c = children.rbegin(); c != children.rend(); ++c)
+        if (ts_node_has_error(nodes.node(*c))) left.push_back({*c, false});
+    } else if (ts_node_is_missing(node)) {
+      describe(nodes, i, file);
+      return true;
+    } else if (ts_node_has_error(node)) {
+      for (auto c = children.rbegin(); c != children.rend(); ++c) left.push_back({*c, false});
+    }
+  }
+  return false;
+}
+
+// Where the error or the missing token at `i` sits, and what it is, in the language's words.
+void SyntaxError::describe(const SyntaxNodes& nodes, std::size_t i, ParsedFile& file) const {
   const TSNode node = nodes.node(i);
   const bool missing = ts_node_is_missing(node);
-  const bool error = nodes.isError(i);
-  if (error) {  // recovery may wrap a whole block: a narrower error inside it says more
-    for (const std::size_t child : nodes.children(i))
-      if (ts_node_has_error(nodes.node(child)) && placeAt(nodes, child, file)) return true;
-  }
-  if (missing || error) {
-    const TSPoint at = ts_node_start_point(node);
-    file.errorLine = static_cast<int>(at.row) + 1;
-    file.errorColumn = static_cast<int>(at.column) + 1;
-    if (missing) {
-      file.errorDetail = std::string("missing `") + ts_node_type(node) + "`" + contextOf(nodes, i);
-      const std::string expected = expectedAt(nodes, i);  // the parser closed early: what was written there is not taken
-      if (!expected.empty()) file.errorDetail += ", which takes " + expected;
-    } else {
-      std::string snippet = text_.substr(ts_node_start_byte(node), ts_node_end_byte(node) - ts_node_start_byte(node));
-      snippet = snippet.substr(0, snippet.find('\n'));
-      if (snippet.size() > 24) {  // cut on a code point boundary, never inside one: the message stays UTF-8 (DS-334)
-        std::size_t cut = 24;
-        while (cut > 0 && (static_cast<unsigned char>(snippet[cut]) & 0xC0) == 0x80) --cut;
-        snippet = snippet.substr(0, cut) + "...";
-      }
-      file.errorDetail = "unexpected `" + snippet + "`" + contextOf(nodes, i);
-      const std::string expected = expectedAt(nodes, i);
-      if (!expected.empty()) file.errorDetail += "; it takes " + expected;
+  const TSPoint at = ts_node_start_point(node);
+  file.errorLine = static_cast<int>(at.row) + 1;
+  file.errorColumn = static_cast<int>(at.column) + 1;
+  if (missing) {
+    file.errorDetail = std::string("missing `") + ts_node_type(node) + "`" + contextOf(nodes, i);
+    const std::string expected = expectedAt(nodes, i);  // the parser closed early: what was written there is not taken
+    if (!expected.empty()) file.errorDetail += ", which takes " + expected;
+  } else {
+    std::string snippet = text_.substr(ts_node_start_byte(node), ts_node_end_byte(node) - ts_node_start_byte(node));
+    snippet = snippet.substr(0, snippet.find('\n'));
+    if (snippet.size() > 24) {  // cut on a code point boundary, never inside one: the message stays UTF-8 (DS-334)
+      std::size_t cut = 24;
+      while (cut > 0 && (static_cast<unsigned char>(snippet[cut]) & 0xC0) == 0x80) --cut;
+      snippet = snippet.substr(0, cut) + "...";
     }
-    return true;
+    file.errorDetail = "unexpected `" + snippet + "`" + contextOf(nodes, i);
+    const std::string expected = expectedAt(nodes, i);
+    if (!expected.empty()) file.errorDetail += "; it takes " + expected;
   }
-  if (!ts_node_has_error(node)) return false;
-  for (const std::size_t child : nodes.children(i))
-    if (placeAt(nodes, child, file)) return true;
-  return false;
 }
 
 std::vector<FileError> SyntaxError::every(TSNode node) const {
