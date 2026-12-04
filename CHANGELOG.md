@@ -12,6 +12,8 @@ first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer take
 
 - A document whose boxes hold each other is refused with `std::invalid_argument`, which names a box. Before, they were
   drawn as a few stray marks and nothing was said (DS-822).
+- The JSON sink refuses a write that would make its document no JSON in every build. Before, a Release build wrote it
+  (DS-823).
 
 ## 0.2.8
 
