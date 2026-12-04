@@ -8,6 +8,11 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
+## 0.2.23
+
+- The text module's class diagram is named CL_TextNamespace, like the other modules' namespace diagrams. Named CL_Text,
+  it left the render module's class Text without a diagram in argos's gate (W-CODE-NO-DESIGN, DS-896).
+
 ## 0.2.22
 
 - A box, a lane, a message and a frame are as wide as their text's characters, not its bytes: an accented label
