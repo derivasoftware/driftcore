@@ -279,6 +279,27 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00891-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A tree reader shall refuse a temporary parsed file where it is made
+      text:
+        TreeReader keeps a reference to the file it reads, so a temporary file is refused where the call is written:
+        "TreeReader(parser.parseText(...))" no longer compiles. A file its caller holds is read as before, and lives as
+        long as the reader.
+      rationale:
+        DCD-12 (driftspec 0.3 analysis): the rule was written only in a comment, and a temporary file compiled and
+        dangled. No caller in driftcore, driftspec or driftcause passes one (DS-864).
+      tags: parse
+      verification VER-00891-1 {
+        status: draft
+        title: An integration test confirms a tree reader refuses a temporary file and reads a held one
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_temporaries_refused.cpp::TestTemporariesRefused.ATreeReaderRefusesATemporaryFileAndReadsAHeldOne
+      }
+    }
+
     requirement REQ-00177-1 {
       tags: architecture, parse
       status: approved
@@ -520,6 +541,7 @@ package driftcore@drift {
     }
     class TreeReader {                       // the syntax tree of one parsed file, read; it knows no model (DS-354)
       @requirement REQ-00008-4
+      @requirement REQ-00891-1                // a temporary file is refused (DS-864)
       - refs file_: ParsedFile
       - ids_: std::vector<TSFieldId>         // each field's id in the grammar of the file, resolved by the language's names
       + TreeReader(file: ParsedFile)

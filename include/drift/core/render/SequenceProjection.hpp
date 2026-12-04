@@ -22,6 +22,8 @@ class SequenceProjection {
  public:
   /// The lanes of `doc`, reading which of its nodes are lifelines and which are actors by `notation`.
   SequenceProjection(const IrDocument& doc, const Notation& notation);
+  // a temporary document is refused: what is kept beside the graph points into it (DS-864)
+  SequenceProjection(const IrDocument&& doc, const Notation& notation) = delete;
 
   const layout::SequenceGraph& graph() const { return graph_; }
   const std::vector<const IrNode*>& lanes() const { return lanes_; }            ///< the lifeline of each lane
