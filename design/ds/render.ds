@@ -330,6 +330,25 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00845-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall refuse JSON that is no render IR with an error that says where it is wrong
+      text:
+        JSON with a value of the wrong type is refused with an error that names the document, the table, or which node or edge
+        holds it. A text that is not JSON is refused as before.
+      rationale:
+        DS-839 (DCD-08): the JSON library's own message came out, which says nothing of a drawing.
+      tags: render, driftcore
+      verification VER-00845-1 {
+        status: draft
+        title: A unit test reads eleven JSON texts of another shape and each is refused in words of the render IR
+        method: test
+        tests:
+          tests/unit/drift/core/render/test_ir_document.cpp::TestIrDocumentShape.JsonThatIsNoRenderIrIsRefusedInItsOwnWords
+      }
+    }
+
     requirement REQ-00007-2 {
       status: approved
       @refines SREQ-00021-1
@@ -422,6 +441,7 @@ package driftcore@drift {
     }
 
     dataclass IrDocument {
+      @requirement REQ-00845-1
       @requirement REQ-00007-2
       + kind: std::string                    // the diagram's kind, how it is drawn (DS-443)
       + title: std::string

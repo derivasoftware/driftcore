@@ -8,6 +8,16 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.13
+
+- A palette that lacks a token the theme needs, or writes its light colour in another form than `#rrggbb`, is refused with
+  `std::invalid_argument`, which names the token. Before, the colour was read as another or the error named nothing (DS-838).
+- JSON that is no render IR is refused with `std::invalid_argument`, which says where it is wrong, not the JSON library's
+  own message (DS-839).
+- The headers say what `Text`, `ComposerFactory`, `parseDirectory` and `JsonSink` throw (DS-840).
+- As a subproject, driftcore writes nothing into its consumer's cache, and the memory checks follow the configuration
+  being built, also with a generator of several configurations (DS-841).
+
 ## 0.2.12
 
 - In the light theme, every box drawn in SVG shows its whole outline: the band at its head now sits half a pixel inside
