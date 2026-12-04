@@ -76,7 +76,8 @@ TEST(TestText, ACapsuleCarriesItsBadgeALatentNodeIsDashedAndAnEdgeHasItsTipAtEac
 /// its label (DS-546).
 TEST(TestText, ANodeWithNoStereotypeIsAsWideAsItsNotationSaysAtLeast) {
   const auto doc = drift::core::render::IrDocument::parse(causalDocument());
-  const std::string padded = drift::core::render::Text(kTheme, causalNotation()).render(doc, false);
+  const drift::core::render::Notation notation = causalNotation();  // held: Text keeps a reference to it (DS-864)
+  const std::string padded = drift::core::render::Text(kTheme, notation).render(doc, false);
   EXPECT_EQ(padded.find("E smoking \xE2\x94\x82"), std::string::npos) << padded;  // "E smoking │": no room left
   drift::core::render::Notation fitted = causalNotation();
   fitted.leastWidth(0);

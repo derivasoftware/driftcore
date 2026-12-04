@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <stdexcept>
+
 #include <string>
 
 #include "drift/core/render/Ir.hpp"
@@ -44,6 +46,26 @@ TEST(TestIrDocument, RelationsThatDifferOnlyInTheirTextAreBundledAsOne) {
   EXPECT_EQ(bundled.edges[0].label, "uses\ncalls");
   EXPECT_EQ(bundled.edges[1].from, "p@b::B");
   EXPECT_EQ(bundled.nodes.size(), 3u);
+}
+
+/// JSON of another shape is refused in words of the render IR (REQ-00845-1); a text that is not JSON stays a parse_error.
+TEST(TestIrDocumentShape, JsonThatIsNoRenderIrIsRefusedInItsOwnWords) {
+  const auto said = [](const char* json) -> std::string {
+    try {
+      (void)drift::core::render::IrDocument::parse(json);
+    } catch (const std::invalid_argument& e) {
+      return e.what();
+    }
+    return "";
+  };
+  for (const char* json : {"[]", "3", "null", R"({"nodes":[3]})", R"({"nodes":{}, "edges":[[]]})", R"({"nodes":[{"id":"a","abstract":"yes"}]})",
+                           R"({"parts":[1]})", R"({"table":[]})", R"({"nodes":[{"id":"a","span":["x","y"]}]})",
+                           R"({"nodes":[{"id":"a","sections":[[1]]}]})", R"({"edges":[{"from":"a","order":"one"}]})"}) {
+    const std::string message = said(json);
+    EXPECT_EQ(message.rfind("not a render-IR drawing: ", 0), 0u) << json << " -> " << message;
+    EXPECT_EQ(message.find("json.exception"), std::string::npos) << message;
+  }
+  EXPECT_EQ(said(R"({"nodes":[{"id":"a"}]})"), "");
 }
 
 }  // namespace

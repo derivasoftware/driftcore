@@ -16,6 +16,7 @@ struct SequenceBlock {
   std::size_t classifierLength = 0;
   std::size_t labelLength = 0;
   std::vector<int> dividers;
+  std::size_t dividerLength = 0;  ///< the longest of its elses' labels, in characters
 };
 
 }  // namespace layout

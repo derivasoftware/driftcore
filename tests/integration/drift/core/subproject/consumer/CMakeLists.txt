@@ -1,0 +1,6 @@
+# a project that takes driftcore as a subproject and says its own BUILD_TESTS and BUILD_SHARED_LIBS (DS-841)
+cmake_minimum_required(VERSION 3.21)
+project(consumer LANGUAGES C CXX)
+set(BUILD_TESTS ON CACHE BOOL "the consumer's own")
+set(BUILD_SHARED_LIBS ON CACHE BOOL "the consumer's own")
+add_subdirectory(${DRIFTCORE_DIR} driftcore)

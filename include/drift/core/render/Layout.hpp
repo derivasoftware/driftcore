@@ -117,6 +117,8 @@ class Layout {
  public:
   /// A layout in `m`, reading the language's words by `notation`, which outlives it.
   Layout(const Metrics& m, const Notation& notation) : m_(m), notation_(notation) {}
+  // a temporary is refused: this keeps a reference to it (DS-864)
+  Layout(const Metrics& m, const Notation&& notation) = delete;
 
   /// The size a node takes, from its text alone.
   Rect sizeOf(const IrNode& node) const;
@@ -136,6 +138,8 @@ class Layout {
   static size_t longest(const std::vector<std::string>& lines);
   /// The least rectangle holding the origin and everything `result` placed and routed (DS-524).
   static Rect boundsOf(const LayoutResult& result);
+  /// How wide the label of an edge of a node with itself is, with a little air; 0 for any other edge.
+  double loopLabel(const IrEdge& e) const;
 
   Metrics m_;
   const Notation& notation_;

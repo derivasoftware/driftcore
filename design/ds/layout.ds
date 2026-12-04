@@ -42,6 +42,13 @@ package driftcore@drift {
         geometry and each projects its own content into it.
         Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's; the scene that packs
         through it stays DriftSpec's.
+      verification VER-00761-1 {
+        status: draft
+        title: An integration test confirms the last lifeline's message to itself is drawn whole, in text and inside the SVG (DIA-16, DS-849)
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_self_call_label.cpp::TestSelfCallLabel.TheLastLanesMessageToItselfIsDrawnWhole
+      }
       verification VER-00364-1 {
         status: approved
         title: Integration tests confirm the engine the factory hands out places every box of a nested graph inside its parent and apart from its siblings, and a second placement following the first is never wider
@@ -49,6 +56,14 @@ package driftcore@drift {
         tests:
           tests/integration/drift/core/layout/test_layout_placement.cpp::TestLayoutPlacement.EveryBoxLandsInsideItsParentApartFromItsSiblings
           tests/integration/drift/core/layout/test_layout_placement.cpp::TestLayoutPlacement.ASecondPlacementOfShorterBoxesFollowingTheFirstIsNeverWider
+          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.TheLabelsAreWholeInText
+          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.TheNextBoxStartsPastTheLoopsAndALoopGoesRoundTheLabelBeforeIt
+          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.TheCanvasOfAnSvgHoldsTheLabel
+          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.ALabelInAnSvgIsClearOfTheLoopRoundIt
+          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.ABoxWithALoopStaysCentredOverTheBoxUnderIt
+          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.EachLoopOfABoxStartsAndEndsAtAPointOfItsOwn
+          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.EachLoopOfAShortBoxInTextHasRowsOfItsOwnOffTheCorners
+          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.ALabelWithAccentsTakesTheRoomOfItsCharacters
           tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryBoxOfTwoHundredGeneratedGraphsLandsInsideItsParentApartFromTheOthers
           tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryEdgeOfTwoHundredGeneratedGraphsIsRouted
       }
@@ -360,6 +375,7 @@ package driftcore@drift {
       + classifierLength: std::size_t
       + labelLength: std::size_t
       + dividers: std::vector<int>
+      + dividerLength: std::size_t           // the longest of its elses' labels, in characters (DS-582)
     }
 
     // where a sequence lands, in the sink's units: a place per lane, per row and per frame, its size, and the
@@ -442,6 +458,7 @@ package driftcore@drift {
       + Framer(graph: Graph, s: Spacing)
       + run(router: IRouter) -> Placement
       - nodeAt(number: std::size_t) -> int
+      - loops(c: Component) -> std::map<int, int>
       - ancestorIn(node: int, frameParent: int) -> int
       - frame(parent: int, available: int) -> void
       - layered(c: Component, available: int) -> void
@@ -536,6 +553,7 @@ package driftcore@drift {
       @requirement REQ-00210-2
       + real: int
       + local: std::map<int, int>
+      + beside: std::vector<int>              // what of the width of each node its loops take
       + widths: std::vector<int>
       + heights: std::vector<int>
       + layer: std::vector<int>
@@ -566,6 +584,7 @@ package driftcore@drift {
       + sink: int                             // a constant: the pseudo node below
       + nodes: std::vector<int>
       + owns many edges: std::vector<Projected>
+      + beside: std::map<int, int>                        // the room the loops of each box take on its right
       + owns many bows: std::vector<Projected>              // the edges that order no layer (DS-525)
       + ways: std::map<std::size_t, std::vector<Waypoint>>
       + bands: std::map<int, Band>
@@ -599,6 +618,7 @@ package driftcore@drift {
       + owns many boxes: std::vector<Rect>
       + ends: std::vector<std::pair<int, int>>
       + ways: std::map<std::size_t, std::vector<Waypoint>>
+      + rooms: std::vector<int>               // what the label of a loop takes beside it
       + bands: std::map<int, Band>
       + outside: std::set<std::size_t>        // the edges that order no layer, taken round what lies between (DS-525)
     }
@@ -665,6 +685,7 @@ package driftcore@drift {
       + from: std::size_t                     // none when the end is no box of the graph
       + to: std::size_t
       + upward: bool                          // the to box sits above the from box: a base above what inherits
+      + room: double                          // what the label of an edge of a box with itself takes beside it
       + layers: bool                          // it orders the layers; one that does not is routed anyway (DS-525)
       + none: std::size_t                     // a constant: the end of an edge that is no box of the graph
     }

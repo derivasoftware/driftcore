@@ -20,6 +20,7 @@ namespace layout {
 /// how a route is to be drawn.
 struct Routing {
   std::vector<Rect> boxes;                            ///< by box, as the engine numbers them
+  std::vector<int> rooms;                             ///< by edge: what the label of a loop takes beside it; none is 0
   std::vector<std::pair<int, int>> ends;              ///< by edge: the boxes it joins, from and to, or -1
   std::map<std::size_t, std::vector<Waypoint>> ways;  ///< by edge: the points a long edge passes, upper to lower
   std::map<int, Band> bands;                          ///< by box: the gap under its layer

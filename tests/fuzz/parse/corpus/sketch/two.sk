@@ -1,0 +1,4 @@
+group first { }
+group second {
+  @tag second
+}
