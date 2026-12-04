@@ -21,9 +21,10 @@ namespace emit {
 /// paragraph or a table is for a person, and JSON is for a program.
 class JsonSink final : public ISink {
  public:
-  /// Indented by two spaces when pretty, else compact. Checked, it refuses with std::logic_error a field out of
-  /// byte order or repeated within a record, a field outside a record, a value where none goes and a result
-  /// taken before the document is closed; it is checked unless ds is built with NDEBUG.
+  /// Indented by two spaces when pretty, else compact. In every build it refuses with std::logic_error what would not
+  /// be JSON (REQ-00843-1): a field outside a record, a value where none goes, a record or list closed wrongly and a
+  /// result taken before the document is closed. Checked, it also refuses a field out of byte order or repeated within
+  /// a record and a result taken with nothing written; it is checked unless it is built with NDEBUG.
   explicit JsonSink(bool pretty, bool checked = checkedByDefault());
 
   ISink& beginRecord() override;
@@ -75,11 +76,11 @@ class JsonSink final : public ISink {
 
   std::string out_;                ///< the document written so far
   bool pretty_;                    ///< indented by two spaces, else compact
-  bool checked_;                   ///< the order of the fields and the shape of the document are checked
+  bool checked_;                   ///< the order of the fields, and that something is written, are checked too
   std::string open_;               ///< the containers open, innermost last: r a record, l a list, upper case once one holds an item
   std::vector<std::string> keys_;  ///< checked: the last field of each open record
-  bool awaiting_ = false;          ///< checked: a field is named and its value not yet written
-  bool done_ = false;              ///< checked: the document's one value is written
+  bool awaiting_ = false;          ///< a field is named and its value not yet written
+  bool done_ = false;              ///< the document's one value is written
 };
 
 }  // namespace emit

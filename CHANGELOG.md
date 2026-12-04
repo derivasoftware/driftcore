@@ -8,6 +8,13 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.9
+
+- A document whose boxes hold each other is refused with `std::invalid_argument`, which names a box. Before, they were
+  drawn as a few stray marks and nothing was said (DS-822).
+- The JSON sink refuses a write that would make its document no JSON in every build. Before, a Release build wrote it
+  (DS-823).
+
 ## 0.2.8
 
 - In an SVG drawing, an else's label is drawn under its line and inside its frame, which is as wide as its longest label (DS-582).

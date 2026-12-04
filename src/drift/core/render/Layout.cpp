@@ -5,6 +5,7 @@
 #include <functional>
 #include <limits>
 #include <set>
+#include <stdexcept>
 
 #include "drift/core/layout/EngineFactory.hpp"
 #include "drift/core/layout/Frame.hpp"
@@ -102,6 +103,8 @@ LayoutResult Layout::place(const IrDocument& doc, int maxWidth, bool asItsKind) 
   };
   layout::Frame root;
   for (int r : roots) root.kids.push_back(frameOf(r));
+  for (size_t i = 0; i < n; ++i)  // no root reaches it: its parents lead round in a circle
+    if (number[i] == layout::Edge::none) throw std::invalid_argument("the box \"" + doc.nodes[i].id + "\" is inside itself, through its parents");
   layout::Graph graph;
   graph.root = &root;
   graph.maxWidth = maxWidth;
