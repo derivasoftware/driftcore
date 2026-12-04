@@ -8,6 +8,10 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.5
+
+- A test lays out 200 generated graphs: no box overlaps another or leaves its container, every edge gets a route, and the edges drawn through a box are counted, today's 738 of 2,941 their ceiling, not a goal. Nothing a consumer calls changes (DS-867).
+
 ## 0.2.4
 
 - A syntax error under any number of nested blocks is found on any stack: the search for it called itself once per level, and a broken file 60,000 levels deep ended the Python process (DS-830).
