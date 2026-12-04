@@ -13,7 +13,6 @@
 namespace {
 
 /// The style the drawings are written in, made once for the file (DS-393).
-const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::IrNode lifeline(const std::string& id, const std::string& label) {
   drift::core::render::IrNode n;
@@ -53,7 +52,7 @@ drift::core::render::IrDocument twoLanes() {
 
 /// A sequence composed for SVG (DS-400, DS-464): its lanes, rows and frames in pixels, pointing into the document.
 TEST(TestSequenceComposer, InSvgTheLanesRowsAndFramesAreComposedInPixels) {
-  const drift::core::render::Metrics m = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
+  const drift::core::render::Metrics m = drift::core::render::Metrics::svg(sketch::theme().measures(drift::core::theme::Sink::svg));
   const drift::core::render::IrDocument doc = twoLanes();  // the figure points into it, so it outlives the figure (DS-725)
   const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, sketch::notation()).compose(doc, 0);
   ASSERT_TRUE(figure.sequence.has_value());
@@ -80,7 +79,7 @@ TEST(TestSequenceComposer, InSvgTheLanesRowsAndFramesAreComposedInPixels) {
 
 /// A sequence with no lifeline is composed empty, and the drawing says what it has.
 TEST(TestSequenceComposer, NoLifelineComposesNoLane) {
-  const drift::core::render::Metrics m = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
+  const drift::core::render::Metrics m = drift::core::render::Metrics::svg(sketch::theme().measures(drift::core::theme::Sink::svg));
   const drift::core::render::IrDocument empty;
   const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, sketch::notation()).compose(empty, 0);
   ASSERT_TRUE(figure.sequence.has_value());
@@ -90,7 +89,7 @@ TEST(TestSequenceComposer, NoLifelineComposesNoLane) {
 /// A sequence composed for a terminal (DS-464): the svg's proportions in cells, a head and a message to its own lane
 /// given the three rows a terminal draws them in.
 TEST(TestSequenceComposer, InATerminalTheSameProportionsAreCellsAndTheMarksGetTheirLeastRoom) {
-  const drift::core::render::Metrics m = drift::core::render::Metrics::text(kTheme.measures(drift::core::theme::Sink::text));
+  const drift::core::render::Metrics m = drift::core::render::Metrics::text(sketch::theme().measures(drift::core::theme::Sink::text));
   const drift::core::render::IrDocument doc = twoLanes();  // the figure points into it, so it outlives the figure (DS-725)
   const drift::core::render::Figure figure = drift::core::render::SequenceComposer(m, sketch::notation()).compose(doc, 0);
   ASSERT_TRUE(figure.sequence.has_value());

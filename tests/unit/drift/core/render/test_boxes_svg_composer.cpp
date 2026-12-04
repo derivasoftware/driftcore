@@ -13,7 +13,6 @@
 namespace {
 
 /// The style the drawings are written in, made once for the file (DS-393).
-const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::IrNode box(const std::string& id, const std::string& label) {
   drift::core::render::IrNode n;
@@ -37,7 +36,7 @@ drift::core::render::IrDocument twoBoxes() {
 
 /// A box diagram composed for SVG (DS-400): every box placed in pixels, as the layout places it, and its edge routed.
 TEST(TestBoxesSvgComposer, EveryBoxIsPlacedInPixelsAsTheLayoutPlacesIt) {
-  const drift::core::render::Metrics m = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
+  const drift::core::render::Metrics m = drift::core::render::Metrics::svg(sketch::theme().measures(drift::core::theme::Sink::svg));
   const drift::core::render::IrDocument doc = twoBoxes();
   const drift::core::render::Figure figure = drift::core::render::BoxesSvgComposer(m, sketch::notation()).compose(doc, 0);
   ASSERT_EQ(figure.layout.placed.size(), 2u);

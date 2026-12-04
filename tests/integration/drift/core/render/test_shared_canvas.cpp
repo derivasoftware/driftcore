@@ -19,7 +19,6 @@ using drift::core::render::Figure;
 using drift::core::render::IrDocument;
 using drift::core::render::Rect;
 
-const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::IrNode box(const std::string& id) {
   drift::core::render::IrNode n;
@@ -73,8 +72,8 @@ Rect unionOf(const Rect& a, const Rect& b) {
 /// bounds shares one frame (DS-549); without a canvas each drawing is framed by what it draws, and the two differ.
 class TestSharedCanvas : public ::testing::Test {
  protected:
-  const drift::core::render::Metrics metrics = drift::core::render::Metrics::svg(kTheme.measures(drift::core::theme::Sink::svg));
-  const drift::core::render::Svg svg{kTheme, sketch::notation()};
+  const drift::core::render::Metrics metrics = drift::core::render::Metrics::svg(sketch::theme().measures(drift::core::theme::Sink::svg));
+  const drift::core::render::Svg svg{sketch::theme(), sketch::notation()};
   const IrDocument g0 = first();
   const IrDocument g1 = variant();
 
