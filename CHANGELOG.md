@@ -8,6 +8,10 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
+## 0.2.15
+
+- What keeps a reference to a notation, a document or a parsed file refuses a temporary one where it is made: `Svg(theme, Notation())` and `TreeReader(parser.parseText(...))` no longer compile. They read freed memory before. A temporary used and dropped in one line is refused too: hold it in a variable (DS-864).
+
 ## 0.2.14
 
 - The docs say what happens to a merged version: it is published to the registry (since 0.1.24) and tagged

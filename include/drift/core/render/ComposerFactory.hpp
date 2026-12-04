@@ -19,6 +19,9 @@ class ComposerFactory {
  public:
   static std::unique_ptr<IComposer> of(const std::string& kind, const std::string& technology, const Metrics& metrics,
                                        const Notation& notation);
+  // a temporary notation is refused: the composer keeps a reference to it (DS-864)
+  static std::unique_ptr<IComposer> of(const std::string& kind, const std::string& technology, const Metrics& metrics,
+                                       const Notation&& notation) = delete;
 };
 
 }  // namespace render

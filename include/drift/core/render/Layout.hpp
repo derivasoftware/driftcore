@@ -117,6 +117,8 @@ class Layout {
  public:
   /// A layout in `m`, reading the language's words by `notation`, which outlives it.
   Layout(const Metrics& m, const Notation& notation) : m_(m), notation_(notation) {}
+  // a temporary is refused: this keeps a reference to it (DS-864)
+  Layout(const Metrics& m, const Notation&& notation) = delete;
 
   /// The size a node takes, from its text alone.
   Rect sizeOf(const IrNode& node) const;

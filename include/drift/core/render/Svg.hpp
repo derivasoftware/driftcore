@@ -26,6 +26,8 @@ class Svg {
   /// Draws in `theme`: its measures size the text and its stylesheets go into every drawing (DS-393). It reads the
   /// language's words by `notation`, which outlives it (driftcore L4 to L7).
   Svg(const theme::Theme& theme, const Notation& notation);
+  // a temporary is refused: this keeps a reference to it (DS-864)
+  Svg(const theme::Theme& theme, const Notation&& notation) = delete;
 
   /// `maxWidth` in pixels (0 = unbounded): the drawing wraps to it.
   std::string render(const IrDocument& doc, int maxWidth = 0) const;

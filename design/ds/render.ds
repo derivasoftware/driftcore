@@ -63,6 +63,30 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00890-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A render object that keeps a reference to a notation or a document shall refuse a temporary one where it is made
+      text:
+        Svg, Text, Layout, the box and sequence composers and ComposerFactory::of keep the notation they are given;
+        SequenceProjection keeps pointers into the document. Each refuses a temporary where the call is written, so
+        "Svg(theme, Notation())" no longer compiles. What the caller holds is taken as before. The caller still owes
+        the rest: a held notation or document lives as long as the object made from it.
+      rationale:
+        DCD-12 (driftspec 0.3 analysis): the rule was written only in comments, and "Svg(theme, Notation())" compiled and
+        read the notation after it ended (stack-use-after-scope under ASan, reproduced by hand for DS-864). The same
+        deleted overloads as DS-725's compose. No caller in driftcore, driftspec or driftcause passes a temporary.
+      tags: render, driftcore
+      verification VER-00890-1 {
+        status: draft
+        title: An integration test confirms each render object refuses a temporary and still takes what its caller holds
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_temporaries_refused.cpp::TestTemporariesRefused.WhatKeepsAReferenceRefusesATemporary
+          tests/integration/drift/core/render/test_temporaries_refused.cpp::TestTemporariesRefused.WhatTheCallerHoldsIsStillTaken
+      }
+    }
+
     requirement REQ-00783-1 {
       tags: render, svg
       status: draft
@@ -715,6 +739,7 @@ package driftcore@drift {
     }
 
     class BoxesSvgComposer : IComposer {
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       - owns metrics_: Metrics
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
@@ -724,6 +749,7 @@ package driftcore@drift {
 
     // a box diagram composed for a terminal: in cells, its edges orthogonal, as a terminal draws every kind
     class BoxesTextComposer : IComposer {
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       - owns metrics_: Metrics
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
@@ -749,6 +775,7 @@ package driftcore@drift {
 
     // the one place that names the composers, one per kind of diagram and technology
     class ComposerFactory {
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       + static of(kind: std::string, technology: std::string, metrics: Metrics, notation: Notation) -> std::unique_ptr<IComposer>
     }
@@ -776,6 +803,7 @@ package driftcore@drift {
     // a sequence of the render-IR as the layout's sequence graph: lifelines as lanes, messages between two of them by
     // row, frames that span rows as blocks; what each stands for kept beside it, in the same order (DS-464)
     class SequenceProjection {
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       @requirement REQ-00840-1
       - owns graph_: layout::SequenceGraph
@@ -845,6 +873,7 @@ package driftcore@drift {
     // a sequence composed for a sink: projected into the layout's graph and placed by its sequence engine with the
     // sink's metrics, the same proportions in pixels or in cells, its marks given the least room they need (DS-464)
     class SequenceComposer : IComposer {
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       - owns metrics_: Metrics
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
@@ -940,6 +969,7 @@ package driftcore@drift {
 
     // The layout itself, in one table of metrics (DS-185).
     class Layout {
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00842-1
       @requirement REQ-00007-2
       @requirement REQ-00342-1
@@ -992,6 +1022,7 @@ package driftcore@drift {
     }
 
     class Svg {                              // the SVG drawing, with its links, tooltips and script
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       @requirement REQ-00783-1
       @requirement REQ-00231-2
@@ -1044,6 +1075,7 @@ package driftcore@drift {
     }
 
     class Text {                             // the terminal drawing, box characters and optional colour
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       @requirement REQ-00231-2
       @requirement REQ-00342-1
