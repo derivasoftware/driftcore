@@ -8,6 +8,11 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
+## 0.2.17
+
+- The tests are built as one program per folder, not one per file (21 instead of 153), so the evidence job records
+  them in less time. The sketch fixture builds its theme at first use (DS-876).
+
 ## 0.2.16
 
 - A test lays out 200 generated graphs: no box overlaps another or leaves its container, every edge gets a route, and the edges drawn through a box are counted, today's 738 of 2,941 their ceiling, not a goal. Nothing a consumer calls changes (DS-867).
