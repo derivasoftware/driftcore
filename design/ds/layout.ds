@@ -54,6 +54,7 @@ package driftcore@drift {
           tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.TheCanvasOfAnSvgHoldsTheLabel
           tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.ALabelInAnSvgIsClearOfTheLoopRoundIt
           tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.ABoxWithALoopStaysCentredOverTheBoxUnderIt
+          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.EachLoopOfABoxStartsAndEndsAtAPointOfItsOwn
       }
     }
 

@@ -93,4 +93,13 @@ TEST_F(TestSelfLinks, ABoxWithALoopStaysCentredOverTheBoxUnderIt) {
   EXPECT_NEAR(centre["a"], centre["c"], 1);
 }
 
+TEST_F(TestSelfLinks, EachLoopOfABoxStartsAndEndsAtAPointOfItsOwn) {
+  const auto doc = drift::core::render::IrDocument::parse(kLoops);
+  const auto metrics = drift::core::render::Metrics::svg(theme_.measures(drift::core::theme::Sink::svg));
+  const auto lay = drift::core::render::Layout(metrics, notation_).place(doc, 0, true);
+  const auto &inner = lay.routes.at(0).points, &outer = lay.routes.at(1).points;
+  EXPECT_LT(outer.front().y, inner.front().y);  // a tip drawn at one's end is not the other's
+  EXPECT_GT(outer.back().y, inner.back().y);
+}
+
 }  // namespace

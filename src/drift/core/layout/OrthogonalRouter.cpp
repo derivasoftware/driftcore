@@ -57,7 +57,9 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     }
   }
   // a relation of a box with itself: out by its right side and back, one nested inside the other
-  std::map<int, int> loops;
+  std::map<int, int> loops, many, nth;  // by box: how far its loops reach, how many it has, which is next
+  for (const auto& e : routing.ends)
+    if (e.first >= 0 && e.first == e.second) ++many[e.first];
   for (size_t i = 0; i < routing.ends.size(); ++i) {
     const int f = routing.ends[i].first;
     const int t = routing.ends[i].second;
@@ -65,8 +67,10 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     const Rect& r = routing.boxes[f];
     const int reach = loops[f] + 3 * S.lane;
     loops[f] = reach + (i < routing.rooms.size() ? routing.rooms[i] : 0);  // the next one goes round its label
-    const int top = r.y + r.h / 4;
-    const int bottom = r.y + r.h - std::max(1, r.h / 4);  // on the box, however few lines it has
+    // each at a height of its own, the outer ones wider: a tip at an end belongs to one loop
+    const int in = r.h * (many[f] - nth[f]++) / (2 * (many[f] + 1));
+    const int top = r.y + in;
+    const int bottom = r.y + r.h - std::max(1, in);  // on the box, however few lines it has
     out[i] = {{r.x + r.w, top}, {r.x + r.w + reach, top}, {r.x + r.w + reach, bottom}, {r.x + r.w, bottom}};
   }
   std::map<std::pair<size_t, bool>, Point> anchors;
