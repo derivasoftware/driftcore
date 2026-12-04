@@ -542,8 +542,8 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
               "</text>";
     }
     if (m->refs.count("span")) {
-      const int tx = self ? a.cx + SELF_W + 6 + static_cast<int>(m->label.size()) * M.CHAR_W + 6
-                          : (a.cx + b.cx) / 2 + static_cast<int>(m->label.size()) * 4 + 8;
+      const int tx = self ? a.cx + SELF_W + 6 + static_cast<int>(text::characters(m->label)) * M.CHAR_W + 6
+                          : (a.cx + b.cx) / 2 + static_cast<int>(text::characters(m->label)) * 4 + 8;
       const int ty = self ? ly + 12 : ly - 5;
       body += "<text class=\"pr-toggle pr-toggle-open\" x=\"" + num(tx) + "\" y=\"" + num(ty) + "\">\xE2\x96\xBE fold</text>";
       body += "<text class=\"pr-toggle pr-toggle-closed\" x=\"" + num(tx) + "\" y=\"" + num(ty) + "\">\xE2\x96\xB8 unfold</text>";
@@ -693,7 +693,7 @@ std::string Svg::draw(const Figure& figure) const {
     if (r.second.label && r.first < doc.edges.size()) {  // a label the router placed, a loop's beside its box (DS-443)
       int widest = 0;
       const auto lines = text::linesOf(doc.edges[r.first].label);
-      for (const auto& l : lines) widest = std::max(widest, static_cast<int>(l.size()) * M.CHAR_W);
+      for (const auto& l : lines) widest = std::max(widest, static_cast<int>(text::characters(l)) * M.CHAR_W);
       const auto& pts = r.second.points;
       const bool left = !pts.empty() && r.second.label->x * 2 < pts.front().x + pts.back().x;  // as emitEdge sets it
       extend(r.second.label->x + (left ? -6 - widest : 6 + widest), r.second.label->y - 16);

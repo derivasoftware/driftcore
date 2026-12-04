@@ -349,6 +349,25 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00847-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall size a box, a lane and a message by the characters of its text, not its bytes
+      text:
+        A label of accented letters takes as much room as a label of the same number of plain letters, as SVG and as
+        text.
+      rationale:
+        DS-866 (DCD-16): each accented letter is two bytes, so such a box was drawn wider than its text.
+      tags: render, driftcore
+      verification VER-00847-1 {
+        status: draft
+        title: A unit test draws two boxes whose labels have the same number of characters, one with accents, and finds them the same width
+        method: test
+        tests:
+          tests/unit/drift/core/render/test_layout_characters.cpp::TestLayoutCharacters.ALabelWithAccentsMakesABoxAsWideAsTheSameLabelWithout
+      }
+    }
+
     requirement REQ-00007-2 {
       status: approved
       @refines SREQ-00021-1
@@ -941,6 +960,7 @@ package driftcore@drift {
     // The layout itself, in one table of metrics (DS-185).
     class Layout {
       @requirement REQ-00842-1
+      @requirement REQ-00847-1
       @requirement REQ-00007-2
       @requirement REQ-00342-1
       @requirement REQ-00343-1
