@@ -8,6 +8,10 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.5
+
+- After an earlier syntax error, a later one names the box the text left it in and no longer adds a list of what another box takes: `more {` was "in a box; it takes box, group, @kind value" (DS-854).
+
 ## 0.2.4
 
 - A syntax error under any number of nested blocks is found on any stack: the search for it called itself once per level, and a broken file 60,000 levels deep ended the Python process (DS-830).

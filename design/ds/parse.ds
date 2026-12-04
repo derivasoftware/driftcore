@@ -159,6 +159,7 @@ package driftcore@drift {
         method: test
         tests:
           tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AfterAnEarlierErrorAnErrorSitsInTheBoxTheTextLeftItIn
+          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AfterAnEarlierErrorNoListContradictsTheBoxItNames
       }
     }
 
