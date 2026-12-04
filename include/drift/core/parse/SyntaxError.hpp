@@ -29,8 +29,10 @@ class SyntaxError {
   std::vector<FileError> every(TSNode node) const;
 
  private:
-  /// place() for the node at `i`.
-  bool placeAt(const SyntaxNodes& nodes, std::size_t i, ParsedFile& file) const;
+  /// place() for the node at `start`: the first error under it, found at any depth.
+  bool placeAt(const SyntaxNodes& nodes, std::size_t start, ParsedFile& file) const;
+  /// Where the error or missing token at `i` sits, and what it is, written into `file`.
+  void describe(const SyntaxNodes& nodes, std::size_t i, ParsedFile& file) const;
   /// Where an error sits, with a space before it: the language's words for the nearest node around it it names.
   std::string contextOf(const SyntaxNodes& nodes, std::size_t i) const;
   /// The language's words for a node of `node`'s type; null when its table names none.
