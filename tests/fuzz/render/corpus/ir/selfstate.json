@@ -1,0 +1,1 @@
+{"kind":"state","nodes":[{"id":"a","kind":"state","label":"Waiting"},{"id":"b","kind":"state","label":"Done"}],"edges":[{"from":"a","to":"a","kind":"transition","label":"tick"},{"from":"a","to":"b","kind":"transition","label":"end"}]}

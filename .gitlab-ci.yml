@@ -219,7 +219,8 @@ release-publish:
       junit: build-memory/*.junit.xml
     expire_in: 1 week
 
-# misuse aborts here (checked build), handles used after they die are seen (ASan), and the seam runs
+# Every test under ASan and UBSan, not the memory module's alone (DS-805): parse, layout, render and emit read every
+# user's file. Misuse aborts here (checked build), handles used after they die are seen (ASan), and the seam runs.
 memory-checked:
   extends: [.memory]
   parallel:
@@ -232,16 +233,17 @@ memory-checked:
       -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
       -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
     - cmake --build build-memory
-    - ctest --test-dir build-memory -L memory -LE benchmark --output-on-failure --output-junit memory-checked-$COMPILER.junit.xml
+    - ctest --test-dir build-memory -LE benchmark --output-on-failure --output-junit memory-checked-$COMPILER.junit.xml
 
-# workers, phases and many readers, under ThreadSanitizer (no seam: its counters are for single-threaded tests)
+# every test under ThreadSanitizer: exec's thread pool and parseAll, which run units on threads, and memory's workers,
+# phases and many readers (no seam: its counters are for single-threaded tests)
 memory-tsan:
   extends: [.memory]
   script:
     - cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=RelWithDebInfo -DDRIFTCORE_MEMORY_CHECKS=ON
       -DCMAKE_CXX_FLAGS="-fsanitize=thread" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
     - cmake --build build-memory
-    - setarch "$(uname -m)" -R ctest --test-dir build-memory -L memory -LE benchmark --output-on-failure
+    - setarch "$(uname -m)" -R ctest --test-dir build-memory -LE benchmark --output-on-failure
       --output-junit memory-tsan.junit.xml
 
 # valgrind memcheck over the same tests, the property drivers at a smaller count (memcheck is 20-50x slower)
@@ -286,7 +288,9 @@ memory-coverage:
     - cmake --build build-memory
     - python3 tools/memory_coverage.py build-memory
 
-# the property drivers as libFuzzer targets, 60 s each from the kept seeds
+# the libFuzzer targets: each kept seed replayed once, then 60 s from the seeds (the memory module's property drivers,
+# and what reads a user's file). The seeds are copied, so what the fuzzer adds stays in the build; an input that breaks
+# it is the job's artefact.
 memory-fuzz:
   extends: [.memory]
   script:
@@ -294,9 +298,17 @@ memory-fuzz:
     - CC=clang CXX=clang++ cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_FUZZ=ON
       -DDRIFTCORE_BUILD_TESTS=ON
     - cmake --build build-memory --target fuzz_region fuzz_arena fuzz_column fuzz_strings fuzz_csr fuzz_bitset
+      fuzz_sketch fuzz_ir
+    - ctest --test-dir build-memory -R '_corpus$' --no-tests=error --output-on-failure
     - |
       set -eu
-      for target in region arena column strings csr bitset; do
+      for target in region arena column strings csr bitset sketch ir; do
         mkdir -p "build-memory/corpus-$target"
-        "build-memory/fuzz_$target" -max_total_time=60 "build-memory/corpus-$target"
+        for seeds in tests/fuzz/*/corpus/$target; do [ ! -d "$seeds" ] || cp "$seeds"/* "build-memory/corpus-$target/"; done
+        "build-memory/fuzz_$target" -max_total_time=60 -timeout=20 -artifact_prefix="build-memory/found-$target-" \
+          "build-memory/corpus-$target"
       done
+  artifacts:
+    when: always
+    paths: [build-memory/found-*]
+    expire_in: 1 week

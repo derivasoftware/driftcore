@@ -183,15 +183,20 @@ if(DRIFTCORE_BUILD_TESTS)
       endif()
     endif()
   endforeach()
-  # the memory module's property drivers as libFuzzer targets (MEMORY-TEST-CATALOGUE.md §8, P2): clang only, opt-in
+  # libFuzzer targets, clang only, opt-in: the memory module's property drivers (MEMORY-TEST-CATALOGUE.md §8, P2), and
+  # what reads a user's file: the parser in sketch, and a render-IR document drawn (DS-805). The libraries they run are
+  # instrumented too, or the fuzzer sees no path and the sanitizers no access inside them.
   option(DRIFTCORE_FUZZ "Build the libFuzzer targets of tests/fuzz" OFF)
   if(DRIFTCORE_FUZZ)
+    foreach(fuzzed driftcore driftcore_fixture_sketch driftcore_tree_sitter)
+      target_compile_options(${fuzzed} PRIVATE -fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined)
+    endforeach()
     file(GLOB driftcore_FUZZ CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/fuzz/*/fuzz_*.cpp)
     foreach(fuzz_src IN LISTS driftcore_FUZZ)
       get_filename_component(fuzz_name ${fuzz_src} NAME_WE)
       add_executable(${fuzz_name} ${fuzz_src})
-      target_link_libraries(${fuzz_name} PRIVATE driftcore)
-      target_compile_options(${fuzz_name} PRIVATE -fsanitize=fuzzer,address,undefined)
+      target_link_libraries(${fuzz_name} PRIVATE driftcore driftcore_fixture_sketch)
+      target_compile_options(${fuzz_name} PRIVATE -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined)
       target_link_options(${fuzz_name} PRIVATE -fsanitize=fuzzer,address,undefined)
       # its seed corpus replayed as a test (no fuzzing: -runs=0 runs each seed once); the CI job fuzzes from it
       get_filename_component(fuzz_dir ${fuzz_src} DIRECTORY)
