@@ -49,6 +49,8 @@ package driftcore@drift {
         tests:
           tests/integration/drift/core/layout/test_layout_placement.cpp::TestLayoutPlacement.EveryBoxLandsInsideItsParentApartFromItsSiblings
           tests/integration/drift/core/layout/test_layout_placement.cpp::TestLayoutPlacement.ASecondPlacementOfShorterBoxesFollowingTheFirstIsNeverWider
+          tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryBoxOfTwoHundredGeneratedGraphsLandsInsideItsParentApartFromTheOthers
+          tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryEdgeOfTwoHundredGeneratedGraphsIsRouted
       }
     }
 
