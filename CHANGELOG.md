@@ -8,6 +8,12 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.12
+
+- In the light theme, every box drawn in SVG shows its whole outline: the band at its head now starts half a pixel inside
+  the outline, where it covered the outline's top and sides. Every SVG drawing with a box changes by those coordinates
+  (DS-860).
+
 ## 0.2.11
 
 - A message a sequence's last lifeline sends itself has room for its whole label, in SVG and text: `helper(a)` was cut to
