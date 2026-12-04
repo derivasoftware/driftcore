@@ -121,3 +121,9 @@ package driftcore@drift {
   }
   }
 }
+
+// The text module: its ten functions and its one class, Utf8, which checks that a text is UTF-8 (DS-896).
+diagram CL_Text {
+  kind: class
+  include: driftcore@drift@core::text::*
+}
