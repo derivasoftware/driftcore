@@ -400,6 +400,32 @@ package driftcore@drift {
         tests/integration/drift/core/render/test_fold_mark.cpp::TestFoldMark.TheMarkShowsOnlyOnceTheDrawingsScriptHasRun
     }
 
+    requirement REQ-00877-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The label of a straight-line edge shall be set where its text covers no box, the same in the SVG and in the terminal
+      text:
+        The label of an edge the router leaves unplaced, other than a loop's, is set by one search that the SVG, its
+        canvas and the terminal share. It tries the drawing's own spot first, then a quarter and three quarters along
+        each segment, the longest first, on one side and then the other. It takes the first spot where its text covers
+        no box and no label set before it, and the drawing grows to hold it. A drawing with nothing in the way does not
+        change; when no spot is clear, the first spot is kept. A loop's label stays beyond it.
+      rationale:
+        DIA-19 of the 0.3 analysis (DS-868): a label was printed over the «enum» mark of a box its line ran through,
+        and inside a function's box in a calls diagram.
+      tags: render, svg, text
+    }
+
+    verification VER-00878-1 {
+      status: draft
+      @requirement REQ-00877-1
+      title: Tests confirm the search keeps a clear first spot and leaves a box, and that no label covers a box in the SVG or is lost in the terminal
+      method: test
+      tests:
+        tests/integration/drift/core/render/test_labels_clear_of_boxes.cpp::TestLabelsClearOfBoxes.NoLabelOfALineCoversABox
+        tests/integration/drift/core/render/test_labels_clear_of_boxes.cpp::TestLabelsClearOfBoxes.TheTerminalWritesEveryLabelWhole
+    }
+
     requirement REQ-00007-2 {
       status: approved
       @refines SREQ-00021-1
@@ -1049,7 +1075,41 @@ package driftcore@drift {
       - readAttribute() -> void
     }
 
+    // How a drawing writes a label beside a line, in its own units: pixels for the SVG, cells for the terminal (DS-868).
+    dataclass LabelMetrics {
+      @requirement REQ-00877-1
+      + charW: int
+      + lineH: int
+      + ascent: int
+      + pad: int
+      + gap: int
+      + liftLevel: int
+      + liftUpright: int
+      + drop: int
+      + joinOnLevel: bool
+      + centreOnLevel: bool
+    }
+
+    // Where a label is written, and whether its lines are joined on one row there.
+    dataclass LabelPlace {
+      @requirement REQ-00877-1
+      + owns at: Point
+      + joined: bool
+    }
+
+    // The search for where an unplaced edge label goes, shared by the SVG, its canvas and the terminal (DS-868).
+    class LabelSpot {
+      @requirement REQ-00877-1
+      - owns m_: LabelMetrics
+      + LabelSpot(metrics: LabelMetrics)
+      + boxOf(place: LabelPlace, lines: std::vector<std::string>) -> Rect    // the area its text covers
+      + find(first: LabelPlace, points: std::vector<Point>, lines: std::vector<std::string>, boxes: std::vector<Rect>, taken: std::vector<Rect>) -> LabelPlace
+      - width(lines: std::vector<std::string>, joined: bool) -> int         // the widest row its text takes
+      - static overlaps(a: Rect, b: Rect) -> bool
+    }
+
     class Svg {                              // the SVG drawing, with its links, tooltips and script
+      @requirement REQ-00877-1
       @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       @requirement REQ-00783-1
@@ -1081,7 +1141,7 @@ package driftcore@drift {
       - static besideTheMiddle(points: std::vector<Point>, loop: bool) -> Point   // where a label the router did not place starts (DS-863)
       - static num(v: int) -> std::string                            // and a double: whole pixels
       - emitNode(p: Placed, px: std::string) -> std::string          // a box, a container, a lane band, a note, a diamond or a ring where it was placed
-      - emitEdge(e: IrEdge, route: Route, px: std::string) -> EdgeMarkup   // drawn as the notation says its kind is
+      - emitEdge(e: IrEdge, route: Route, px: std::string, spot: std::optional<Point>) -> EdgeMarkup   // drawn as the notation says its kind is; a straight line's label at spot (DS-868)
       - static markerOf(tip: EdgeTip) -> std::string                     // the id of the marker a tip is drawn with, "" for none
       - static dataAttrs(refs: std::map<std::string, std::string>) -> std::string
       - sequenceSvg(figure: Figure) -> std::string                   // a sequence where its figure placed it
@@ -1105,6 +1165,7 @@ package driftcore@drift {
     }
 
     class Text {                             // the terminal drawing, box characters and optional colour
+      @requirement REQ-00877-1
       @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       @requirement REQ-00231-2
@@ -1125,7 +1186,7 @@ package driftcore@drift {
       - container(g: Grid, p: Placed) -> void                           // its frame and its label: a container's, or a lane band's
       - static marker(tip: EdgeTip, dx: int, dy: int) -> std::string   // the glyph of a tip entering its end moving in (dx, dy)
       - static joinedOnARow(lines: std::vector<std::string>) -> std::string   // a label's lines on one row (DS-863)
-      - edge(g: Grid, e: IrEdge, route: Route, byId: std::map<std::string, const Placed*>) -> void
+      - edge(g: Grid, e: IrEdge, route: Route, byId: std::map<std::string, const Placed*>, spot: std::optional<LabelPlace>) -> void
       - sequenceGrid(figure: Figure) -> Grid                            // lifelines as columns, messages as rows, where its figure placed them
       - classGrid(figure: Figure) -> Grid                              // the boxes and edges where the figure placed them
       - isSequence(doc: IrDocument) -> bool                             // a node of it is a lane, as the notation reads it

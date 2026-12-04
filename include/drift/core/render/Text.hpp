@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 
@@ -10,6 +11,7 @@
 #include "drift/core/render/Notation.hpp"
 #include "drift/core/render/Figure.hpp"
 #include "drift/core/render/Ir.hpp"
+#include "drift/core/render/LabelSpot.hpp"
 #include "drift/core/render/Layout.hpp"
 #include "drift/core/theme/Theme.hpp"
 
@@ -122,7 +124,10 @@ class Text {
   /// The glyph of `tip` on an edge that enters its end moving in (dx, dy).
   static std::string marker(EdgeTip tip, int dx, int dy);
   /// An edge along its route, its marker at the end it enters.
-  void edge(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId) const;
+  /// `spot`: where the label of an edge the router left unplaced is written, clear of the boxes (DS-868); none for a
+  /// loop's, written beside its middle.
+  void edge(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId,
+            const std::optional<LabelPlace>& spot) const;
   /// A sequence where its figure placed it: lifelines as columns, messages as rows.
   Grid sequenceGrid(const Figure& figure) const;
   /// The boxes and edges of a figure, where it placed them.

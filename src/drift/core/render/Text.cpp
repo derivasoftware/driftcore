@@ -181,7 +181,8 @@ std::string Text::marker(EdgeTip tip, int dx, int dy) {
   return dy < 0 ? "\xE2\x96\xB2" : dy > 0 ? "\xE2\x96\xBC" : dx < 0 ? "\xE2\x97\x80" : "\xE2\x96\xB6";  // ▲ ▼ ◀ ▶
 }
 
-void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId) const {
+void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId,
+                const std::optional<LabelPlace>& spot) const {
   const TextPen& pen = pen_;
   const std::string& kMuted = pen.muted;
   const std::string& kEdge = pen.edge;
@@ -257,7 +258,13 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
   if (!e.label.empty() || change != e.refs.end()) {
     const auto [a, b] = Route::labelSegment(pts, loop);
     const auto lines = text::linesOf(change == e.refs.end() ? e.label : pen.changeMarkOf(change->second).mark + std::string(" ") + e.label);
-    if (a.y == b.y) {
+    if (spot) {  // clear of the boxes (DS-868)
+      if (spot->joined) {
+        g.text(spot->at.x, spot->at.y, joinedOnARow(lines), kMuted);
+      } else {
+        for (size_t i = 0; i < lines.size(); ++i) g.text(spot->at.x, spot->at.y + static_cast<int>(i), lines[i], kMuted);
+      }
+    } else if (a.y == b.y) {
       const std::string joined = joinedOnARow(lines);
       g.text((a.x + b.x) / 2 - static_cast<int>(text::characters(joined)) / 2, a.y - 1, joined, kMuted);
     } else {
@@ -341,6 +348,28 @@ Grid Text::classGrid(const Figure& figure) const {
     maxX = std::max(maxX, p.rect.x + p.rect.w + 1);
     maxY = std::max(maxY, p.rect.y + p.rect.h + 1);
   }
+  // where each label the router left unplaced is written, clear of the boxes and of the labels written before it, by the
+  // search the SVG uses (DS-868); a loop's stays beyond it
+  LabelMetrics written;
+  written.gap = 2, written.liftLevel = 1, written.drop = 1, written.joinOnLevel = true, written.centreOnLevel = true;
+  const LabelSpot labelSpot(written);
+  std::vector<Rect> boxes, taken;
+  for (const auto& p : lay.placed)
+    if (!notation_.isFrame(p.node->kind)) boxes.push_back(p.rect);
+  std::map<size_t, LabelPlace> spots;
+  for (size_t i = 0; i < doc.edges.size(); ++i) {
+    const auto r = lay.routes.find(i);
+    const IrEdge& e = doc.edges[i];
+    const auto change = e.refs.find("change");
+    if (r == lay.routes.end() || (e.label.empty() && change == e.refs.end()) || e.from == e.to || r->second.points.size() < 2) continue;
+    const auto lines = text::linesOf(change == e.refs.end() ? e.label : pen_.changeMarkOf(change->second).mark + std::string(" ") + e.label);
+    const auto [a, b] = Route::labelSegment(r->second.points, false);
+    const int w = static_cast<int>(text::characters(joinedOnARow(lines)));
+    const LabelPlace first = a.y == b.y ? LabelPlace{Point{(a.x + b.x) / 2 - w / 2, a.y - 1}, true}  // as edge writes it
+                                        : LabelPlace{Point{a.x + 2, (a.y + b.y) / 2}, false};
+    spots[i] = labelSpot.find(first, r->second.points, lines, boxes, taken);
+    taken.push_back(labelSpot.boxOf(spots[i], lines));
+  }
   for (const auto& r : lay.routes) {
     const IrEdge& e = doc.edges[r.first];
     if (e.from == e.to && !e.label.empty()) {  // a loop's label is written beyond it: the canvas holds it whole
@@ -361,7 +390,13 @@ Grid Text::classGrid(const Figure& figure) const {
     if (e.label.empty() && change == e.refs.end()) continue;
     const auto lines = text::linesOf(change == e.refs.end() ? e.label : pen_.changeMarkOf(change->second).mark + std::string(" ") + e.label);
     const auto [a, b] = Route::labelSegment(r.second.points, e.from == e.to);
-    if (a.y == b.y) {
+    if (spots.count(r.first)) {  // where the search set it (DS-868)
+      const Rect box = labelSpot.boxOf(spots.at(r.first), lines);
+      minX = std::min(minX, box.x - 1);
+      maxX = std::max(maxX, box.x + box.w + 1);
+      minY = std::min(minY, box.y - 1);
+      maxY = std::max(maxY, box.y + box.h + 1);
+    } else if (a.y == b.y) {
       const int w = static_cast<int>(text::characters(joinedOnARow(lines)));
       minX = std::min(minX, (a.x + b.x) / 2 - w / 2 - 1);
       maxX = std::max(maxX, (a.x + b.x) / 2 - w / 2 + w + 1);
@@ -383,7 +418,8 @@ Grid Text::classGrid(const Figure& figure) const {
   for (const Placed* f : frames) container(g, *f);
   for (size_t i = 0; i < doc.edges.size(); ++i) {
     const auto r = lay.routes.find(i);
-    if (r != lay.routes.end()) edge(g, doc.edges[i], r->second, byId);
+    const auto spot = spots.find(i);
+    if (r != lay.routes.end()) edge(g, doc.edges[i], r->second, byId, spot == spots.end() ? std::nullopt : std::optional<LabelPlace>(spot->second));
   }
   for (const auto& p : lay.placed) {
     if (!notation_.isFrame(p.node->kind)) box(g, p);

@@ -2,6 +2,7 @@
 #define DRIFTCORE_RENDER_SVG_HPP
 
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -58,7 +59,9 @@ class Svg {
   /// A box, a container or a note where the layout placed it, in the pixel metrics.
   std::string emitNode(const Placed& p, const std::string& px) const;
   /// An edge along its route: its path, and its label apart.
-  EdgeMarkup emitEdge(const IrEdge& e, const Route& route, const std::string& px) const;
+  /// `spot`: where the label of an edge the router left unplaced starts, clear of the boxes (DS-868); none for a loop's,
+  /// which goes beside its middle.
+  EdgeMarkup emitEdge(const IrEdge& e, const Route& route, const std::string& px, const std::optional<Point>& spot) const;
   /// The id of the marker an SVG tip is drawn with (markers() defines each), "" for none.
   static std::string markerOf(EdgeTip tip);
   /// A node's or an edge's named references as data-ref-<key> attributes.

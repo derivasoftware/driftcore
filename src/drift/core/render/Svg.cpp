@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <iomanip>
 #include <limits>
 #include <map>
+#include <optional>
 #include <regex>
 #include <sstream>
 #include <stdexcept>
@@ -16,6 +18,7 @@
 #include "drift/core/render/Lane.hpp"
 #include "drift/core/render/SequenceLayout.hpp"
 #include "drift/core/render/TableLayout.hpp"
+#include "drift/core/render/LabelSpot.hpp"
 #include "drift/core/text/Text.hpp"
 #include "drift/core/theme/Writers.hpp"
 
@@ -358,7 +361,7 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
   return n.href.empty() ? g : "<a href=\"" + text::escapeXml(n.href) + "\" class=\"pr-link\">" + g + "</a>";
 }
 
-EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string& px) const {
+EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string& px, const std::optional<Point>& spot) const {
   std::vector<Point> points = route.points;
   const Notation::Edge& style = notation_.edgeOf(e.kind);
   // a tip that sits on the source (the whole): draw from the other end so the end marker lands there
@@ -395,7 +398,7 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
     out.label = "<text class=\"pr-edge-label\"" + std::string(left ? " text-anchor=\"end\"" : "") + " x=\"" + num(x) + "\" y=\"" + num(y) +
                 "\">" + (lines.size() == 1 ? text::escapeXml(e.label) : rows) + "</text>";
   } else if (!e.label.empty() && points.size() >= 2) {
-    const Point at = besideTheMiddle(points, e.from == e.to);
+    const Point at = spot ? *spot : besideTheMiddle(points, e.from == e.to);  // clear of the boxes (DS-868)
     const int x = at.x, y = at.y;
     const auto lines = text::linesOf(e.label);
     std::string rows;
@@ -693,6 +696,27 @@ std::string Svg::draw(const Figure& figure) const {
     extend(p.rect.x, p.rect.y);
     extend(p.rect.x + p.rect.w, p.rect.y + p.rect.h);
   }
+  // where each label the router left unplaced goes, clear of the boxes and of the labels placed before it (DS-868);
+  // a loop's stays beside its middle, beyond it
+  LabelMetrics written;
+  written.charW = M.CHAR_W, written.lineH = 14, written.ascent = 12, written.pad = 2, written.gap = 6;
+  written.liftLevel = 4, written.liftUpright = 4, written.drop = 14;
+  const LabelSpot labelSpot(written);
+  std::vector<Rect> boxes, taken;
+  for (const auto& p : lay.placed)
+    if (!notation_.isFrame(p.node->kind)) boxes.push_back(p.rect);
+  std::map<size_t, Point> spots;
+  for (size_t i = 0; i < doc.edges.size(); ++i) {
+    const auto r = lay.routes.find(i);
+    const IrEdge& e = doc.edges[i];
+    if (r == lay.routes.end() || r->second.label || e.label.empty() || e.from == e.to || r->second.points.size() < 2) continue;
+    std::vector<Point> points = r->second.points;
+    if (notation_.edgeOf(e.kind).atSource) std::reverse(points.begin(), points.end());  // as emitEdge draws it
+    const auto lines = text::linesOf(e.label);
+    const LabelPlace place = labelSpot.find({besideTheMiddle(points, false), false}, points, lines, boxes, taken);
+    spots[i] = place.at;
+    taken.push_back(labelSpot.boxOf(place, lines));
+  }
   for (const auto& r : lay.routes) {
     for (const auto& pt : r.second.points) extend(pt.x, pt.y);
     if (r.second.label && r.first < doc.edges.size()) {  // a label the router placed, a loop's beside its box (DS-443)
@@ -703,6 +727,10 @@ std::string Svg::draw(const Figure& figure) const {
       const bool left = !pts.empty() && r.second.label->x * 2 < pts.front().x + pts.back().x;  // as emitEdge sets it
       extend(r.second.label->x + (left ? -6 - widest : 6 + widest), r.second.label->y - 16);
       extend(r.second.label->x, r.second.label->y + 14 * static_cast<int>(lines.size()));
+    } else if (spots.count(r.first)) {  // a label set clear of the boxes, and the canvas holds it (DS-868)
+      const Rect box = labelSpot.boxOf({spots.at(r.first), false}, text::linesOf(doc.edges[r.first].label));
+      extend(box.x, box.y);
+      extend(box.x + box.w, box.y + box.h);
     } else if (r.first < doc.edges.size() && !doc.edges[r.first].label.empty() && r.second.points.size() >= 2) {
       // a label the router left unplaced is drawn beside the middle of the longest segment, and the canvas holds it (DS-863)
       const Point at = besideTheMiddle(r.second.points, doc.edges[r.first].from == doc.edges[r.first].to);
@@ -758,7 +786,8 @@ std::string Svg::draw(const Figure& figure) const {
       }
       continue;
     }
-    EdgeMarkup m = emitEdge(doc.edges[i], r->second, px);
+    const auto spot = spots.find(i);
+    EdgeMarkup m = emitEdge(doc.edges[i], r->second, px, spot == spots.end() ? std::nullopt : std::optional<Point>(spot->second));
     paths.push_back(m.path);
     if (!m.label.empty()) labels.push_back(m.label);
   }
