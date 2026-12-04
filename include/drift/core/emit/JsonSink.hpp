@@ -17,7 +17,7 @@ namespace emit {
 /// escapes, the two layouts and the numbers are those of nlohmann::json 3.11.3's dump(). It builds no tree: what
 /// is written goes into one text, kept whole until it is taken, so a write that fails leaves nothing written.
 /// The fields of a record are written in the order given, which is byte order (keptBy before kind). A text that
-/// is not UTF-8 is refused, as nlohmann refuses it. It writes the structure and skips the presentation (DS-399): a
+/// is not UTF-8 is refused with std::runtime_error, as nlohmann refuses it. It writes the structure and skips the presentation (DS-399): a
 /// paragraph or a table is for a person, and JSON is for a program.
 class JsonSink final : public ISink {
  public:

@@ -72,7 +72,8 @@ class Parser {
   std::vector<std::string> expectedAt(const std::string& text, int line, int column);
   /// The file at `path` read whole and parsed as parseText does; a file it cannot read throws std::runtime_error.
   ParsedFile parseFile(const std::string& path);
-  /// Every file of the language's extension under `directory`, recursively, in path order.
+  /// Every file of the language's extension under `directory`, recursively, in path order. A directory it cannot
+  /// walk throws std::filesystem::filesystem_error; a file it cannot read, std::runtime_error.
   std::vector<ParsedFile> parseDirectory(const std::string& directory);
 
  private:
