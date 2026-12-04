@@ -377,6 +377,25 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00847-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall size and centre a box, a lane, a message, a label and a notice by the characters of its text, not its bytes
+      text:
+        A label of accented letters takes as much room as a label of the same number of plain letters, as SVG and as
+        text.
+      rationale:
+        DS-866 (DCD-16): each accented letter is two bytes, so such a box was drawn wider than its text.
+      tags: render, driftcore
+      verification VER-00847-1 {
+        status: draft
+        title: An integration test draws, as text and as SVG, a box, an arrow label and a notice with accented letters and the same with plain ones, and finds the drawings the same size
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_width_by_characters.cpp::TestWidthByCharacters.ADrawingWithAccentedLabelsIsTheSameSizeAsOneWithPlainLetters
+      }
+    }
+
     requirement REQ-00875-1 {
       status: draft
       @refines SREQ-00021-1
@@ -1025,6 +1044,7 @@ package driftcore@drift {
     class Layout {
       @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00842-1
+      @requirement REQ-00847-1
       @requirement REQ-00007-2
       @requirement REQ-00342-1
       @requirement REQ-00343-1

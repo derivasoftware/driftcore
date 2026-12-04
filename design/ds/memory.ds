@@ -2834,3 +2834,11 @@ package driftcore@drift {
   }
   }
 }
+
+// The memory module's classes and who owns what: the arenas and regions that hold the data, and the plain columns,
+// strings, CSR graphs and bitsets laid out in them (DS-896).
+diagram CL_Memory {
+  kind: class
+  include: driftcore@drift@core::memory::*
+  show: ownership
+}

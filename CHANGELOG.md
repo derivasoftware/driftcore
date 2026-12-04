@@ -8,9 +8,28 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
-## 0.2.21
+## 0.2.25
 
 - The label of a straight-line edge is set where its text covers no box and no other label: beside its line, the longest segment first, at a few spots on either side. The SVG, its canvas and the terminal use one search (`LabelSpot`), so they agree. A drawing with nothing in the way does not change; a loop's label stays beyond it (DS-868, DIA-19 of driftspec's 0.3 analysis).
+
+## 0.2.24
+
+- In a sequence drawing, a frame always lies inside the frame that holds it. When an inner frame grows to fit a long label, each frame round it grows too; before, the inner frame stuck out on the right (DS-887, DIA-19 of driftspec's 0.3 analysis).
+
+## 0.2.23
+
+- The text module's class diagram is named CL_TextNamespace, like the other modules' namespace diagrams. Named CL_Text,
+  it left the render module's class Text without a diagram in argos's gate (W-CODE-NO-DESIGN, DS-896).
+
+## 0.2.22
+
+- A box, a lane, a message and a frame are as wide as their text's characters, not its bytes: an accented label
+  made its box too wide. Drawings with only plain letters do not change (DS-866).
+
+## 0.2.21
+
+- The design has a class diagram for the memory module, CL_Memory, and one for the text module, CL_Text. They were the
+  only two modules without one, so the viewer showed them empty (DS-896).
 
 ## 0.2.20
 

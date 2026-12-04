@@ -550,8 +550,8 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
               "</text>";
     }
     if (m->refs.count("span")) {
-      const int tx = self ? a.cx + SELF_W + 6 + static_cast<int>(m->label.size()) * M.CHAR_W + 6
-                          : (a.cx + b.cx) / 2 + static_cast<int>(m->label.size()) * 4 + 8;
+      const int tx = self ? a.cx + SELF_W + 6 + static_cast<int>(text::characters(m->label)) * M.CHAR_W + 6
+                          : (a.cx + b.cx) / 2 + static_cast<int>(text::characters(m->label)) * 4 + 8;
       const int ty = self ? ly + 12 : ly - 5;
       body += "<text class=\"pr-toggle pr-toggle-open\" x=\"" + num(tx) + "\" y=\"" + num(ty) + "\">\xE2\x96\xBE fold</text>";
       body += "<text class=\"pr-toggle pr-toggle-closed\" x=\"" + num(tx) + "\" y=\"" + num(ty) + "\">\xE2\x96\xB8 unfold</text>";
@@ -802,7 +802,7 @@ std::string Svg::draw(const Figure& figure) const {
   if (!notice.empty()) {
     const auto lines = text::linesOf(notice);
     size_t width = 0;
-    for (const auto& l : lines) width = std::max(width, l.size());
+    for (const auto& l : lines) width = std::max(width, text::characters(l));
     const int w = static_cast<int>(width) * M.CHAR_W + 2 * M.PAD_X;
     const int h = static_cast<int>(lines.size()) * M.LINE_H + 2 * M.PAD_X - 4;
     const int x = minX;
