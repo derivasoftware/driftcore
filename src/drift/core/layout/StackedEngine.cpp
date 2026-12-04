@@ -144,6 +144,19 @@ SequencePlacement StackedEngine::place(const SequenceGraph& graph) const {
     f.right = std::max(f.right, f.left + dividerW);
     width = std::max(width, f.right + S.marginX);
   }
+  // a frame holds the frames inside it (DS-887): one widened for its own label widens each frame round it, innermost
+  // first, so a frame never sticks out past the frame that holds it
+  std::vector<Frame*> deepestFirst;
+  for (Frame& f : frames) deepestFirst.push_back(&f);
+  std::stable_sort(deepestFirst.begin(), deepestFirst.end(), [](const Frame* a, const Frame* b) { return a->depth > b->depth; });
+  for (Frame* outer : deepestFirst) {
+    for (const Frame& inner : frames) {
+      if (&inner == outer || inner.depth <= outer->depth || inner.first < outer->first || outer->last < inner.last) continue;
+      outer->left = std::min(outer->left, inner.left - S.frameInset);
+      outer->right = std::max(outer->right, inner.right + S.frameInset);
+    }
+    width = std::max(width, outer->right + S.marginX);
+  }
 
   // what was placed
   out.lanes.reserve(count);

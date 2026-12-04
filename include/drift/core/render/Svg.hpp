@@ -51,6 +51,9 @@ class Svg {
   /// Where a label the router did not place starts (DS-863): beside the middle of the segment Route::labelSegment
   /// chooses, a `loop`'s a little lower. One place for the drawing and for the canvas that must hold it.
   static Point besideTheMiddle(const std::vector<Point>& points, bool loop);
+  /// How wide the widest of `lines` is written as a label or a container's name: 11 px text (DS-891).
+  int labelWidth(const std::vector<std::string>& lines) const;
+  int nameWidth(const std::string& name) const;
   /// A number written in whole pixels.
   static std::string num(int v) { return std::to_string(v); }
   /// A position computed in doubles, drawn in whole pixels.

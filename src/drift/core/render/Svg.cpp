@@ -23,6 +23,17 @@ namespace drift {
 namespace core {
 namespace render {
 
+int Svg::labelWidth(const std::vector<std::string>& lines) const {
+  std::size_t widest = 0;
+  for (const auto& l : lines) widest = std::max(widest, text::characters(l));
+  return static_cast<int>(widest) * metrics_.CHAR_W * 11 / 12;  // 11 px text in the 12 px font's advance
+}
+
+int Svg::nameWidth(const std::string& name) const {
+  const int n = static_cast<int>(text::characters(name));
+  return labelWidth({name}) + (2 * n + 4) / 5;  // a container's name is spaced .4 px a letter (the theme's .pr-header), rounded up
+}
+
 Point Svg::besideTheMiddle(const std::vector<Point>& points, bool loop) {
   const auto [a, b] = Route::labelSegment(points, loop);
   return {(a.x + b.x) / 2 + 6, (a.y + b.y) / 2 + (loop ? 4 : -4)};  // a loop's in the middle of it, clear of the one round it
@@ -248,7 +259,9 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
     // a lane band keeps square corners, so the next one shares its side (DS-664)
     out << "<rect x=\"" << r.x << "\" y=\"" << r.y << "\" width=\"" << r.w << "\" height=\"" << r.h << "\""
         << (shape == Notation::Shape::container ? " rx=\"6\"" : "") << "/>";
-    out << "<text class=\"pr-header\" x=\"" << r.x + 10 << "\" y=\"" << r.y + 15 << "\">" << text::escapeXml(n.label) << "</text>";
+    // a container's name is drawn over the lines, in draw(), on a patch of its colour (DS-891); a band keeps its own
+    if (shape == Notation::Shape::band)
+      out << "<text class=\"pr-header\" x=\"" << r.x + 10 << "\" y=\"" << r.y + 15 << "\">" << text::escapeXml(n.label) << "</text>";
   } else if (shape == Notation::Shape::note) {
     const int f = M.NOTE_FOLD;
     out << "<path d=\"M" << r.x << "," << r.y << " H" << r.x + r.w - f << " L" << r.x + r.w << "," << r.y + f << " V" << r.y + r.h << " H"
@@ -394,6 +407,9 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
       rows += "<tspan x=\"" + num(x) + "\" dy=\"" + num(i == 0 ? 0 : 14) + "\">" + text::escapeXml(lines[i]) + "</tspan>";
     out.label = "<text class=\"pr-edge-label\"" + std::string(left ? " text-anchor=\"end\"" : "") + " x=\"" + num(x) + "\" y=\"" + num(y) +
                 "\">" + (lines.size() == 1 ? text::escapeXml(e.label) : rows) + "</text>";
+    const int w = labelWidth(lines);
+    out.labelBox = Rect{left ? x - w - 3 : x - 3, y - 11, w + 6, 14 * static_cast<int>(lines.size())};
+    out.hasLabel = true;
   } else if (!e.label.empty() && points.size() >= 2) {
     const Point at = besideTheMiddle(points, e.from == e.to);
     const int x = at.x, y = at.y;
@@ -403,6 +419,8 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
       rows += "<tspan x=\"" + num(x) + "\" dy=\"" + num(i == 0 ? 0 : 14) + "\">" + text::escapeXml(lines[i]) + "</tspan>";
     out.label = "<text class=\"pr-edge-label\" x=\"" + num(x) + "\" y=\"" + num(y) + "\">" +
                 (lines.size() == 1 ? text::escapeXml(e.label) : rows) + "</text>";
+    out.labelBox = Rect{x - 3, y - 11, labelWidth(lines) + 6, 14 * static_cast<int>(lines.size())};
+    out.hasLabel = true;
   }
   const auto change = e.refs.find("change");
   const std::string changeClass = change == e.refs.end() ? "" : " pr-edge-change-" + change->second;
@@ -746,6 +764,18 @@ std::string Svg::draw(const Figure& figure) const {
     return da < db;
   });
   for (const Placed* f : frames) containers.push_back(emitNode(*f, px));
+  // each container's name, drawn over the lines on a patch of the container's colour (DS-891)
+  std::vector<std::string> names;
+  std::vector<Rect> inside;
+  for (const Placed* f : frames) {
+    if (notation_.shapeOf(f->node->kind) != Notation::Shape::container) continue;
+    const Rect& r = f->rect;
+    inside.push_back(r);
+    if (f->node->label.empty()) continue;
+    names.push_back("<g class=\"pr-container pr-container-name\" data-for=\"" + text::escapeXml(f->node->id) + "\"><rect class=\"pr-label-back pr-on-container\" style=\"fill: var(--pr-container-fill); stroke: none\" x=\"" +
+                    num(r.x + 6) + "\" y=\"" + num(r.y + 3) + "\" width=\"" + num(nameWidth(f->node->label) + 8) + "\" height=\"16\" rx=\"2\"/>" +
+                    "<text class=\"pr-header\" x=\"" + num(r.x + 10) + "\" y=\"" + num(r.y + 15) + "\">" + text::escapeXml(f->node->label) + "</text></g>");
+  }
   for (const auto& p : lay.placed) {
     if (!notation_.isFrame(p.node->kind)) leaves.push_back(emitNode(p, px));
   }
@@ -760,7 +790,14 @@ std::string Svg::draw(const Figure& figure) const {
     }
     EdgeMarkup m = emitEdge(doc.edges[i], r->second, px);
     paths.push_back(m.path);
-    if (!m.label.empty()) labels.push_back(m.label);
+    if (!m.label.empty()) {  // on a patch of what lies under it, so no line crosses it, nor the gaps between its words (DS-891)
+      const Rect& b = m.labelBox;
+      const int cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      const bool onContainer = std::any_of(inside.begin(), inside.end(), [&](const Rect& r) { return r.x <= cx && cx <= r.x + r.w && r.y <= cy && cy <= r.y + r.h; });
+      labels.push_back("<g class=\"pr-edge-label-group\"><rect class=\"pr-label-back" + std::string(onContainer ? " pr-on-container" : "") +
+                       "\" style=\"fill: var(" + std::string(onContainer ? "--pr-container-fill" : "--pr-box-fill") + ")\" x=\"" + num(b.x) +
+                       "\" y=\"" + num(b.y) + "\" width=\"" + num(b.w) + "\" height=\"" + num(b.h) + "\" rx=\"2\"/>" + m.label + "</g>");
+    }
   }
   std::string notice = doc.notice;
   if (!missing.empty()) {
@@ -797,6 +834,7 @@ std::string Svg::draw(const Figure& figure) const {
   out << "<style>" << style_ << "</style>\n<defs>" << markers(px) << (bothEnds ? startMarkers(px) : "") << "</defs>\n";
   for (const auto& s : containers) out << s << "\n";
   for (const auto& s : paths) out << s << "\n";
+  for (const auto& s : names) out << s << "\n";
   for (const auto& s : leaves) out << s << "\n";
   for (const auto& s : labels) out << s << "\n";
   if (!noticeBlock.empty()) out << noticeBlock << "\n";
