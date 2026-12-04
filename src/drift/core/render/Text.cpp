@@ -115,7 +115,7 @@ void Text::box(Grid& g, const Placed& p) const {
   }
   if (shape == Notation::Shape::diamond) {  // its label between angle brackets, at the centre (DS-664)
     const std::string mark = "<" + n.label + ">";
-    g.text(r.x + std::max(0, (r.w - static_cast<int>(mark.size())) / 2), r.y + r.h / 2, mark, kName);
+    g.text(r.x + std::max(0, (r.w - static_cast<int>(text::characters(mark))) / 2), r.y + r.h / 2, mark, kName);
     return;
   }
   if (shape == Notation::Shape::note) {
@@ -326,7 +326,7 @@ Grid Text::sequenceGrid(const Figure& figure) const {
       g.put(hi - 1, y, "\xE2\x96\xB6", colour);  // ▶
     else
       g.put(lo + 1, y, "\xE2\x97\x80", colour);  // ◀
-    g.text((lo + hi) / 2 - static_cast<int>(label.size()) / 2, y - 1, label, labelColour);
+    g.text((lo + hi) / 2 - static_cast<int>(text::characters(label)) / 2, y - 1, label, labelColour);
   }
   return g;
 }
