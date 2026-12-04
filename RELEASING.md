@@ -1,8 +1,7 @@
 # Releasing driftcore, and what a consumer pins
 
 driftcore publishes to GitLab's own package registry, this project's generic packages, and nowhere else: not
-GitHub, not a public index (the Owner's rule, 2026-11-28). No version is tagged yet; driftcore's first tag goes
-out with DriftSpec 0.3, and that step is the Owner's.
+GitHub, not a public index (the Owner's rule, 2026-11-28). Merging a version publishes it and tags it.
 
 ## Versions
 
@@ -37,7 +36,12 @@ So every merge request proves its release. On main, `release-publish` uploads th
     ${CI_API_V4_URL}/projects/76/packages/generic/driftcore/<v>/<file>
 
 It publishes a final `X.Y.Z` only, and never twice: a version already in the registry is left as it is, because
-a published version is immutable. A re-run of a main pipeline publishes nothing new.
+a published version is immutable. A re-run of a main pipeline publishes nothing new. The registry holds the versions
+since 0.1.24.
+
+Main's pipeline also tags the merge commit `v<v>` on GitLab, when the push changed `version.json`: ci-templates'
+`version-tag` job, since 0.1.45. The tag's message is `driftcore <v>`. A tag that already exists is left alone, and
+`VERSION_TAG: "0"` in `.gitlab-ci.yml` turns the job off.
 
 ## What a consumer pins
 
@@ -53,7 +57,6 @@ a published version is immutable. A re-run of a main pipeline publishes nothing 
   consumer's release build leaves `FLEET_REGISTRY` unset for driftcore. To be decided with DriftSpec 0.3's
   release, not before.
 
-## The first tag (with DriftSpec 0.3)
+## Going public
 
-When the Owner says so: tag the commit of the published version `v<v>` on GitLab, with its `RELEASE-NOTES-<v>.md`
-as the tag's message. Making the repository public is a separate decision, also the Owner's.
+A tag on GitLab is not a public step. Making the repository public is a separate decision, the Owner's.
