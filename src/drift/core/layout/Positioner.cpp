@@ -43,7 +43,9 @@ void Positioner::place(Layering& L, int available) const {
       cursor += gapAfter(v);
     }
   }
-  auto centre = [&](int v) { return x[v] + widths[v] / 2; };
+  // a node is centred by its box, without the loops beside it
+  auto half = [&](int v) { return (widths[v] - (L.beside.empty() ? 0 : L.beside[v])) / 2; };
+  auto centre = [&](int v) { return x[v] + half(v); };
   const bool inColumns = !L.column.empty();  // the kids of lanes: each in its lane's column, no pulling (DS-664)
   if (inColumns) {
     columns(L);
@@ -61,7 +63,7 @@ void Positioner::place(Layering& L, int available) const {
         }
         long sum = 0;
         for (int u : neighbours[v]) sum += centre(u);
-        wanted[i] = static_cast<int>(sum / static_cast<long>(neighbours[v].size())) - widths[v] / 2;
+        wanted[i] = static_cast<int>(sum / static_cast<long>(neighbours[v].size())) - half(v);
       }
       for (size_t i = 0; i < row.size(); ++i) {
         const int v = row[i];

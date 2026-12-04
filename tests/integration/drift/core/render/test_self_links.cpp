@@ -82,4 +82,15 @@ TEST_F(TestSelfLinks, ALabelInAnSvgIsClearOfTheLoopRoundIt) {
   EXPECT_LT(baseline, bottom);
 }
 
+TEST_F(TestSelfLinks, ABoxWithALoopStaysCentredOverTheBoxUnderIt) {
+  const auto doc = drift::core::render::IrDocument::parse(R"J({"ir": 1, "title": "centred", "kind": "class",
+    "nodes": [{"id": "a", "kind": "box", "label": "Node"}, {"id": "c", "kind": "box", "label": "A wider box under it"}],
+    "edges": [{"from": "a", "to": "a", "kind": "link", "label": "children of the node"}, {"from": "a", "to": "c", "kind": "link"}]})J");
+  const auto metrics = drift::core::render::Metrics::svg(theme_.measures(drift::core::theme::Sink::svg));
+  const auto lay = drift::core::render::Layout(metrics, notation_).place(doc, 0, true);
+  std::map<std::string, int> centre;
+  for (const auto& p : lay.placed) centre[p.node->id] = p.rect.x + p.rect.w / 2;
+  EXPECT_NEAR(centre["a"], centre["c"], 1);
+}
+
 }  // namespace

@@ -53,6 +53,7 @@ package driftcore@drift {
           tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.TheNextBoxStartsPastTheLoopsAndALoopGoesRoundTheLabelBeforeIt
           tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.TheCanvasOfAnSvgHoldsTheLabel
           tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.ALabelInAnSvgIsClearOfTheLoopRoundIt
+          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.ABoxWithALoopStaysCentredOverTheBoxUnderIt
       }
     }
 
@@ -540,6 +541,7 @@ package driftcore@drift {
       @requirement REQ-00210-2
       + real: int
       + local: std::map<int, int>
+      + beside: std::vector<int>              // what of the width of each node its loops take
       + widths: std::vector<int>
       + heights: std::vector<int>
       + layer: std::vector<int>

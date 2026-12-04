@@ -17,10 +17,11 @@ Layering Layerer::of(const Component& c, const std::vector<Rect>& rel) const {
   std::map<int, int> local;
   for (int i = 0; i < real; ++i) local[c.nodes[i]] = i;
   // sizes: pseudo nodes take no room
-  std::vector<int> widths, heights;
+  std::vector<int> widths, heights, beside;
   for (int k : c.nodes) {
     const auto loops = c.beside.find(k);  // what stands beside it starts past its loops
-    widths.push_back(k < 0 ? 0 : rel[k].w + (loops == c.beside.end() ? 0 : loops->second));
+    beside.push_back(k < 0 || loops == c.beside.end() ? 0 : loops->second);
+    widths.push_back(k < 0 ? 0 : rel[k].w + beside.back());
     heights.push_back(k < 0 ? 0 : rel[k].h);
   }
   // break cycles: an edge that closes a cycle in a DFS over model order is reversed
@@ -118,6 +119,8 @@ Layering Layerer::of(const Component& c, const std::vector<Rect>& rel) const {
   Layering L;
   L.real = real;
   L.local = std::move(local);
+  beside.resize(widths.size(), 0);  // a channel has no loops
+  L.beside = std::move(beside);
   L.widths = std::move(widths);
   L.heights = std::move(heights);
   L.layer = std::move(layer);
