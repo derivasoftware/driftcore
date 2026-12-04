@@ -8,6 +8,10 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
+## 0.2.21
+
+- In a sequence drawing, a frame always lies inside the frame that holds it. When an inner frame grows to fit a long label, each frame round it grows too; before, the inner frame stuck out on the right (DS-887, DIA-19 of driftspec's 0.3 analysis).
+
 ## 0.2.20
 
 - A theme is refused when its palette lacks any of the ten tokens the terminal's roles name, or writes one in another
