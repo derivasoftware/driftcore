@@ -8,6 +8,10 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.8
+
+- In an SVG drawing, an else's label is drawn under its line and inside its frame, which is as wide as its longest label (DS-582).
+
 ## 0.2.7
 
 - The nightly memory jobs (and their manual steps in a merge request) run every test under ASan, UBSan and

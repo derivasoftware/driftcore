@@ -43,10 +43,11 @@ SequenceProjection::SequenceProjection(const IrDocument& doc, const Notation& no
     atAMessage(n.span.first, "the start of a frame");
     atAMessage(n.span.second, "the end of a frame");
     if (n.span.second < n.span.first) throw std::invalid_argument("a frame of a sequence ends before it starts");
-    layout::SequenceBlock b{n.span.first, n.span.second, n.classifier.size(), n.label.size(), {}};
+    layout::SequenceBlock b{n.span.first, n.span.second, n.classifier.size(), n.label.size(), {}, 0};
     for (const auto& d : n.dividers) {
       atAMessage(d.first, "a divider of a frame");
       b.dividers.push_back(d.first);
+      b.dividerLength = std::max(b.dividerLength, d.second.size());
     }
     graph_.blocks.push_back(b);
   }
