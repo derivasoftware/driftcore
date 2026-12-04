@@ -8,6 +8,11 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.4
+
+- A message a sequence's last lifeline sends itself has room for its whole label, in SVG and text: `helper(a)` was cut to
+  `helper(` (DIA-16, DS-849).
+
 ## 0.2.3
 
 - A member line of any length is drawn as SVG: one of 20,000 characters ended the program on a normal stack (DS-817).
