@@ -760,7 +760,7 @@ std::string Svg::draw(const Figure& figure) const {
   if (!notice.empty()) {
     const auto lines = text::linesOf(notice);
     size_t width = 0;
-    for (const auto& l : lines) width = std::max(width, l.size());
+    for (const auto& l : lines) width = std::max(width, text::characters(l));
     const int w = static_cast<int>(width) * M.CHAR_W + 2 * M.PAD_X;
     const int h = static_cast<int>(lines.size()) * M.LINE_H + 2 * M.PAD_X - 4;
     const int x = minX;

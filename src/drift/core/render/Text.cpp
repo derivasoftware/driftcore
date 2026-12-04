@@ -107,7 +107,7 @@ void Text::box(Grid& g, const Placed& p) const {
   }
   if (shape == Notation::Shape::diamond) {  // its label between angle brackets, at the centre (DS-664)
     const std::string mark = "<" + n.label + ">";
-    g.text(r.x + std::max(0, (r.w - static_cast<int>(mark.size())) / 2), r.y + r.h / 2, mark, kName);
+    g.text(r.x + std::max(0, (r.w - static_cast<int>(text::characters(mark))) / 2), r.y + r.h / 2, mark, kName);
     return;
   }
   if (shape == Notation::Shape::note) {
@@ -262,7 +262,7 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
     if (a.y == b.y) {
       std::string joined;
       for (const auto& l : lines) joined += (joined.empty() ? "" : ", ") + l;
-      g.text((a.x + b.x) / 2 - static_cast<int>(joined.size()) / 2, a.y - 1, joined, kMuted);
+      g.text((a.x + b.x) / 2 - static_cast<int>(text::characters(joined)) / 2, a.y - 1, joined, kMuted);
     } else {
       for (size_t i = 0; i < lines.size(); ++i) g.text(a.x + 2, (a.y + b.y) / 2 + static_cast<int>(i), lines[i], kMuted);
     }

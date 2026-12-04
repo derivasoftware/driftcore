@@ -352,7 +352,7 @@ package driftcore@drift {
     requirement REQ-00847-1 {
       status: draft
       @refines SREQ-00021-1
-      title: The renderers shall size a box, a lane and a message by the characters of its text, not its bytes
+      title: The renderers shall size and centre a box, a lane, a message, a label and a notice by the characters of its text, not its bytes
       text:
         A label of accented letters takes as much room as a label of the same number of plain letters, as SVG and as
         text.
@@ -361,10 +361,11 @@ package driftcore@drift {
       tags: render, driftcore
       verification VER-00847-1 {
         status: draft
-        title: A unit test draws two boxes whose labels have the same number of characters, one with accents, and finds them the same width
+        title: Unit tests draw two boxes, and two notices, whose texts have the same number of characters, one with accents, and find them the same width
         method: test
         tests:
           tests/unit/drift/core/render/test_layout_characters.cpp::TestLayoutCharacters.ALabelWithAccentsMakesABoxAsWideAsTheSameLabelWithout
+          tests/unit/drift/core/render/test_layout_characters.cpp::TestLayoutCharacters.ANoticeWithAccentsGetsABoxAsWideAsTheSameNoticeWithout
       }
     }
 

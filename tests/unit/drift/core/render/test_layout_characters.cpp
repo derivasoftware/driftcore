@@ -4,6 +4,7 @@
 #include <string>
 
 #include "drift/core/render/Ir.hpp"
+#include "drift/core/render/Svg.hpp"
 #include "drift/core/render/Text.hpp"
 #include "drift/core/text/Text.hpp"
 #include "drift/core/theme/Theme.hpp"
@@ -31,6 +32,21 @@ TEST(TestLayoutCharacters, ALabelWithAccentsMakesABoxAsWideAsTheSameLabelWithout
     return widest;
   };
   EXPECT_EQ(widthOf("Ñandú café ñ, Ñandú café ñ, Ñandú café ñ"), widthOf("Nandu cafe n, Nandu cafe n, Nandu cafe n"));
+}
+
+/// The notice under an SVG drawing sits in a box as wide as its characters (REQ-00847-1), accents or not.
+TEST(TestLayoutCharacters, ANoticeWithAccentsGetsABoxAsWideAsTheSameNoticeWithout) {
+  const drift::core::theme::Theme theme{sketch::palette()};
+  const drift::core::render::Svg svg(theme, sketch::notation());
+  const auto widthOf = [&svg](const std::string& notice) {
+    const std::string drawn = svg.render(drift::core::render::IrDocument::parse(
+        R"({"notice":")" + notice + R"(","nodes":[{"id":"a","kind":"box","label":"A"}]})"));
+    const std::size_t box = drawn.find("<g class=\"pr-notice\">");
+    const std::size_t width = drawn.find("width=\"", box);
+    return box == std::string::npos ? std::string() : drawn.substr(width, drawn.find('"', width + 7) - width);
+  };
+  EXPECT_NE(widthOf("Nandu cafe n, Nandu cafe n"), "");
+  EXPECT_EQ(widthOf("Ñandú café ñ, Ñandú café ñ"), widthOf("Nandu cafe n, Nandu cafe n"));
 }
 
 }  // namespace
