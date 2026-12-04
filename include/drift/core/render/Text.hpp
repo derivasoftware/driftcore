@@ -129,6 +129,8 @@ class Text {
   Grid classGrid(const Figure& figure) const;
   /// Whether a node of the document is a lifeline.
   bool isSequence(const IrDocument& doc) const;
+  /// A label's lines written on one row, as a horizontal segment carries them (DS-863).
+  static std::string joinedOnARow(const std::vector<std::string>& lines);
   /// The grid keeps a one-cell margin on each side: the layout gets the rest.
   static int contentWidth(int maxWidth);
   /// A drawing that is a table (DS-251): a row of headings, a rule under it, and a row for each of its rows; a

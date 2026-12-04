@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <functional>
 #include <limits>
 #include <set>
@@ -16,6 +17,20 @@
 namespace drift {
 namespace core {
 namespace render {
+
+std::pair<Point, Point> Route::labelSegment(const std::vector<Point>& points, bool loop) {
+  if (loop && points.size() == 4) return {points[1], points[2]};
+  size_t best = 0;
+  int bestLen = -1;
+  for (size_t i = 1; i < points.size(); ++i) {
+    const int len = std::abs(points[i].x - points[i - 1].x) + std::abs(points[i].y - points[i - 1].y);
+    if (len > bestLen) {
+      bestLen = len;
+      best = i - 1;
+    }
+  }
+  return {points[best], points[best + 1]};
+}
 
 size_t Layout::longest(const std::vector<std::string>& lines) {
   size_t n = 0;

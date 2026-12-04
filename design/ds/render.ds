@@ -264,6 +264,10 @@ package driftcore@drift {
           tests/integration/drift/core/render/test_shared_canvas.cpp::TestSharedCanvas.APairDrawnWithOneCanvasSharesOneFrame
           tests/integration/drift/core/render/test_shared_canvas.cpp::TestSharedCanvas.TheCanvasIsTheFrameWithTheDrawingsMargin
           tests/integration/drift/core/render/test_shared_canvas.cpp::TestSharedCanvas.WithoutACanvasEachDrawingIsFramedByWhatItDraws
+          tests/integration/drift/core/render/test_canvas_holds_drawing.cpp::TestCanvasHoldsDrawing.AnArrowsLabelBesideItsMiddleIsInsideThePicture
+          tests/integration/drift/core/render/test_canvas_holds_drawing.cpp::TestCanvasHoldsDrawing.ALongLabelBetweenNarrowBoxesIsWholeInThePictureAndInText
+          tests/integration/drift/core/render/test_canvas_holds_drawing.cpp::TestCanvasHoldsDrawing.FramesNestedRoundTheFirstLaneAreInsideThePicture
+          tests/integration/drift/core/render/test_canvas_holds_drawing.cpp::TestCanvasHoldsDrawing.ALongBranchConditionOfAFrameIsInsideThePicture
       }
     }
 
@@ -628,6 +632,7 @@ package driftcore@drift {
       + owns many points: std::vector<Point>
       + curve: bool                          // a smooth curve through the points (DS-443)
       + label: std::optional<Point>          // where its label goes, when the router chose
+      + static labelSegment(points: std::vector<Point>, loop: bool) -> std::pair<Point, Point>   // the segment a label the router did not place is written beside, in SVG and text alike: the longest, a loop's far side (DS-863)
     }
 
     dataclass Placed {
@@ -1049,6 +1054,7 @@ package driftcore@drift {
       - static splitParams(text: std::string) -> std::vector<std::string>   // on top-level commas
       - static typed(type: std::string) -> std::string
       - static memberMarkup(line: std::string) -> std::pair<std::string, std::string>   // a member's line as coloured tspans
+      - static besideTheMiddle(points: std::vector<Point>, loop: bool) -> Point   // where a label the router did not place starts (DS-863)
       - static num(v: int) -> std::string                            // and a double: whole pixels
       - emitNode(p: Placed, px: std::string) -> std::string          // a box, a container, a lane band, a note, a diamond or a ring where it was placed
       - emitEdge(e: IrEdge, route: Route, px: std::string) -> EdgeMarkup   // drawn as the notation says its kind is
@@ -1094,6 +1100,7 @@ package driftcore@drift {
       - box(g: Grid, p: Placed) -> void                                 // its frame, its header and its sections
       - container(g: Grid, p: Placed) -> void                           // its frame and its label: a container's, or a lane band's
       - static marker(tip: EdgeTip, dx: int, dy: int) -> std::string   // the glyph of a tip entering its end moving in (dx, dy)
+      - static joinedOnARow(lines: std::vector<std::string>) -> std::string   // a label's lines on one row (DS-863)
       - edge(g: Grid, e: IrEdge, route: Route, byId: std::map<std::string, const Placed*>) -> void
       - sequenceGrid(figure: Figure) -> Grid                            // lifelines as columns, messages as rows, where its figure placed them
       - classGrid(figure: Figure) -> Grid                              // the boxes and edges where the figure placed them
