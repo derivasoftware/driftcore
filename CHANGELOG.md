@@ -8,6 +8,10 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.5
+
+- What keeps a reference to a notation, a document or a parsed file refuses a temporary one where it is made: `Svg(theme, Notation())` and `TreeReader(parser.parseText(...))` no longer compile. They read freed memory before. A temporary used and dropped in one line is refused too: hold it in a variable (DS-864).
+
 ## 0.2.4
 
 - A syntax error under any number of nested blocks is found on any stack: the search for it called itself once per level, and a broken file 60,000 levels deep ended the Python process (DS-830).
