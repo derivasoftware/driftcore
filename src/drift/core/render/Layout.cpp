@@ -82,6 +82,9 @@ LayoutResult Layout::place(const IrDocument& doc, int maxWidth, bool asItsKind) 
       roots.push_back(static_cast<int>(i));
     }
   }
+  std::map<std::string, int> loops;  // several loops of a node need a height each: it is tall enough for their ends
+  for (const IrEdge& e : doc.edges)
+    if (e.from == e.to) ++loops[e.from];
   // the number each node takes in the order the graph is read (the root is 0); a node no root reaches has none
   std::vector<std::size_t> number(n, layout::Edge::none);
   std::size_t next = 1;
@@ -97,6 +100,8 @@ LayoutResult Layout::place(const IrDocument& doc, int maxWidth, bool asItsKind) 
       const Rect r = sizeOf(node);
       f.w = r.w;
       f.h = r.h;
+      const auto own = loops.find(node.id);
+      if (own != loops.end() && own->second > 1) f.h = std::max(r.h, 2 * (own->second + 1) * m_.LANE);
     }
     for (int c : children[i]) f.kids.push_back(frameOf(c));
     return f;
@@ -154,7 +159,7 @@ LayoutResult Layout::place(const IrDocument& doc, int maxWidth, bool asItsKind) 
 double Layout::loopLabel(const IrEdge& e) const {
   if (e.from != e.to) return 0;
   std::size_t widest = 0;
-  for (const auto& line : text::linesOf(e.label)) widest = std::max(widest, line.size());
+  for (const auto& line : text::linesOf(e.label)) widest = std::max(widest, text::characters(line));
   if (e.refs.count("change")) widest += 2;  // the mark before it
   return widest == 0 ? 0 : static_cast<double>((widest + 2) * m_.CHAR_W);
 }

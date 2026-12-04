@@ -135,9 +135,9 @@ class Layout {
   /// The longest of `lines`, in characters as written (DS-477).
   static size_t longest(const std::vector<std::string>& lines);
   /// The least rectangle holding the origin and everything `result` placed and routed (DS-524).
+  static Rect boundsOf(const LayoutResult& result);
   /// How wide the label of an edge of a node with itself is, with a little air; 0 for any other edge.
   double loopLabel(const IrEdge& e) const;
-  static Rect boundsOf(const LayoutResult& result);
 
   Metrics m_;
   const Notation& notation_;

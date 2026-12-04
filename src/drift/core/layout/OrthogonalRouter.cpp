@@ -70,7 +70,8 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     // each at a height of its own, the outer ones wider: a tip at an end belongs to one loop
     const int in = r.h * (many[f] - nth[f]++) / (2 * (many[f] + 1));
     const int top = r.y + in;
-    const int bottom = r.y + r.h - std::max(1, in);  // on the box, however few lines it has
+    // on the box, however few lines it has; several are off its corners too
+    const int bottom = r.y + r.h - (many[f] > 1 ? in + 1 : std::max(1, in));
     out[i] = {{r.x + r.w, top}, {r.x + r.w + reach, top}, {r.x + r.w + reach, bottom}, {r.x + r.w, bottom}};
   }
   std::map<std::pair<size_t, bool>, Point> anchors;

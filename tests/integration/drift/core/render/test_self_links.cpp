@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 
 #include "drift/core/render/Figure.hpp"
@@ -91,6 +92,39 @@ TEST_F(TestSelfLinks, ABoxWithALoopStaysCentredOverTheBoxUnderIt) {
   std::map<std::string, int> centre;
   for (const auto& p : lay.placed) centre[p.node->id] = p.rect.x + p.rect.w / 2;
   EXPECT_NEAR(centre["a"], centre["c"], 1);
+}
+
+TEST_F(TestSelfLinks, EachLoopOfAShortBoxInTextHasRowsOfItsOwnOffTheCorners) {
+  const auto doc = drift::core::render::IrDocument::parse(kLoops);
+  const auto metrics = drift::core::render::Metrics::text(theme_.measures(drift::core::theme::Sink::text));
+  const auto lay = drift::core::render::Layout(metrics, notation_).place(doc, 0, false);
+  drift::core::render::Rect box;
+  for (const auto& p : lay.placed)
+    if (p.node->id == "a") box = p.rect;
+  std::set<int> rows;
+  for (const std::size_t edge : {0, 1})
+    for (const int y : {lay.routes.at(edge).points.front().y, lay.routes.at(edge).points.back().y}) {
+      rows.insert(y);
+      EXPECT_GT(y, box.y);
+      EXPECT_LT(y, box.y + box.h - 1);
+    }
+  EXPECT_EQ(rows.size(), 4u);
+}
+
+TEST_F(TestSelfLinks, ALabelWithAccentsTakesTheRoomOfItsCharacters) {
+  const auto right = [&](const std::string& label) {
+    const auto doc = drift::core::render::IrDocument::parse(
+        R"J({"ir": 1, "title": "t", "kind": "class", "nodes": [{"id": "a", "kind": "box", "label": "Node"}, {"id": "b", "kind": "box", "label": "Right"},
+        {"id": "c", "kind": "box", "label": "Under"}], "edges": [{"from": "a", "to": "c", "kind": "link"}, {"from": "b", "to": "c", "kind": "link"},
+        {"from": "a", "to": "a", "kind": "link", "label": ")J" + label + R"J("}]})J");
+    const auto metrics = drift::core::render::Metrics::svg(theme_.measures(drift::core::theme::Sink::svg));
+    const auto lay = drift::core::render::Layout(metrics, notation_).place(doc, 0, true);
+    int x = 0;
+    for (const auto& p : lay.placed)
+      if (p.node->id == "b") x = p.rect.x;
+    return x;
+  };
+  EXPECT_EQ(right("\xC3\xA1\xC3\xA9\xC3\xAD"), right("aei"));  // three accented letters, two bytes each
 }
 
 TEST_F(TestSelfLinks, EachLoopOfABoxStartsAndEndsAtAPointOfItsOwn) {

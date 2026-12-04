@@ -349,7 +349,7 @@ Grid Text::classGrid(const Figure& figure) const {
     if (e.from == e.to && !e.label.empty()) {  // a loop's label is written beyond it: the canvas holds it whole
       int far = 0, wide = 0;
       for (const auto& pt : r.second.points) far = std::max(far, pt.x);
-      for (const auto& line : text::linesOf(e.label)) wide = std::max(wide, static_cast<int>(line.size()));
+      for (const auto& line : text::linesOf(e.label)) wide = std::max(wide, static_cast<int>(text::characters(line)));
       maxX = std::max(maxX, far + 2 + wide + 2);
     }
     for (const auto& pt : r.second.points) {

@@ -690,7 +690,7 @@ std::string Svg::draw(const Figure& figure) const {
     int far = 0, low = 0;
     std::size_t wide = 0;
     for (const auto& pt : r.second.points) far = std::max(far, pt.x), low = std::max(low, pt.y);
-    for (const auto& line : text::linesOf(e.label)) wide = std::max(wide, line.size());
+    for (const auto& line : text::linesOf(e.label)) wide = std::max(wide, text::characters(line));
     if (wide > 0) extend(far + 6 + static_cast<int>(wide) * M.CHAR_W, low);
   }
   if (figure.canvas) {  // the frame the caller gives, whatever this drawing holds: a pair drawn alike (DS-549)
