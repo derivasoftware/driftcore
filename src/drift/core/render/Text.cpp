@@ -181,6 +181,21 @@ std::string Text::marker(EdgeTip tip, int dx, int dy) {
   return dy < 0 ? "\xE2\x96\xB2" : dy > 0 ? "\xE2\x96\xBC" : dx < 0 ? "\xE2\x97\x80" : "\xE2\x96\xB6";  // ▲ ▼ ◀ ▶
 }
 
+std::vector<Point> Text::stepOff(const IrEdge& e, std::vector<Point> points, const std::map<std::string, const Placed*>& byId) {
+  if (e.from == e.to || points.empty()) return points;  // a loop leaves by the right side and comes back: no border to step off
+  // an anchor on a top or left border names the border cell itself: step outside it
+  const auto outside = [&](Point& p, const std::string& id) {
+    const auto it = byId.find(id);
+    if (it == byId.end()) return;
+    const Rect& r = it->second->rect;
+    if (p.y == r.y) p.y -= 1;
+    if (p.x == r.x) p.x -= 1;
+  };
+  outside(points.front(), e.from);
+  outside(points.back(), e.to);
+  return points;
+}
+
 void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId,
                 const std::optional<LabelPlace>& spot) const {
   const TextPen& pen = pen_;
@@ -193,20 +208,8 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
   const bool removed = change != e.refs.end() && change->second == "removed";
   const bool dashed = removed || style.dashed;
   const std::string edgeColor = change == e.refs.end() ? std::string(kEdge) : pen.changeMarkOf(change->second).colour;
-  // an anchor on a top or left border names the border cell itself: step outside it
-  auto outside = [&](Point& p, const std::string& id, bool first) {
-    const auto it = byId.find(id);
-    if (it == byId.end()) return;
-    const Rect& r = it->second->rect;
-    if (p.y == r.y) p.y -= 1;
-    if (p.x == r.x) p.x -= 1;
-    (void)first;
-  };
-  const bool loop = e.from == e.to;  // it leaves by the right side and comes back: no border to step off
-  if (!loop) {
-    outside(route.points.front(), e.from, true);
-    outside(route.points.back(), e.to, false);
-  }
+  const bool loop = e.from == e.to;
+  route.points = stepOff(e, route.points, byId);
   std::vector<Point>& pts = route.points;
   for (size_t i = 1; i < pts.size(); ++i) {
     const Point a = pts[i - 1], b = pts[i];
@@ -354,8 +357,11 @@ Grid Text::classGrid(const Figure& figure) const {
   written.gap = 2, written.liftLevel = 1, written.drop = 1, written.joinOnLevel = true, written.centreOnLevel = true;
   const LabelSpot labelSpot(written);
   std::vector<Rect> boxes, taken;
-  for (const auto& p : lay.placed)
+  std::map<std::string, const Placed*> byId;
+  for (const auto& p : lay.placed) {
+    byId[p.node->id] = &p;
     if (!notation_.isFrame(p.node->kind)) boxes.push_back(p.rect);
+  }
   std::map<size_t, LabelPlace> spots;
   for (size_t i = 0; i < doc.edges.size(); ++i) {
     const auto r = lay.routes.find(i);
@@ -363,11 +369,12 @@ Grid Text::classGrid(const Figure& figure) const {
     const auto change = e.refs.find("change");
     if (r == lay.routes.end() || (e.label.empty() && change == e.refs.end()) || e.from == e.to || r->second.points.size() < 2) continue;
     const auto lines = text::linesOf(change == e.refs.end() ? e.label : pen_.changeMarkOf(change->second).mark + std::string(" ") + e.label);
-    const auto [a, b] = Route::labelSegment(r->second.points, false);
+    const std::vector<Point> pts = stepOff(e, r->second.points, byId);  // as edge draws it
+    const auto [a, b] = Route::labelSegment(pts, false);
     const int w = static_cast<int>(text::characters(joinedOnARow(lines)));
     const LabelPlace first = a.y == b.y ? LabelPlace{Point{(a.x + b.x) / 2 - w / 2, a.y - 1}, true}  // as edge writes it
                                         : LabelPlace{Point{a.x + 2, (a.y + b.y) / 2}, false};
-    spots[i] = labelSpot.find(first, r->second.points, lines, boxes, taken);
+    spots[i] = labelSpot.find(first, pts, lines, boxes, taken);
     taken.push_back(labelSpot.boxOf(spots[i], lines));
   }
   for (const auto& r : lay.routes) {
@@ -406,8 +413,6 @@ Grid Text::classGrid(const Figure& figure) const {
     }
   }
   Grid g(minX, minY, maxX - minX + 1, maxY - minY + 1);
-  std::map<std::string, const Placed*> byId;
-  for (const auto& p : lay.placed) byId[p.node->id] = &p;
   // outer containers first, then edges, then boxes over the edges, then the labels
   std::vector<const Placed*> frames;
   for (const auto& p : lay.placed) {

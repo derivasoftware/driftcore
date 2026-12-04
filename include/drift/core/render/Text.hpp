@@ -136,6 +136,9 @@ class Text {
   bool isSequence(const IrDocument& doc) const;
   /// A label's lines written on one row, as a horizontal segment carries them (DS-863).
   static std::string joinedOnARow(const std::vector<std::string>& lines);
+  /// An edge's points with each end that sits on a top or left border stepped outside it, as the edge is drawn; a loop's
+  /// as they are.
+  static std::vector<Point> stepOff(const IrEdge& e, std::vector<Point> points, const std::map<std::string, const Placed*>& byId);
   /// The grid keeps a one-cell margin on each side: the layout gets the rest.
   static int contentWidth(int maxWidth);
   /// A drawing that is a table (DS-251): a row of headings, a rule under it, and a row for each of its rows; a

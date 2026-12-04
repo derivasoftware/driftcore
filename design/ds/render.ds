@@ -1187,6 +1187,7 @@ package driftcore@drift {
       - static marker(tip: EdgeTip, dx: int, dy: int) -> std::string   // the glyph of a tip entering its end moving in (dx, dy)
       - static joinedOnARow(lines: std::vector<std::string>) -> std::string   // a label's lines on one row (DS-863)
       - edge(g: Grid, e: IrEdge, route: Route, byId: std::map<std::string, const Placed*>, spot: std::optional<LabelPlace>) -> void
+      - static stepOff(e: IrEdge, points: std::vector<Point>, byId: std::map<std::string, const Placed*>) -> std::vector<Point>   // each end on a top or left border stepped outside it
       - sequenceGrid(figure: Figure) -> Grid                            // lifelines as columns, messages as rows, where its figure placed them
       - classGrid(figure: Figure) -> Grid                              // the boxes and edges where the figure placed them
       - isSequence(doc: IrDocument) -> bool                             // a node of it is a lane, as the notation reads it
