@@ -133,6 +133,8 @@ changelog:
 release-build:
   stage: test
   rules:
+    - if: $ARGOS_ON_DEMAND
+      when: never
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
@@ -146,6 +148,8 @@ release-publish:
   interruptible: false
   needs: [release-build]
   rules:
+    - if: $ARGOS_ON_DEMAND
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
     - |
@@ -192,8 +196,18 @@ release-publish:
       fi
       clang++ --version | head -1
 
+# They run on main when a pipeline sets ARGOS_ON_DEMAND=memory: the nightly schedule does, and a pipeline started by
+# hand may. That switch (ci-templates' base.yml) sends every other job aside, so such a run publishes nothing. In a
+# merge request they are
+# optional manual steps: anyone may start one with a click, and none blocks the pipeline or the merge. A merge request's
+# pipeline must take under five minutes (the Owner, 2026-12-04, DS-869), and these take 6 to 15 minutes each.
 .memory:
-  extends: [.on-mr, .ccache]
+  extends: [.ccache]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ARGOS_ON_DEMAND == "memory"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+      allow_failure: true
   stage: test
   needs: []
   variables:

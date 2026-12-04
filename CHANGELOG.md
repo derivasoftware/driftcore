@@ -8,6 +8,12 @@ A version heading carries no marker: every merged version is published to this p
 (release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
 first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
 
+## 0.2.5
+
+- CI: the memory jobs (checked builds with gcc and clang, ThreadSanitizer, memcheck, coverage, fuzzing) run on main
+  every night. In a merge request they are optional steps started by hand, which never block it, so its pipeline
+  is short (DS-869).
+
 ## 0.2.4
 
 - A syntax error under any number of nested blocks is found on any stack: the search for it called itself once per level, and a broken file 60,000 levels deep ended the Python process (DS-830).
