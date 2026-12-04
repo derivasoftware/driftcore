@@ -23,6 +23,11 @@ namespace drift {
 namespace core {
 namespace render {
 
+Point Svg::besideTheMiddle(const std::vector<Point>& points, bool loop) {
+  const auto [a, b] = Route::labelSegment(points, loop);
+  return {(a.x + b.x) / 2 + 6, (a.y + b.y) / 2 + (loop ? 4 : -4)};  // a loop's in the middle of it, clear of the one round it
+}
+
 std::string Svg::markerOf(EdgeTip tip) {
   switch (tip) {
     case Notation::Tip::triangle:
@@ -390,21 +395,8 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
     out.label = "<text class=\"pr-edge-label\"" + std::string(left ? " text-anchor=\"end\"" : "") + " x=\"" + num(x) + "\" y=\"" + num(y) +
                 "\">" + (lines.size() == 1 ? text::escapeXml(e.label) : rows) + "</text>";
   } else if (!e.label.empty() && points.size() >= 2) {
-    // beside the midpoint of the longest segment; a loop's beside its far side
-    size_t best = 0;
-    int bestLen = -1;
-    for (size_t i = 1; i < points.size(); ++i) {
-      const int len = std::abs(points[i].x - points[i - 1].x) + std::abs(points[i].y - points[i - 1].y);
-      if (len > bestLen) {
-        bestLen = len;
-        best = i - 1;
-      }
-    }
-    if (e.from == e.to && points.size() == 4) best = 1;
-    const Point a = points[best];
-    const Point b = points[best + 1];
-    const int x = (a.x + b.x) / 2 + 6;
-    const int y = (a.y + b.y) / 2 + (e.from == e.to ? 4 : -4);  // a loop's in the middle of it, clear of the one round it
+    const Point at = besideTheMiddle(points, e.from == e.to);
+    const int x = at.x, y = at.y;
     const auto lines = text::linesOf(e.label);
     std::string rows;
     for (size_t i = 0; i < lines.size(); ++i)
@@ -451,7 +443,20 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
 
   // ---- emission
   std::ostringstream out;
-  const int vx = 0, vy = 0, vw = width, vh = bottomY;
+  // the canvas holds every frame it draws (DS-863): a frame nested round the first lane reaches left of the lanes, and
+  // a frame's tag and condition may reach past the last
+  int left = 0, right = width;
+  for (const SequenceFrame& f : s.frames) {
+    const std::string& kind = f.node->classifier;
+    std::string condition = f.node->label;
+    if (condition.rfind(kind + " ", 0) == 0) condition = condition.substr(kind.size() + 1);  // as the frame writes it below
+    const int tabW = static_cast<int>(kind.size()) * 7 + 16;
+    left = std::min(left, f.left - 1);
+    right = std::max({right, f.right + 1, f.left + tabW + 10 + static_cast<int>(text::characters(condition)) * M.CHAR_W});
+    for (const SequenceDivider& d : f.dividers)  // "[else]" or "[a branch's condition]", written from the frame's left
+      right = std::max(right, f.left + 8 + static_cast<int>(text::characters(d.label) + 2) * M.CHAR_W);
+  }
+  const int vx = left, vy = 0, vw = right - left, vh = bottomY;
   out << "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"" << rootId << "\" viewBox=\"" << vx << " " << vy << " " << vw << " " << vh
       << "\" data-viewbox=\"" << vx << " " << vy << " " << vw << " " << vh << "\" width=\"" << vw << "\" height=\"" << vh
       << "\" style=\"max-width:100%;height:auto\" class=\"pr-diagram pr-sequence\" role=\"img\">\n";
@@ -693,11 +698,19 @@ std::string Svg::draw(const Figure& figure) const {
     if (r.second.label && r.first < doc.edges.size()) {  // a label the router placed, a loop's beside its box (DS-443)
       int widest = 0;
       const auto lines = text::linesOf(doc.edges[r.first].label);
-      for (const auto& l : lines) widest = std::max(widest, static_cast<int>(l.size()) * M.CHAR_W);
+      for (const auto& l : lines) widest = std::max(widest, static_cast<int>(text::characters(l)) * M.CHAR_W);
       const auto& pts = r.second.points;
       const bool left = !pts.empty() && r.second.label->x * 2 < pts.front().x + pts.back().x;  // as emitEdge sets it
       extend(r.second.label->x + (left ? -6 - widest : 6 + widest), r.second.label->y - 16);
       extend(r.second.label->x, r.second.label->y + 14 * static_cast<int>(lines.size()));
+    } else if (r.first < doc.edges.size() && !doc.edges[r.first].label.empty() && r.second.points.size() >= 2) {
+      // a label the router left unplaced is drawn beside the middle of the longest segment, and the canvas holds it (DS-863)
+      const Point at = besideTheMiddle(r.second.points, doc.edges[r.first].from == doc.edges[r.first].to);
+      const auto lines = text::linesOf(doc.edges[r.first].label);
+      int widest = 0;
+      for (const auto& l : lines) widest = std::max(widest, static_cast<int>(text::characters(l)) * M.CHAR_W);
+      extend(at.x + widest, at.y - 12);
+      extend(at.x, at.y + 4 + 14 * (static_cast<int>(lines.size()) - 1));
     }
   }
   if (lay.placed.empty()) extend(0, 0), extend(10, 10);

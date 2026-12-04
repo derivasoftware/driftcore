@@ -8,6 +8,10 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
+## 0.2.18
+
+- What a drawing writes lies inside its picture: a label left beside an arrow's middle, frames nested round a sequence's first lane, and in text a long label between narrow boxes; a sequence opened on its own takes its dark frame colours (DS-863).
+
 ## 0.2.17
 
 - The tests are built as one program per folder, not one per file (21 instead of 153), so the evidence job records

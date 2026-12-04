@@ -57,6 +57,7 @@ package driftcore@drift {
       tests:
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ADrawingCarriesTheStyleSheetItsThemeWrites
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ASequenceCarriesWhatItsThemeAddsForSequences
+        tests/integration/drift/core/render/test_canvas_holds_drawing.cpp::TestCanvasHoldsDrawing.ASequenceThatIsTheWholeDocumentTakesTheDarkFrameColours
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.TheTerminalDrawingColoursEachRoleAsItsThemeSays
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ABoxGrowsByTheThemesAdvanceForEachCharacter
     }

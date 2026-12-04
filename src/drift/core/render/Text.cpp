@@ -7,7 +7,9 @@
 #include <cstring>
 #include <map>
 #include <stdexcept>
+#include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "drift/core/render/ComposerFactory.hpp"
@@ -21,6 +23,12 @@
 namespace drift {
 namespace core {
 namespace render {
+
+std::string Text::joinedOnARow(const std::vector<std::string>& lines) {
+  std::string joined;
+  for (const auto& l : lines) joined += (joined.empty() ? "" : ", ") + l;
+  return joined;
+}
 
 /// `+ abstract run(model: Model) -> list<Finding>`: visibility coloured, types coloured.
 void Text::member(Grid& g, int x, int y, const std::string& line) const {
@@ -247,22 +255,11 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
     }
   }
   if (!e.label.empty() || change != e.refs.end()) {
-    size_t best = 0;
-    int bestLen = -1;
-    for (size_t i = 1; i < pts.size(); ++i) {
-      const int len = std::abs(pts[i].x - pts[i - 1].x) + std::abs(pts[i].y - pts[i - 1].y);
-      if (len > bestLen) {
-        bestLen = len;
-        best = i - 1;
-      }
-    }
-    if (loop && pts.size() == 4) best = 1;  // beside its far side, where the box does not cover it
-    const Point a = pts[best], b = pts[best + 1];
+    const auto [a, b] = Route::labelSegment(pts, loop);
     const auto lines = text::linesOf(change == e.refs.end() ? e.label : pen.changeMarkOf(change->second).mark + std::string(" ") + e.label);
     if (a.y == b.y) {
-      std::string joined;
-      for (const auto& l : lines) joined += (joined.empty() ? "" : ", ") + l;
-      g.text((a.x + b.x) / 2 - static_cast<int>(joined.size()) / 2, a.y - 1, joined, kMuted);
+      const std::string joined = joinedOnARow(lines);
+      g.text((a.x + b.x) / 2 - static_cast<int>(text::characters(joined)) / 2, a.y - 1, joined, kMuted);
     } else {
       for (size_t i = 0; i < lines.size(); ++i) g.text(a.x + 2, (a.y + b.y) / 2 + static_cast<int>(i), lines[i], kMuted);
     }
@@ -357,6 +354,20 @@ Grid Text::classGrid(const Figure& figure) const {
       minY = std::min(minY, pt.y - 2);
       maxX = std::max(maxX, pt.x + 2);
       maxY = std::max(maxY, pt.y + 2);
+    }
+    // and the label it writes beside the segment Route::labelSegment chooses, as edge writes it (DS-863)
+    if (r.second.points.size() < 2) continue;
+    const auto change = e.refs.find("change");
+    if (e.label.empty() && change == e.refs.end()) continue;
+    const auto lines = text::linesOf(change == e.refs.end() ? e.label : pen_.changeMarkOf(change->second).mark + std::string(" ") + e.label);
+    const auto [a, b] = Route::labelSegment(r.second.points, e.from == e.to);
+    if (a.y == b.y) {
+      const int w = static_cast<int>(text::characters(joinedOnARow(lines)));
+      minX = std::min(minX, (a.x + b.x) / 2 - w / 2 - 1);
+      maxX = std::max(maxX, (a.x + b.x) / 2 - w / 2 + w + 1);
+    } else {
+      for (const auto& l : lines) maxX = std::max(maxX, a.x + 2 + static_cast<int>(text::characters(l)) + 1);
+      maxY = std::max(maxY, (a.y + b.y) / 2 + static_cast<int>(lines.size()) + 1);
     }
   }
   Grid g(minX, minY, maxX - minX + 1, maxY - minY + 1);
