@@ -203,8 +203,9 @@ package driftcore@drift {
       @refines SREQ-00021-1
       title: A box drawing in SVG shall keep a box's head band inside its outline, so the outline shows whole in any palette
       text:
-        The band at the head of a box starts half the outline's width inside the outline, on its top and its sides. Its
-        fill, the page's colour in a light palette, then never covers the outline.
+        The band at the head of a box starts half the outline's width inside the outline, on its top and its sides; a band
+        that is the whole box ends inside the bottom too, with round corners. Its fill, the page's colour in a light
+        palette, then never covers the outline.
       rationale: The analysis before 0.3 (DIA-14, DS-860): in the light theme the band covered the top and sides of every box.
       tags: render, svg, driftcore
       verification VER-00874-1 {
@@ -213,6 +214,7 @@ package driftcore@drift {
         method: test
         tests:
           tests/integration/drift/core/render/test_head_inside_outline.cpp::TestHeadInsideOutline.TheHeadBandStartsHalfAPixelInsideTheOutline
+          tests/integration/drift/core/render/test_head_inside_outline.cpp::TestHeadInsideOutline.ABandThatIsTheWholeBoxEndsInsideTheBottomWithRoundCorners
       }
     }
 

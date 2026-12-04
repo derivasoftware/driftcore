@@ -290,9 +290,16 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
         return at.str();
       };
       const int in = rad - 1;  // the corner's radius, inside the outline
-      out << "<path class=\"pr-head\" d=\"M" << r.x + rad << "," << half(r.y, 1) << " H" << r.x + r.w - rad << " A" << in << ".5,"
-          << in << ".5 0 0 1 " << half(r.x + r.w, -1) << "," << r.y + rad << " V" << r.y + bandH << " H" << half(r.x, 1) << " V"
-          << r.y + rad << " A" << in << ".5," << in << ".5 0 0 1 " << r.x + rad << "," << half(r.y, 1) << " Z\"/>";
+      const std::string arc = " A" + std::to_string(in) + ".5," + std::to_string(in) + ".5 0 0 1 ";
+      out << "<path class=\"pr-head\" d=\"M" << r.x + rad << "," << half(r.y, 1) << " H" << r.x + r.w - rad << arc
+          << half(r.x + r.w, -1) << "," << r.y + rad;
+      if (bandH < r.h) {  // a band over compartments: its bottom is the line above them
+        out << " V" << r.y + bandH << " H" << half(r.x, 1);
+      } else {  // a band that is the whole box: inside the bottom too, with the outline's round corners
+        out << " V" << r.y + r.h - rad << arc << r.x + r.w - rad << "," << half(r.y + r.h, -1) << " H" << r.x + rad << arc
+            << half(r.x, 1) << "," << r.y + r.h - rad;
+      }
+      out << " V" << r.y + rad << arc << r.x + rad << "," << half(r.y, 1) << " Z\"/>";
     }
     if (!n.stereotype.empty()) {
       out << "<text class=\"pr-stereo\" x=\"" << r.x + M.PAD_X << "\" y=\"" << ty - 2 << "\">"

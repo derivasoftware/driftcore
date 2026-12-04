@@ -10,8 +10,9 @@ first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer take
 
 ## 0.2.12
 
-- In the light theme, every box drawn in SVG shows its whole outline: the band at its head now starts half a pixel inside
-  the outline, where it covered the outline's top and sides. Every SVG drawing with a box changes by those coordinates
+- In the light theme, every box drawn in SVG shows its whole outline: the band at its head now sits half a pixel inside
+  the outline, on every side it touches, where it covered the outline's top, sides and, in a box with no compartment,
+  its bottom corners. Every SVG drawing with a box changes by those coordinates
   (DS-860).
 
 ## 0.2.11
