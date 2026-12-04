@@ -115,4 +115,13 @@ TEST(TestStackedEngine, NoLanePlacesNothing) {
   EXPECT_EQ(p.width, 0);
 }
 
+/// The last lane's message to itself has room for its whole label, as any other lane's has (DIA-16, DS-849).
+TEST(TestStackedEngine, TheLastLanesSelfMessageFitsInTheWidth) {
+  drift::core::layout::SequenceGraph g;
+  g.lanes = {{4, false}, {4, false}};
+  g.messages = {{0, 1, 3, 0}, {1, 1, 40, 1}};
+  const drift::core::layout::SequencePlacement p = svgEngine().place(g);
+  EXPECT_GE(p.width, p.lanes[1].centre + p.selfWidth + 40 * 8);
+}
+
 }  // namespace

@@ -48,6 +48,9 @@ SequencePlacement StackedEngine::place(const SequenceGraph& graph) const {
     if (i + 1 < count) x += gap[i];
   }
   int width = centre.back() + half(count - 1) + S.edge + S.marginX;
+  for (const SequenceMessage& m : messages)  // the last lane has no gap to make room for what it says to itself
+    if (m.from == m.to && m.to + 1 == count)
+      width = std::max(width, centre[m.to] + S.selfWidth + S.selfLead + static_cast<int>(m.labelLength) * S.advance + S.selfTail);
 
   // ---- frames and rows
   struct Frame {

@@ -42,6 +42,13 @@ package driftcore@drift {
         geometry and each projects its own content into it.
         Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's; the scene that packs
         through it stays DriftSpec's.
+      verification VER-00761-1 {
+        status: draft
+        title: An integration test confirms the last lifeline's message to itself is drawn whole, in text and inside the SVG (DIA-16, DS-849)
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_self_call_label.cpp::TestSelfCallLabel.TheLastLanesMessageToItselfIsDrawnWhole
+      }
       verification VER-00364-1 {
         status: approved
         title: Integration tests confirm the engine the factory hands out places every box of a nested graph inside its parent and apart from its siblings, and a second placement following the first is never wider
