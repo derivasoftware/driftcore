@@ -24,10 +24,10 @@ package driftcore@drift {
     tags: emit, driftcore
     verification VER-00843-1 {
       status: draft
-      title: A unit test makes each mistake on a checked and on an unchecked sink and both refuse it
+      title: An integration test makes each mistake on the JSON sink the factory hands out, compact and indented, and each is refused
       method: test
       tests:
-        tests/unit/drift/core/emit/test_jsonsink.cpp::TestJsonSink.ADocumentThatIsNoJsonIsRefusedInEveryBuild
+        tests/integration/drift/core/emit/test_sink_refuses_broken_json.cpp::TestSinkRefusesBrokenJson.TheSinkTheFactoryHandsOutRefusesAWriteThatBreaksTheJsonInEveryBuild
     }
   }
 

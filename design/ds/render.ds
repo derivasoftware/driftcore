@@ -332,10 +332,10 @@ package driftcore@drift {
       tags: render, driftcore
       verification VER-00840-1 {
         status: draft
-        title: A unit test projects a sequence with each wrong row and is refused with an error that names it, and projects the right one
+        title: An integration test hands both renderers the JSON of a sequence with each wrong row, and both refuse it with an error that names the row, and draw the right one
         method: test
         tests:
-          tests/unit/drift/core/render/test_sequence_projection.cpp::TestSequenceProjection.ARowThatIsNoPlaceInTheDocumentIsRefused
+          tests/integration/drift/core/render/test_refused_drawings.cpp::TestRefusedDrawings.ASequenceWithARowWhereNoMessageIsDrawnIsRefusedByBothRenderers
       }
     }
 
@@ -351,10 +351,10 @@ package driftcore@drift {
       tags: render, driftcore
       verification VER-00842-1 {
         status: draft
-        title: A unit test draws two boxes that hold each other as SVG and as text and is refused with the box named
+        title: An integration test hands both renderers the JSON of two boxes that hold each other, and both refuse it with the box named
         method: test
         tests:
-          tests/unit/drift/core/render/test_layout_cycle.cpp::TestLayoutCycle.BoxesThatHoldEachOtherAreRefused
+          tests/integration/drift/core/render/test_refused_drawings.cpp::TestRefusedDrawings.BoxesThatHoldEachOtherAreRefusedByBothRenderers
       }
     }
 
@@ -370,10 +370,10 @@ package driftcore@drift {
       tags: render, driftcore
       verification VER-00845-1 {
         status: draft
-        title: A unit test reads eleven JSON texts of another shape and each is refused in words of the render IR
+        title: An integration test reads JSON texts of another shape, each is refused in words about the drawing, and a right one draws
         method: test
         tests:
-          tests/unit/drift/core/render/test_ir_document.cpp::TestIrDocumentShape.JsonThatIsNoRenderIrIsRefusedInItsOwnWords
+          tests/integration/drift/core/render/test_refused_drawings.cpp::TestRefusedDrawings.JsonOfTheWrongShapeIsRefusedInWordsAboutTheDrawing
       }
     }
 

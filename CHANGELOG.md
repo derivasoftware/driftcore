@@ -8,6 +8,14 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
+## 0.2.20
+
+- A theme is refused when its palette lacks any of the ten tokens the terminal's roles name, or writes one in another
+  form than #rrggbb. Before, added, removed, renamed and changed went unchecked, and a palette without one failed later,
+  while drawing, with an error that did not say what was wrong (REQ-00844-1, DS-886).
+- Integration tests now verify REQ-00840-1, REQ-00842-1, REQ-00843-1, REQ-00844-1 and REQ-00845-1 the way a consumer
+  calls driftcore, and the sweep's count of edges drawn through a box has a verification of its own (DS-886).
+
 ## 0.2.19
 
 - A sequence drawing shows its "fold" marks only where it can fold: they stay hidden until the drawing's own script

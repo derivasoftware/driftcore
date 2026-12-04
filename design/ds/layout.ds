@@ -67,6 +67,13 @@ package driftcore@drift {
           tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryBoxOfTwoHundredGeneratedGraphsLandsInsideItsParentApartFromTheOthers
           tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryEdgeOfTwoHundredGeneratedGraphsIsRouted
       }
+      verification VER-00848-1 {
+        status: draft
+        title: An integration test counts the edges drawn through a box in 200 generated graphs and fails when there are more than today
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.TheEdgesDrawnThroughABoxAreCountedAndDoNotRiseAboveTodays
+      }
     }
 
     requirement REQ-00212-2 {
