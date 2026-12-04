@@ -44,10 +44,10 @@ package driftcore@drift {
         through it stays DriftSpec's.
       verification VER-00761-1 {
         status: draft
-        title: A unit test confirms the last lane's message to itself has room for its whole label in the width (DIA-16, DS-849)
+        title: An integration test confirms the last lifeline's message to itself is drawn whole, in text and inside the SVG (DIA-16, DS-849)
         method: test
         tests:
-          tests/unit/drift/core/layout/test_stacked_engine.cpp::TestStackedEngine.TheLastLanesSelfMessageFitsInTheWidth
+          tests/integration/drift/core/render/test_self_call_label.cpp::TestSelfCallLabel.TheLastLanesMessageToItselfIsDrawnWhole
       }
       verification VER-00364-1 {
         status: approved
