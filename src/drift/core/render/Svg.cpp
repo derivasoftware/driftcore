@@ -29,6 +29,11 @@ int Svg::labelWidth(const std::vector<std::string>& lines) const {
   return static_cast<int>(widest) * metrics_.CHAR_W * 11 / 12;  // 11 px text in the 12 px font's advance
 }
 
+int Svg::nameWidth(const std::string& name) const {
+  const int n = static_cast<int>(text::characters(name));
+  return labelWidth({name}) + (2 * n + 4) / 5;  // a container's name is spaced .4 px a letter (the theme's .pr-header), rounded up
+}
+
 Point Svg::besideTheMiddle(const std::vector<Point>& points, bool loop) {
   const auto [a, b] = Route::labelSegment(points, loop);
   return {(a.x + b.x) / 2 + 6, (a.y + b.y) / 2 + (loop ? 4 : -4)};  // a loop's in the middle of it, clear of the one round it
@@ -768,7 +773,7 @@ std::string Svg::draw(const Figure& figure) const {
     inside.push_back(r);
     if (f->node->label.empty()) continue;
     names.push_back("<g class=\"pr-container pr-container-name\" data-for=\"" + text::escapeXml(f->node->id) + "\"><rect class=\"pr-label-back pr-on-container\" style=\"fill: var(--pr-container-fill); stroke: none\" x=\"" +
-                    num(r.x + 6) + "\" y=\"" + num(r.y + 3) + "\" width=\"" + num(labelWidth({f->node->label}) + 8) + "\" height=\"16\" rx=\"2\"/>" +
+                    num(r.x + 6) + "\" y=\"" + num(r.y + 3) + "\" width=\"" + num(nameWidth(f->node->label) + 8) + "\" height=\"16\" rx=\"2\"/>" +
                     "<text class=\"pr-header\" x=\"" + num(r.x + 10) + "\" y=\"" + num(r.y + 15) + "\">" + text::escapeXml(f->node->label) + "</text></g>");
   }
   for (const auto& p : lay.placed) {

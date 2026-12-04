@@ -423,6 +423,7 @@ package driftcore@drift {
       tests:
         tests/integration/drift/core/render/test_names_over_lines.cpp::TestNamesOverLines.AContainersNameIsDrawnAfterTheLinesOnAPatchOfItsColour
         tests/integration/drift/core/render/test_names_over_lines.cpp::TestNamesOverLines.AnEdgesLabelIsDrawnOnAPatch
+        tests/integration/drift/core/render/test_names_over_lines.cpp::TestNamesOverLines.ALongNamesPatchCoversItsLetterSpacingToo
     }
 
     requirement REQ-00007-2 {
@@ -1105,7 +1106,8 @@ package driftcore@drift {
       - static typed(type: std::string) -> std::string
       - static memberMarkup(line: std::string) -> std::pair<std::string, std::string>   // a member's line as coloured tspans
       - static besideTheMiddle(points: std::vector<Point>, loop: bool) -> Point   // where a label the router did not place starts (DS-863)
-      - labelWidth(lines: std::vector<std::string>) -> int   // the widest line as an 11 px label or name (DS-891)
+      - labelWidth(lines: std::vector<std::string>) -> int   // the widest line as an 11 px label (DS-891)
+      - nameWidth(name: std::string) -> int   // a container's name, with its .4 px letter-spacing (DS-891)
       - static num(v: int) -> std::string                            // and a double: whole pixels
       - emitNode(p: Placed, px: std::string) -> std::string          // a box, a container, a lane band, a note, a diamond or a ring where it was placed
       - emitEdge(e: IrEdge, route: Route, px: std::string) -> EdgeMarkup   // drawn as the notation says its kind is

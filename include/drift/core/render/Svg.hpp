@@ -53,6 +53,7 @@ class Svg {
   static Point besideTheMiddle(const std::vector<Point>& points, bool loop);
   /// How wide the widest of `lines` is written as a label or a container's name: 11 px text (DS-891).
   int labelWidth(const std::vector<std::string>& lines) const;
+  int nameWidth(const std::string& name) const;
   /// A number written in whole pixels.
   static std::string num(int v) { return std::to_string(v); }
   /// A position computed in doubles, drawn in whole pixels.
