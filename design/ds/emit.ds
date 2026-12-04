@@ -11,6 +11,26 @@
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
   // every sink of emit and every description of format realise it: the package's, not the module's (DS-399)
+  requirement REQ-00843-1 {
+    status: draft
+    @refines REQ-00311-1
+    title: The JSON sink shall refuse in every build a write that would make its document no JSON
+    text:
+      A field outside a record, a value where none goes, a second document, a record or list closed wrongly and a result
+      taken while one is open are refused with an error, checked or not. The byte order of the fields, and that something
+      was written, are checked in debug builds only, or as DS_JSON_CHECK says.
+    rationale:
+      DS-823 (DCD-22): a Release build wrote text that no program can read, without a word. A few comparisons a write.
+    tags: emit, driftcore
+    verification VER-00843-1 {
+      status: draft
+      title: An integration test makes each mistake on the JSON sink the factory hands out, compact and indented, and each is refused
+      method: test
+      tests:
+        tests/integration/drift/core/emit/test_sink_refuses_broken_json.cpp::TestSinkRefusesBrokenJson.TheSinkTheFactoryHandsOutRefusesAWriteThatBreaksTheJsonInEveryBuild
+    }
+  }
+
   requirement REQ-00204-1 {
     tags: architecture, emit, format
     status: approved
@@ -187,6 +207,7 @@ package driftcore@drift {
     // out of byte order or repeated, and a document that is no JSON. It writes the structure and skips the
     // presentation (DS-399)
     class JsonSink : ISink {
+      @requirement REQ-00843-1
       @requirement REQ-00311-1
       @requirement REQ-00204-1
       - owns out_: std::string

@@ -75,4 +75,9 @@ const drift::core::theme::Palette& palette() {
   return p;
 }
 
+const drift::core::theme::Theme& theme() {
+  static const drift::core::theme::Theme made{palette()};
+  return made;
+}
+
 }  // namespace sketch

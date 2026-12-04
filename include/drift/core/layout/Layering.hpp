@@ -14,6 +14,7 @@ namespace layout {
 struct Layering {
   int real = 0;                                           ///< how many nodes are real, pseudo ones included
   std::map<int, int> local;                               ///< each node's number in the component, by its kid
+  std::vector<int> beside;                                ///< by node, what of its width its loops take
   std::vector<int> widths;                                ///< by node; a dummy is a channel
   std::vector<int> heights;                               ///< by node; a dummy and a pseudo node take none
   std::vector<int> layer;                                 ///< by node

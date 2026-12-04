@@ -4,13 +4,118 @@ driftcore's versions, newest first. Every merge request bumps `version.json` onc
 and adds its line here under that version (the `changelog` job checks it). A line says what changed for a
 consumer of driftcore, then the card and the merge request.
 
-A version heading carries no marker: every merged version is published to this project's package registry
-(release-publish), so a heading's version is a published one. A tag is a fact of its own: none yet; driftcore's
-first goes out with DriftSpec 0.3 (the Owner's call). Until then a consumer takes driftcore by name from main.
+A version heading carries no marker: since 0.1.24 every merged version is published to this project's package
+registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
+`v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
+
+## 0.2.24
+
+- After an earlier syntax error, a later one names the box the text left it in and no longer adds a list of what another box takes: `more {` was "in a box; it takes box, group, @kind value" (DS-854).
+
+## 0.2.23
+
+- The text module's class diagram is named CL_TextNamespace, like the other modules' namespace diagrams. Named CL_Text,
+  it left the render module's class Text without a diagram in argos's gate (W-CODE-NO-DESIGN, DS-896).
+
+## 0.2.22
+
+- A box, a lane, a message and a frame are as wide as their text's characters, not its bytes: an accented label
+  made its box too wide. Drawings with only plain letters do not change (DS-866).
+
+## 0.2.21
+
+- The design has a class diagram for the memory module, CL_Memory, and one for the text module, CL_Text. They were the
+  only two modules without one, so the viewer showed them empty (DS-896).
+
+## 0.2.20
+
+- A theme is refused when its palette lacks any of the ten tokens the terminal's roles name, or writes one in another
+  form than #rrggbb. Before, added, removed, renamed and changed went unchecked, and a palette without one failed later,
+  while drawing, with an error that did not say what was wrong (REQ-00844-1, DS-886).
+- Integration tests now verify REQ-00840-1, REQ-00842-1, REQ-00843-1, REQ-00844-1 and REQ-00845-1 the way a consumer
+  calls driftcore, and the sweep's count of edges drawn through a box has a verification of its own (DS-886).
+
+## 0.2.19
+
+- A sequence drawing shows its "fold" marks only where it can fold: they stay hidden until the drawing's own script
+  runs. A static picture of a sequence no longer offers a fold that does nothing (DS-865).
+
+## 0.2.18
+
+- What a drawing writes lies inside its picture: a label left beside an arrow's middle, frames nested round a sequence's first lane, and in text a long label between narrow boxes; a sequence opened on its own takes its dark frame colours (DS-863).
+
+## 0.2.17
+
+- The tests are built as one program per folder, not one per file (21 instead of 153), so the evidence job records
+  them in less time. The sketch fixture builds its theme at first use (DS-876).
+
+## 0.2.16
+
+- A test lays out 200 generated graphs: no box overlaps another or leaves its container, every edge gets a route, and the edges drawn through a box are counted, today's 738 of 2,941 their ceiling, not a goal. Nothing a consumer calls changes (DS-867).
+
+## 0.2.15
+
+- What keeps a reference to a notation, a document or a parsed file refuses a temporary one where it is made: `Svg(theme, Notation())` and `TreeReader(parser.parseText(...))` no longer compile. They read freed memory before. A temporary used and dropped in one line is refused too: hold it in a variable (DS-864).
+
+## 0.2.14
+
+- The docs say what happens to a merged version: it is published to the registry (since 0.1.24) and tagged
+  `v<version>` (since 0.1.45). They said that no version had a tag yet. No code changes (DS-793).
+
+## 0.2.13
+
+- A palette that lacks a token the theme needs, or writes its light colour in another form than `#rrggbb`, is refused with
+  `std::invalid_argument`, which names the token. Before, the colour was read as another or the error named nothing (DS-838).
+- JSON that is no render IR is refused with `std::invalid_argument`, which says where it is wrong, not the JSON library's
+  own message (DS-839).
+- The headers say what `Text`, `ComposerFactory`, `parseDirectory` and `JsonSink` throw (DS-840).
+- As a subproject, driftcore writes nothing into its consumer's cache, and the memory checks follow the configuration
+  being built, also with a generator of several configurations (DS-841).
+
+## 0.2.12
+
+- In the light theme, every box drawn in SVG shows its whole outline: the band at its head now sits half a pixel inside
+  the outline, on every side it touches, where it covered the outline's top, sides and, in a box with no compartment,
+  its bottom corners. Every SVG drawing with a box changes by those coordinates
+  (DS-860).
+
+## 0.2.11
+
+- A message a sequence's last lifeline sends itself has room for its whole label, in SVG and text: `helper(a)` was cut to
+  `helper(` (DIA-16, DS-849).
+
+## 0.2.10
+
+- A link from a box to itself has room of its own: its label is whole in text and SVG, the next box starts past it, and a second one goes round the first's label (DS-845).
+
+## 0.2.9
+
+- A document whose boxes hold each other is refused with `std::invalid_argument`, which names a box. Before, they were
+  drawn as a few stray marks and nothing was said (DS-822).
+- The JSON sink refuses a write that would make its document no JSON in every build. Before, a Release build wrote it
+  (DS-823).
+
+## 0.2.8
+
+- In an SVG drawing, an else's label is drawn under its line and inside its frame, which is as wide as its longest label (DS-582).
+
+## 0.2.7
+
+- The nightly memory jobs (and their manual steps in a merge request) run every test under ASan, UBSan and
+  ThreadSanitizer, where they ran the memory module's alone, and the fuzz job
+  starts from the kept seeds and gains two targets: a file in the fixture language parsed, and a render-IR document
+  drawn as SVG and as text. The seeds hold the input of DS-809. No code of the library changes (DS-805).
+
+## 0.2.6
+
+- A render-IR sequence whose message, frame or divider names a row it has no message at is refused with
+  `std::invalid_argument`. Before, a message with no order wrote outside the layout's memory (DS-809).
 
 ## 0.2.5
 
-- After an earlier syntax error, a later one names the box the text left it in and no longer adds a list of what another box takes: `more {` was "in a box; it takes box, group, @kind value" (DS-854).
+- CI: the memory jobs (checked builds with gcc and clang, ThreadSanitizer, memcheck, coverage, fuzzing) run on main
+  every night. In a merge request they are optional steps started by hand, which never block it, so its pipeline
+  is short (DS-869).
 
 ## 0.2.4
 

@@ -6,6 +6,25 @@
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
   // its home is the package: the theme module holds the theme, render the drawings that are handed it
+  requirement REQ-00844-1 {
+    status: draft
+    @refines SREQ-00021-1
+    title: The theme shall refuse a palette that lacks a token it needs or writes its light colour in another form than #rrggbb
+    text:
+      The ten tokens the terminal's roles name are read where the theme is made. One that is missing, or whose light colour
+      is not a # and six hexadecimal digits, is refused with an error that names the token.
+    rationale:
+      DS-838 (DCD-06): such a colour was read as another, or failed with an error that named nothing.
+    tags: theme, driftcore
+    verification VER-00844-1 {
+      status: draft
+      title: An integration test makes a theme of a language's palette with a token missing and with colours in other forms, each is refused, and the whole palette draws
+      method: test
+      tests:
+        tests/integration/drift/core/theme/test_palette_refused.cpp::TestPaletteRefused.ALanguagesPaletteWithATokenMissingOrMiswrittenIsRefusedAndTheWholeOneDraws
+    }
+  }
+
   requirement REQ-00231-2 {
     status: approved
     @refines SREQ-00021-1
@@ -38,6 +57,7 @@ package driftcore@drift {
       tests:
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ADrawingCarriesTheStyleSheetItsThemeWrites
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ASequenceCarriesWhatItsThemeAddsForSequences
+        tests/integration/drift/core/render/test_canvas_holds_drawing.cpp::TestCanvasHoldsDrawing.ASequenceThatIsTheWholeDocumentTakesTheDarkFrameColours
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.TheTerminalDrawingColoursEachRoleAsItsThemeSays
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ABoxGrowsByTheThemesAdvanceForEachCharacter
     }
@@ -129,6 +149,7 @@ package driftcore@drift {
 
     // Made once where the engine starts (the command line, a Workspace) and handed by const reference to what draws.
     class Theme {
+      @requirement REQ-00844-1
       @requirement REQ-00231-2
       - owns many tokens_: std::vector<Token>
       - owns many pages_: std::map<std::string, std::vector<Token>>   // each page's variables, in its own vocabulary

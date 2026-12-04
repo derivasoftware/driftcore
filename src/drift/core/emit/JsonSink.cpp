@@ -46,10 +46,8 @@ void JsonSink::separator() {
 
 void JsonSink::beforeValue() {
   if (open_.empty()) {  // the document's one value
-    if (checked_) {
-      if (done_) misuse("a second value after the document's one");
-      done_ = true;
-    }
+    if (done_) misuse("a second value after the document's one");
+    done_ = true;
     return;
   }
   const char top = open_.back();
@@ -57,10 +55,8 @@ void JsonSink::beforeValue() {
     separator();
     return;
   }
-  if (checked_) {  // in a record, the value of the field just named
-    if (!awaiting_) misuse("a value in a record without its field");
-    awaiting_ = false;
-  }
+  if (!awaiting_) misuse("a value in a record without its field");  // in a record, the value of the field just named
+  awaiting_ = false;
 }
 
 void JsonSink::open(char kind) {
@@ -71,12 +67,10 @@ void JsonSink::open(char kind) {
 }
 
 void JsonSink::close(char kind) {
-  if (checked_) {
-    if (open_.empty()) misuse(std::string("'") + kind + "' closes nothing open");
-    const bool record = open_.back() == 'r' || open_.back() == 'R';
-    if (record != (kind == '}')) misuse(std::string("'") + kind + "' closes a " + (record ? "record" : "list"));
-    if (awaiting_) misuse("a record closed after a field without its value");
-  }
+  if (open_.empty()) misuse(std::string("'") + kind + "' closes nothing open");
+  const bool record = open_.back() == 'r' || open_.back() == 'R';
+  if (record != (kind == '}')) misuse(std::string("'") + kind + "' closes a " + (record ? "record" : "list"));
+  if (awaiting_) misuse("a record closed after a field without its value");
   const bool written = open_.back() == 'R' || open_.back() == 'L';
   open_.pop_back();
   if (pretty_ && written) {
@@ -97,14 +91,14 @@ ISink& JsonSink::endRecord() {
 }
 
 ISink& JsonSink::field(std::string_view name) {
+  if (open_.empty() || (open_.back() != 'r' && open_.back() != 'R')) misuse("field \"" + std::string(name) + "\" outside a record");
+  if (awaiting_) misuse("field \"" + std::string(name) + "\" after a field without its value");
+  awaiting_ = true;
   if (checked_) {
-    if (open_.empty() || (open_.back() != 'r' && open_.back() != 'R')) misuse("field \"" + std::string(name) + "\" outside a record");
-    if (awaiting_) misuse("field \"" + std::string(name) + "\" after a field without its value");
     std::string& last = keys_[open_.size() - 1];
     if (open_.back() == 'R' && !(std::string_view(last) < name))
       misuse("field \"" + std::string(name) + "\" after \"" + last + "\": not in byte order, or repeated");
     last.assign(name.data(), name.size());
-    awaiting_ = true;
   }
   separator();
   quoted(name);
@@ -225,10 +219,8 @@ ISink& JsonSink::described(std::string_view document) {
 }
 
 std::string JsonSink::result() {
-  if (checked_) {
-    if (!open_.empty()) misuse("the result taken with a record or a list still open");
-    if (!done_) misuse("the result taken with nothing written");
-  }
+  if (!open_.empty()) misuse("the result taken with a record or a list still open");
+  if (checked_ && !done_) misuse("the result taken with nothing written");
   std::string written;
   written.swap(out_);
   open_.clear();

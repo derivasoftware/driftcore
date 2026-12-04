@@ -62,7 +62,9 @@ std::map<std::size_t, Route> CurvedRouter::route(const Routing& routing) const {
   std::map<std::size_t, Route> out;
   // edges between the same two boxes, either way, bow apart; loops of one box nest, one outside the other
   std::map<std::pair<int, int>, std::vector<std::size_t>> between;
-  std::map<int, int> loops;
+  std::map<int, int> loops, many, nth;
+  for (const auto& e : routing.ends)
+    if (e.first >= 0 && e.first == e.second) ++many[e.first];
   for (std::size_t i = 0; i < routing.ends.size(); ++i) {
     const auto [f, t] = routing.ends[i];
     if (f < 0 || t < 0 || f >= boxes || t >= boxes || f == t) continue;
@@ -79,10 +81,12 @@ std::map<std::size_t, Route> CurvedRouter::route(const Routing& routing) const {
     r.shape = Route::Shape::curve;
     if (f == t) {  // a loop beside the right side: out a quarter down, back a quarter up, wider for each one before
       const Rect& b = routing.boxes[f];
-      const int nth = loops[f]++;
       const double x = b.x + b.w;
-      const double reach = 3.0 * S.lane * (nth + 1);
-      const double top = b.y + b.h / 4.0, bottom = b.y + 3.0 * b.h / 4.0;
+      const double reach = loops[f] + 3.0 * S.lane;
+      loops[f] = static_cast<int>(reach) + (i < routing.rooms.size() ? routing.rooms[i] : 0);  // the next one goes round its label
+      // each at a height of its own, the outer ones wider: a tip at an end belongs to one loop
+      const double spread = b.h * ++nth[f] / (2.0 * (many[f] + 1));
+      const double top = b.y + b.h / 2.0 - spread, bottom = b.y + b.h / 2.0 + spread;
       r.points = {{x, std::round(top)},
                   {x + reach, std::round(top - S.lane / 2.0)},
                   {x + reach, std::round(bottom + S.lane / 2.0)},

@@ -84,7 +84,8 @@ struct IrDocument {
   /// node and edge says which one it belongs to.
   std::vector<std::string> parts;
 
-  /// The document a render-IR JSON text holds; a text that is not JSON throws nlohmann::json::parse_error.
+  /// The document a render-IR JSON text holds. A text that is not JSON throws nlohmann::json::parse_error; JSON that is
+  /// no render IR throws std::invalid_argument, which says where (REQ-00845-1).
   static IrDocument parse(const std::string& json);
 
   /// One part of a drawing made of several, as a document of its own: the nodes and edges that belong to it.

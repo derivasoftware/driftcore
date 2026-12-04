@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <iomanip>
 #include <limits>
 #include <map>
 #include <regex>
@@ -21,6 +22,11 @@
 namespace drift {
 namespace core {
 namespace render {
+
+Point Svg::besideTheMiddle(const std::vector<Point>& points, bool loop) {
+  const auto [a, b] = Route::labelSegment(points, loop);
+  return {(a.x + b.x) / 2 + 6, (a.y + b.y) / 2 + (loop ? 4 : -4)};  // a loop's in the middle of it, clear of the one round it
+}
 
 std::string Svg::markerOf(EdgeTip tip) {
   switch (tip) {
@@ -280,10 +286,26 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
     out << "<rect x=\"" << r.x << "\" y=\"" << r.y << "\" width=\"" << r.w << "\" height=\"" << r.h << "\" rx=\"" << rad << "\"/>";
     int ty = r.y + M.PAD_X + 12;
     const int bandH = n.sections.empty() ? r.h : M.PAD_X + 12 + (n.stereotype.empty() ? 0 : M.LINE_H) + M.SECTION_GAP + 6;
-    if (!state)
-      out << "<path class=\"pr-head\" d=\"M" << r.x + rad << "," << r.y << " H" << r.x + r.w - rad << " A" << rad << "," << rad << " 0 0 1 "
-          << r.x + r.w << "," << r.y + rad << " V" << r.y + bandH << " H" << r.x << " V" << r.y + rad << " A" << rad << "," << rad
-          << " 0 0 1 " << r.x + rad << "," << r.y << " Z\"/>";
+    if (!state) {
+      // the head band sits half the outline's width inside it, so its fill never covers the outline (DS-860): the
+      // outline is 1 px in every palette, and a half is written with one decimal, exact at any size
+      const auto half = [](int v, int towards) {
+        std::ostringstream at;
+        at << std::fixed << std::setprecision(1) << v + 0.5 * towards;
+        return at.str();
+      };
+      const int in = rad - 1;  // the corner's radius, inside the outline
+      const std::string arc = " A" + std::to_string(in) + ".5," + std::to_string(in) + ".5 0 0 1 ";
+      out << "<path class=\"pr-head\" d=\"M" << r.x + rad << "," << half(r.y, 1) << " H" << r.x + r.w - rad << arc
+          << half(r.x + r.w, -1) << "," << r.y + rad;
+      if (bandH < r.h) {  // a band over compartments: its bottom is the line above them
+        out << " V" << r.y + bandH << " H" << half(r.x, 1);
+      } else {  // a band that is the whole box: inside the bottom too, with the outline's round corners
+        out << " V" << r.y + r.h - rad << arc << r.x + r.w - rad << "," << half(r.y + r.h, -1) << " H" << r.x + rad << arc
+            << half(r.x, 1) << "," << r.y + r.h - rad;
+      }
+      out << " V" << r.y + rad << arc << r.x + rad << "," << half(r.y, 1) << " Z\"/>";
+    }
     if (!n.stereotype.empty()) {
       out << "<text class=\"pr-stereo\" x=\"" << r.x + M.PAD_X << "\" y=\"" << ty - 2 << "\">"
           << text::escapeXml("\xC2\xAB" + n.stereotype + "\xC2\xBB") << "</text>";
@@ -373,20 +395,8 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
     out.label = "<text class=\"pr-edge-label\"" + std::string(left ? " text-anchor=\"end\"" : "") + " x=\"" + num(x) + "\" y=\"" + num(y) +
                 "\">" + (lines.size() == 1 ? text::escapeXml(e.label) : rows) + "</text>";
   } else if (!e.label.empty() && points.size() >= 2) {
-    // beside the midpoint of the longest segment
-    size_t best = 0;
-    int bestLen = -1;
-    for (size_t i = 1; i < points.size(); ++i) {
-      const int len = std::abs(points[i].x - points[i - 1].x) + std::abs(points[i].y - points[i - 1].y);
-      if (len > bestLen) {
-        bestLen = len;
-        best = i - 1;
-      }
-    }
-    const Point a = points[best];
-    const Point b = points[best + 1];
-    const int x = (a.x + b.x) / 2 + 6;
-    const int y = (a.y + b.y) / 2 - 4;
+    const Point at = besideTheMiddle(points, e.from == e.to);
+    const int x = at.x, y = at.y;
     const auto lines = text::linesOf(e.label);
     std::string rows;
     for (size_t i = 0; i < lines.size(); ++i)
@@ -433,7 +443,20 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
 
   // ---- emission
   std::ostringstream out;
-  const int vx = 0, vy = 0, vw = width, vh = bottomY;
+  // the canvas holds every frame it draws (DS-863): a frame nested round the first lane reaches left of the lanes, and
+  // a frame's tag and condition may reach past the last
+  int left = 0, right = width;
+  for (const SequenceFrame& f : s.frames) {
+    const std::string& kind = f.node->classifier;
+    std::string condition = f.node->label;
+    if (condition.rfind(kind + " ", 0) == 0) condition = condition.substr(kind.size() + 1);  // as the frame writes it below
+    const int tabW = static_cast<int>(kind.size()) * 7 + 16;
+    left = std::min(left, f.left - 1);
+    right = std::max({right, f.right + 1, f.left + tabW + 10 + static_cast<int>(text::characters(condition)) * M.CHAR_W});
+    for (const SequenceDivider& d : f.dividers)  // "[else]" or "[a branch's condition]", written from the frame's left
+      right = std::max(right, f.left + 8 + static_cast<int>(text::characters(d.label) + 2) * M.CHAR_W);
+  }
+  const int vx = left, vy = 0, vw = right - left, vh = bottomY;
   out << "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"" << rootId << "\" viewBox=\"" << vx << " " << vy << " " << vw << " " << vh
       << "\" data-viewbox=\"" << vx << " " << vy << " " << vw << " " << vh << "\" width=\"" << vw << "\" height=\"" << vh
       << "\" style=\"max-width:100%;height:auto\" class=\"pr-diagram pr-sequence\" role=\"img\">\n";
@@ -462,8 +485,8 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
       const int dy = d.y;  // in the lead reserved above its row
       out << "<line class=\"pr-frame-divider\" data-divider-row=\"" << d.row << "\" data-y=\"" << dy << "\" x1=\"" << f.left << "\" y1=\""
           << dy - f.top << "\" x2=\"" << f.right << "\" y2=\"" << dy - f.top << "\"/>";
-      out << "<text class=\"pr-frame-cond\" data-divider-row=\"" << d.row << "\" data-y=\"" << dy << "\" x=\"" << f.left + 8 << "\" y=\""
-          << dy - f.top + 4 << "\">[" << text::escapeXml(d.label) << "]</text>";
+      out << "<text class=\"pr-frame-cond\" data-divider-row=\"" << d.row << "\" data-y=\"" << dy + 9 << "\" x=\"" << f.left + 8 << "\" y=\""
+          << dy - f.top + 13 << "\">[" << text::escapeXml(d.label) << "]</text>";
     }
     out << "</g>\n";
   }
@@ -524,8 +547,8 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
               "</text>";
     }
     if (m->refs.count("span")) {
-      const int tx = self ? a.cx + SELF_W + 6 + static_cast<int>(m->label.size()) * M.CHAR_W + 6
-                          : (a.cx + b.cx) / 2 + static_cast<int>(m->label.size()) * 4 + 8;
+      const int tx = self ? a.cx + SELF_W + 6 + static_cast<int>(text::characters(m->label)) * M.CHAR_W + 6
+                          : (a.cx + b.cx) / 2 + static_cast<int>(text::characters(m->label)) * 4 + 8;
       const int ty = self ? ly + 12 : ly - 5;
       body += "<text class=\"pr-toggle pr-toggle-open\" x=\"" + num(tx) + "\" y=\"" + num(ty) + "\">\xE2\x96\xBE fold</text>";
       body += "<text class=\"pr-toggle pr-toggle-closed\" x=\"" + num(tx) + "\" y=\"" + num(ty) + "\">\xE2\x96\xB8 unfold</text>";
@@ -675,14 +698,31 @@ std::string Svg::draw(const Figure& figure) const {
     if (r.second.label && r.first < doc.edges.size()) {  // a label the router placed, a loop's beside its box (DS-443)
       int widest = 0;
       const auto lines = text::linesOf(doc.edges[r.first].label);
-      for (const auto& l : lines) widest = std::max(widest, static_cast<int>(l.size()) * M.CHAR_W);
+      for (const auto& l : lines) widest = std::max(widest, static_cast<int>(text::characters(l)) * M.CHAR_W);
       const auto& pts = r.second.points;
       const bool left = !pts.empty() && r.second.label->x * 2 < pts.front().x + pts.back().x;  // as emitEdge sets it
       extend(r.second.label->x + (left ? -6 - widest : 6 + widest), r.second.label->y - 16);
       extend(r.second.label->x, r.second.label->y + 14 * static_cast<int>(lines.size()));
+    } else if (r.first < doc.edges.size() && !doc.edges[r.first].label.empty() && r.second.points.size() >= 2) {
+      // a label the router left unplaced is drawn beside the middle of the longest segment, and the canvas holds it (DS-863)
+      const Point at = besideTheMiddle(r.second.points, doc.edges[r.first].from == doc.edges[r.first].to);
+      const auto lines = text::linesOf(doc.edges[r.first].label);
+      int widest = 0;
+      for (const auto& l : lines) widest = std::max(widest, static_cast<int>(text::characters(l)) * M.CHAR_W);
+      extend(at.x + widest, at.y - 12);
+      extend(at.x, at.y + 4 + 14 * (static_cast<int>(lines.size()) - 1));
     }
   }
   if (lay.placed.empty()) extend(0, 0), extend(10, 10);
+  for (const auto& r : lay.routes) {  // the label of a loop stands beyond it
+    const IrEdge& e = doc.edges[r.first];
+    if (e.from != e.to) continue;
+    int far = 0, low = 0;
+    std::size_t wide = 0;
+    for (const auto& pt : r.second.points) far = std::max(far, pt.x), low = std::max(low, pt.y);
+    for (const auto& line : text::linesOf(e.label)) wide = std::max(wide, text::characters(line));
+    if (wide > 0) extend(far + 6 + static_cast<int>(wide) * M.CHAR_W, low);
+  }
   if (figure.canvas) {  // the frame the caller gives, whatever this drawing holds: a pair drawn alike (DS-549)
     minX = figure.canvas->x;
     minY = figure.canvas->y;
@@ -733,7 +773,7 @@ std::string Svg::draw(const Figure& figure) const {
   if (!notice.empty()) {
     const auto lines = text::linesOf(notice);
     size_t width = 0;
-    for (const auto& l : lines) width = std::max(width, l.size());
+    for (const auto& l : lines) width = std::max(width, text::characters(l));
     const int w = static_cast<int>(width) * M.CHAR_W + 2 * M.PAD_X;
     const int h = static_cast<int>(lines.size()) * M.LINE_H + 2 * M.PAD_X - 4;
     const int x = minX;

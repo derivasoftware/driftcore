@@ -63,6 +63,30 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00890-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A render object that keeps a reference to a notation or a document shall refuse a temporary one where it is made
+      text:
+        Svg, Text, Layout, the box and sequence composers and ComposerFactory::of keep the notation they are given;
+        SequenceProjection keeps pointers into the document. Each refuses a temporary where the call is written, so
+        "Svg(theme, Notation())" no longer compiles. What the caller holds is taken as before. The caller still owes
+        the rest: a held notation or document lives as long as the object made from it.
+      rationale:
+        DCD-12 (driftspec 0.3 analysis): the rule was written only in comments, and "Svg(theme, Notation())" compiled and
+        read the notation after it ended (stack-use-after-scope under ASan, reproduced by hand for DS-864). The same
+        deleted overloads as DS-725's compose. No caller in driftcore, driftspec or driftcause passes a temporary.
+      tags: render, driftcore
+      verification VER-00890-1 {
+        status: draft
+        title: An integration test confirms each render object refuses a temporary and still takes what its caller holds
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_temporaries_refused.cpp::TestTemporariesRefused.WhatKeepsAReferenceRefusesATemporary
+          tests/integration/drift/core/render/test_temporaries_refused.cpp::TestTemporariesRefused.WhatTheCallerHoldsIsStillTaken
+      }
+    }
+
     requirement REQ-00783-1 {
       tags: render, svg
       status: draft
@@ -198,6 +222,26 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00873-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A box drawing in SVG shall keep a box's head band inside its outline, so the outline shows whole in any palette
+      text:
+        The band at the head of a box starts half the outline's width inside the outline, on its top and its sides; a band
+        that is the whole box ends inside the bottom too, with round corners. Its fill, the page's colour in a light
+        palette, then never covers the outline.
+      rationale: The analysis before 0.3 (DIA-14, DS-860): in the light theme the band covered the top and sides of every box.
+      tags: render, svg, driftcore
+      verification VER-00874-1 {
+        status: draft
+        title: An integration test draws a box with a compartment and one without and finds each head band half a pixel inside the outline
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_head_inside_outline.cpp::TestHeadInsideOutline.TheHeadBandStartsHalfAPixelInsideTheOutline
+          tests/integration/drift/core/render/test_head_inside_outline.cpp::TestHeadInsideOutline.ABandThatIsTheWholeBoxEndsInsideTheBottomWithRoundCorners
+      }
+    }
+
     requirement REQ-00312-1 {
       status: approved
       @refines SREQ-00021-1
@@ -220,6 +264,10 @@ package driftcore@drift {
           tests/integration/drift/core/render/test_shared_canvas.cpp::TestSharedCanvas.APairDrawnWithOneCanvasSharesOneFrame
           tests/integration/drift/core/render/test_shared_canvas.cpp::TestSharedCanvas.TheCanvasIsTheFrameWithTheDrawingsMargin
           tests/integration/drift/core/render/test_shared_canvas.cpp::TestSharedCanvas.WithoutACanvasEachDrawingIsFramedByWhatItDraws
+          tests/integration/drift/core/render/test_canvas_holds_drawing.cpp::TestCanvasHoldsDrawing.AnArrowsLabelBesideItsMiddleIsInsideThePicture
+          tests/integration/drift/core/render/test_canvas_holds_drawing.cpp::TestCanvasHoldsDrawing.ALongLabelBetweenNarrowBoxesIsWholeInThePictureAndInText
+          tests/integration/drift/core/render/test_canvas_holds_drawing.cpp::TestCanvasHoldsDrawing.FramesNestedRoundTheFirstLaneAreInsideThePicture
+          tests/integration/drift/core/render/test_canvas_holds_drawing.cpp::TestCanvasHoldsDrawing.ALongBranchConditionOfAFrameIsInsideThePicture
       }
     }
 
@@ -266,6 +314,109 @@ package driftcore@drift {
           tests/integration/drift/core/render/test_theme_without_sequences.cpp::TestThemeWithoutSequences.AThemeWithNoSequencePaletteDrawsAGraph
           tests/integration/drift/core/render/test_theme_without_sequences.cpp::TestThemeWithoutSequences.AThemeWithNoSequencePaletteRefusesASequence
       }
+    }
+
+    requirement REQ-00840-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall refuse a sequence that names a row it has no message at
+      text:
+        A render-IR sequence is refused with an error that says what is wrong when a message's row is negative or not
+        below the number of the document's edges, when a frame's start or end or a divider is at a row where no message
+        is drawn, or when a frame ends before it starts. A frame with a negative start is not drawn. Every other
+        sequence is drawn as before.
+      rationale:
+        DS-809: a message with no order has row -1, and the stacked layout wrote outside its rows; a huge order asked for
+        as many rows; a frame or a divider past the last message was drawn wrong or failed unclearly. Found by the
+        first run of fuzz_ir (DS-805) and by the reviews of !65. driftspec numbers its rows from 0 without gaps.
+      tags: render, driftcore
+      verification VER-00840-1 {
+        status: draft
+        title: An integration test hands both renderers the JSON of a sequence with each wrong row, and both refuse it with an error that names the row, and draw the right one
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_refused_drawings.cpp::TestRefusedDrawings.ASequenceWithARowWhereNoMessageIsDrawnIsRefusedByBothRenderers
+      }
+    }
+
+    requirement REQ-00842-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall refuse a document whose boxes hold each other
+      text:
+        A document in which a box is inside itself through its parents is refused with an error that names the box, or a box
+        inside one. A box that names itself as its parent, or a parent the document lacks, is drawn at the top, as before.
+      rationale:
+        DS-822 (DCD-05): such a box was inside nothing that is drawn, so it got an empty place and the drawing said nothing.
+      tags: render, driftcore
+      verification VER-00842-1 {
+        status: draft
+        title: An integration test hands both renderers the JSON of two boxes that hold each other, and both refuse it with the box named
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_refused_drawings.cpp::TestRefusedDrawings.BoxesThatHoldEachOtherAreRefusedByBothRenderers
+      }
+    }
+
+    requirement REQ-00845-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall refuse JSON that is no render IR with an error that says where it is wrong
+      text:
+        JSON with a value of the wrong type is refused with an error that names the document, the table, or which node or edge
+        holds it. A text that is not JSON is refused as before.
+      rationale:
+        DS-839 (DCD-08): the JSON library's own message came out, which says nothing of a drawing.
+      tags: render, driftcore
+      verification VER-00845-1 {
+        status: draft
+        title: An integration test reads JSON texts of another shape, each is refused in words about the drawing, and a right one draws
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_refused_drawings.cpp::TestRefusedDrawings.JsonOfTheWrongShapeIsRefusedInWordsAboutTheDrawing
+      }
+    }
+
+    requirement REQ-00847-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall size and centre a box, a lane, a message, a label and a notice by the characters of its text, not its bytes
+      text:
+        A label of accented letters takes as much room as a label of the same number of plain letters, as SVG and as
+        text.
+      rationale:
+        DS-866 (DCD-16): each accented letter is two bytes, so such a box was drawn wider than its text.
+      tags: render, driftcore
+      verification VER-00847-1 {
+        status: draft
+        title: An integration test draws, as text and as SVG, a box, an arrow label and a notice with accented letters and the same with plain ones, and finds the drawings the same size
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_width_by_characters.cpp::TestWidthByCharacters.ADrawingWithAccentedLabelsIsTheSameSizeAsOneWithPlainLetters
+      }
+    }
+
+    requirement REQ-00875-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: A sequence drawing shall show its fold marks only where its script runs
+      text:
+        A sequence drawing hides its fold marks until its own script has run and marked the drawing as wired. Where
+        the script does not run, as in a picture or in a page that inserts the drawing as text, no mark promises a
+        fold that cannot happen.
+      rationale:
+        DIA-19 of the 0.3 analysis (DS-865): every static sequence picture showed "fold" beside each expanded call,
+        and nothing folded.
+      tags: render, svg, sequence
+    }
+
+    verification VER-00876-1 {
+      status: draft
+      @requirement REQ-00875-1
+      title: An integration test confirms a fold mark is hidden until the drawing's script marks it as wired
+      method: test
+      tests:
+        tests/integration/drift/core/render/test_fold_mark.cpp::TestFoldMark.TheMarkShowsOnlyOnceTheDrawingsScriptHasRun
     }
 
     requirement REQ-00007-2 {
@@ -360,6 +511,7 @@ package driftcore@drift {
     }
 
     dataclass IrDocument {
+      @requirement REQ-00845-1
       @requirement REQ-00007-2
       + kind: std::string                    // the diagram's kind, how it is drawn (DS-443)
       + title: std::string
@@ -419,6 +571,26 @@ package driftcore@drift {
         title: ds check of driftcore's design holds the rule that no function is written in render's module
         method: analysis
         text: The rule is part of driftcore's design; CI runs DriftSpec's ds check over the design, from the group's registry, a check-time tool only (DS-502).
+      }
+    }
+
+    requirement REQ-00811-1 {
+      tags: render, layout
+      status: draft
+      @refines REQ-00007-2
+      title: An SVG drawing of a sequence shall write an else's label under its line and inside its frame
+      text:
+        A branch after the first starts at a line across its frame; its label is written below that line, so the line
+        never crosses it, and the frame is at least as wide as its longest label.
+      rationale:
+        Owner, 2026-12-03 (DS-582): the label sat on the line, which struck it through; a chain of else if writes a
+        whole condition there, not one word.
+      verification VER-00811-1 {
+        status: draft
+        title: An integration test draws as SVG a frame with an else and a long else if and finds each label under its line and the frame wide enough for the longest
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_divider_label.cpp::TestDividerLabel.ALabelIsUnderItsLineAndInsideItsFrame
       }
     }
 
@@ -502,6 +674,7 @@ package driftcore@drift {
       + owns many points: std::vector<Point>
       + curve: bool                          // a smooth curve through the points (DS-443)
       + label: std::optional<Point>          // where its label goes, when the router chose
+      + static labelSegment(points: std::vector<Point>, loop: bool) -> std::pair<Point, Point>   // the segment a label the router did not place is written beside, in SVG and text alike: the longest, a loop's far side (DS-863)
     }
 
     dataclass Placed {
@@ -613,6 +786,7 @@ package driftcore@drift {
     }
 
     class BoxesSvgComposer : IComposer {
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       - owns metrics_: Metrics
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
@@ -622,6 +796,7 @@ package driftcore@drift {
 
     // a box diagram composed for a terminal: in cells, its edges orthogonal, as a terminal draws every kind
     class BoxesTextComposer : IComposer {
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       - owns metrics_: Metrics
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
@@ -647,6 +822,7 @@ package driftcore@drift {
 
     // the one place that names the composers, one per kind of diagram and technology
     class ComposerFactory {
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       + static of(kind: std::string, technology: std::string, metrics: Metrics, notation: Notation) -> std::unique_ptr<IComposer>
     }
@@ -674,7 +850,9 @@ package driftcore@drift {
     // a sequence of the render-IR as the layout's sequence graph: lifelines as lanes, messages between two of them by
     // row, frames that span rows as blocks; what each stands for kept beside it, in the same order (DS-464)
     class SequenceProjection {
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
+      @requirement REQ-00840-1
       - owns graph_: layout::SequenceGraph
       - refs many lanes_: std::vector<const IrNode*>
       - refs many messages_: std::vector<const IrEdge*>
@@ -742,6 +920,7 @@ package driftcore@drift {
     // a sequence composed for a sink: projected into the layout's graph and placed by its sequence engine with the
     // sink's metrics, the same proportions in pixels or in cells, its marks given the least room they need (DS-464)
     class SequenceComposer : IComposer {
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       - owns metrics_: Metrics
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
@@ -837,6 +1016,9 @@ package driftcore@drift {
 
     // The layout itself, in one table of metrics (DS-185).
     class Layout {
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
+      @requirement REQ-00842-1
+      @requirement REQ-00847-1
       @requirement REQ-00007-2
       @requirement REQ-00342-1
       @requirement REQ-00343-1
@@ -847,6 +1029,7 @@ package driftcore@drift {
       + sizeOf(node: IrNode) -> Rect                                  // from its text alone
       + place(doc: IrDocument, maxWidth: int, asItsKind: bool) -> LayoutResult   // layered, wrapped to the width, routed as its kind asks (DS-443)
       - static longest(lines: std::vector<std::string>) -> size_t
+      - loopLabel(e: IrEdge) -> double
       - static boundsOf(result: LayoutResult) -> Rect                 // the least rectangle holding the origin and all it placed (DS-524)
     }
 
@@ -887,15 +1070,19 @@ package driftcore@drift {
     }
 
     class Svg {                              // the SVG drawing, with its links, tooltips and script
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       @requirement REQ-00783-1
       @requirement REQ-00231-2
+      @requirement REQ-00875-1
       @requirement REQ-00312-1
+      @requirement REQ-00873-1
       @requirement REQ-00340-1
       @requirement REQ-00342-1
       @requirement REQ-00343-1
       @requirement REQ-00344-1
       @requirement REQ-00345-1
+      @requirement REQ-00811-1
       - owns metrics_: Metrics                 // in pixels, its text measured as the theme measures it
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
       - style_: std::string                    // the stylesheet every drawing carries, written from the theme
@@ -911,6 +1098,7 @@ package driftcore@drift {
       - static splitParams(text: std::string) -> std::vector<std::string>   // on top-level commas
       - static typed(type: std::string) -> std::string
       - static memberMarkup(line: std::string) -> std::pair<std::string, std::string>   // a member's line as coloured tspans
+      - static besideTheMiddle(points: std::vector<Point>, loop: bool) -> Point   // where a label the router did not place starts (DS-863)
       - static num(v: int) -> std::string                            // and a double: whole pixels
       - emitNode(p: Placed, px: std::string) -> std::string          // a box, a container, a lane band, a note, a diamond or a ring where it was placed
       - emitEdge(e: IrEdge, route: Route, px: std::string) -> EdgeMarkup   // drawn as the notation says its kind is
@@ -937,6 +1125,7 @@ package driftcore@drift {
     }
 
     class Text {                             // the terminal drawing, box characters and optional colour
+      @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       @requirement REQ-00231-2
       @requirement REQ-00342-1
@@ -955,6 +1144,7 @@ package driftcore@drift {
       - box(g: Grid, p: Placed) -> void                                 // its frame, its header and its sections
       - container(g: Grid, p: Placed) -> void                           // its frame and its label: a container's, or a lane band's
       - static marker(tip: EdgeTip, dx: int, dy: int) -> std::string   // the glyph of a tip entering its end moving in (dx, dy)
+      - static joinedOnARow(lines: std::vector<std::string>) -> std::string   // a label's lines on one row (DS-863)
       - edge(g: Grid, e: IrEdge, route: Route, byId: std::map<std::string, const Placed*>) -> void
       - sequenceGrid(figure: Figure) -> Grid                            // lifelines as columns, messages as rows, where its figure placed them
       - classGrid(figure: Figure) -> Grid                              // the boxes and edges where the figure placed them

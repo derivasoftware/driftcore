@@ -43,7 +43,9 @@ void Positioner::place(Layering& L, int available) const {
       cursor += gapAfter(v);
     }
   }
-  auto centre = [&](int v) { return x[v] + widths[v] / 2; };
+  // a node is centred by its box, without the loops beside it
+  auto half = [&](int v) { return (widths[v] - (L.beside.empty() ? 0 : L.beside[v])) / 2; };
+  auto centre = [&](int v) { return x[v] + half(v); };
   const bool inColumns = !L.column.empty();  // the kids of lanes: each in its lane's column, no pulling (DS-664)
   if (inColumns) {
     columns(L);
@@ -61,7 +63,7 @@ void Positioner::place(Layering& L, int available) const {
         }
         long sum = 0;
         for (int u : neighbours[v]) sum += centre(u);
-        wanted[i] = static_cast<int>(sum / static_cast<long>(neighbours[v].size())) - widths[v] / 2;
+        wanted[i] = static_cast<int>(sum / static_cast<long>(neighbours[v].size())) - half(v);
       }
       for (size_t i = 0; i < row.size(); ++i) {
         const int v = row[i];
@@ -230,7 +232,7 @@ void Positioner::apply(Layering& L, Component& c, std::vector<Rect>& rel) const 
     Rect& r = rel[c.nodes[v]];
     r.x = x[v];
     r.y = rowY[layer[v]] + lineTop[v];
-    c.w = std::max(c.w, r.x + r.w);
+    c.w = std::max(c.w, x[v] + widths[v]);  // its loops are in its width
     c.h = std::max(c.h, r.y + r.h);
     const int l = layer[v];
     c.bands[c.nodes[v]] = {rowY[l] + rowH[l], rowY[l] + rowH[l] + (l < depth ? gapBelow[l] : S.gapY)};

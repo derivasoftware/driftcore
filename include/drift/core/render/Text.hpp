@@ -95,9 +95,12 @@ class Text {
   /// Draws in `theme`: its measures in cells and its terminal palette (DS-393). It reads the language's words by
   /// `notation`, which outlives it (driftcore L4 to L7).
   Text(const theme::Theme& theme, const Notation& notation);
+  // a temporary is refused: this keeps a reference to it (DS-864)
+  Text(const theme::Theme& theme, const Notation&& notation) = delete;
 
   /// With `color`, ANSI colours follow the SVG palette roles (name, type, visibility).
-  /// `maxWidth` in columns (0 = unbounded): the drawing wraps to it.
+  /// `maxWidth` in columns (0 = unbounded): the drawing wraps to it. A drawing past 128 million cells, or of more
+  /// than 254 colours, throws std::length_error.
   std::string render(const IrDocument& doc, bool color, int maxWidth = 0) const;
   /// A figure composed for a terminal (DS-400): drawn as it is placed, nothing placed here.
   std::string draw(const Figure& figure, bool color) const;
@@ -106,7 +109,7 @@ class Text {
   /// (a Claude Code mod's Raster, a TUI): JSON {columns, rows, cells, text}
   /// where cells is base64 of little-endian u32 triplets [codepoint, fg, bg]
   /// per cell, row-major, 0x01000000 meaning the terminal's default colour; written as one value where the
-  /// sink it is lent stands (DS-397).
+  /// sink it is lent stands (DS-397). It throws what render throws.
   void cells(const IrDocument& doc, int maxWidth, emit::ISink& out_sink) const;
 
  private:
@@ -126,6 +129,8 @@ class Text {
   Grid classGrid(const Figure& figure) const;
   /// Whether a node of the document is a lifeline.
   bool isSequence(const IrDocument& doc) const;
+  /// A label's lines written on one row, as a horizontal segment carries them (DS-863).
+  static std::string joinedOnARow(const std::vector<std::string>& lines);
   /// The grid keeps a one-cell margin on each side: the layout gets the rest.
   static int contentWidth(int maxWidth);
   /// A drawing that is a table (DS-251): a row of headings, a rule under it, and a row for each of its rows; a
