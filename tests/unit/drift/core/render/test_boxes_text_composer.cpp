@@ -13,7 +13,6 @@
 namespace {
 
 /// The style the drawings are written in, made once for the file (DS-393).
-const drift::core::theme::Theme kTheme{sketch::palette()};
 
 drift::core::render::IrNode box(const std::string& id, const std::string& label) {
   drift::core::render::IrNode n;
@@ -38,7 +37,7 @@ drift::core::render::IrDocument twoBoxes() {
 /// A box diagram composed for a terminal (DS-400): every box placed in cells, as the layout places it, and its edge
 /// routed; the figure moved keeps where its boxes land.
 TEST(TestBoxesTextComposer, EveryBoxIsPlacedInCellsAndAMovedFigureKeepsItsPlaces) {
-  const drift::core::render::Metrics m = drift::core::render::Metrics::text(kTheme.measures(drift::core::theme::Sink::text));
+  const drift::core::render::Metrics m = drift::core::render::Metrics::text(sketch::theme().measures(drift::core::theme::Sink::text));
   const drift::core::render::IrDocument doc = twoBoxes();
   drift::core::render::Figure figure = drift::core::render::BoxesTextComposer(m, sketch::notation()).compose(doc, 40);
   ASSERT_EQ(figure.layout.placed.size(), 2u);

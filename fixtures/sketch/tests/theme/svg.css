@@ -7,7 +7,7 @@
     --pr-vis-public: #136687; --pr-vis-private: #ec1a5b; --pr-vis-protected: #c2fcb4; --pr-vis-package: #8cc315;
     --pr-port-in: #61d4c5; --pr-port-out: #594e1e; --pr-focus: #de9d8e; --pr-dimmed: .25;
     --pr-stroke-width: 1; --pr-container-stroke-width: 1; --pr-edge-width: 1; --pr-edge-hit: 12; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pr-diagram { --pr-text: #00f118; --pr-muted: #319f4a; --pr-stroke: #131c16; --pr-edge: #518cf6; --pr-box-fill: #d400c8; --pr-container-fill: #bfc5f6; --pr-container-stroke: #a70e69;
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pr-diagram, .pr-diagram:root:not([data-theme="light"]) { --pr-text: #00f118; --pr-muted: #319f4a; --pr-stroke: #131c16; --pr-edge: #518cf6; --pr-box-fill: #d400c8; --pr-container-fill: #bfc5f6; --pr-container-stroke: #a70e69;
     --pr-note-fill: #979350; --pr-note-stroke: #523c6b; --pr-head-class: #6aa350; --pr-head-abstract: #76fb41;
     --pr-badge-class: #55f30d; --pr-badge-abstract: #f6ef76;
     --pr-name: #5d2f67; --pr-type: #1e2b44; --pr-param: #58e1c7; --pr-punct: #0cf41e; --pr-vis-public: #5302a4; --pr-vis-private: #570131; --pr-vis-protected: #e2116f; --pr-vis-package: #fa2d67; --pr-port-in: #f6752a; --pr-port-out: #a0ceb4; --pr-focus: #93eb5c; --pr-dimmed: .3; } }

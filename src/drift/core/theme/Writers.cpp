@@ -16,7 +16,7 @@ const char* const SequenceStyleSheet::kStylesheet = R"CSS(
   .pr-diagram .pr-msg-label { fill: var(--pr-text); font-size: 11.5px; text-anchor: middle; paint-order: stroke; stroke: var(--pr-box-fill); stroke-width: 3px; stroke-linejoin: round; }
   .pr-diagram .pr-msg-self .pr-msg-label { text-anchor: start; }
   .pr-diagram { --pr-frame-alt: {{frame-alt}}; --pr-frame-loop: {{frame-loop}}; --pr-frame-opt: {{frame-opt}}; --pr-frame-other: {{frame-other}}; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pr-diagram { --pr-frame-alt: {{frame-alt:dark}}; --pr-frame-loop: {{frame-loop:dark}}; --pr-frame-opt: {{frame-opt:dark}}; --pr-frame-other: {{frame-other:dark}}; } }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pr-diagram, .pr-diagram:root:not([data-theme="light"]) { --pr-frame-alt: {{frame-alt:dark}}; --pr-frame-loop: {{frame-loop:dark}}; --pr-frame-opt: {{frame-opt:dark}}; --pr-frame-other: {{frame-other:dark}}; } }
   [data-theme="dark"] .pr-diagram { --pr-frame-alt: {{frame-alt:dark}}; --pr-frame-loop: {{frame-loop:dark}}; --pr-frame-opt: {{frame-opt:dark}}; --pr-frame-other: {{frame-other:dark}}; }
   .pr-diagram .pr-frame { --pr-frame: var(--pr-frame-other); }
   .pr-diagram .pr-frame-alt { --pr-frame: var(--pr-frame-alt); }
@@ -28,10 +28,10 @@ const char* const SequenceStyleSheet::kStylesheet = R"CSS(
   .pr-diagram .pr-frame-cond { fill: var(--pr-text); font-size: 11px; }
   .pr-diagram .pr-frame-divider { stroke: var(--pr-frame); stroke-dasharray: 5 4; stroke-width: 1.2px; }
   .pr-diagram .pr-expandable { cursor: pointer; }
-  .pr-diagram .pr-toggle { fill: var(--pr-muted); font-size: 10px; }
-  .pr-diagram .pr-toggle-closed { display: none; }
-  .pr-diagram .pr-collapsed .pr-toggle-open { display: none; }
-  .pr-diagram .pr-collapsed .pr-toggle-closed { display: inline; }
+  .pr-diagram .pr-toggle { fill: var(--pr-muted); font-size: 10px; display: none; }
+  .pr-diagram[data-wired] .pr-toggle-open { display: inline; }
+  .pr-diagram[data-wired] .pr-collapsed .pr-toggle-open { display: none; }
+  .pr-diagram[data-wired] .pr-collapsed .pr-toggle-closed { display: inline; }
   .pr-diagram .pr-collapsed .pr-msg-label { font-weight: 700; }
   .pr-diagram.pr-focusing .pr-row, .pr-diagram.pr-focusing .pr-lifeline, .pr-diagram.pr-focusing .pr-frame { opacity: var(--pr-dimmed, .25); transition: opacity .12s; }
   .pr-diagram.pr-focusing .pr-focus { opacity: 1; }

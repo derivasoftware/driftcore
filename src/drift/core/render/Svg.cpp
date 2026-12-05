@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <iomanip>
 #include <limits>
 #include <map>
+#include <optional>
 #include <regex>
 #include <sstream>
 #include <stdexcept>
@@ -16,12 +18,29 @@
 #include "drift/core/render/Lane.hpp"
 #include "drift/core/render/SequenceLayout.hpp"
 #include "drift/core/render/TableLayout.hpp"
+#include "drift/core/render/LabelSpot.hpp"
 #include "drift/core/text/Text.hpp"
 #include "drift/core/theme/Writers.hpp"
 
 namespace drift {
 namespace core {
 namespace render {
+
+int Svg::labelWidth(const std::vector<std::string>& lines) const {
+  std::size_t widest = 0;
+  for (const auto& l : lines) widest = std::max(widest, text::characters(l));
+  return static_cast<int>(widest) * metrics_.CHAR_W * 11 / 12;  // 11 px text in the 12 px font's advance
+}
+
+int Svg::nameWidth(const std::string& name) const {
+  const int n = static_cast<int>(text::characters(name));
+  return labelWidth({name}) + (2 * n + 4) / 5;  // a container's name is spaced .4 px a letter (the theme's .pr-header), rounded up
+}
+
+Point Svg::besideTheMiddle(const std::vector<Point>& points, bool loop) {
+  const auto [a, b] = Route::labelSegment(points, loop);
+  return {(a.x + b.x) / 2 + 6, (a.y + b.y) / 2 + (loop ? 4 : -4)};  // a loop's in the middle of it, clear of the one round it
+}
 
 std::string Svg::markerOf(EdgeTip tip) {
   switch (tip) {
@@ -241,7 +260,9 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
     // a lane band keeps square corners, so the next one shares its side (DS-664)
     out << "<rect x=\"" << r.x << "\" y=\"" << r.y << "\" width=\"" << r.w << "\" height=\"" << r.h << "\""
         << (shape == Notation::Shape::container ? " rx=\"6\"" : "") << "/>";
-    out << "<text class=\"pr-header\" x=\"" << r.x + 10 << "\" y=\"" << r.y + 15 << "\">" << text::escapeXml(n.label) << "</text>";
+    // a container's name is drawn over the lines, in draw(), on a patch of its colour (DS-891); a band keeps its own
+    if (shape == Notation::Shape::band)
+      out << "<text class=\"pr-header\" x=\"" << r.x + 10 << "\" y=\"" << r.y + 15 << "\">" << text::escapeXml(n.label) << "</text>";
   } else if (shape == Notation::Shape::note) {
     const int f = M.NOTE_FOLD;
     out << "<path d=\"M" << r.x << "," << r.y << " H" << r.x + r.w - f << " L" << r.x + r.w << "," << r.y + f << " V" << r.y + r.h << " H"
@@ -351,7 +372,7 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
   return n.href.empty() ? g : "<a href=\"" + text::escapeXml(n.href) + "\" class=\"pr-link\">" + g + "</a>";
 }
 
-EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string& px) const {
+EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string& px, const std::optional<Point>& spot) const {
   std::vector<Point> points = route.points;
   const Notation::Edge& style = notation_.edgeOf(e.kind);
   // a tip that sits on the source (the whole): draw from the other end so the end marker lands there
@@ -387,28 +408,20 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
       rows += "<tspan x=\"" + num(x) + "\" dy=\"" + num(i == 0 ? 0 : 14) + "\">" + text::escapeXml(lines[i]) + "</tspan>";
     out.label = "<text class=\"pr-edge-label\"" + std::string(left ? " text-anchor=\"end\"" : "") + " x=\"" + num(x) + "\" y=\"" + num(y) +
                 "\">" + (lines.size() == 1 ? text::escapeXml(e.label) : rows) + "</text>";
+    const int w = labelWidth(lines);
+    out.labelBox = Rect{left ? x - w - 3 : x - 3, y - 11, w + 6, 14 * static_cast<int>(lines.size())};
+    out.hasLabel = true;
   } else if (!e.label.empty() && points.size() >= 2) {
-    // beside the midpoint of the longest segment; a loop's beside its far side
-    size_t best = 0;
-    int bestLen = -1;
-    for (size_t i = 1; i < points.size(); ++i) {
-      const int len = std::abs(points[i].x - points[i - 1].x) + std::abs(points[i].y - points[i - 1].y);
-      if (len > bestLen) {
-        bestLen = len;
-        best = i - 1;
-      }
-    }
-    if (e.from == e.to && points.size() == 4) best = 1;
-    const Point a = points[best];
-    const Point b = points[best + 1];
-    const int x = (a.x + b.x) / 2 + 6;
-    const int y = (a.y + b.y) / 2 + (e.from == e.to ? 4 : -4);  // a loop's in the middle of it, clear of the one round it
+    const Point at = spot ? *spot : besideTheMiddle(points, e.from == e.to);  // clear of the boxes (DS-868)
+    const int x = at.x, y = at.y;
     const auto lines = text::linesOf(e.label);
     std::string rows;
     for (size_t i = 0; i < lines.size(); ++i)
       rows += "<tspan x=\"" + num(x) + "\" dy=\"" + num(i == 0 ? 0 : 14) + "\">" + text::escapeXml(lines[i]) + "</tspan>";
     out.label = "<text class=\"pr-edge-label\" x=\"" + num(x) + "\" y=\"" + num(y) + "\">" +
                 (lines.size() == 1 ? text::escapeXml(e.label) : rows) + "</text>";
+    out.labelBox = Rect{x - 3, y - 11, labelWidth(lines) + 6, 14 * static_cast<int>(lines.size())};
+    out.hasLabel = true;
   }
   out.path = "<g class=\"pr-edge-group\" data-from=\"" + text::escapeXml(e.from) + "\" data-to=\"" + text::escapeXml(e.to) + "\"" +
              dataAttrs(e.refs) + ">" + (e.title.empty() ? "" : "<title>" + text::escapeXml(e.title) + "</title>") +
@@ -447,7 +460,20 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
 
   // ---- emission
   std::ostringstream out;
-  const int vx = 0, vy = 0, vw = width, vh = bottomY;
+  // the canvas holds every frame it draws (DS-863): a frame nested round the first lane reaches left of the lanes, and
+  // a frame's tag and condition may reach past the last
+  int left = 0, right = width;
+  for (const SequenceFrame& f : s.frames) {
+    const std::string& kind = f.node->classifier;
+    std::string condition = f.node->label;
+    if (condition.rfind(kind + " ", 0) == 0) condition = condition.substr(kind.size() + 1);  // as the frame writes it below
+    const int tabW = static_cast<int>(kind.size()) * 7 + 16;
+    left = std::min(left, f.left - 1);
+    right = std::max({right, f.right + 1, f.left + tabW + 10 + static_cast<int>(text::characters(condition)) * M.CHAR_W});
+    for (const SequenceDivider& d : f.dividers)  // "[else]" or "[a branch's condition]", written from the frame's left
+      right = std::max(right, f.left + 8 + static_cast<int>(text::characters(d.label) + 2) * M.CHAR_W);
+  }
+  const int vx = left, vy = 0, vw = right - left, vh = bottomY;
   out << "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"" << rootId << "\" viewBox=\"" << vx << " " << vy << " " << vw << " " << vh
       << "\" data-viewbox=\"" << vx << " " << vy << " " << vw << " " << vh << "\" width=\"" << vw << "\" height=\"" << vh
       << "\" style=\"max-width:100%;height:auto\" class=\"pr-diagram pr-sequence\" role=\"img\">\n";
@@ -536,8 +562,8 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
               "</text>";
     }
     if (m->refs.count("span")) {
-      const int tx = self ? a.cx + SELF_W + 6 + static_cast<int>(m->label.size()) * M.CHAR_W + 6
-                          : (a.cx + b.cx) / 2 + static_cast<int>(m->label.size()) * 4 + 8;
+      const int tx = self ? a.cx + SELF_W + 6 + static_cast<int>(text::characters(m->label)) * M.CHAR_W + 6
+                          : (a.cx + b.cx) / 2 + static_cast<int>(text::characters(m->label)) * 4 + 8;
       const int ty = self ? ly + 12 : ly - 5;
       body += "<text class=\"pr-toggle pr-toggle-open\" x=\"" + num(tx) + "\" y=\"" + num(ty) + "\">\xE2\x96\xBE fold</text>";
       body += "<text class=\"pr-toggle pr-toggle-closed\" x=\"" + num(tx) + "\" y=\"" + num(ty) + "\">\xE2\x96\xB8 unfold</text>";
@@ -682,16 +708,49 @@ std::string Svg::draw(const Figure& figure) const {
     extend(p.rect.x, p.rect.y);
     extend(p.rect.x + p.rect.w, p.rect.y + p.rect.h);
   }
+  // where each label the router left unplaced goes, clear of the boxes and of the labels placed before it (DS-868);
+  // a loop's stays beside its middle, beyond it
+  LabelMetrics written;
+  written.charW = M.CHAR_W, written.lineH = 14, written.ascent = 12, written.pad = 2, written.gap = 6;
+  written.liftLevel = 4, written.liftUpright = 4, written.drop = 14;
+  const LabelSpot labelSpot(written);
+  std::vector<Rect> boxes, taken;
+  for (const auto& p : lay.placed)
+    if (!notation_.isFrame(p.node->kind)) boxes.push_back(p.rect);
+  std::map<size_t, Point> spots;
+  for (size_t i = 0; i < doc.edges.size(); ++i) {
+    const auto r = lay.routes.find(i);
+    const IrEdge& e = doc.edges[i];
+    if (r == lay.routes.end() || r->second.label || e.label.empty() || e.from == e.to || r->second.points.size() < 2) continue;
+    std::vector<Point> points = r->second.points;
+    if (notation_.edgeOf(e.kind).atSource) std::reverse(points.begin(), points.end());  // as emitEdge draws it
+    const auto lines = text::linesOf(e.label);
+    const LabelPlace place = labelSpot.find({besideTheMiddle(points, false), false}, points, lines, boxes, taken);
+    spots[i] = place.at;
+    taken.push_back(labelSpot.boxOf(place, lines));
+  }
   for (const auto& r : lay.routes) {
     for (const auto& pt : r.second.points) extend(pt.x, pt.y);
     if (r.second.label && r.first < doc.edges.size()) {  // a label the router placed, a loop's beside its box (DS-443)
       int widest = 0;
       const auto lines = text::linesOf(doc.edges[r.first].label);
-      for (const auto& l : lines) widest = std::max(widest, static_cast<int>(l.size()) * M.CHAR_W);
+      for (const auto& l : lines) widest = std::max(widest, static_cast<int>(text::characters(l)) * M.CHAR_W);
       const auto& pts = r.second.points;
       const bool left = !pts.empty() && r.second.label->x * 2 < pts.front().x + pts.back().x;  // as emitEdge sets it
       extend(r.second.label->x + (left ? -6 - widest : 6 + widest), r.second.label->y - 16);
       extend(r.second.label->x, r.second.label->y + 14 * static_cast<int>(lines.size()));
+    } else if (spots.count(r.first)) {  // a label set clear of the boxes, and the canvas holds it (DS-868)
+      const Rect box = labelSpot.boxOf({spots.at(r.first), false}, text::linesOf(doc.edges[r.first].label));
+      extend(box.x, box.y);
+      extend(box.x + box.w, box.y + box.h);
+    } else if (r.first < doc.edges.size() && !doc.edges[r.first].label.empty() && r.second.points.size() >= 2) {
+      // a label the router left unplaced is drawn beside the middle of the longest segment, and the canvas holds it (DS-863)
+      const Point at = besideTheMiddle(r.second.points, doc.edges[r.first].from == doc.edges[r.first].to);
+      const auto lines = text::linesOf(doc.edges[r.first].label);
+      int widest = 0;
+      for (const auto& l : lines) widest = std::max(widest, static_cast<int>(text::characters(l)) * M.CHAR_W);
+      extend(at.x + widest, at.y - 12);
+      extend(at.x, at.y + 4 + 14 * (static_cast<int>(lines.size()) - 1));
     }
   }
   if (lay.placed.empty()) extend(0, 0), extend(10, 10);
@@ -727,6 +786,18 @@ std::string Svg::draw(const Figure& figure) const {
     return da < db;
   });
   for (const Placed* f : frames) containers.push_back(emitNode(*f, px));
+  // each container's name, drawn over the lines on a patch of the container's colour (DS-891)
+  std::vector<std::string> names;
+  std::vector<Rect> inside;
+  for (const Placed* f : frames) {
+    if (notation_.shapeOf(f->node->kind) != Notation::Shape::container) continue;
+    const Rect& r = f->rect;
+    inside.push_back(r);
+    if (f->node->label.empty()) continue;
+    names.push_back("<g class=\"pr-container pr-container-name\" data-for=\"" + text::escapeXml(f->node->id) + "\"><rect class=\"pr-label-back pr-on-container\" style=\"fill: var(--pr-container-fill); stroke: none\" x=\"" +
+                    num(r.x + 6) + "\" y=\"" + num(r.y + 3) + "\" width=\"" + num(nameWidth(f->node->label) + 8) + "\" height=\"16\" rx=\"2\"/>" +
+                    "<text class=\"pr-header\" x=\"" + num(r.x + 10) + "\" y=\"" + num(r.y + 15) + "\">" + text::escapeXml(f->node->label) + "</text></g>");
+  }
   for (const auto& p : lay.placed) {
     if (!notation_.isFrame(p.node->kind)) leaves.push_back(emitNode(p, px));
   }
@@ -739,9 +810,17 @@ std::string Svg::draw(const Figure& figure) const {
       }
       continue;
     }
-    EdgeMarkup m = emitEdge(doc.edges[i], r->second, px);
+    const auto spot = spots.find(i);
+    EdgeMarkup m = emitEdge(doc.edges[i], r->second, px, spot == spots.end() ? std::nullopt : std::optional<Point>(spot->second));
     paths.push_back(m.path);
-    if (!m.label.empty()) labels.push_back(m.label);
+    if (!m.label.empty()) {  // on a patch of what lies under it, so no line crosses it, nor the gaps between its words (DS-891)
+      const Rect& b = m.labelBox;
+      const int cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      const bool onContainer = std::any_of(inside.begin(), inside.end(), [&](const Rect& r) { return r.x <= cx && cx <= r.x + r.w && r.y <= cy && cy <= r.y + r.h; });
+      labels.push_back("<g class=\"pr-edge-label-group\"><rect class=\"pr-label-back" + std::string(onContainer ? " pr-on-container" : "") +
+                       "\" style=\"fill: var(" + std::string(onContainer ? "--pr-container-fill" : "--pr-box-fill") + ")\" x=\"" + num(b.x) +
+                       "\" y=\"" + num(b.y) + "\" width=\"" + num(b.w) + "\" height=\"" + num(b.h) + "\" rx=\"2\"/>" + m.label + "</g>");
+    }
   }
   std::string notice = doc.notice;
   if (!missing.empty()) {
@@ -754,7 +833,7 @@ std::string Svg::draw(const Figure& figure) const {
   if (!notice.empty()) {
     const auto lines = text::linesOf(notice);
     size_t width = 0;
-    for (const auto& l : lines) width = std::max(width, l.size());
+    for (const auto& l : lines) width = std::max(width, text::characters(l));
     const int w = static_cast<int>(width) * M.CHAR_W + 2 * M.PAD_X;
     const int h = static_cast<int>(lines.size()) * M.LINE_H + 2 * M.PAD_X - 4;
     const int x = minX;
@@ -778,6 +857,7 @@ std::string Svg::draw(const Figure& figure) const {
   out << "<style>" << style_ << "</style>\n<defs>" << markers(px) << (bothEnds ? startMarkers(px) : "") << "</defs>\n";
   for (const auto& s : containers) out << s << "\n";
   for (const auto& s : paths) out << s << "\n";
+  for (const auto& s : names) out << s << "\n";
   for (const auto& s : leaves) out << s << "\n";
   for (const auto& s : labels) out << s << "\n";
   if (!noticeBlock.empty()) out << noticeBlock << "\n";

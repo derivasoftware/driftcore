@@ -2,6 +2,7 @@
 #define DRIFTCORE_RENDER_SVG_HPP
 
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -48,6 +49,12 @@ class Svg {
   /// One member line of `ds render` (`+ abstract run(model: Model) -> list<Finding>`,
   /// `- items: list<T> = 0`) tokenised into the engine's syntax-coloured tspans.
   static std::pair<std::string, std::string> memberMarkup(const std::string& line);
+  /// Where a label the router did not place starts (DS-863): beside the middle of the segment Route::labelSegment
+  /// chooses, a `loop`'s a little lower. One place for the drawing and for the canvas that must hold it.
+  static Point besideTheMiddle(const std::vector<Point>& points, bool loop);
+  /// How wide the widest of `lines` is written as a label or a container's name: 11 px text (DS-891).
+  int labelWidth(const std::vector<std::string>& lines) const;
+  int nameWidth(const std::string& name) const;
   /// A number written in whole pixels.
   static std::string num(int v) { return std::to_string(v); }
   /// A position computed in doubles, drawn in whole pixels.
@@ -55,7 +62,9 @@ class Svg {
   /// A box, a container or a note where the layout placed it, in the pixel metrics.
   std::string emitNode(const Placed& p, const std::string& px) const;
   /// An edge along its route: its path, and its label apart.
-  EdgeMarkup emitEdge(const IrEdge& e, const Route& route, const std::string& px) const;
+  /// `spot`: where the label of an edge the router left unplaced starts, clear of the boxes (DS-868); none for a loop's,
+  /// which goes beside its middle.
+  EdgeMarkup emitEdge(const IrEdge& e, const Route& route, const std::string& px, const std::optional<Point>& spot) const;
   /// The id of the marker an SVG tip is drawn with (markers() defines each), "" for none.
   static std::string markerOf(EdgeTip tip);
   /// A node's or an edge's named references as data-ref-<key> attributes.

@@ -18,8 +18,8 @@ namespace theme {
 /// of each kind's badge in a terminal, and the stylesheet of each of its pages, by the page's name (DS-592). The theme keeps the mechanism: the filling, the font and its measures, and the
 /// terminal's roles. plain() is a palette that names no language's kind: neutral tokens and a stylesheet with no rule
 /// by kind.
-/// A palette a theme is made from must hold the tokens muted, type, vis-public, vis-private, vis-protected,
-/// badge-abstract, added, removed, renamed and changed, each with its light colour written #rrggbb: the Theme's
+/// A palette a theme is made from must hold the tokens muted, type, vis-public, vis-private, vis-protected and
+/// badge-abstract, each with its light colour written #rrggbb (the old diff mark's four went with it, DS-880): the Theme's
 /// constructor throws std::invalid_argument otherwise, and names the token (REQ-00844-1).
 class Palette {
  public:

@@ -91,12 +91,15 @@ bool SyntaxError::placeAt(const SyntaxNodes& nodes, std::size_t start, ParsedFil
 void SyntaxError::describe(const SyntaxNodes& nodes, std::size_t i, ParsedFile& file) const {
   const TSNode node = nodes.node(i);
   const bool missing = ts_node_is_missing(node);
+  // after an earlier error the place is the box the text left it in, a guess; what the parser's state takes there is
+  // another place's, so the list would contradict it (DS-854, LANG-04)
+  const bool guessed = nodes.errorBefore(ts_node_start_byte(node)) && meantPlace(nodes, i) != nullptr;
   const TSPoint at = ts_node_start_point(node);
   file.errorLine = static_cast<int>(at.row) + 1;
   file.errorColumn = static_cast<int>(at.column) + 1;
   if (missing) {
     file.errorDetail = std::string("missing `") + ts_node_type(node) + "`" + contextOf(nodes, i);
-    const std::string expected = expectedAt(nodes, i);  // the parser closed early: what was written there is not taken
+    const std::string expected = guessed ? "" : expectedAt(nodes, i);  // the parser closed early: what was written there is not taken
     if (!expected.empty()) file.errorDetail += ", which takes " + expected;
   } else {
     std::string snippet = text_.substr(ts_node_start_byte(node), ts_node_end_byte(node) - ts_node_start_byte(node));
@@ -107,7 +110,7 @@ void SyntaxError::describe(const SyntaxNodes& nodes, std::size_t i, ParsedFile& 
       snippet = snippet.substr(0, cut) + "...";
     }
     file.errorDetail = "unexpected `" + snippet + "`" + contextOf(nodes, i);
-    const std::string expected = expectedAt(nodes, i);
+    const std::string expected = guessed ? "" : expectedAt(nodes, i);
     if (!expected.empty()) file.errorDetail += "; it takes " + expected;
   }
 }

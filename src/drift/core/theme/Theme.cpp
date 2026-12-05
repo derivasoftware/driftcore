@@ -31,13 +31,14 @@ Theme::Theme(const Palette& palette)
           {Role::against, "31", ""},
       } {
   for (const auto& b : palette.badges()) badges_[b.kind] = b.sgr;
-  for (const auto& t : terminal_) {  // a code takes the colour of the first role that names a token with it
-    if (t.token.empty() || t.sgr.empty() || cellColours_.count(t.sgr)) continue;
+  for (const auto& t : terminal_) {  // every token a role names is checked; a code takes the colour of the first one
+    if (t.token.empty()) continue;
     const auto found = std::find_if(tokens_.begin(), tokens_.end(), [&t](const Token& token) { return token.name == t.token; });
     if (found == tokens_.end()) throw std::invalid_argument("the palette has no token " + t.token + ", which the theme needs");
     const std::string& light = found->light;
     if (light.size() != 7 || light[0] != '#' || light.find_first_not_of("0123456789abcdefABCDEF", 1) != std::string::npos)
       throw std::invalid_argument("the palette's token " + t.token + " is \"" + light + "\": its light colour must be written #rrggbb");
+    if (t.sgr.empty() || cellColours_.count(t.sgr)) continue;
     cellColours_[t.sgr] = static_cast<std::uint32_t>(std::stoul(light.substr(1), nullptr, 16));
   }
 }

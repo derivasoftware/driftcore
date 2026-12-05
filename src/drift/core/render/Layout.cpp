@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <functional>
 #include <limits>
 #include <set>
@@ -17,9 +18,23 @@ namespace drift {
 namespace core {
 namespace render {
 
+std::pair<Point, Point> Route::labelSegment(const std::vector<Point>& points, bool loop) {
+  if (loop && points.size() == 4) return {points[1], points[2]};
+  size_t best = 0;
+  int bestLen = -1;
+  for (size_t i = 1; i < points.size(); ++i) {
+    const int len = std::abs(points[i].x - points[i - 1].x) + std::abs(points[i].y - points[i - 1].y);
+    if (len > bestLen) {
+      bestLen = len;
+      best = i - 1;
+    }
+  }
+  return {points[best], points[best + 1]};
+}
+
 size_t Layout::longest(const std::vector<std::string>& lines) {
   size_t n = 0;
-  for (const auto& l : lines) n = std::max(n, l.size());
+  for (const auto& l : lines) n = std::max(n, text::characters(l));
   return n;
 }
 
@@ -34,7 +49,7 @@ Rect Layout::sizeOf(const IrNode& node) const {
     return r;
   }
   if (shape == Notation::Shape::diamond) {  // a square on its corner, as wide as its label and the room around it (DS-664)
-    r.w = r.h = static_cast<int>(node.label.size()) * M.CHAR_W + 2 * M.PAD_X;
+    r.w = r.h = static_cast<int>(text::characters(node.label)) * M.CHAR_W + 2 * M.PAD_X;
     return r;
   }
   if (shape == Notation::Shape::note) {
@@ -46,16 +61,16 @@ Rect Layout::sizeOf(const IrNode& node) const {
   // room for a badge where the node carries one: a box, or a capsule its notation badges, and only for a letter (DS-524)
   const bool carriesBadge = shape == Notation::Shape::box || (shape == Notation::Shape::capsule && notation_.isBadged(node.kind));
   const bool badge = carriesBadge && !notation_.badgeOf(node.classifier, node.abstract.value_or(false)).empty();
-  int textW = static_cast<int>(node.label.size()) * M.CHAR_W + (badge ? M.BADGE_W : 0);
+  int textW = static_cast<int>(text::characters(node.label)) * M.CHAR_W + (badge ? M.BADGE_W : 0);
   // a node with no stereotype is at least as wide as its language says (DS-546); one with a stereotype fits it and 16 more
   textW = std::max(textW, node.stereotype.empty() ? notation_.leastWidthOf()
-                                                  : static_cast<int>(node.stereotype.size()) * M.CHAR_W + 16);
+                                                  : static_cast<int>(text::characters(node.stereotype)) * M.CHAR_W + 16);
   int sectionLines = 0;
   for (size_t i = 0; i < node.sections.size(); ++i) {
     const auto& s = node.sections[i];
     // a row of what a closed box offers carries a badge, wider than the dot of a member's visibility (DS-244)
     const bool offered = i < node.sectionKinds.size() && !notation_.holdsMembers(node.sectionKinds[i]);
-    for (const auto& line : s) textW = std::max(textW, static_cast<int>(line.size()) * M.CHAR_W + (offered ? M.BADGE_W : M.DOT_W));
+    for (const auto& line : s) textW = std::max(textW, static_cast<int>(text::characters(line)) * M.CHAR_W + (offered ? M.BADGE_W : M.DOT_W));
     sectionLines += static_cast<int>(s.size());
   }
   const int headerLines = node.stereotype.empty() ? 1 : 2;
@@ -95,7 +110,7 @@ LayoutResult Layout::place(const IrDocument& doc, int maxWidth, bool asItsKind) 
     if (notation_.isFrame(node.kind)) {  // a lane band is a column of its parent's lanes (DS-664)
       f.arrangement = notation_.shapeOf(node.kind) == Notation::Shape::band ? layout::Frame::Arrangement::Lane
                                                                              : layout::Frame::Arrangement::Layered;
-      f.label = static_cast<double>(static_cast<int>(node.label.size()) * m_.CHAR_W);
+      f.label = static_cast<double>(static_cast<int>(text::characters(node.label)) * m_.CHAR_W);
     } else {
       const Rect r = sizeOf(node);
       f.w = r.w;

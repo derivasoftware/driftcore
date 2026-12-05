@@ -4,6 +4,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "drift/core/render/Ir.hpp"
@@ -101,6 +102,11 @@ struct Route {
   std::vector<Point> points;
   bool curve = false;          ///< a smooth curve through the points, not a polyline (DS-443)
   std::optional<Point> label;  ///< where its label goes, when the router chose it
+
+  /// The segment a label the router did not place is written beside, in SVG and in text alike (DS-863): the longest,
+  /// the first of equal ones; for a `loop` of four points, its far side, where the box does not cover it (DS-845).
+  /// `points` holds two at least.
+  static std::pair<Point, Point> labelSegment(const std::vector<Point>& points, bool loop);
 };
 
 /// What placing a document gives: each box where it goes, each edge's route, and the canvas holding them.

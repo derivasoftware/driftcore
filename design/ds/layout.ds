@@ -27,6 +27,28 @@ package driftcore@drift {
     @requirement REQ-00213-2                 // whoever places reaches the engines through their interfaces (DS-392)
     @requirement REQ-00321-1                 // an edge that orders no layer is placed and routed anyway (DS-525)
     @requirement REQ-00346-1                 // the kids of a frame's lanes layered as one graph, a column a lane (DS-664)
+    requirement REQ-00882-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The sequence layout shall place every frame inside the frame that holds it
+      text:
+        A frame nested in another lies wholly inside it, on both sides, with the usual gap between them. When an
+        inner frame is widened to fit its own label or a branch's condition, each frame round it widens as well.
+      rationale:
+        DIA-19 of the 0.3 analysis (DS-887): in the design's own how-a-design-is-checked, a loop frame with a long
+        label stuck out 18 px past the expanded call that holds it.
+      tags: layout, sequence
+    }
+
+    verification VER-00883-1 {
+      status: draft
+      @requirement REQ-00882-1
+      title: An integration test confirms an inner frame with a long label stays inside its outer frame
+      method: test
+      tests:
+        tests/integration/drift/core/render/test_frame_holds_inner.cpp::TestFrameHoldsInner.AnInnerFrameWithALongLabelStaysInsideItsOuterFrame
+    }
+
     requirement REQ-00210-2 {
       tags: layout, render
       status: approved
@@ -66,6 +88,13 @@ package driftcore@drift {
           tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.ALabelWithAccentsTakesTheRoomOfItsCharacters
           tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryBoxOfTwoHundredGeneratedGraphsLandsInsideItsParentApartFromTheOthers
           tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryEdgeOfTwoHundredGeneratedGraphsIsRouted
+      }
+      verification VER-00848-1 {
+        status: draft
+        title: An integration test counts the edges drawn through a box in 200 generated graphs and fails when there are more than today
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.TheEdgesDrawnThroughABoxAreCountedAndDoNotRiseAboveTodays
       }
     }
 
@@ -294,6 +323,7 @@ package driftcore@drift {
     // around the rows they span, those that open together outer first, nested ones further out
     class StackedEngine : ISequenceEngine {
       @requirement REQ-00210-2
+      @requirement REQ-00882-1
       - owns spacing_: SequenceSpacing
       + StackedEngine(spacing: SequenceSpacing)
       + place(graph: SequenceGraph) -> SequencePlacement

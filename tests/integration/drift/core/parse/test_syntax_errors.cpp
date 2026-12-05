@@ -108,6 +108,16 @@ TEST_F(TestSyntaxErrors, AfterAnEarlierErrorAnErrorSitsInTheBoxTheTextLeftItIn) 
   EXPECT_NE(once.errors[0].detail.find(" in a box"), std::string::npos) << once.errors[0].detail;
 }
 
+/// After an earlier error the box is read from the text, and the parser's own state is another box's: a list of what
+/// that state takes would contradict the box named, so none is given there (DS-854, LANG-04).
+TEST_F(TestSyntaxErrors, AfterAnEarlierErrorNoListContradictsTheBoxItNames) {
+  drift::core::parse::Parser parser{sketch::language()};
+  const auto f = parser.parseText("x.sk", "group p {\n  box A {\n    bad x {\n      kind v\n    } more {\n    }\n  }\n}\n");
+  ASSERT_GE(f.errors.size(), 2u);
+  EXPECT_EQ(f.errors[0].detail, "unexpected `bad x {` in a box; it takes @kind value");  // the first: no guess, its list
+  EXPECT_EQ(f.errors[1].detail, "unexpected `more {` in a box");  // a box takes no box and no group: no list at all
+}
+
 /// Describing a file's errors costs in proportion to its size (CST-00841-1): four times the lines cost about four times
 /// as much, not sixteen, whether many lines stand open after one error or each line is an error of its own. The two
 /// sizes are timed in one run, so the bound does not depend on the machine.

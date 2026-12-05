@@ -8,9 +8,62 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
+## 0.2.28
+
+- The old diff mark is gone. The drawings no longer read a `change` in a node's or an edge's refs, so nothing is drawn with a +, -, > or ~ or in a change's colour. `TextPen` loses `ChangeMark` and `changeMarkOf`, `Role` loses `added`, `removed`, `renamed` and `changed`, and the palette and stylesheets lose their colours and style lines. A theme now needs six tokens, not ten: a palette may leave out added, removed, renamed and changed. A consumer that still calls any of these no longer compiles (DS-880, ARCH-04 of driftspec's 0.3 analysis).
+
+## 0.2.27
+
+- After an earlier syntax error, a later one names the box the text left it in and no longer adds a list of what another box takes: `more {` was "in a box; it takes box, group, @kind value" (DS-854).
+
+## 0.2.26
+
+- The label of a straight-line edge is set where its text covers no box and no other label: beside its line, the longest segment first, at a few spots on either side. The SVG, its canvas and the terminal use one search (`LabelSpot`), so they agree. A drawing with nothing in the way does not change; a loop's label stays beyond it (DS-868, DIA-19 of driftspec's 0.3 analysis).
+
+## 0.2.25
+
+- In an SVG drawing, a container's name and an edge's label are drawn over the lines, each on a patch of the colour under it. An edge into a container passes under its name instead of through it, and no line crosses a label, not even between its words. The patch uses the palette's existing colours, so no palette needs a new style (DS-891, DIA-19 of driftspec's 0.3 analysis; a spike for the Owner).
+
+## 0.2.24
+
+- In a sequence drawing, a frame always lies inside the frame that holds it. When an inner frame grows to fit a long label, each frame round it grows too; before, the inner frame stuck out on the right (DS-887, DIA-19 of driftspec's 0.3 analysis).
+
+## 0.2.23
+
+- The text module's class diagram is named CL_TextNamespace, like the other modules' namespace diagrams. Named CL_Text,
+  it left the render module's class Text without a diagram in argos's gate (W-CODE-NO-DESIGN, DS-896).
+
+## 0.2.22
+
+- A box, a lane, a message and a frame are as wide as their text's characters, not its bytes: an accented label
+  made its box too wide. Drawings with only plain letters do not change (DS-866).
+
+## 0.2.21
+
+- The design has a class diagram for the memory module, CL_Memory, and one for the text module, CL_Text. They were the
+  only two modules without one, so the viewer showed them empty (DS-896).
+
+## 0.2.20
+
+- A theme is refused when its palette lacks any of the ten tokens the terminal's roles name, or writes one in another
+  form than #rrggbb. Before, added, removed, renamed and changed went unchecked, and a palette without one failed later,
+  while drawing, with an error that did not say what was wrong (REQ-00844-1, DS-886).
+- Integration tests now verify REQ-00840-1, REQ-00842-1, REQ-00843-1, REQ-00844-1 and REQ-00845-1 the way a consumer
+  calls driftcore, and the sweep's count of edges drawn through a box has a verification of its own (DS-886).
+
+## 0.2.19
+
+- A sequence drawing shows its "fold" marks only where it can fold: they stay hidden until the drawing's own script
+  runs. A static picture of a sequence no longer offers a fold that does nothing (DS-865).
+
+## 0.2.18
+
+- What a drawing writes lies inside its picture: a label left beside an arrow's middle, frames nested round a sequence's first lane, and in text a long label between narrow boxes; a sequence opened on its own takes its dark frame colours (DS-863).
+
 ## 0.2.17
 
-- The old diff mark is gone. The drawings no longer read a `change` in a node's or an edge's refs, so nothing is drawn with a +, -, > or ~ or in a change's colour. `TextPen` loses `ChangeMark` and `changeMarkOf`, `Role` loses `added`, `removed`, `renamed` and `changed`, and the palette and stylesheets lose their colours and style lines. A consumer that still calls any of these no longer compiles (DS-880, ARCH-04 of driftspec's 0.3 analysis).
+- The tests are built as one program per folder, not one per file (21 instead of 153), so the evidence job records
+  them in less time. The sketch fixture builds its theme at first use (DS-876).
 
 ## 0.2.16
 
