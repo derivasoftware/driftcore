@@ -10,14 +10,13 @@ GitHub, not a public index (the Owner's rule, 2026-11-28). Merging a version pub
   default and needs no one's leave.
 - A **minor** or **major** bump (`Bump: minor` / `Bump: major` in a merge request description) happens only with
   the Owner's approval: prepare the merge request that would carry it without the bump line, and ask.
-- While driftcore is 0.x, a change that breaks a consumer's build or behaviour says so in its changelog line,
-  starting `Breaking:`, and waits for that approval.
+- While driftcore is 0.x, a change that breaks a consumer's build or behaviour says so in its merge request's
+  description and its commit message, starting `Breaking:`, and waits for that approval.
 
-## The changelog
+## What changed
 
-Every merge request adds its line to `CHANGELOG.md` under `## <its version>`, with no marker (a merged version is a
-published one): what changed for a consumer, then the card and the merge request. The `changelog` job fails a
-version without its line.
+There is no changelog (the Owner, 2026-12-05): what changed, and why, is in the commits, the merge requests, argos
+and mando.
 
 ## A release
 
@@ -27,8 +26,6 @@ Every pipeline runs `release-build`, which makes what the version in `version.js
 |---|---|
 | `driftcore-<v>.tar.gz` | the commit's sources (`git archive`, prefix `driftcore-<v>/`) |
 | `driftcore-<v>.tar.gz.sha256` | its SHA-256 |
-| `RELEASE-NOTES-<v>.md` | that version's `CHANGELOG.md` section |
-| `CHANGELOG.md` | the whole changelog |
 
 So every merge request proves its release. On main, `release-publish` uploads those files to the registry as
 `driftcore/<v>`:
