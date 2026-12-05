@@ -22,6 +22,9 @@ struct SequenceLayout {
   std::vector<Lane> lanes;               ///< a lane per lifeline, in the order written
   std::map<std::string, size_t> laneOf;  ///< a lifeline's lane, by its id
   std::vector<const IrEdge*> messages;   ///< by their order
+  /// each message's label in the lines it is drawn on, by their order: one line, as written, unless the drawing is
+  /// bounded and the label had to wrap (DS-852)
+  std::vector<std::vector<std::string>> labelLines;
   std::vector<SequenceRow> rows;         ///< by a message's order
   std::vector<SequenceFrame> frames;     ///< the frames drawn
   int width = 0;

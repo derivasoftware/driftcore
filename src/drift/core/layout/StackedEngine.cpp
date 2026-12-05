@@ -116,8 +116,10 @@ SequencePlacement StackedEngine::place(const SequenceGraph& graph) const {
       y += S.frameLead;
     }
     divideTo(std::numeric_limits<int>::max());
-    rowLine[r] = y + S.lineOffset;
-    y += m.from == m.to ? S.selfHeight : S.rowHeight;
+    // a label on more lines than one takes their room: above its arrow, or below the loop of a message to its own lane
+    const int more = (std::max(1, m.lines) - 1) * S.labelLine;
+    rowLine[r] = y + S.lineOffset + (m.from == m.to ? 0 : more);
+    y += (m.from == m.to ? S.selfHeight : S.rowHeight) + more;
     for (size_t k = 0; k < closesAt[r].size(); ++k) {
       closesAt[r][k]->bottom = y + S.frameBottom;
       y += S.frameGap;

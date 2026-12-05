@@ -125,7 +125,7 @@ std::vector<std::string> wrap(const std::string& text, std::size_t width) {
   std::stringstream in(text);
   std::string word;
   while (in >> word) {
-    if (!line.empty() && line.size() + 1 + word.size() > width) {
+    if (!line.empty() && characters(line) + 1 + characters(word) > width) {  // in characters, not bytes (DS-852)
       lines.push_back(line);
       line.clear();
     }
