@@ -74,7 +74,7 @@ package driftcore@drift {
     // ---- Region: one contiguous block of plain data, addressed by offsets
 
     requirement REQ-00846-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: driftcore shall leave the options of a project that builds it as a subproject as that project set them
       text:
@@ -86,7 +86,7 @@ package driftcore@drift {
         followed CMAKE_BUILD_TYPE only, so a Visual Studio or Xcode build never had them.
       tags: build, driftcore
       verification VER-00846-1 {
-        status: draft
+        status: approved
         title: An integration test configures a consumer that sets BUILD_TESTS and BUILD_SHARED_LIBS and finds both kept and no option of driftcore's libraries in its cache
         method: test
         tests:
