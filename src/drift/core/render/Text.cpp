@@ -375,7 +375,7 @@ Grid Text::classGrid(const Figure& figure) const {
       const IrEdge& e = doc.edges[i];
       if (r == lay.routes.end() || e.label.empty() || r->second.points.size() < 2) continue;
       std::vector<std::string> lines = text::linesOf(e.label);
-      const bool wrapped = limit > 0 && e.from != e.to && text::characters(joinedOnARow(lines)) > limit;
+      const bool wrapped = limit > 0 && text::characters(joinedOnARow(lines)) > limit;  // a loop's too (DS-909)
       if (wrapped) {  // its words on lines no longer than the limit, stacked: not joined again on one row
         std::vector<std::string> out;
         for (const auto& line : lines)
@@ -408,7 +408,9 @@ Grid Text::classGrid(const Figure& figure) const {
       if (e.from == e.to && !e.label.empty()) {  // a loop's label is written beyond it: the canvas holds it whole
         int far = 0, wide = 0;
         for (const auto& pt : r.second.points) far = std::max(far, pt.x);
-        for (const auto& line : text::linesOf(e.label)) wide = std::max(wide, static_cast<int>(text::characters(line)));
+        const auto set = l.lines.find(r.first);  // as wrapped (DS-909)
+        for (const auto& line : set != l.lines.end() ? set->second : text::linesOf(e.label))
+          wide = std::max(wide, static_cast<int>(text::characters(line)));
         l.maxX = std::max(l.maxX, far + 2 + wide + 2);
       }
       for (const auto& pt : r.second.points) {
@@ -480,8 +482,7 @@ Grid Text::classGrid(const Figure& figure) const {
   const std::size_t room = figure.width > 0 ? static_cast<std::size_t>(figure.width) + 2 : 0;  // the width asked for
   if (room == 0 || printed(g) <= room) return g;  // nothing to wrap: drawn as always
   std::size_t longest = 0;
-  for (const IrEdge& e : doc.edges)
-    if (e.from != e.to) longest = std::max(longest, text::characters(joinedOnARow(text::linesOf(e.label))));
+  for (const IrEdge& e : doc.edges) longest = std::max(longest, text::characters(joinedOnARow(text::linesOf(e.label))));
   constexpr std::size_t kLeast = 8;  // a label is not wrapped narrower than this
   // the widest limit that keeps it within the width; when none does (the boxes and lines alone are wider), the one
   // that draws it narrowest, and none at all when no limit narrows it. Where a label lands depends on its size, so how

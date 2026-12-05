@@ -191,4 +191,35 @@ TEST(TestLabelsClearOfBoxes, TheTerminalWrapsALongLabelToKeepWithinTheWidth) {
       << wide;
 }
 
+/// A state machine whose loop carries a long guard and action (DS-909): under -w 40 its label was written whole beyond
+/// the loop, 97 columns wide.
+const std::string kLongLoop =
+    R"J({"edges":[{"from":"shop@orders::Order::state::initial","kind":"association","to":"shop@orders::Order::state::O)J"
+    R"J(pen"},{"from":"shop@orders::Order::state::Paid","kind":"association","to":"shop@orders::Order::state::final::P)J"
+    R"J(aid"},{"from":"shop@orders::Order::state::Open","kind":"association","label":"addItem [the item is in stock an)J"
+    R"J(d the basket is not full] / recalculate","to":"shop@orders::Order::state::Open"},{"from":"shop@orders::Order::)J"
+    R"J(state::Open","kind":"association","label":"pay","to":"shop@orders::Order::state::Paid"}],"ir":1,"kind":"state")J"
+    R"J(,"nodes":[{"classifier":"initial","id":"shop@orders::Order::state::initial","kind":"initial","label":"","title)J"
+    R"J(":"where Order starts"},{"classifier":"state","id":"shop@orders::Order::state::Open","kind":"state","label":"O)J"
+    R"J(pen"},{"classifier":"state","id":"shop@orders::Order::state::Paid","kind":"state","label":"Paid"},{"classifier)J"
+    R"J(":"final","id":"shop@orders::Order::state::final::Paid","kind":"final","label":"","title":"Order ends in Paid")J"
+    R"J(}],"title":"ST_Loop"})J";
+
+/// Given a width, a loop's label wraps as any other does (DS-909): every row keeps within the width, every word written.
+TEST(TestLabelsClearOfBoxes, TheTerminalWrapsALoopsLongLabelToKeepWithinTheWidth) {
+  const drift::core::theme::Theme theme{sketch::palette()};
+  const std::size_t width = 40;
+  const std::string drawn =
+      drift::core::render::Text(theme, sketch::notation()).render(drift::core::render::IrDocument::parse(kLongLoop), false, width);
+  std::size_t from = 0;
+  while (from < drawn.size()) {
+    const std::size_t to = std::min(drawn.find('\n', from), drawn.size());
+    const std::string row = drawn.substr(from, to - from);
+    EXPECT_LE(drift::core::text::characters(row), width) << row << "\n" << drawn;
+    from = to + 1;
+  }
+  for (const char* word : {"addItem", "[the", "item", "is", "in", "stock", "and", "basket", "not", "full]", "recalculate"})
+    EXPECT_NE(drawn.find(word), std::string::npos) << word << "\n" << drawn;
+}
+
 }  // namespace
