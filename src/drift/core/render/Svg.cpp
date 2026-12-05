@@ -462,14 +462,24 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
   std::ostringstream out;
   // the canvas holds every frame it draws (DS-863): a frame nested round the first lane reaches left of the lanes, and
   // a frame's tag and condition may reach past the last
+  // a frame's condition in the lines it is written on, its kind left out: the kind is in the frame's tab (DS-904)
+  const auto conditionLines = [](const SequenceFrame& f) {
+    const std::string& kind = f.node->classifier;
+    std::vector<std::string> lines = f.labelLines.empty() ? std::vector<std::string>{f.node->label} : f.labelLines;
+    if (lines[0].rfind(kind + " ", 0) == 0)
+      lines[0] = lines[0].substr(kind.size() + 1);
+    else if (lines.size() > 1 && lines[0] == kind)
+      lines.erase(lines.begin());
+    return lines;
+  };
   int left = 0, right = width;
   for (const SequenceFrame& f : s.frames) {
     const std::string& kind = f.node->classifier;
-    std::string condition = f.node->label;
-    if (condition.rfind(kind + " ", 0) == 0) condition = condition.substr(kind.size() + 1);  // as the frame writes it below
+    std::size_t widest = 0;
+    for (const std::string& l : conditionLines(f)) widest = std::max(widest, text::characters(l));
     const int tabW = static_cast<int>(kind.size()) * 7 + 16;
     left = std::min(left, f.left - 1);
-    right = std::max({right, f.right + 1, f.left + tabW + 10 + static_cast<int>(text::characters(condition)) * M.CHAR_W});
+    right = std::max({right, f.right + 1, f.left + tabW + 10 + static_cast<int>(widest) * M.CHAR_W});
     for (const SequenceDivider& d : f.dividers)  // "[else]" or "[a branch's condition]", written from the frame's left
       right = std::max(right, f.left + 8 + static_cast<int>(text::characters(d.label) + 2) * M.CHAR_W);
   }
@@ -496,8 +506,10 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
         << "," << FRAME_HEAD << " H" << f.left << " Z\"/>";
     out << "<text class=\"pr-frame-label\" x=\"" << f.left + 8 << "\" y=\"" << FRAME_HEAD - 7 << "\">" << text::escapeXml(kind)
         << "</text>";
-    out << "<text class=\"pr-frame-cond\" x=\"" << f.left + tabW + 10 << "\" y=\"" << FRAME_HEAD - 7 << "\">" << text::escapeXml(condition)
-        << "</text>";
+    const std::vector<std::string> said = conditionLines(f);
+    for (std::size_t l = 0; l < said.size(); ++l)  // more lines than one go down from the first, under the tab's height
+      out << "<text class=\"pr-frame-cond\" x=\"" << f.left + tabW + 10 << "\" y=\"" << FRAME_HEAD - 7 + static_cast<int>(l) * 14 << "\">"
+          << text::escapeXml(said[l]) << "</text>";
     for (const SequenceDivider& d : f.dividers) {
       const int dy = d.y;  // in the lead reserved above its row
       out << "<line class=\"pr-frame-divider\" data-divider-row=\"" << d.row << "\" data-y=\"" << dy << "\" x1=\"" << f.left << "\" y1=\""

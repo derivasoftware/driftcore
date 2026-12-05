@@ -113,7 +113,8 @@ SequencePlacement StackedEngine::place(const SequenceGraph& graph) const {
     for (size_t k = 0; k < opensAt[r].size(); ++k) {
       divideTo(opensAt[r][k]->depth);
       opensAt[r][k]->top = y + S.frameGap;
-      y += S.frameLead;
+      // a condition on more lines than one takes their room under the frame's top (DS-904)
+      y += S.frameLead + (std::max(1, opensAt[r][k]->block->lines) - 1) * S.labelLine;
     }
     divideTo(std::numeric_limits<int>::max());
     // a label on more lines than one takes their room: above its arrow, or below the loop of a message to its own lane
