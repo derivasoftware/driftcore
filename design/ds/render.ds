@@ -427,22 +427,25 @@ package driftcore@drift {
         The label of an edge the router leaves unplaced, other than a loop's, is set by one search that the SVG, its
         canvas and the terminal share. It tries the drawing's own spot first, then a quarter and three quarters along
         each segment, the longest first, on one side and then the other. It takes the first spot where its text covers
-        no box and no label set before it, and the drawing grows to hold it. A drawing with nothing in the way does not
-        change; when no spot is clear, the first spot is kept. A loop's label stays beyond it.
+        no box and no label set before it, and the drawing grows to hold it. A container is no box: the label may sit
+        wholly in it or wholly out of it, but its text never crosses a container's border. A drawing with nothing in
+        the way does not change; when no spot is clear, the first spot is kept. A loop's label stays beyond it.
       rationale:
         DIA-19 of the 0.3 analysis (DS-868): a label was printed over the «enum» mark of a box its line ran through,
-        and inside a function's box in a calls diagram.
+        and inside a function's box in a calls diagram. DS-897: a label set across a module's border hid the border in
+        the SVG and wiped it out in the terminal.
       tags: render, svg, text
     }
 
     verification VER-00878-1 {
       status: approved
       @requirement REQ-00877-1
-      title: Tests confirm the search keeps a clear first spot and leaves a box, and that no label covers a box in the SVG or is lost in the terminal
+      title: Tests confirm the search keeps a clear first spot and leaves a box, that no label covers a box in the SVG or is lost in the terminal, and that none crosses a module's border
       method: test
       tests:
         tests/integration/drift/core/render/test_labels_clear_of_boxes.cpp::TestLabelsClearOfBoxes.NoLabelOfALineCoversABox
         tests/integration/drift/core/render/test_labels_clear_of_boxes.cpp::TestLabelsClearOfBoxes.TheTerminalWritesEveryLabelWhole
+        tests/integration/drift/core/render/test_labels_clear_of_boxes.cpp::TestLabelsClearOfBoxes.TheTerminalKeepsALabelWhollyInItsModuleAtANarrowWidth
     }
 
     requirement REQ-00884-1 {
@@ -1150,9 +1153,10 @@ package driftcore@drift {
       - owns m_: LabelMetrics
       + LabelSpot(metrics: LabelMetrics)
       + boxOf(place: LabelPlace, lines: std::vector<std::string>) -> Rect    // the area its text covers
-      + find(first: LabelPlace, points: std::vector<Point>, lines: std::vector<std::string>, boxes: std::vector<Rect>, taken: std::vector<Rect>) -> LabelPlace
+      + find(first: LabelPlace, points: std::vector<Point>, lines: std::vector<std::string>, boxes: std::vector<Rect>, taken: std::vector<Rect>, containers: std::vector<Rect>) -> LabelPlace
       - width(lines: std::vector<std::string>, joined: bool) -> int         // the widest row its text takes
       - static overlaps(a: Rect, b: Rect) -> bool
+      - static within(inner: Rect, outer: Rect) -> bool                     // wholly in it (DS-897)
     }
 
     class Svg {                              // the SVG drawing, with its links, tooltips and script

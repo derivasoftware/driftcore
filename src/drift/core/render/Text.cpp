@@ -346,11 +346,11 @@ Grid Text::classGrid(const Figure& figure) const {
   LabelMetrics written;
   written.gap = 2, written.liftLevel = 1, written.drop = 1, written.joinOnLevel = true, written.centreOnLevel = true;
   const LabelSpot labelSpot(written);
-  std::vector<Rect> boxes, taken;
+  std::vector<Rect> boxes, taken, containers;
   std::map<std::string, const Placed*> byId;
   for (const auto& p : lay.placed) {
     byId[p.node->id] = &p;
-    if (!notation_.isFrame(p.node->kind)) boxes.push_back(p.rect);
+    (notation_.isFrame(p.node->kind) ? containers : boxes).push_back(p.rect);
   }
   std::map<size_t, LabelPlace> spots;
   for (size_t i = 0; i < doc.edges.size(); ++i) {
@@ -363,7 +363,7 @@ Grid Text::classGrid(const Figure& figure) const {
     const int w = static_cast<int>(text::characters(joinedOnARow(lines)));
     const LabelPlace first = a.y == b.y ? LabelPlace{Point{(a.x + b.x) / 2 - w / 2, a.y - 1}, true}  // as edge writes it
                                         : LabelPlace{Point{a.x + 2, (a.y + b.y) / 2}, false};
-    spots[i] = labelSpot.find(first, pts, lines, boxes, taken);
+    spots[i] = labelSpot.find(first, pts, lines, boxes, taken, containers);
     taken.push_back(labelSpot.boxOf(spots[i], lines));
   }
   for (const auto& r : lay.routes) {

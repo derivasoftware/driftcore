@@ -80,4 +80,59 @@ TEST(TestLabelsClearOfBoxes, TheTerminalWritesEveryLabelWhole) {
   for (const char* label : {"deep 1", "colour 1", "mid 1", "points *"}) EXPECT_NE(drawn.find(label), std::string::npos) << label << "\n" << drawn;
 }
 
+/// A calls diagram in one module (driftspec's corpus, CALLS_ini): drawn 40 columns wide, the label "passes as reader"
+/// was set across the module's right border, wiping it out (DS-897).
+const std::string kOneModule =
+    R"J({"edges":[{"from":"inih@ini::ini_parse","kind":"call","to":"inih@ini::ini_parse_file"},{"from":"inih@ini::ini_)J"
+    R"J(parse_file","kind":"call","to":"inih@ini::ini_parse_stream"},{"from":"inih@ini::ini_parse_stream","kind":"depe)J"
+    R"J(ndency","label":"reader","to":"inih@ini::ini_reader"},{"from":"inih@ini::ini_parse_stream","kind":"call","to":)J"
+    R"J("inih@ini::ini_lskip"},{"from":"inih@ini::ini_parse_stream","kind":"call","to":"inih@ini::ini_rstrip"},{"from")J"
+    R"J(:"inih@ini::ini_parse_stream","kind":"dependency","label":"handler","to":"inih@ini::ini_handler"},{"from":"ini)J"
+    R"J(h@ini::ini_parse_stream","kind":"call","to":"inih@ini::ini_find_chars_or_comment"},{"from":"inih@ini::ini_pars)J"
+    R"J(e_stream","kind":"call","to":"inih@ini::ini_strncpy0"},{"from":"inih@ini::ini_parse_string","kind":"call","to")J"
+    R"J(:"inih@ini::ini_parse_string_length"},{"from":"inih@ini::ini_parse_string_length","kind":"call","to":"inih@ini)J"
+    R"J(::ini_parse_stream"},{"from":"inih@ini::ini_parse_string_length","kind":"dependency","label":"passes as reader)J"
+    R"J(","to":"inih@ini::ini_reader_string"}],"ir":1,"kind":"calls","nodes":[{"classifier":"namespace","id":"inih@ini)J"
+    R"J(","kind":"container","label":"ini"},{"classifier":"function","id":"inih@ini::ini_find_chars_or_comment","kind")J"
+    R"J(:"box","label":"ini_find_chars_or_comment","parent":"inih@ini","stereotype":"private","title":"- ini_find_char)J"
+    R"J(s_or_comment(s: const char*, chars: const char*) -> char*"},{"classifier":"class","id":"inih@ini::ini_handler")J"
+    R"J(,"kind":"box","label":"ini_handler","parent":"inih@ini"},{"classifier":"function","id":"inih@ini::ini_lskip",")J"
+    R"J(kind":"box","label":"ini_lskip","parent":"inih@ini","stereotype":"private","title":"- ini_lskip(s: const char*)J"
+    R"J() -> char*"},{"classifier":"function","id":"inih@ini::ini_parse","kind":"box","label":"ini_parse","parent":"in)J"
+    R"J(ih@ini","sectionKinds":["attributes"],"sections":[["calls fopen, fclose"]],"title":"+ ini_parse(filename: cons)J"
+    R"J(t char*, handler: ini_handler, user: void*) -> int"},{"classifier":"function","id":"inih@ini::ini_parse_file",)J"
+    R"J("kind":"box","label":"ini_parse_file","parent":"inih@ini","title":"+ ini_parse_file(file: FILE*, handler: ini_)J"
+    R"J(handler, user: void*) -> int"},{"classifier":"function","id":"inih@ini::ini_parse_stream","kind":"box","label")J"
+    R"J(:"ini_parse_stream","parent":"inih@ini","title":"+ ini_parse_stream(reader: ini_reader, stream: void*, handler)J"
+    R"J(: ini_handler, user: void*) -> int"},{"classifier":"function","id":"inih@ini::ini_parse_string","kind":"box",")J"
+    R"J(label":"ini_parse_string","parent":"inih@ini","title":"+ ini_parse_string(string: const char*, handler: ini_ha)J"
+    R"J(ndler, user: void*) -> int"},{"classifier":"function","id":"inih@ini::ini_parse_string_length","kind":"box","l)J"
+    R"J(abel":"ini_parse_string_length","parent":"inih@ini","title":"+ ini_parse_string_length(string: const char*, le)J"
+    R"J(ngth: size_t, handler: ini_handler, user: void*) -> int"},{"classifier":"class","id":"inih@ini::ini_reader","k)J"
+    R"J(ind":"box","label":"ini_reader","parent":"inih@ini"},{"classifier":"function","id":"inih@ini::ini_reader_strin)J"
+    R"J(g","kind":"box","label":"ini_reader_string","parent":"inih@ini","stereotype":"private","title":"- ini_reader_s)J"
+    R"J(tring(str: char*, num: int, stream: void*) -> char*"},{"classifier":"function","id":"inih@ini::ini_rstrip","ki)J"
+    R"J(nd":"box","label":"ini_rstrip","parent":"inih@ini","stereotype":"private","title":"- ini_rstrip(s: char*, end:)J"
+    R"J( char*) -> char*"},{"classifier":"function","id":"inih@ini::ini_strncpy0","kind":"box","label":"ini_strncpy0",)J"
+    R"J("parent":"inih@ini","stereotype":"private","title":"- ini_strncpy0(dest: char*, src: const char*, size: size_t)J"
+    R"J() -> char*"}],"title":"CALLS_ini"})J";
+
+/// A container is no box, but a label is not set across its border either (DS-897): drawn 40 columns wide, the label of
+/// a line in one module is written with the module's border on both sides of it.
+TEST(TestLabelsClearOfBoxes, TheTerminalKeepsALabelWhollyInItsModuleAtANarrowWidth) {
+  const drift::core::theme::Theme theme{drift::core::theme::Palette::plain()};
+  drift::core::render::Notation notation;
+  notation.shape("container", drift::core::render::Notation::Shape::container)
+      .shape("box", drift::core::render::Notation::Shape::box);
+  const std::string drawn =
+      drift::core::render::Text(theme, notation).render(drift::core::render::IrDocument::parse(kOneModule), false, 40);
+  const std::size_t at = drawn.find("passes as reader");
+  ASSERT_NE(at, std::string::npos) << drawn;
+  const std::size_t from = drawn.rfind('\n', at) + 1, to = drawn.find('\n', at);
+  const std::string row = drawn.substr(from, to - from);
+  const std::string border = "\xE2\x94\x82";  // │
+  EXPECT_NE(row.rfind(border, at - from), std::string::npos) << "the module's left border before it\n" << drawn;
+  EXPECT_NE(row.find(border, at - from), std::string::npos) << "the module's right border after it\n" << drawn;
+}
+
 }  // namespace
