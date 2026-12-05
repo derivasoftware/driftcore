@@ -506,6 +506,7 @@ package driftcore@drift {
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.TheTerminalDrawingColoursEachRoleAsItsThemeSays
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.AnOldChangeMarkDrawsNothing
         tests/integration/drift/core/render/test_one_column_table.cpp::TestOneColumnTable.IsDrawnAsItsHeadingAndTheRowsLabelsInTheSvgAndTheTerminal
+        tests/integration/drift/core/render/test_one_column_table.cpp::TestOneColumnTable.ATableWithNoColumnAndNoRowIsNotDrawnAsOne
     }
 
     // ---- the IR: what a diagram prints, in the plantuml family's vocabulary ----
