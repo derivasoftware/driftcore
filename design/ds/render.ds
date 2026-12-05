@@ -389,15 +389,17 @@ package driftcore@drift {
         on more lines takes their room: above its arrow, under the loop of a message to its own lane, or under the top
         of its frame. In a terminal, a box drawing (classes, states) that its edge labels make wider than the width
         writes them on more lines, at the widest limit that fits; when its boxes and lines alone are wider, at the limit
-        that draws it narrowest. A wrapped label is stacked, never joined back on one row; a loop's label is not wrapped.
+        that draws it narrowest. A wrapped label is stacked, never joined back on one row; a loop's label wraps too, its
+        lines beyond the loop.
       rationale:
         DIA-16 of the 0.3 analysis (DS-852): -w 80 gave a sequence 190 columns wide and the table TB_Requirements 101.
         A frame's condition kept SEQ_longtext 170 columns wide (DS-904). DS-908 (the blind tests of the skill): a state
-        machine with a long guard and action stayed 77 columns wide under -w 60.
+        machine with a long guard and action stayed 77 columns wide under -w 60. DS-909: a loop's long label kept a
+        state machine 97 columns wide under -w 40.
       tags: render, driftcore
       verification VER-00849-1 {
         status: draft
-        title: An integration test draws a sequence with long messages, a frame with a long condition and a table with long cells, as text bounded to 80 columns and as SVG bounded to 640 pixels, finds them within the bound with every word, and the same as unbounded under a bound they keep; another draws a state machine with long labels in a terminal bounded to 60 columns, within it with every word, and unwrapped at 100
+        title: An integration test draws a sequence with long messages, a frame with a long condition and a table with long cells, as text bounded to 80 columns and as SVG bounded to 640 pixels, finds them within the bound with every word, and the same as unbounded under a bound they keep; another draws a state machine with long labels in a terminal bounded to 60 columns, within it with every word, and unwrapped at 100; and one whose loop carries a long label, within 40 columns
         method: test
         tests:
           tests/integration/drift/core/render/test_keeps_within_width.cpp::TestKeepsWithinWidth.ABoundedSequenceWrapsItsLongMessagesAndKeepsWithinTheWidth
@@ -405,6 +407,7 @@ package driftcore@drift {
           tests/integration/drift/core/render/test_keeps_within_width.cpp::TestKeepsWithinWidth.ALabelWrapsNoNarrowerThanALongWordBesideItAllows
           tests/integration/drift/core/render/test_keeps_within_width.cpp::TestKeepsWithinWidth.ABoundedFrameWrapsItsLongConditionAndKeepsWithinTheWidth
           tests/integration/drift/core/render/test_labels_clear_of_boxes.cpp::TestLabelsClearOfBoxes.TheTerminalWrapsALongLabelToKeepWithinTheWidth
+          tests/integration/drift/core/render/test_labels_clear_of_boxes.cpp::TestLabelsClearOfBoxes.TheTerminalWrapsALoopsLongLabelToKeepWithinTheWidth
       }
     }
 
