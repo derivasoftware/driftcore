@@ -45,10 +45,6 @@ enum class Role {
   note,
   container,
   edge,
-  added,
-  removed,
-  renamed,
-  changed,
   against
   // the badge of each kind is the language's palette (driftcore L8): Theme::badges()
 };

@@ -43,9 +43,9 @@ TEST(TestPaletteRefused, ALanguagesPaletteWithATokenMissingOrMiswrittenIsRefused
     }
     return "";
   };
-  EXPECT_EQ(said(changed("added", nullptr)), "the palette has no token added, which the theme needs");
+  EXPECT_EQ(said(changed("badge-abstract", nullptr)), "the palette has no token badge-abstract, which the theme needs");
   EXPECT_EQ(said(changed("muted", "#fff")), "the palette's token muted is \"#fff\": its light colour must be written #rrggbb");
-  EXPECT_EQ(said(changed("renamed", "var(--x)")), "the palette's token renamed is \"var(--x)\": its light colour must be written #rrggbb");
+  EXPECT_EQ(said(changed("vis-public", "var(--x)")), "the palette's token vis-public is \"var(--x)\": its light colour must be written #rrggbb");
   EXPECT_EQ(said(sketch::palette()), "");
 }
 

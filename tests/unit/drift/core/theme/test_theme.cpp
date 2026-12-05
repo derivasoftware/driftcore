@@ -45,7 +45,7 @@ TEST(TestTheme, EveryTerminalCodeHasTheColourOfItsFirstRole) {
   EXPECT_EQ(c.at("35"), rgb("badge-abstract"));
   EXPECT_EQ(c.at("2"), 0xb1a56au);  // sketch's muted
   EXPECT_EQ(c.size(), 6u);
-  EXPECT_EQ(theme.sgr(drift::core::theme::Role::changed), "33");
+  EXPECT_EQ(theme.sgr(drift::core::theme::Role::protectedMember), "33");
 }
 
 /// A stylesheet with the theme's values put in (DS-477): {{name}} is a token's light value, {{name:dark}} its dark one
@@ -65,9 +65,9 @@ TEST(TestTheme, AStyleSheetIsFilledWithTheThemesValues) {
 /// The terminal's palette (DS-393): one row per role the text drawing colours, each with its SGR parameter.
 TEST(TestTheme, TheTerminalHasAColourForEveryRole) {
   const drift::core::theme::Theme theme;
-  EXPECT_EQ(theme.terminal().size(), 15u);
+  EXPECT_EQ(theme.terminal().size(), 11u);
   for (const auto& t : theme.terminal()) EXPECT_EQ(theme.sgr(t.role), t.sgr);
-  EXPECT_EQ(theme.sgr(drift::core::theme::Role::added), "32");
+  EXPECT_EQ(theme.sgr(drift::core::theme::Role::publicMember), "32");
   EXPECT_EQ(theme.sgr(drift::core::theme::Role::edge), "");  // the terminal's own colour
 }
 

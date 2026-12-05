@@ -50,21 +50,5 @@
   .pr-diagram marker path { fill: var(--pr-box-fill); stroke: var(--pr-edge); }
   .pr-diagram marker .pr-filled { fill: var(--pr-edge); }
   .pr-diagram marker .pr-open { fill: none; }
-  .pr-diagram { --pr-added: #f03b97; --pr-removed: #dd495b; --pr-changed: #d80311; --pr-renamed: #0c5a37; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pr-diagram, .pr-diagram:root:not([data-theme="light"]) { --pr-added: #fed31d; --pr-removed: #56f5a2; --pr-changed: #e40c8a; --pr-renamed: #531b36; } }
-  [data-theme="dark"] .pr-diagram { --pr-added: #fed31d; --pr-removed: #56f5a2; --pr-changed: #e40c8a; --pr-renamed: #531b36; }
-  .pr-diagram .pr-change-added > rect { stroke: var(--pr-added); stroke-width: 2; }
-  .pr-diagram .pr-change-added .pr-header { fill: var(--pr-added); }
-  .pr-diagram .pr-change-removed > rect { stroke: var(--pr-removed); stroke-dasharray: 5 3; }
-  .pr-diagram .pr-change-removed text { fill: var(--pr-removed); opacity: .8; }
-  .pr-diagram .pr-change-removed .pr-head { fill: none; }
-  .pr-diagram .pr-change-changed > rect { stroke: var(--pr-changed); stroke-width: 2; }
-  .pr-diagram .pr-change-changed .pr-header { fill: var(--pr-changed); }
-  .pr-diagram .pr-change-renamed > rect { stroke: var(--pr-renamed); stroke-width: 2; }
-  .pr-diagram .pr-change-renamed .pr-header { fill: var(--pr-renamed); }
-  .pr-diagram .pr-edge-change-added { stroke: var(--pr-added); stroke-width: 2; }
-  .pr-diagram .pr-edge-change-removed { stroke: var(--pr-removed); stroke-dasharray: 3 3; }
-  .pr-diagram .pr-edge-change-added + text, .pr-diagram .pr-edge-change-removed + text { font-weight: 700; }
-  .pr-diagram .pr-edge-change-changed { stroke: var(--pr-changed); stroke-width: 2; } .pr-diagram .pr-edge-change-renamed { stroke: var(--pr-renamed); stroke-width: 2; }
   .pr-diagram .pr-classifier-widget .pr-badge { fill: var(--pr-badge-widget); }
   .pr-diagram { --pr-badge-widget: #ac3dd6; }

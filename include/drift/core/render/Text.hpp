@@ -24,12 +24,6 @@ class Grid;
 /// Draws a document on a character grid with box-drawing glyphs: the same
 /// layout as the SVG, run with character metrics (Metrics::text()), so a
 /// box sits in the terminal where it sits on the page.
-/// What a change a diff marks is drawn as (DS-419): its mark and its terminal colour, the same for a box, a relation and
-/// a message.
-struct ChangeMark {
-  std::string mark;
-  std::string colour;
-};
 
 /// What the terminal drawing draws with (DS-393): the metrics in cells and each role's colour, read from the theme once.
 struct TextPen {
@@ -45,10 +39,6 @@ struct TextPen {
   std::string container;
   std::string edge;
   std::string against;
-  ChangeMark added;
-  ChangeMark removed;
-  ChangeMark renamed;
-  ChangeMark changed;
   std::map<std::string, std::uint32_t> cellColours;  ///< what a host that paints cells gives each colour
   std::map<std::string, std::string> badges;         ///< a badge's colour by its classifier: the language's (driftcore L8)
   std::string abstractBadge;
@@ -67,10 +57,6 @@ struct TextPen {
         container(t.sgr(theme::Role::container)),
         edge(t.sgr(theme::Role::edge)),
         against(t.sgr(theme::Role::against)),
-        added{"+", t.sgr(theme::Role::added)},
-        removed{"-", t.sgr(theme::Role::removed)},
-        renamed{">", t.sgr(theme::Role::renamed)},
-        changed{"~", t.sgr(theme::Role::changed)},
         cellColours(t.cellColours()),
         badges(t.badges()),
         abstractBadge(t.abstractBadge()),
@@ -82,11 +68,6 @@ struct TextPen {
     if (abstract && abstractKinds.count(classifier)) return abstractBadge;
     const auto b = badges.find(classifier);
     return b == badges.end() ? badge : b->second;
-  }
-
-  /// A change the pen does not name is drawn as changed.
-  const ChangeMark& changeMarkOf(const std::string& change) const {
-    return change == "added" ? added : change == "removed" ? removed : change == "renamed" ? renamed : changed;
   }
 };
 

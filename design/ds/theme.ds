@@ -11,7 +11,7 @@ package driftcore@drift {
     @refines SREQ-00021-1
     title: The theme shall refuse a palette that lacks a token it needs or writes its light colour in another form than #rrggbb
     text:
-      The ten tokens the terminal's roles name are read where the theme is made. One that is missing, or whose light colour
+      The six tokens the terminal's roles name are read where the theme is made. One that is missing, or whose light colour
       is not a # and six hexadecimal digits, is refused with an error that names the token.
     rationale:
       DS-838 (DCD-06): such a colour was read as another, or failed with an error that named nothing.

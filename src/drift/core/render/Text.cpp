@@ -124,22 +124,16 @@ void Text::box(Grid& g, const Placed& p) const {
     for (size_t i = 0; i < lines.size(); ++i) g.text(r.x + M.PAD_X, r.y + M.PAD_Y + static_cast<int>(i), lines[i], kNote);
     return;
   }
-  const auto change = n.refs.find("change");
-  const std::string changeColor = change == n.refs.end() ? "" : pen.changeMarkOf(change->second).colour;
-  g.frame(r, true, changeColor, notation_.isDashed(n.kind));  // dashed where the notation says (DS-524)
+  g.frame(r, true, "", notation_.isDashed(n.kind));  // dashed where the notation says (DS-524)
   int y = r.y + M.PAD_Y;
   if (!n.stereotype.empty()) g.text(r.x + M.PAD_X, y++, "\xC2\xAB" + n.stereotype + "\xC2\xBB", kMuted);
   const std::string badge = notation_.badgeOf(n.classifier, n.abstract.value_or(false));  // the same letter as the SVG
   // a capsule carries no badge (DS-442) unless its notation badges it; an empty letter is no badge (DS-524)
-  const bool noSlot = (shape == Notation::Shape::capsule && !notation_.isBadged(n.kind)) || (badge.empty() && change == n.refs.end());
-  if (noSlot) {
-  } else if (change != n.refs.end()) {
-    const std::string mark = pen.changeMarkOf(change->second).mark;
-    g.text(r.x + M.PAD_X, y, mark, changeColor);
-  } else {
+  const bool noSlot = (shape == Notation::Shape::capsule && !notation_.isBadged(n.kind)) || badge.empty();
+  if (!noSlot) {
     g.text(r.x + M.PAD_X, y, badge, pen.badgeColour(n.classifier, n.abstract.value_or(false)));
   }
-  g.text(r.x + M.PAD_X + (noSlot ? 0 : M.BADGE_W), y, n.label, change == n.refs.end() ? kName : changeColor);
+  g.text(r.x + M.PAD_X + (noSlot ? 0 : M.BADGE_W), y, n.label, kName);
   ++y;
   // only class members are tokenised; an artefact's title is prose and stays plain
   const bool members = !n.sectionKinds.empty();
@@ -204,10 +198,8 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
   if (route.points.size() < 2) return;
   const Notation::Edge& style = notation_.edgeOf(e.kind);
   const bool diamond = style.atSource;  // its tip sits on the source, the whole
-  const auto change = e.refs.find("change");
-  const bool removed = change != e.refs.end() && change->second == "removed";
-  const bool dashed = removed || style.dashed;
-  const std::string edgeColor = change == e.refs.end() ? std::string(kEdge) : pen.changeMarkOf(change->second).colour;
+  const bool dashed = style.dashed;
+  const std::string edgeColor = kEdge;
   const bool loop = e.from == e.to;
   route.points = stepOff(e, route.points, byId);
   std::vector<Point>& pts = route.points;
@@ -258,9 +250,9 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
       g.put(tail.x, tail.y, marker(style.text, tail.x - after.x, tail.y - after.y), edgeColor);
     }
   }
-  if (!e.label.empty() || change != e.refs.end()) {
+  if (!e.label.empty()) {
     const auto [a, b] = Route::labelSegment(pts, loop);
-    const auto lines = text::linesOf(change == e.refs.end() ? e.label : pen.changeMarkOf(change->second).mark + std::string(" ") + e.label);
+    const auto lines = text::linesOf(e.label);
     if (spot) {  // clear of the boxes (DS-868)
       if (spot->joined) {
         g.text(spot->at.x, spot->at.y, joinedOnARow(lines), kMuted);
@@ -314,16 +306,14 @@ Grid Text::sequenceGrid(const Figure& figure) const {
       g.text(left + 1, yy, " " + d.label + " ", kMuted);
     }
   }
-  // messages; a diff marks them: + added, - removed, ~ changed
+  // messages
   for (const IrEdge* m : s.messages) {
     const int y = s.rows[m->order].line;
     const int a = s.lanes[s.laneOf.at(m->from)].cx, b = s.lanes[s.laneOf.at(m->to)].cx;
-    const auto change = m->refs.find("change");
-    const std::string colour = change == m->refs.end() ? std::string(kEdge) : pen.changeMarkOf(change->second).colour;
-    const std::string labelColour = change == m->refs.end() ? std::string(kMuted) : colour;
-    const std::string label = change == m->refs.end() ? m->label : pen.changeMarkOf(change->second).mark + std::string(" ") + m->label;
-    const std::string dash =
-        m->dashed || (change != m->refs.end() && change->second == "removed") ? "\xE2\x94\x84" : "\xE2\x94\x80";  // ┄ ─
+    const std::string colour = kEdge;
+    const std::string labelColour = kMuted;
+    const std::string& label = m->label;
+    const std::string dash = m->dashed ? "\xE2\x94\x84" : "\xE2\x94\x80";  // ┄ ─
     if (a == b) {
       g.text(a + 1, y, dash + dash + "\xE2\x94\x90", colour);                // ──┐
       g.text(a + 1, y + 1, "\xE2\x97\x80" + dash + "\xE2\x94\x98", colour);  // ◀─┘
@@ -366,9 +356,8 @@ Grid Text::classGrid(const Figure& figure) const {
   for (size_t i = 0; i < doc.edges.size(); ++i) {
     const auto r = lay.routes.find(i);
     const IrEdge& e = doc.edges[i];
-    const auto change = e.refs.find("change");
-    if (r == lay.routes.end() || (e.label.empty() && change == e.refs.end()) || e.from == e.to || r->second.points.size() < 2) continue;
-    const auto lines = text::linesOf(change == e.refs.end() ? e.label : pen_.changeMarkOf(change->second).mark + std::string(" ") + e.label);
+    if (r == lay.routes.end() || e.label.empty() || e.from == e.to || r->second.points.size() < 2) continue;
+    const auto lines = text::linesOf(e.label);
     const std::vector<Point> pts = stepOff(e, r->second.points, byId);  // as edge draws it
     const auto [a, b] = Route::labelSegment(pts, false);
     const int w = static_cast<int>(text::characters(joinedOnARow(lines)));
@@ -393,9 +382,8 @@ Grid Text::classGrid(const Figure& figure) const {
     }
     // and the label it writes beside the segment Route::labelSegment chooses, as edge writes it (DS-863)
     if (r.second.points.size() < 2) continue;
-    const auto change = e.refs.find("change");
-    if (e.label.empty() && change == e.refs.end()) continue;
-    const auto lines = text::linesOf(change == e.refs.end() ? e.label : pen_.changeMarkOf(change->second).mark + std::string(" ") + e.label);
+    if (e.label.empty()) continue;
+    const auto lines = text::linesOf(e.label);
     const auto [a, b] = Route::labelSegment(r.second.points, e.from == e.to);
     if (spots.count(r.first)) {  // where the search set it (DS-868)
       const Rect box = labelSpot.boxOf(spots.at(r.first), lines);

@@ -20,14 +20,4 @@ TEST(TestTextPen, EachBadgeTakesTheColourItsLanguagesPaletteGivesItsKind) {
   EXPECT_EQ(plain.badgeColour("gauge", false), plain.badge);  // a plain theme names no kind
 }
 
-/// Each change a diff marks has its mark and colour; a change the pen does not name is drawn as changed (DS-419).
-TEST(TestTextPen, EachChangeHasItsMarkAndOneItDoesNotNameIsDrawnAsChanged) {
-  const drift::core::render::TextPen pen{drift::core::theme::Theme{sketch::palette()}};
-  EXPECT_EQ(pen.changeMarkOf("added").mark, "+");
-  EXPECT_EQ(pen.changeMarkOf("removed").mark, "-");
-  EXPECT_EQ(pen.changeMarkOf("renamed").mark, ">");
-  EXPECT_EQ(pen.changeMarkOf("changed").mark, "~");
-  EXPECT_EQ(pen.changeMarkOf("moved").mark, "~");
-}
-
 }  // namespace

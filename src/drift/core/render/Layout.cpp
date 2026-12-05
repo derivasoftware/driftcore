@@ -175,7 +175,6 @@ double Layout::loopLabel(const IrEdge& e) const {
   if (e.from != e.to) return 0;
   std::size_t widest = 0;
   for (const auto& line : text::linesOf(e.label)) widest = std::max(widest, text::characters(line));
-  if (e.refs.count("change")) widest += 2;  // the mark before it
   return widest == 0 ? 0 : static_cast<double>((widest + 2) * m_.CHAR_W);
 }
 
