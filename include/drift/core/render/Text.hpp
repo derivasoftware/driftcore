@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 
@@ -10,6 +11,7 @@
 #include "drift/core/render/Notation.hpp"
 #include "drift/core/render/Figure.hpp"
 #include "drift/core/render/Ir.hpp"
+#include "drift/core/render/LabelSpot.hpp"
 #include "drift/core/render/Layout.hpp"
 #include "drift/core/theme/Theme.hpp"
 
@@ -122,7 +124,10 @@ class Text {
   /// The glyph of `tip` on an edge that enters its end moving in (dx, dy).
   static std::string marker(EdgeTip tip, int dx, int dy);
   /// An edge along its route, its marker at the end it enters.
-  void edge(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId) const;
+  /// `spot`: where the label of an edge the router left unplaced is written, clear of the boxes (DS-868); none for a
+  /// loop's, written beside its middle.
+  void edge(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId,
+            const std::optional<LabelPlace>& spot) const;
   /// A sequence where its figure placed it: lifelines as columns, messages as rows.
   Grid sequenceGrid(const Figure& figure) const;
   /// The boxes and edges of a figure, where it placed them.
@@ -131,6 +136,9 @@ class Text {
   bool isSequence(const IrDocument& doc) const;
   /// A label's lines written on one row, as a horizontal segment carries them (DS-863).
   static std::string joinedOnARow(const std::vector<std::string>& lines);
+  /// An edge's points with each end that sits on a top or left border stepped outside it, as the edge is drawn; a loop's
+  /// as they are.
+  static std::vector<Point> stepOff(const IrEdge& e, std::vector<Point> points, const std::map<std::string, const Placed*>& byId);
   /// The grid keeps a one-cell margin on each side: the layout gets the rest.
   static int contentWidth(int maxWidth);
   /// A drawing that is a table (DS-251): a row of headings, a rule under it, and a row for each of its rows; a
