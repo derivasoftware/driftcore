@@ -233,8 +233,6 @@ std::string Svg::emitNode(const Placed& p, const std::string& px) const {
     classes += " pr-stereotype-" + st;
   }
   if (n.abstract.value_or(false)) classes += " pr-abstract";
-  const auto change = n.refs.find("change");
-  if (change != n.refs.end()) classes += " pr-change-" + change->second;
   std::ostringstream out;
   out << "<g id=\"" << px << text::escapeXml(n.id) << "\" data-id=\"" << text::escapeXml(n.id) << "\" class=\"" << classes << "\""
       << dataAttrs(n.refs) << ">";
@@ -412,11 +410,9 @@ EdgeMarkup Svg::emitEdge(const IrEdge& e, const Route& route, const std::string&
     out.label = "<text class=\"pr-edge-label\" x=\"" + num(x) + "\" y=\"" + num(y) + "\">" +
                 (lines.size() == 1 ? text::escapeXml(e.label) : rows) + "</text>";
   }
-  const auto change = e.refs.find("change");
-  const std::string changeClass = change == e.refs.end() ? "" : " pr-edge-change-" + change->second;
   out.path = "<g class=\"pr-edge-group\" data-from=\"" + text::escapeXml(e.from) + "\" data-to=\"" + text::escapeXml(e.to) + "\"" +
              dataAttrs(e.refs) + ">" + (e.title.empty() ? "" : "<title>" + text::escapeXml(e.title) + "</title>") +
-             "<path class=\"pr-edge-hit\" d=\"" + d + "\"/><path class=\"pr-edge pr-edge-" + e.kind + changeClass + "\" d=\"" + d + "\"" +
+             "<path class=\"pr-edge-hit\" d=\"" + d + "\"/><path class=\"pr-edge pr-edge-" + e.kind + "\" d=\"" + d + "\"" +
              markerAttr + "/></g>";
   if (!e.href.empty()) out.path = "<a href=\"" + text::escapeXml(e.href) + "\" class=\"pr-link\">" + out.path + "</a>";
   return out;
@@ -517,8 +513,6 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
     const int ly = s.rows[r].line;
     const bool self = m->from == m->to;
     std::string classes = std::string("pr-row pr-msg-group") + (self ? " pr-msg-self" : "") + (m->dashed ? " pr-msg-return" : "");
-    const auto change = m->refs.find("change");
-    if (change != m->refs.end()) classes += " pr-change-" + change->second;
     out << "<g class=\"" << classes << "\" data-row=\"" << r << "\" data-y=\"" << s.rows[r].top << "\" data-h=\""
         << s.rows[r].bottom - s.rows[r].top << "\" data-from=\"" << text::escapeXml(m->from) << "\" data-to=\"" << text::escapeXml(m->to)
         << "\"" << dataAttrs(m->refs) << ">";

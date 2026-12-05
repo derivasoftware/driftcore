@@ -28,10 +28,6 @@ Theme::Theme(const Palette& palette)
           {Role::note, "33", ""},
           {Role::container, "2", ""},
           {Role::edge, "", ""},
-          {Role::added, "32", "added"},
-          {Role::removed, "31", "removed"},
-          {Role::renamed, "34", "renamed"},
-          {Role::changed, "33", "changed"},
           {Role::against, "31", ""},
       } {
   for (const auto& b : palette.badges()) badges_[b.kind] = b.sgr;

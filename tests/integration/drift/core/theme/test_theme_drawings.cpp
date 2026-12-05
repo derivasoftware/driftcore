@@ -39,9 +39,30 @@ TEST_F(TestThemeDrawings, ASequenceCarriesWhatItsThemeAddsForSequences) {
 TEST_F(TestThemeDrawings, TheTerminalDrawingColoursEachRoleAsItsThemeSays) {
   const std::string drawn = drift::core::render::Text(theme, sketch::notation()).render(
       document(R"J({"ir": 1, "title": "t", "nodes": [{"id": "A", "kind": "box", "label": "A"}, {"id": "B", "kind": "box", "label": "B"}],
-                   "edges": [{"from": "A", "to": "B", "kind": "dependency", "label": "uses", "refs": {"change": "changed"}}]})J"),
+                   "edges": [{"from": "A", "to": "B", "kind": "dependency", "label": "uses"}]})J"),
       true);
-  EXPECT_NE(drawn.find("\x1b[" + theme.sgr(drift::core::theme::Role::changed) + "m"), std::string::npos);
+  EXPECT_NE(drawn.find("\x1b[" + theme.sgr(drift::core::theme::Role::name) + "m"), std::string::npos);
+}
+
+/// The old diff mark is gone (DS-880, ARCH-04): a document that still carries a change on a box, a relation or a
+/// message is drawn as one without it, in the SVG and in the terminal.
+TEST_F(TestThemeDrawings, AnOldChangeMarkDrawsNothing) {
+  const std::string boxes = R"J({"ir": 1, "title": "t", "nodes": [{"id": "A", "kind": "box", "label": "A", "refs": {"change": "added"}},
+      {"id": "B", "kind": "box", "label": "B"}],
+      "edges": [{"from": "A", "to": "B", "kind": "dependency", "label": "uses", "refs": {"change": "removed"}}]})J";
+  const std::string lanes = R"J({"ir": 1, "title": "s", "nodes": [{"id": "a", "kind": "lifeline", "label": "a"}, {"id": "b", "kind": "lifeline", "label": "b"}],
+      "edges": [{"from": "a", "to": "b", "kind": "message", "label": "run()", "order": 0, "refs": {"change": "renamed"}}]})J";
+  for (const std::string& json : {boxes, lanes}) {
+    const std::string svg = drift::core::render::Svg(theme, sketch::notation()).render(document(json));
+    EXPECT_EQ(svg.find("pr-change-"), std::string::npos) << json;
+    EXPECT_EQ(svg.find("pr-edge-change-"), std::string::npos) << json;
+    EXPECT_EQ(svg.find("--pr-added"), std::string::npos) << json;
+  }
+  const std::string plain = drift::core::render::Text(theme, sketch::notation()).render(document(boxes), false);
+  EXPECT_EQ(plain.find("- uses"), std::string::npos) << plain;
+  EXPECT_NE(plain.find("uses"), std::string::npos) << plain;
+  const std::string sequence = drift::core::render::Text(theme, sketch::notation()).render(document(lanes), false);
+  EXPECT_EQ(sequence.find("> run()"), std::string::npos) << sequence;
 }
 
 TEST_F(TestThemeDrawings, ABoxGrowsByTheThemesAdvanceForEachCharacter) {

@@ -21,11 +21,9 @@ const char* const kPanel = R"CSS(:root { --ink: {{ink}}; --paper: {{paper}}; --m
 drift::core::theme::Palette made() {
   return drift::core::theme::Palette(
       {
-      {"added", "#f03b97", "#fed31d"},
       {"badge-abstract", "#600fd7", "#f6ef76"},
       {"badge-class", "#2e1198", "#55f30d"},
       {"box-fill", "#1a32d0", "#d400c8"},
-      {"changed", "#d80311", "#e40c8a"},
       {"container-fill", "#c6c64c", "#bfc5f6"},
       {"container-stroke", "#537076", "#a70e69"},
       {"container-stroke-width", "1", ""},
@@ -48,8 +46,6 @@ drift::core::theme::Palette made() {
       {"port-in", "#61d4c5", "#f6752a"},
       {"port-out", "#594e1e", "#a0ceb4"},
       {"punct", "#3e501f", "#0cf41e"},
-      {"removed", "#dd495b", "#56f5a2"},
-      {"renamed", "#0c5a37", "#531b36"},
       {"stroke", "#d6d248", "#131c16"},
       {"stroke-width", "1", ""},
       {"text", "#2067fb", "#00f118"},
