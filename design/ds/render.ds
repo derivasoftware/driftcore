@@ -523,13 +523,15 @@ package driftcore@drift {
     verification VER-00361-1 {
       status: approved
       @requirement REQ-00007-2
-      title: Integration tests confirm the drawings draw a document, a box and a sequence, in the theme handed to them, the same at every draw
+      title: Integration tests confirm the drawings draw a document, a box, a sequence and a table of one column, in the theme handed to them, the same at every draw
       method: test
       tests:
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ADrawingCarriesTheStyleSheetItsThemeWrites
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.ASequenceCarriesWhatItsThemeAddsForSequences
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.TheTerminalDrawingColoursEachRoleAsItsThemeSays
         tests/integration/drift/core/theme/test_theme_drawings.cpp::TestThemeDrawings.AnOldChangeMarkDrawsNothing
+        tests/integration/drift/core/render/test_one_column_table.cpp::TestOneColumnTable.IsDrawnAsItsHeadingAndTheRowsLabelsInTheSvgAndTheTerminal
+        tests/integration/drift/core/render/test_one_column_table.cpp::TestOneColumnTable.ATableWithNoColumnAndNoRowIsNotDrawnAsOne
     }
 
     // ---- the IR: what a diagram prints, in the plantuml family's vocabulary ----
@@ -597,12 +599,13 @@ package driftcore@drift {
       + kind: std::string                    // the diagram's kind, how it is drawn (DS-443)
       + title: std::string
       + notice: std::string
-      + table: std::optional<IrTable>        // when written and with columns, the document is drawn as this table (DS-418)
+      + table: std::optional<IrTable>        // when written with a column or a row, the document is drawn as this table (DS-418, DS-778)
       + owns many nodes: std::vector<IrNode>
       + owns many edges: std::vector<IrEdge>
       // a drawing made of several, each drawn as itself and placed beside the last: a tour (DS-245)
       + parts: std::vector<std::string>
       + static parse(json: std::string) -> IrDocument
+      + drawnAsTable() -> bool               // a table with a column or a row; one of one column too (DS-778)
       + part(name: std::string) -> IrDocument
       + bundled() -> IrDocument
       - static refsOf(j: nlohmann::json) -> std::map<std::string, std::string>   // what parse reads of a node or an edge (DS-477)

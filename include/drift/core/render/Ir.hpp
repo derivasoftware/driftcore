@@ -76,7 +76,7 @@ struct IrDocument {
   std::string kind;  ///< the diagram's kind, as it is written (class, state, sequence, ...): how it is drawn (DS-443)
   std::string title;
   std::string notice;
-  std::optional<IrTable> table;  ///< when written and with columns, the document is drawn as this table
+  std::optional<IrTable> table;  ///< when written with a column or a row, the document is drawn as this table
   std::vector<IrNode> nodes;
   std::vector<IrEdge> edges;
   /// A drawing made of several, each drawn as itself and laid out beside the last (DS-245): a tour holds the
@@ -90,6 +90,9 @@ struct IrDocument {
 
   /// One part of a drawing made of several, as a document of its own: the nodes and edges that belong to it.
   IrDocument part(const std::string& name) const;
+  /// Whether it is drawn as its table: one is written, with a column or a row. A table of one column has its rows'
+  /// labels and no further column, and is drawn too (DS-778).
+  bool drawnAsTable() const;
 
   /// Relations that differ only in their text, drawn as one: same ends, kind,
   /// dash and link; the labels are joined one per line (as plantuml-render does).

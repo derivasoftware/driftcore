@@ -108,6 +108,8 @@ IrDocument IrDocument::parse(const std::string& json) {
   return doc;
 }
 
+bool IrDocument::drawnAsTable() const { return table && (!table->columns.empty() || !table->rows.empty()); }
+
 IrDocument IrDocument::part(const std::string& name) const {
   IrDocument out;
   out.title = title + " " + name;  // its own identity: two parts may draw the same entity
