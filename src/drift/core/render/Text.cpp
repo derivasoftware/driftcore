@@ -304,7 +304,10 @@ Grid Text::sequenceGrid(const Figure& figure) const {
     g.put(right, top, "\xE2\x94\x90", kMuted);
     g.put(left, bottom, "\xE2\x94\x94", kMuted);
     g.put(right, bottom, "\xE2\x94\x98", kMuted);
-    g.text(left + 1, top, " " + f.node->label + " ", kMuted);
+    // the first line on its top, any more under it, inside the frame (DS-904)
+    const std::vector<std::string> head = f.labelLines.empty() ? std::vector<std::string>{f.node->label} : f.labelLines;
+    g.text(left + 1, top, " " + head[0] + " ", kMuted);
+    for (std::size_t l = 1; l < head.size(); ++l) g.text(left + 2, top + static_cast<int>(l), head[l], kMuted);
     for (const SequenceDivider& d : f.dividers) {
       const int yy = d.y;
       for (int xx = left + 1; xx < right; ++xx) g.put(xx, yy, "\xE2\x94\x84", kMuted);

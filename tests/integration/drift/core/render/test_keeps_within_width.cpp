@@ -95,6 +95,28 @@ TEST_F(TestKeepsWithinWidth, ALabelWrapsNoNarrowerThanALongWordBesideItAllows) {
   EXPECT_EQ(lines, 3u) << bounded;
 }
 
+/// A frame's long condition wraps like a message (DS-904): the frame's header takes the lines, and the drawing keeps
+/// within the bound with every word of the condition.
+TEST_F(TestKeepsWithinWidth, ABoundedFrameWrapsItsLongConditionAndKeepsWithinTheWidth) {
+  const std::string condition = "the condition is a whole sentence that explains at length, with commas, why this branch would ever be taken";
+  const auto doc = drift::core::render::IrDocument::parse(
+      std::string(R"J({"ir": 1, "title": "s", "nodes": [{"id": "a", "kind": "lifeline", "label": "User"}, {"id": "b", "kind": "lifeline", "label": "Shop"},
+            {"id": "f", "kind": "frame", "classifier": "opt", "label": "opt )J") + condition + R"J(", "span": [1, 1]}],
+          "edges": [{"from": "a", "to": "b", "kind": "message", "label": "order", "order": 0},
+                    {"from": "b", "to": "a", "kind": "message", "label": "ok", "order": 1}]})J");
+  const drift::core::render::Text text(theme, sketch::notation());
+  ASSERT_GT(widest(text.render(doc, false)), 80u) << "the frame's condition must make the drawing wider than the bound";
+  const std::string bounded = text.render(doc, false, 80);
+  EXPECT_LE(widest(bounded), 80u) << bounded;
+  EXPECT_TRUE(keepsWords(bounded, condition)) << bounded;
+  EXPECT_EQ(text.render(doc, false, 400), text.render(doc, false)) << "a bound the drawing already keeps changes nothing";
+  const drift::core::render::Svg svg(theme, sketch::notation());
+  const std::string drawn = svg.render(doc, 640);
+  EXPECT_GT(svgWidth(svg.render(doc)), 640);
+  EXPECT_LE(svgWidth(drawn), 640);
+  EXPECT_TRUE(keepsWords(drawn, condition));
+}
+
 TEST_F(TestKeepsWithinWidth, ABoundedTableWrapsItsCellsAndKeepsWithinTheWidth) {
   const auto doc = drift::core::render::IrDocument::parse(table());
   const drift::core::render::Text text(theme, sketch::notation());

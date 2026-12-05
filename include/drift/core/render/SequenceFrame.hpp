@@ -1,6 +1,7 @@
 #ifndef DRIFTCORE_RENDER_SEQUENCEFRAME_HPP
 #define DRIFTCORE_RENDER_SEQUENCEFRAME_HPP
 
+#include <string>
 #include <vector>
 
 #include "drift/core/render/Ir.hpp"
@@ -20,6 +21,9 @@ struct SequenceFrame {
   int left = 0;
   int right = 0;
   std::vector<SequenceDivider> dividers;
+  /// its label, its kind and its condition, in the lines it is drawn on: one, as written, unless the drawing is bounded
+  /// and it had to wrap (DS-904); empty means its label as written
+  std::vector<std::string> labelLines;
 };
 
 }  // namespace render
