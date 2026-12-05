@@ -12,7 +12,7 @@ package driftcore@drift {
   module core {                            // drift::core (DS-529)
   // every sink of emit and every description of format realise it: the package's, not the module's (DS-399)
   requirement REQ-00843-1 {
-    status: draft
+    status: approved
     @refines REQ-00311-1
     title: The JSON sink shall refuse in every build a write that would make its document no JSON
     text:
@@ -23,7 +23,7 @@ package driftcore@drift {
       DS-823 (DCD-22): a Release build wrote text that no program can read, without a word. A few comparisons a write.
     tags: emit, driftcore
     verification VER-00843-1 {
-      status: draft
+      status: approved
       title: An integration test makes each mistake on the JSON sink the factory hands out, compact and indented, and each is refused
       method: test
       tests:

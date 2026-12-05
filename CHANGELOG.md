@@ -8,9 +8,14 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
-## 0.2.29
+## 0.2.30
 
 - An edge's label is never set across a container's border: it sits wholly in a module or wholly out of it, in the SVG and in the terminal (DS-897).
+
+## 0.2.29
+
+- Every requirement, constraint and verification of driftcore's design is approved: 22 requirements, 5 constraints and
+  26 verifications were drafts. The Owner gave the permission on 2026-12-05 (DS-900).
 
 ## 0.2.28
 

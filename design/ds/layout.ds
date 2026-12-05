@@ -28,7 +28,7 @@ package driftcore@drift {
     @requirement REQ-00321-1                 // an edge that orders no layer is placed and routed anyway (DS-525)
     @requirement REQ-00346-1                 // the kids of a frame's lanes layered as one graph, a column a lane (DS-664)
     requirement REQ-00882-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The sequence layout shall place every frame inside the frame that holds it
       text:
@@ -41,7 +41,7 @@ package driftcore@drift {
     }
 
     verification VER-00883-1 {
-      status: draft
+      status: approved
       @requirement REQ-00882-1
       title: An integration test confirms an inner frame with a long label stays inside its outer frame
       method: test
@@ -65,7 +65,7 @@ package driftcore@drift {
         Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's; the scene that packs
         through it stays DriftSpec's.
       verification VER-00761-1 {
-        status: draft
+        status: approved
         title: An integration test confirms the last lifeline's message to itself is drawn whole, in text and inside the SVG (DIA-16, DS-849)
         method: test
         tests:
@@ -90,7 +90,7 @@ package driftcore@drift {
           tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryEdgeOfTwoHundredGeneratedGraphsIsRouted
       }
       verification VER-00848-1 {
-        status: draft
+        status: approved
         title: An integration test counts the edges drawn through a box in 200 generated graphs and fails when there are more than today
         method: test
         tests:

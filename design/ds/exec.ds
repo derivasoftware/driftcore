@@ -90,7 +90,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00700-1 {
-      status: draft
+      status: approved
       @refines REQ-00309-1
       title: The executor factory shall give at most as many jobs as the machine has hardware threads, at least one, and the same result for any number asked
       text:
@@ -102,7 +102,7 @@ package driftcore@drift {
         at once only cost their stacks and their switching.
       tags: exec, parallel
       verification VER-00700-1 {
-        status: draft
+        status: approved
         title: An integration test asks the factory for four thousand jobs and for one past the machine's threads, gets most() jobs, and finds a phase's results and error those of one thread
         method: test
         tests:
@@ -111,7 +111,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00701-1 {
-      status: draft
+      status: approved
       @refines REQ-00306-1
       title: A pool that cannot make every thread it is asked for shall run with the threads it made, or in the calling thread when it made none, with the same result
       text:
@@ -124,7 +124,7 @@ package driftcore@drift {
         to run at all, though one thread is always enough to give the result.
       tags: exec, parallel
       verification VER-00701-1 {
-        status: draft
+        status: approved
         title: An integration test makes pools allowed three threads of eight and none, and finds jobs() three and one, every worker below it, and the results and error of one thread
         method: test
         tests:
@@ -134,7 +134,7 @@ package driftcore@drift {
 
     constraint CST-00018-1 {
       tags: exec, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: The results of a phase at any number of jobs shall be byte-identical to its results at -j1
@@ -145,7 +145,7 @@ package driftcore@drift {
 
     constraint CST-00019-1 {
       tags: exec, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: A unit shall write only its own slot, and read only what is read-only for the whole phase
@@ -156,7 +156,7 @@ package driftcore@drift {
 
     constraint CST-00020-1 {
       tags: exec, performance
-      status: draft
+      status: approved
       category: design
       bok: BOK-00007-1
       title: In a WebAssembly build the executor factory shall give the sequential executor at any number of jobs
