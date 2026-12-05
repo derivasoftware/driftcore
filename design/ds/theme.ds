@@ -7,7 +7,7 @@ package driftcore@drift {
   module core {                            // drift::core (DS-529)
   // its home is the package: the theme module holds the theme, render the drawings that are handed it
   requirement REQ-00844-1 {
-    status: draft
+    status: approved
     @refines SREQ-00021-1
     title: The theme shall refuse a palette that lacks a token it needs or writes its light colour in another form than #rrggbb
     text:
@@ -17,7 +17,7 @@ package driftcore@drift {
       DS-838 (DCD-06): such a colour was read as another, or failed with an error that named nothing.
     tags: theme, driftcore
     verification VER-00844-1 {
-      status: draft
+      status: approved
       title: An integration test makes a theme of a language's palette with a token missing and with colours in other forms, each is refused, and the whole palette draws
       method: test
       tests:

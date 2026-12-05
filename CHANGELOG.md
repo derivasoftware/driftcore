@@ -8,6 +8,11 @@ A version heading carries no marker: since 0.1.24 every merged version is publis
 registry (release-publish), so a heading's version is a published one. Since 0.1.45 main's pipeline also tags it
 `v<version>` (version-tag). Inside the fleet a consumer takes driftcore by name from main (RELEASING.md).
 
+## 0.2.29
+
+- Every requirement, constraint and verification of driftcore's design is approved: 22 requirements, 5 constraints and
+  26 verifications were drafts. The Owner gave the permission on 2026-12-05 (DS-900).
+
 ## 0.2.28
 
 - The old diff mark is gone. The drawings no longer read a `change` in a node's or an edge's refs, so nothing is drawn with a +, -, > or ~ or in a change's colour. `TextPen` loses `ChangeMark` and `changeMarkOf`, `Role` loses `added`, `removed`, `renamed` and `changed`, and the palette and stylesheets lose their colours and style lines. A theme now needs six tokens, not ten: a palette may leave out added, removed, renamed and changed. A consumer that still calls any of these no longer compiles (DS-880, ARCH-04 of driftspec's 0.3 analysis).

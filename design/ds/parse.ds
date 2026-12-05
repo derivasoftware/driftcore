@@ -52,13 +52,13 @@ package driftcore@drift {
 
     requirement REQ-00784-1 {
       tags: parse
-      status: draft
+      status: approved
       @refines REQ-00008-4
       title: A parser shall be refused when it is made with no grammar, or with one its tree-sitter does not read
       text: std::invalid_argument, where the parser is made.
       rationale: Independent analysis before 0.3, DCD-14 (DS-819). It was made without a word and crashed on its first text.
       verification VER-00784-1 {
-        status: draft
+        status: approved
         title: Integration tests confirm a parser with no language, with no grammar and with a grammar of another version is refused
         method: test
         tests:
@@ -69,7 +69,7 @@ package driftcore@drift {
 
     constraint CST-00841-1 {
       tags: parse, syntax
-      status: draft
+      status: approved
       category: design
       bok: BOK-00009-1
       title: Describing the syntax errors of a file shall read its tree in a fixed number of walks
@@ -82,7 +82,7 @@ package driftcore@drift {
         and a walk of the whole tree for each error made 4,000 errors take 28 s.
     }
     verification VER-00841-1 {
-      status: draft
+      status: approved
       @constraint CST-00841-1
       title: An integration test times two sizes of a file with open lines and of a file with an error on each, in one run
       method: test
@@ -188,7 +188,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00400-1 {
-      status: draft
+      status: approved
       @refines REQ-00008-4
       title: The parser shall parse the files of a workspace given together in one thread, each file what parsing it alone gives, in the order given
       text:
@@ -203,7 +203,7 @@ package driftcore@drift {
         STORE phase 2).
       tags: parse, workspace
       verification VER-00460-1 {
-        status: draft
+        status: approved
         title: An integration test confirms files parsed together come back in the order given, each with the tree, text and errors parsing it alone gives
         method: test
         tests:
@@ -212,7 +212,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00520-1 {
-      status: draft
+      status: approved
       @refines REQ-00400-1
       title: The parser shall parse the files of a workspace through an executor of N jobs, one unit per file, and give the files of one thread, in the order given
       text:
@@ -228,7 +228,7 @@ package driftcore@drift {
         (STORE phase 2, spike/parse-fast; DS-747).
       tags: parse, workspace, exec
       verification VER-00520-1 {
-        status: draft
+        status: approved
         title: An integration test parses forty-two files through executors of 1, 2, 4 and 8 jobs twenty times each and finds every file byte for byte what one thread gives, in the order given
         method: test
         tests:
@@ -238,7 +238,7 @@ package driftcore@drift {
 
     constraint CST-00521-1 {
       tags: parse, exec
-      status: draft
+      status: approved
       category: design
       bok: BOK-00009-1
       title: Parsing a file shall depend on nothing but its text and its language
@@ -253,7 +253,7 @@ package driftcore@drift {
     }
 
     verification VER-00521-1 {
-      status: draft
+      status: approved
       @constraint CST-00521-1
       title: An integration test finds a file parsed alone, by a parser that read every other file and on four workers at once the same, byte for byte
       method: test
@@ -283,7 +283,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00891-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: A tree reader shall refuse a temporary parsed file where it is made
       text:
@@ -295,7 +295,7 @@ package driftcore@drift {
         dangled. No caller in driftcore, driftspec or driftcause passes one (DS-864).
       tags: parse
       verification VER-00891-1 {
-        status: draft
+        status: approved
         title: An integration test confirms a tree reader refuses a temporary file and reads a held one
         method: test
         tests:
