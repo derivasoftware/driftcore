@@ -28,6 +28,9 @@ struct Figure {
   /// the union of their layouts' bounds (LayoutResult::bounds), share one frame whatever each draws. None: the drawing
   /// is framed by what it draws, as always.
   std::optional<Rect> canvas;
+  /// The width a box drawing in a terminal keeps within, when its caller gives one (DS-908): a label too long for it
+  /// is wrapped. 0: none.
+  int width = 0;
 
   Figure() = default;
   Figure(const Figure&) = delete;

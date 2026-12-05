@@ -10,6 +10,7 @@
 #include "drift/core/render/Text.hpp"
 #include "drift/core/theme/Palette.hpp"
 #include "drift/core/theme/Theme.hpp"
+#include "drift/core/text/Text.hpp"
 #include "sketch/Notation.hpp"
 #include "sketch/Palette.hpp"
 
@@ -165,6 +166,29 @@ TEST(TestLabelsClearOfBoxes, NoLineRunsThroughALabelInTheTerminal) {
   for (const char* label : {"submitForPaymentAuthorisation [the basket holds at least one item] / reserve",
                             "paymentAuthorisationReceived", "cancelBeforeShipping"})
     EXPECT_NE(drawn.find(label), std::string::npos) << label << "\n" << drawn;
+}
+
+/// Given a width, a terminal drawing that its labels would make wider wraps them (DS-908): every row keeps within the
+/// width and every word of every label is still written. Under a width it already keeps, no label is wrapped.
+TEST(TestLabelsClearOfBoxes, TheTerminalWrapsALongLabelToKeepWithinTheWidth) {
+  const drift::core::theme::Theme theme{sketch::palette()};
+  const std::size_t width = 60;
+  const std::string drawn = drift::core::render::Text(theme, sketch::notation())
+                                .render(drift::core::render::IrDocument::parse(kLongTransitions), false, width);
+  std::size_t from = 0;
+  while (from < drawn.size()) {
+    const std::size_t to = std::min(drawn.find('\n', from), drawn.size());
+    const std::string row = drawn.substr(from, to - from);
+    EXPECT_LE(drift::core::text::characters(row), width) << row << "\n" << drawn;
+    from = to + 1;
+  }
+  for (const char* word : {"submitForPaymentAuthorisation", "[the", "basket", "holds", "at", "least", "one", "item]",
+                           "reserve", "paymentAuthorisationReceived", "cancelBeforeShipping"})
+    EXPECT_NE(drawn.find(word), std::string::npos) << word << "\n" << drawn;
+  const std::string wide = drift::core::render::Text(theme, sketch::notation())
+                               .render(drift::core::render::IrDocument::parse(kLongTransitions), false, 100);
+  EXPECT_NE(wide.find("submitForPaymentAuthorisation [the basket holds at least one item] / reserve"), std::string::npos)
+      << wide;
 }
 
 }  // namespace
