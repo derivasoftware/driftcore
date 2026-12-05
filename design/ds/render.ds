@@ -378,7 +378,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00849-1 {
-      status: approved
+      status: draft
       @refines SREQ-00021-1
       title: The renderers shall keep a bounded sequence or table within its width by writing a long message or cell on several lines
       text:
@@ -392,12 +392,13 @@ package driftcore@drift {
         the class drawings already kept within it.
       tags: render, driftcore
       verification VER-00849-1 {
-        status: approved
+        status: draft
         title: An integration test draws a sequence with long messages and a table with long cells, as text bounded to 80 columns and as SVG bounded to 640 pixels, finds both within the bound with every word, and the same as unbounded under a bound they keep
         method: test
         tests:
           tests/integration/drift/core/render/test_keeps_within_width.cpp::TestKeepsWithinWidth.ABoundedSequenceWrapsItsLongMessagesAndKeepsWithinTheWidth
           tests/integration/drift/core/render/test_keeps_within_width.cpp::TestKeepsWithinWidth.ABoundedTableWrapsItsCellsAndKeepsWithinTheWidth
+          tests/integration/drift/core/render/test_keeps_within_width.cpp::TestKeepsWithinWidth.ALabelWrapsNoNarrowerThanALongWordBesideItAllows
       }
     }
 
