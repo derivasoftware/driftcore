@@ -40,6 +40,7 @@ SequenceSpacing SequenceSpacing::of(int advance, int lineHeight, int smallAdvanc
   s.frameBottom = down(2);
   s.bottomPad = down(16);
   s.dividerOffset = down(6);
+  s.labelLine = std::max(1, down(14));
   return s;
 }
 

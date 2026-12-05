@@ -377,6 +377,30 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00849-1 {
+      status: approved
+      @refines SREQ-00021-1
+      title: The renderers shall keep a bounded sequence or table within its width by writing a long message or cell on several lines
+      text:
+        Given a width, as SVG or as text, a sequence wider than it writes its longest message labels on more lines,
+        each a character narrower in turn, and a table writes every cell narrower, until the drawing fits. A word is
+        never cut and a frame's condition is not wrapped, so a drawing they hold wider than the width stays wider, and
+        its labels wrap only as far as makes it narrower. A drawing that already fits is drawn as without the width. A label on more lines takes their room: above its arrow, or under the loop of a message to
+        its own lane.
+      rationale:
+        DIA-16 of the 0.3 analysis (DS-852): -w 80 gave a sequence 190 columns wide and the table TB_Requirements 101;
+        the class drawings already kept within it.
+      tags: render, driftcore
+      verification VER-00849-1 {
+        status: approved
+        title: An integration test draws a sequence with long messages and a table with long cells, as text bounded to 80 columns and as SVG bounded to 640 pixels, finds both within the bound with every word, and the same as unbounded under a bound they keep
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_keeps_within_width.cpp::TestKeepsWithinWidth.ABoundedSequenceWrapsItsLongMessagesAndKeepsWithinTheWidth
+          tests/integration/drift/core/render/test_keeps_within_width.cpp::TestKeepsWithinWidth.ABoundedTableWrapsItsCellsAndKeepsWithinTheWidth
+      }
+    }
+
     requirement REQ-00847-1 {
       status: approved
       @refines SREQ-00021-1
@@ -939,6 +963,7 @@ package driftcore@drift {
     // with the sink's metrics, the same proportions in pixels or in cells (DS-464)
     class TableComposer : IComposer {
       @requirement REQ-00007-2
+      @requirement REQ-00849-1
       - owns metrics_: Metrics
       + TableComposer(metrics: Metrics)
       + compose(doc: IrDocument, width: int) -> Figure
@@ -978,6 +1003,7 @@ package driftcore@drift {
     class SequenceComposer : IComposer {
       @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
+      @requirement REQ-00849-1
       - owns metrics_: Metrics
       - refs notation_: Notation               // the language's words, as it draws them (DS-499)
       + SequenceComposer(metrics: Metrics, notation: Notation)
@@ -1004,6 +1030,7 @@ package driftcore@drift {
       + owns many lanes: std::vector<Lane>
       + laneOf: std::map<std::string, size_t>
       + refs many messages: std::vector<const IrEdge*>
+      + labelLines: std::vector<std::vector<std::string>>  // each message's label in its lines, by order (DS-852)
       + owns many rows: std::vector<SequenceRow>
       + owns many frames: std::vector<SequenceFrame>
       + width: int

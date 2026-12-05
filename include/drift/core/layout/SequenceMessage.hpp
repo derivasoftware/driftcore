@@ -12,8 +12,9 @@ namespace layout {
 struct SequenceMessage {
   std::size_t from = 0;
   std::size_t to = 0;
-  std::size_t labelLength = 0;
+  std::size_t labelLength = 0;  ///< the characters of its widest line
   int row = 0;
+  int lines = 1;  ///< the lines its label is written on, last so a message written {from, to, length, row} keeps them (DS-852)
 };
 
 }  // namespace layout

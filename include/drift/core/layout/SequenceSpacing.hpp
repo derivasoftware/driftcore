@@ -42,6 +42,7 @@ struct SequenceSpacing {
   int frameBottom = 0;    ///< below a frame's last row
   int bottomPad = 0;      ///< below the last row
   int dividerOffset = 0;  ///< an else's line below where its lead begins
+  int labelLine = 0;      ///< each further line of a message's label (DS-852)
 
   /// The distances in a sink that measures a character `advance` across, a line `lineHeight` down and a character of
   /// small text `smallAdvance` across, its marks given at least the room in `least`.

@@ -14,12 +14,18 @@ namespace render {
 
 // The table projected into the layout's graph and placed by its table engine with the sink's measures (DS-464); each
 // text is read back in the lines the engine broke it into.
-Figure TableComposer::compose(const IrDocument& input, int) const {
+Figure TableComposer::compose(const IrDocument& input, int width) const {
   Figure figure;
   figure.source = &input;  // drawn as it is
   const TableProjection projection(input, metrics_.TABLE_MARKS != 0);
-  const layout::TablePlacement placed =
-      layout::EngineFactory::table(layout::TableSpacing::of(metrics_.CHAR_W, metrics_.LINE_H))->place(projection.graph());
+  layout::TableSpacing spacing = layout::TableSpacing::of(metrics_.CHAR_W, metrics_.LINE_H);
+  layout::TablePlacement placed = layout::EngineFactory::table(spacing)->place(projection.graph());
+  // bounded and too wide: every cell wraps a character narrower each time, until the table fits or a line holds one
+  // character; a word is never cut, so a table of long words may stay wider (DS-852)
+  while (width > 0 && placed.width > width && spacing.wrap > 1) {
+    --spacing.wrap;
+    placed = layout::EngineFactory::table(spacing)->place(projection.graph());
+  }
   std::size_t next = 0;  // the text being read back, in the graph's reading order
   const auto lines = [&]() {
     const std::vector<std::string>& words = projection.words()[next];
@@ -44,7 +50,6 @@ Figure TableComposer::compose(const IrDocument& input, int) const {
   t.rowHeight = placed.rowHeight;
   t.width = placed.width;
   t.height = placed.height;
-  const layout::TableSpacing spacing = layout::TableSpacing::of(metrics_.CHAR_W, metrics_.LINE_H);
   t.padX = spacing.padX;
   t.lineHeight = spacing.lineHeight;
   t.corner = lines();

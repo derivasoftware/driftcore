@@ -362,6 +362,7 @@ package driftcore@drift {
       + frameBottom: int
       + bottomPad: int
       + dividerOffset: int
+      + labelLine: int                      // each further line of a message's label (DS-852)
       + static of(advance: int, lineHeight: int, smallAdvance: int, least: SequenceLeast) -> SequenceSpacing
       + kLine: double                        // the SVG's 18 px line the proportions are written in (DS-477)
     }
@@ -396,6 +397,7 @@ package driftcore@drift {
       + to: std::size_t
       + labelLength: std::size_t
       + row: int
+      + lines: int                          // the lines its label is written on (DS-852)
     }
 
     dataclass SequenceBlock {                // a frame: the rows it spans, its kind and condition in characters, its elses' rows
