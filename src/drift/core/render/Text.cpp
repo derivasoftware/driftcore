@@ -190,17 +190,14 @@ std::vector<Point> Text::stepOff(const IrEdge& e, std::vector<Point> points, con
   return points;
 }
 
-void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId,
-                const std::optional<LabelPlace>& spot) const {
+void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId) const {
   const TextPen& pen = pen_;
-  const std::string& kMuted = pen.muted;
   const std::string& kEdge = pen.edge;
   if (route.points.size() < 2) return;
   const Notation::Edge& style = notation_.edgeOf(e.kind);
   const bool diamond = style.atSource;  // its tip sits on the source, the whole
   const bool dashed = style.dashed;
   const std::string edgeColor = kEdge;
-  const bool loop = e.from == e.to;
   route.points = stepOff(e, route.points, byId);
   std::vector<Point>& pts = route.points;
   for (size_t i = 1; i < pts.size(); ++i) {
@@ -250,6 +247,15 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
       g.put(tail.x, tail.y, marker(style.text, tail.x - after.x, tail.y - after.y), edgeColor);
     }
   }
+}
+
+void Text::edgeLabel(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId,
+                     const std::optional<LabelPlace>& spot) const {
+  const std::string& kMuted = pen_.muted;
+  if (route.points.size() < 2) return;
+  route.points = stepOff(e, route.points, byId);  // as edge draws it
+  const std::vector<Point>& pts = route.points;
+  const bool loop = e.from == e.to;
   if (!e.label.empty()) {
     const auto [a, b] = Route::labelSegment(pts, loop);
     const auto lines = text::linesOf(e.label);
@@ -404,7 +410,7 @@ Grid Text::classGrid(const Figure& figure) const {
     }
   }
   Grid g(minX, minY, maxX - minX + 1, maxY - minY + 1);
-  // outer containers first, then edges, then boxes over the edges, then the labels
+  // outer containers first, then every edge's line, then every label over the lines (DS-905), then the boxes
   std::vector<const Placed*> frames;
   for (const auto& p : lay.placed) {
     if (notation_.isFrame(p.node->kind)) frames.push_back(&p);
@@ -414,8 +420,13 @@ Grid Text::classGrid(const Figure& figure) const {
   for (const Placed* f : frames) container(g, *f);
   for (size_t i = 0; i < doc.edges.size(); ++i) {
     const auto r = lay.routes.find(i);
+    if (r != lay.routes.end()) edge(g, doc.edges[i], r->second, byId);
+  }
+  for (size_t i = 0; i < doc.edges.size(); ++i) {
+    const auto r = lay.routes.find(i);
     const auto spot = spots.find(i);
-    if (r != lay.routes.end()) edge(g, doc.edges[i], r->second, byId, spot == spots.end() ? std::nullopt : std::optional<LabelPlace>(spot->second));
+    if (r != lay.routes.end())
+      edgeLabel(g, doc.edges[i], r->second, byId, spot == spots.end() ? std::nullopt : std::optional<LabelPlace>(spot->second));
   }
   for (const auto& p : lay.placed) {
     if (!notation_.isFrame(p.node->kind)) box(g, p);

@@ -454,23 +454,26 @@ package driftcore@drift {
         each segment, the longest first, on one side and then the other. It takes the first spot where its text covers
         no box and no label set before it, and the drawing grows to hold it. A container is no box: the label may sit
         wholly in it or wholly out of it, but its text never crosses a container's border. A drawing with nothing in
-        the way does not change; when no spot is clear, the first spot is kept. A loop's label stays beyond it.
+        the way does not change; when no spot is clear, the first spot is kept. A loop's label stays beyond it. The
+        terminal writes every label after every edge's line, so no line runs through a label's text.
       rationale:
         DIA-19 of the 0.3 analysis (DS-868): a label was printed over the «enum» mark of a box its line ran through,
         and inside a function's box in a calls diagram. DS-897: a label set across a module's border hid the border in
-        the SVG and wiped it out in the terminal.
+        the SVG and wiped it out in the terminal. DS-905 (the blind tests of the skill): in a terminal, a later
+        transition's line ran through the labels of a state machine written before it.
       tags: render, svg, text
     }
 
     verification VER-00878-1 {
       status: approved
       @requirement REQ-00877-1
-      title: Tests confirm the search keeps a clear first spot and leaves a box, that no label covers a box in the SVG or is lost in the terminal, and that none crosses a module's border
+      title: Tests confirm the search keeps a clear first spot and leaves a box, that no label covers a box in the SVG or is lost in the terminal, that none crosses a module's border, and that no line runs through one in the terminal
       method: test
       tests:
         tests/integration/drift/core/render/test_labels_clear_of_boxes.cpp::TestLabelsClearOfBoxes.NoLabelOfALineCoversABox
         tests/integration/drift/core/render/test_labels_clear_of_boxes.cpp::TestLabelsClearOfBoxes.TheTerminalWritesEveryLabelWhole
         tests/integration/drift/core/render/test_labels_clear_of_boxes.cpp::TestLabelsClearOfBoxes.TheTerminalKeepsALabelWhollyInItsModuleAtANarrowWidth
+        tests/integration/drift/core/render/test_labels_clear_of_boxes.cpp::TestLabelsClearOfBoxes.NoLineRunsThroughALabelInTheTerminal
     }
 
     requirement REQ-00884-1 {
@@ -1273,7 +1276,8 @@ package driftcore@drift {
       - container(g: Grid, p: Placed) -> void                           // its frame and its label: a container's, or a lane band's
       - static marker(tip: EdgeTip, dx: int, dy: int) -> std::string   // the glyph of a tip entering its end moving in (dx, dy)
       - static joinedOnARow(lines: std::vector<std::string>) -> std::string   // a label's lines on one row (DS-863)
-      - edge(g: Grid, e: IrEdge, route: Route, byId: std::map<std::string, const Placed*>, spot: std::optional<LabelPlace>) -> void
+      - edge(g: Grid, e: IrEdge, route: Route, byId: std::map<std::string, const Placed*>) -> void
+      - edgeLabel(g: Grid, e: IrEdge, route: Route, byId: std::map<std::string, const Placed*>, spot: std::optional<LabelPlace>) -> void   // after every line (DS-905)
       - static stepOff(e: IrEdge, points: std::vector<Point>, byId: std::map<std::string, const Placed*>) -> std::vector<Point>   // each end on a top or left border stepped outside it
       - sequenceGrid(figure: Figure) -> Grid                            // lifelines as columns, messages as rows, where its figure placed them
       - classGrid(figure: Figure) -> Grid                              // the boxes and edges where the figure placed them
