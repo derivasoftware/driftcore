@@ -10,6 +10,8 @@
 #include "drift/core/render/Text.hpp"
 #include "drift/core/theme/Palette.hpp"
 #include "drift/core/theme/Theme.hpp"
+#include "sketch/Notation.hpp"
+#include "sketch/Palette.hpp"
 
 namespace {
 
@@ -133,6 +135,36 @@ TEST(TestLabelsClearOfBoxes, TheTerminalKeepsALabelWhollyInItsModuleAtANarrowWid
   const std::string border = "\xE2\x94\x82";  // │
   EXPECT_NE(row.rfind(border, at - from), std::string::npos) << "the module's left border before it\n" << drawn;
   EXPECT_NE(row.find(border, at - from), std::string::npos) << "the module's right border after it\n" << drawn;
+}
+
+/// A state machine whose transitions carry long labels (DS-905, found by the blind tests of the skill): drawn in a
+/// terminal, lines of later transitions ran through the labels written before them, so "paymentAuthorisationReceived"
+/// read "paymentAuthorisationRecei│ed".
+const std::string kLongTransitions =
+    R"J({"edges":[{"from":"shop@orders::Order::state::initial","kind":"association","to":"shop@orders::Order::state::D)J"
+    R"J(raft"},{"from":"shop@orders::Order::state::Cancelled","kind":"association","to":"shop@orders::Order::state::fi)J"
+    R"J(nal::Cancelled"},{"from":"shop@orders::Order::state::Draft","kind":"association","label":"submitForPaymentAuth)J"
+    R"J(orisation [the basket holds at least one item] / reserve","to":"shop@orders::Order::state::AwaitingPayment"},{)J"
+    R"J("from":"shop@orders::Order::state::AwaitingPayment","kind":"association","label":"paymentAuthorisationReceived)J"
+    R"J(","to":"shop@orders::Order::state::Paid"},{"from":"shop@orders::Order::state::AwaitingPayment","kind":"associa)J"
+    R"J(tion","label":"cancelBeforeShipping","to":"shop@orders::Order::state::Cancelled"},{"from":"shop@orders::Order:)J"
+    R"J(:state::Draft","kind":"association","label":"cancelBeforeShipping","to":"shop@orders::Order::state::Cancelled")J"
+    R"J(}],"ir":1,"kind":"state","nodes":[{"classifier":"initial","id":"shop@orders::Order::state::initial","kind":"in)J"
+    R"J(itial","label":"","title":"where Order starts"},{"classifier":"state","id":"shop@orders::Order::state::Draft",)J"
+    R"J("kind":"state","label":"Draft"},{"classifier":"state","id":"shop@orders::Order::state::AwaitingPayment","kind")J"
+    R"J(:"state","label":"AwaitingPayment"},{"classifier":"state","id":"shop@orders::Order::state::Paid","kind":"state)J"
+    R"J(","label":"Paid"},{"classifier":"state","id":"shop@orders::Order::state::Cancelled","kind":"state","label":"Ca)J"
+    R"J(ncelled"},{"classifier":"final","id":"shop@orders::Order::state::final::Cancelled","kind":"final","label":"",")J"
+    R"J(title":"Order ends in Cancelled"}],"title":"ST_Order"})J";
+
+/// Every label is written after every line (DS-905): no other edge's line runs through it, so each is written whole.
+TEST(TestLabelsClearOfBoxes, NoLineRunsThroughALabelInTheTerminal) {
+  const drift::core::theme::Theme theme{sketch::palette()};
+  const std::string drawn = drift::core::render::Text(theme, sketch::notation())
+                                .render(drift::core::render::IrDocument::parse(kLongTransitions), false);
+  for (const char* label : {"submitForPaymentAuthorisation [the basket holds at least one item] / reserve",
+                            "paymentAuthorisationReceived", "cancelBeforeShipping"})
+    EXPECT_NE(drawn.find(label), std::string::npos) << label << "\n" << drawn;
 }
 
 }  // namespace
