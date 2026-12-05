@@ -9,7 +9,8 @@ namespace layout {
 
 /// The distances a table is placed with (DS-464), in the sink's units: proportions written once, across in characters
 /// and down in lines, scaled by the sink's measures and rounded; the SVG's own, so its 8 px and 18 px give its pixels.
-/// A cell wraps at the same number of characters in every sink.
+/// A cell wraps at the same number of characters in every sink, unless the drawing is bounded and must wrap narrower
+/// to fit (DS-852).
 struct TableSpacing {
   int advance = 0;       ///< a character
   int padX = 0;          ///< a cell's room each side of its text

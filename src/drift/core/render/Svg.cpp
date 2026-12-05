@@ -532,7 +532,8 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
     out << (n.href.empty() ? head : "<a href=\"" + text::escapeXml(n.href) + "\" class=\"pr-link\">" + head + "</a>") << "</g>\n";
   }
   // rows: one group per message, positioned at its absolute y, movable by the script
-  for (const IrEdge* m : messages) {
+  for (std::size_t at = 0; at < messages.size(); ++at) {
+    const IrEdge* m = messages[at];
     const int r = m->order;
     const Lane& a = lanes[laneOf.at(m->from)];
     const Lane& b = lanes[laneOf.at(m->to)];
@@ -554,16 +555,19 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
     body += "<path class=\"pr-edge-hit\" d=\"" + d + "\"/>";
     body += "<path class=\"pr-msg" + std::string(m->dashed ? " pr-msg-dashed" : "") + "\" d=\"" + d + "\" marker-end=\"url(#" + px +
             (m->dashed ? "arrow" : "msg") + ")\"/>";
-    if (self) {
-      body += "<text class=\"pr-msg-label\" x=\"" + num(a.cx + SELF_W + 6) + "\" y=\"" + num(ly + 12) + "\">" + text::escapeXml(m->label) +
-              "</text>";
-    } else {
-      body += "<text class=\"pr-msg-label\" x=\"" + num((a.cx + b.cx) / 2) + "\" y=\"" + num(ly - 5) + "\">" + text::escapeXml(m->label) +
-              "</text>";
+    // the label in the lines the composer gave it: down from the loop's top, or up from just over the arrow (DS-852)
+    const std::vector<std::string> lines = at < s.labelLines.size() ? s.labelLines[at] : std::vector<std::string>{m->label};
+    const int count = static_cast<int>(lines.size());
+    std::size_t widest = 0;
+    for (std::size_t l = 0; l < lines.size(); ++l) {
+      widest = std::max(widest, text::characters(lines[l]));
+      const int y = self ? ly + 12 + static_cast<int>(l) * 14 : ly - 5 - (count - 1 - static_cast<int>(l)) * 14;
+      body += "<text class=\"pr-msg-label\" x=\"" + num(self ? a.cx + SELF_W + 6 : (a.cx + b.cx) / 2) + "\" y=\"" + num(y) + "\">" +
+              text::escapeXml(lines[l]) + "</text>";
     }
     if (m->refs.count("span")) {
-      const int tx = self ? a.cx + SELF_W + 6 + static_cast<int>(text::characters(m->label)) * M.CHAR_W + 6
-                          : (a.cx + b.cx) / 2 + static_cast<int>(text::characters(m->label)) * 4 + 8;
+      const int tx = self ? a.cx + SELF_W + 6 + static_cast<int>(widest) * M.CHAR_W + 6
+                          : (a.cx + b.cx) / 2 + static_cast<int>(widest) * 4 + 8;
       const int ty = self ? ly + 12 : ly - 5;
       body += "<text class=\"pr-toggle pr-toggle-open\" x=\"" + num(tx) + "\" y=\"" + num(ty) + "\">\xE2\x96\xBE fold</text>";
       body += "<text class=\"pr-toggle pr-toggle-closed\" x=\"" + num(tx) + "\" y=\"" + num(ty) + "\">\xE2\x96\xB8 unfold</text>";

@@ -307,17 +307,19 @@ Grid Text::sequenceGrid(const Figure& figure) const {
     }
   }
   // messages
-  for (const IrEdge* m : s.messages) {
+  for (std::size_t i = 0; i < s.messages.size(); ++i) {
+    const IrEdge* m = s.messages[i];
     const int y = s.rows[m->order].line;
     const int a = s.lanes[s.laneOf.at(m->from)].cx, b = s.lanes[s.laneOf.at(m->to)].cx;
     const std::string colour = kEdge;
     const std::string labelColour = kMuted;
-    const std::string& label = m->label;
+    const std::vector<std::string> lines = i < s.labelLines.size() ? s.labelLines[i] : std::vector<std::string>{m->label};
+    const int count = static_cast<int>(lines.size());
     const std::string dash = m->dashed ? "\xE2\x94\x84" : "\xE2\x94\x80";  // ┄ ─
     if (a == b) {
       g.text(a + 1, y, dash + dash + "\xE2\x94\x90", colour);                // ──┐
       g.text(a + 1, y + 1, "\xE2\x97\x80" + dash + "\xE2\x94\x98", colour);  // ◀─┘
-      g.text(a + 5, y, label, labelColour);
+      for (int l = 0; l < count; ++l) g.text(a + 5, y + l, lines[l], labelColour);  // down from the loop's top
       continue;
     }
     const int lo = std::min(a, b), hi = std::max(a, b);
@@ -326,7 +328,8 @@ Grid Text::sequenceGrid(const Figure& figure) const {
       g.put(hi - 1, y, "\xE2\x96\xB6", colour);  // ▶
     else
       g.put(lo + 1, y, "\xE2\x97\x80", colour);  // ◀
-    g.text((lo + hi) / 2 - static_cast<int>(text::characters(label)) / 2, y - 1, label, labelColour);
+    for (int l = 0; l < count; ++l)  // above the arrow, the last line just over it
+      g.text((lo + hi) / 2 - static_cast<int>(text::characters(lines[l])) / 2, y - count + l, lines[l], labelColour);
   }
   return g;
 }
@@ -469,7 +472,7 @@ Grid Text::partsGrid(const IrDocument& doc, int maxWidth) const {
   int w = 1, h = 0;
   for (const auto& name : doc.parts) {
     const IrDocument part = doc.part(name);
-    grids.push_back(isSequence(part) ? sequenceGrid(ComposerFactory::of("sequence", "text", M, notation_)->compose(part, 0))
+    grids.push_back(isSequence(part) ? sequenceGrid(ComposerFactory::of("sequence", "text", M, notation_)->compose(part, maxWidth))
                                      : classGrid(ComposerFactory::of("boxes", "text", M, notation_)->compose(part, contentWidth(maxWidth))));
     w = std::max(w, grids.back().columns());
     h += grids.back().rows() + (h ? 1 : 0);
@@ -486,9 +489,9 @@ Grid Text::partsGrid(const IrDocument& doc, int maxWidth) const {
 Text::Text(const theme::Theme& theme, const Notation& notation) : pen_(theme), notation_(notation) {}
 
 std::string Text::render(const IrDocument& doc, bool color, int maxWidth) const {
-  if (doc.drawnAsTable()) return draw(ComposerFactory::of("table", "text", pen_.M, notation_)->compose(doc, 0), color);
+  if (doc.drawnAsTable()) return draw(ComposerFactory::of("table", "text", pen_.M, notation_)->compose(doc, maxWidth), color);
   if (!doc.parts.empty()) return partsGrid(doc, maxWidth).dump(color);
-  if (isSequence(doc)) return draw(ComposerFactory::of("sequence", "text", pen_.M, notation_)->compose(doc, 0), color);
+  if (isSequence(doc)) return draw(ComposerFactory::of("sequence", "text", pen_.M, notation_)->compose(doc, maxWidth), color);
   return draw(ComposerFactory::of("boxes", "text", pen_.M, notation_)->compose(doc, contentWidth(maxWidth)), color);
 }
 
@@ -497,9 +500,9 @@ std::string Text::draw(const Figure& figure, bool color) const {
 }
 
 void Text::cells(const IrDocument& doc, int maxWidth, emit::ISink& out_sink) const {
-  const Grid g = doc.drawnAsTable() ? tableGrid(ComposerFactory::of("table", "text", pen_.M, notation_)->compose(doc, 0))
+  const Grid g = doc.drawnAsTable() ? tableGrid(ComposerFactory::of("table", "text", pen_.M, notation_)->compose(doc, maxWidth))
                  : !doc.parts.empty()                     ? partsGrid(doc, maxWidth)
-                 : isSequence(doc)                        ? sequenceGrid(ComposerFactory::of("sequence", "text", pen_.M, notation_)->compose(doc, 0))
+                 : isSequence(doc)                        ? sequenceGrid(ComposerFactory::of("sequence", "text", pen_.M, notation_)->compose(doc, maxWidth))
                                    : classGrid(ComposerFactory::of("boxes", "text", pen_.M, notation_)->compose(doc, contentWidth(maxWidth)));
   out_sink.beginRecord().field("cells").value(g.encode(pen_.cellColours)).field("columns").integer(g.columns());
   out_sink.field("rows").integer(g.rows()).field("text").value(g.dump(false)).endRecord();
