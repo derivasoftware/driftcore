@@ -106,11 +106,11 @@ class Text {
   static std::string marker(EdgeTip tip, int dx, int dy);
   /// An edge along its route, its marker at the end it enters; its label is written apart, after every line (DS-905).
   void edge(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId) const;
-  /// The label of an edge, beside its route. `spot`: where the label of an edge the router left unplaced is written,
-  /// clear of the boxes (DS-868); none for a loop's, written beside its middle. Written once every line is drawn, so
-  /// no other edge's line runs through its text (DS-905).
+  /// The label of an edge, beside its route, in `lines` (its own, or wrapped to keep within a width, DS-908). `spot`:
+  /// where the label of an edge the router left unplaced is written, clear of the boxes (DS-868); none for a loop's,
+  /// written beside its middle. Written once every line is drawn, so no other edge's line runs through its text (DS-905).
   void edgeLabel(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId,
-                 const std::optional<LabelPlace>& spot) const;
+                 const std::optional<LabelPlace>& spot, const std::vector<std::string>& lines) const;
   /// A sequence where its figure placed it: lifelines as columns, messages as rows.
   Grid sequenceGrid(const Figure& figure) const;
   /// The boxes and edges of a figure, where it placed them.

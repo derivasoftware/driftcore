@@ -380,27 +380,31 @@ package driftcore@drift {
     requirement REQ-00849-1 {
       status: draft
       @refines SREQ-00021-1
-      title: The renderers shall keep a bounded sequence or table within its width by writing a long message, frame condition or cell on several lines
+      title: The renderers shall keep a bounded sequence, table or terminal box drawing within its width by writing a long message, frame condition, cell or edge label on several lines
       text:
         Given a width, as SVG or as text, a sequence wider than it writes its longest labels, a message's or a frame's
         condition, on more lines, each a character narrower in turn, and a table writes every cell narrower, until the
         drawing fits. A word is never cut, so a drawing a long word holds wider than the width stays wider, and its
         labels wrap only as far as makes it narrower. A drawing that already fits is drawn as without the width. A label
         on more lines takes their room: above its arrow, under the loop of a message to its own lane, or under the top
-        of its frame.
+        of its frame. In a terminal, a box drawing (classes, states) that its edge labels make wider than the width
+        writes them on more lines, at the widest limit that fits; when its boxes and lines alone are wider, at the limit
+        that draws it narrowest. A wrapped label is stacked, never joined back on one row; a loop's label is not wrapped.
       rationale:
-        DIA-16 of the 0.3 analysis (DS-852): -w 80 gave a sequence 190 columns wide and the table TB_Requirements 101;
-        the class drawings already kept within it. A frame's condition kept SEQ_longtext 170 columns wide (DS-904).
+        DIA-16 of the 0.3 analysis (DS-852): -w 80 gave a sequence 190 columns wide and the table TB_Requirements 101.
+        A frame's condition kept SEQ_longtext 170 columns wide (DS-904). DS-908 (the blind tests of the skill): a state
+        machine with a long guard and action stayed 77 columns wide under -w 60.
       tags: render, driftcore
       verification VER-00849-1 {
         status: draft
-        title: An integration test draws a sequence with long messages, a frame with a long condition and a table with long cells, as text bounded to 80 columns and as SVG bounded to 640 pixels, finds both within the bound with every word, and the same as unbounded under a bound they keep
+        title: An integration test draws a sequence with long messages, a frame with a long condition and a table with long cells, as text bounded to 80 columns and as SVG bounded to 640 pixels, finds them within the bound with every word, and the same as unbounded under a bound they keep; another draws a state machine with long labels in a terminal bounded to 60 columns, within it with every word, and unwrapped at 100
         method: test
         tests:
           tests/integration/drift/core/render/test_keeps_within_width.cpp::TestKeepsWithinWidth.ABoundedSequenceWrapsItsLongMessagesAndKeepsWithinTheWidth
           tests/integration/drift/core/render/test_keeps_within_width.cpp::TestKeepsWithinWidth.ABoundedTableWrapsItsCellsAndKeepsWithinTheWidth
           tests/integration/drift/core/render/test_keeps_within_width.cpp::TestKeepsWithinWidth.ALabelWrapsNoNarrowerThanALongWordBesideItAllows
           tests/integration/drift/core/render/test_keeps_within_width.cpp::TestKeepsWithinWidth.ABoundedFrameWrapsItsLongConditionAndKeepsWithinTheWidth
+          tests/integration/drift/core/render/test_labels_clear_of_boxes.cpp::TestLabelsClearOfBoxes.TheTerminalWrapsALongLabelToKeepWithinTheWidth
       }
     }
 
@@ -793,6 +797,7 @@ package driftcore@drift {
       + owns sequence: std::optional<SequenceLayout>   // a sequence's lanes, rows and frames, when the figure is one
       + owns table: std::optional<TableLayout>   // a table's columns, rows and lines, when the figure is one
       + owns canvas: std::optional<Rect>   // the frame a box drawing takes when its caller gives one: a pair drawn alike (DS-549)
+      + width: int                         // the width a terminal box drawing keeps its labels within, 0 for none (DS-908)
       + Figure()
       + document() -> IrDocument             // the one it was composed from, or the one composing made
     }
@@ -1259,6 +1264,7 @@ package driftcore@drift {
 
     class Text {                             // the terminal drawing, box characters and optional colour
       @requirement REQ-00877-1
+      @requirement REQ-00849-1                // a label too long for the width is wrapped (DS-908)
       @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)
       @requirement REQ-00007-2
       @requirement REQ-00231-2
@@ -1280,7 +1286,7 @@ package driftcore@drift {
       - static marker(tip: EdgeTip, dx: int, dy: int) -> std::string   // the glyph of a tip entering its end moving in (dx, dy)
       - static joinedOnARow(lines: std::vector<std::string>) -> std::string   // a label's lines on one row (DS-863)
       - edge(g: Grid, e: IrEdge, route: Route, byId: std::map<std::string, const Placed*>) -> void
-      - edgeLabel(g: Grid, e: IrEdge, route: Route, byId: std::map<std::string, const Placed*>, spot: std::optional<LabelPlace>) -> void   // after every line (DS-905)
+      - edgeLabel(g: Grid, e: IrEdge, route: Route, byId: std::map<std::string, const Placed*>, spot: std::optional<LabelPlace>, lines: std::vector<std::string>) -> void   // after every line (DS-905), in lines wrapped to a width (DS-908)
       - static stepOff(e: IrEdge, points: std::vector<Point>, byId: std::map<std::string, const Placed*>) -> std::vector<Point>   // each end on a top or left border stepped outside it
       - sequenceGrid(figure: Figure) -> Grid                            // lifelines as columns, messages as rows, where its figure placed them
       - classGrid(figure: Figure) -> Grid                              // the boxes and edges where the figure placed them

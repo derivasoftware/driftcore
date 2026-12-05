@@ -250,7 +250,7 @@ void Text::edge(Grid& g, const IrEdge& e, Route route, const std::map<std::strin
 }
 
 void Text::edgeLabel(Grid& g, const IrEdge& e, Route route, const std::map<std::string, const Placed*>& byId,
-                     const std::optional<LabelPlace>& spot) const {
+                     const std::optional<LabelPlace>& spot, const std::vector<std::string>& lines) const {
   const std::string& kMuted = pen_.muted;
   if (route.points.size() < 2) return;
   route.points = stepOff(e, route.points, byId);  // as edge draws it
@@ -258,7 +258,6 @@ void Text::edgeLabel(Grid& g, const IrEdge& e, Route route, const std::map<std::
   const bool loop = e.from == e.to;
   if (!e.label.empty()) {
     const auto [a, b] = Route::labelSegment(pts, loop);
-    const auto lines = text::linesOf(e.label);
     if (spot) {  // clear of the boxes (DS-868)
       if (spot->joined) {
         g.text(spot->at.x, spot->at.y, joinedOnARow(lines), kMuted);
@@ -354,87 +353,151 @@ Grid Text::classGrid(const Figure& figure) const {
     maxY = std::max(maxY, p.rect.y + p.rect.h + 1);
   }
   // where each label the router left unplaced is written, clear of the boxes and of the labels written before it, by the
-  // search the SVG uses (DS-868); a loop's stays beyond it
+  // search the SVG uses (DS-868); a loop's stays beyond it. Given a width, a drawing its labels make wider wraps its
+  // longest labels, at the widest limit that keeps it within the width, down to a few characters (DS-908).
   LabelMetrics written;
   written.gap = 2, written.liftLevel = 1, written.drop = 1, written.joinOnLevel = true, written.centreOnLevel = true;
   const LabelSpot labelSpot(written);
-  std::vector<Rect> boxes, taken, containers;
+  std::vector<Rect> boxes, containers;
   std::map<std::string, const Placed*> byId;
   for (const auto& p : lay.placed) {
     byId[p.node->id] = &p;
     (notation_.isFrame(p.node->kind) ? containers : boxes).push_back(p.rect);
   }
-  std::map<size_t, LabelPlace> spots;
-  for (size_t i = 0; i < doc.edges.size(); ++i) {
-    const auto r = lay.routes.find(i);
-    const IrEdge& e = doc.edges[i];
-    if (r == lay.routes.end() || e.label.empty() || e.from == e.to || r->second.points.size() < 2) continue;
-    const auto lines = text::linesOf(e.label);
-    const std::vector<Point> pts = stepOff(e, r->second.points, byId);  // as edge draws it
-    const auto [a, b] = Route::labelSegment(pts, false);
-    const int w = static_cast<int>(text::characters(joinedOnARow(lines)));
-    const LabelPlace first = a.y == b.y ? LabelPlace{Point{(a.x + b.x) / 2 - w / 2, a.y - 1}, true}  // as edge writes it
-                                        : LabelPlace{Point{a.x + 2, (a.y + b.y) / 2}, false};
-    spots[i] = labelSpot.find(first, pts, lines, boxes, taken, containers);
-    taken.push_back(labelSpot.boxOf(spots[i], lines));
-  }
-  for (const auto& r : lay.routes) {
-    const IrEdge& e = doc.edges[r.first];
-    if (e.from == e.to && !e.label.empty()) {  // a loop's label is written beyond it: the canvas holds it whole
-      int far = 0, wide = 0;
-      for (const auto& pt : r.second.points) far = std::max(far, pt.x);
-      for (const auto& line : text::linesOf(e.label)) wide = std::max(wide, static_cast<int>(text::characters(line)));
-      maxX = std::max(maxX, far + 2 + wide + 2);
+  struct Labels {
+    std::map<size_t, LabelPlace> spots;
+    std::map<size_t, std::vector<std::string>> lines;
+    int minX, minY, maxX, maxY;
+  };
+  const int boxMinX = minX, boxMinY = minY, boxMaxX = maxX, boxMaxY = maxY;
+  const auto setLabels = [&](std::size_t limit) {
+    Labels l{{}, {}, boxMinX, boxMinY, boxMaxX, boxMaxY};
+    std::vector<Rect> taken;
+    for (size_t i = 0; i < doc.edges.size(); ++i) {
+      const auto r = lay.routes.find(i);
+      const IrEdge& e = doc.edges[i];
+      if (r == lay.routes.end() || e.label.empty() || r->second.points.size() < 2) continue;
+      std::vector<std::string> lines = text::linesOf(e.label);
+      const bool wrapped = limit > 0 && e.from != e.to && text::characters(joinedOnARow(lines)) > limit;
+      if (wrapped) {  // its words on lines no longer than the limit, stacked: not joined again on one row
+        std::vector<std::string> out;
+        for (const auto& line : lines)
+          for (auto& part : text::wrap(line, limit)) out.push_back(std::move(part));
+        if (!out.empty()) lines = std::move(out);
+      }
+      l.lines[i] = lines;
+      if (e.from == e.to) continue;
+      const std::vector<Point> pts = stepOff(e, r->second.points, byId);  // as edge draws it
+      const auto [a, b] = Route::labelSegment(pts, false);
+      if (!wrapped) {
+        const int w = static_cast<int>(text::characters(joinedOnARow(lines)));
+        const LabelPlace first = a.y == b.y ? LabelPlace{Point{(a.x + b.x) / 2 - w / 2, a.y - 1}, true}  // as edge writes it
+                                            : LabelPlace{Point{a.x + 2, (a.y + b.y) / 2}, false};
+        l.spots[i] = labelSpot.find(first, pts, lines, boxes, taken, containers);
+      } else {  // stacked over a level line, beside an upright one
+        LabelMetrics stacked = written;
+        stacked.joinOnLevel = false;
+        stacked.liftLevel = static_cast<int>(lines.size());
+        int w = 0;
+        for (const auto& line : lines) w = std::max(w, static_cast<int>(text::characters(line)));
+        const LabelPlace first = a.y == b.y ? LabelPlace{Point{(a.x + b.x) / 2 - w / 2, a.y - stacked.liftLevel}, false}
+                                            : LabelPlace{Point{a.x + 2, (a.y + b.y) / 2}, false};
+        l.spots[i] = LabelSpot(stacked).find(first, pts, lines, boxes, taken, containers);
+      }
+      taken.push_back(labelSpot.boxOf(l.spots[i], lines));
     }
-    for (const auto& pt : r.second.points) {
-      minX = std::min(minX, pt.x - 1);
-      minY = std::min(minY, pt.y - 2);
-      maxX = std::max(maxX, pt.x + 2);
-      maxY = std::max(maxY, pt.y + 2);
+    for (const auto& r : lay.routes) {
+      const IrEdge& e = doc.edges[r.first];
+      if (e.from == e.to && !e.label.empty()) {  // a loop's label is written beyond it: the canvas holds it whole
+        int far = 0, wide = 0;
+        for (const auto& pt : r.second.points) far = std::max(far, pt.x);
+        for (const auto& line : text::linesOf(e.label)) wide = std::max(wide, static_cast<int>(text::characters(line)));
+        l.maxX = std::max(l.maxX, far + 2 + wide + 2);
+      }
+      for (const auto& pt : r.second.points) {
+        l.minX = std::min(l.minX, pt.x - 1);
+        l.minY = std::min(l.minY, pt.y - 2);
+        l.maxX = std::max(l.maxX, pt.x + 2);
+        l.maxY = std::max(l.maxY, pt.y + 2);
+      }
+      // and the label it writes beside the segment Route::labelSegment chooses, as edge writes it (DS-863)
+      if (r.second.points.size() < 2 || e.label.empty()) continue;
+      const auto& lines = l.lines.at(r.first);
+      const auto [a, b] = Route::labelSegment(r.second.points, e.from == e.to);
+      if (l.spots.count(r.first)) {  // where the search set it (DS-868)
+        const Rect box = labelSpot.boxOf(l.spots.at(r.first), lines);
+        l.minX = std::min(l.minX, box.x - 1);
+        l.maxX = std::max(l.maxX, box.x + box.w + 1);
+        l.minY = std::min(l.minY, box.y - 1);
+        l.maxY = std::max(l.maxY, box.y + box.h + 1);
+      } else if (a.y == b.y) {
+        const int w = static_cast<int>(text::characters(joinedOnARow(lines)));
+        l.minX = std::min(l.minX, (a.x + b.x) / 2 - w / 2 - 1);
+        l.maxX = std::max(l.maxX, (a.x + b.x) / 2 - w / 2 + w + 1);
+      } else {
+        for (const auto& line : lines) l.maxX = std::max(l.maxX, a.x + 2 + static_cast<int>(text::characters(line)) + 1);
+        l.maxY = std::max(l.maxY, (a.y + b.y) / 2 + static_cast<int>(lines.size()) + 1);
+      }
     }
-    // and the label it writes beside the segment Route::labelSegment chooses, as edge writes it (DS-863)
-    if (r.second.points.size() < 2) continue;
-    if (e.label.empty()) continue;
-    const auto lines = text::linesOf(e.label);
-    const auto [a, b] = Route::labelSegment(r.second.points, e.from == e.to);
-    if (spots.count(r.first)) {  // where the search set it (DS-868)
-      const Rect box = labelSpot.boxOf(spots.at(r.first), lines);
-      minX = std::min(minX, box.x - 1);
-      maxX = std::max(maxX, box.x + box.w + 1);
-      minY = std::min(minY, box.y - 1);
-      maxY = std::max(maxY, box.y + box.h + 1);
-    } else if (a.y == b.y) {
-      const int w = static_cast<int>(text::characters(joinedOnARow(lines)));
-      minX = std::min(minX, (a.x + b.x) / 2 - w / 2 - 1);
-      maxX = std::max(maxX, (a.x + b.x) / 2 - w / 2 + w + 1);
-    } else {
-      for (const auto& l : lines) maxX = std::max(maxX, a.x + 2 + static_cast<int>(text::characters(l)) + 1);
-      maxY = std::max(maxY, (a.y + b.y) / 2 + static_cast<int>(lines.size()) + 1);
+    return l;
+  };
+  // the drawing with its labels set: containers first, then every edge's line, then every label over the lines (DS-905),
+  // then the boxes
+  const auto paint = [&](const Labels& labels) {
+    Grid g(labels.minX, labels.minY, labels.maxX - labels.minX + 1, labels.maxY - labels.minY + 1);
+    std::vector<const Placed*> frames;
+    for (const auto& p : lay.placed) {
+      if (notation_.isFrame(p.node->kind)) frames.push_back(&p);
     }
+    std::stable_sort(frames.begin(), frames.end(),
+                     [](const Placed* a, const Placed* b) { return a->rect.w * a->rect.h > b->rect.w * b->rect.h; });
+    for (const Placed* f : frames) container(g, *f);
+    for (size_t i = 0; i < doc.edges.size(); ++i) {
+      const auto r = lay.routes.find(i);
+      if (r != lay.routes.end()) edge(g, doc.edges[i], r->second, byId);
+    }
+    for (size_t i = 0; i < doc.edges.size(); ++i) {
+      const auto r = lay.routes.find(i);
+      const auto spot = labels.spots.find(i);
+      if (r != lay.routes.end() && labels.lines.count(i))
+        edgeLabel(g, doc.edges[i], r->second, byId,
+                  spot == labels.spots.end() ? std::nullopt : std::optional<LabelPlace>(spot->second), labels.lines.at(i));
+    }
+    for (const auto& p : lay.placed) {
+      if (!notation_.isFrame(p.node->kind)) box(g, p);
+    }
+    return g;
+  };
+  // how wide it prints: its widest row, trailing blanks dropped
+  const auto printed = [](const Grid& g) {
+    std::size_t widest = 0;
+    const std::string out = g.dump(false);
+    for (std::size_t from = 0; from < out.size();) {
+      const std::size_t to = std::min(out.find('\n', from), out.size());
+      widest = std::max(widest, text::characters(out.substr(from, to - from)));
+      from = to + 1;
+    }
+    return widest;
+  };
+  Grid g = paint(setLabels(0));
+  const std::size_t room = figure.width > 0 ? static_cast<std::size_t>(figure.width) + 2 : 0;  // the width asked for
+  if (room == 0 || printed(g) <= room) return g;  // nothing to wrap: drawn as always
+  std::size_t longest = 0;
+  for (const IrEdge& e : doc.edges)
+    if (e.from != e.to) longest = std::max(longest, text::characters(joinedOnARow(text::linesOf(e.label))));
+  constexpr std::size_t kLeast = 8;  // a label is not wrapped narrower than this
+  // the widest limit that keeps it within the width; when none does (the boxes and lines alone are wider), the one
+  // that draws it narrowest, and none at all when no limit narrows it. Where a label lands depends on its size, so how
+  // wide the drawing is does not fall steadily as the limit does: every limit is tried
+  std::optional<Grid> best;
+  std::size_t bestWide = printed(g);
+  for (std::size_t limit = longest; limit-- > kLeast;) {
+    Grid wrapped = paint(setLabels(limit));
+    const std::size_t wide = printed(wrapped);
+    if (wide <= room) return wrapped;
+    if (wide < bestWide) bestWide = wide, best.emplace(std::move(wrapped));
   }
-  Grid g(minX, minY, maxX - minX + 1, maxY - minY + 1);
-  // outer containers first, then every edge's line, then every label over the lines (DS-905), then the boxes
-  std::vector<const Placed*> frames;
-  for (const auto& p : lay.placed) {
-    if (notation_.isFrame(p.node->kind)) frames.push_back(&p);
-  }
-  std::stable_sort(frames.begin(), frames.end(),
-                   [](const Placed* a, const Placed* b) { return a->rect.w * a->rect.h > b->rect.w * b->rect.h; });
-  for (const Placed* f : frames) container(g, *f);
-  for (size_t i = 0; i < doc.edges.size(); ++i) {
-    const auto r = lay.routes.find(i);
-    if (r != lay.routes.end()) edge(g, doc.edges[i], r->second, byId);
-  }
-  for (size_t i = 0; i < doc.edges.size(); ++i) {
-    const auto r = lay.routes.find(i);
-    const auto spot = spots.find(i);
-    if (r != lay.routes.end())
-      edgeLabel(g, doc.edges[i], r->second, byId, spot == spots.end() ? std::nullopt : std::optional<LabelPlace>(spot->second));
-  }
-  for (const auto& p : lay.placed) {
-    if (!notation_.isFrame(p.node->kind)) box(g, p);
-  }
-  return g;
+  return best ? std::move(*best) : g;
 }
 
 bool Text::isSequence(const IrDocument& doc) const {
