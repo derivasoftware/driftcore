@@ -714,9 +714,8 @@ std::string Svg::draw(const Figure& figure) const {
   written.charW = M.CHAR_W, written.lineH = 14, written.ascent = 12, written.pad = 2, written.gap = 6;
   written.liftLevel = 4, written.liftUpright = 4, written.drop = 14;
   const LabelSpot labelSpot(written);
-  std::vector<Rect> boxes, taken;
-  for (const auto& p : lay.placed)
-    if (!notation_.isFrame(p.node->kind)) boxes.push_back(p.rect);
+  std::vector<Rect> boxes, taken, borders;
+  for (const auto& p : lay.placed) (notation_.isFrame(p.node->kind) ? borders : boxes).push_back(p.rect);
   std::map<size_t, Point> spots;
   for (size_t i = 0; i < doc.edges.size(); ++i) {
     const auto r = lay.routes.find(i);
@@ -725,7 +724,7 @@ std::string Svg::draw(const Figure& figure) const {
     std::vector<Point> points = r->second.points;
     if (notation_.edgeOf(e.kind).atSource) std::reverse(points.begin(), points.end());  // as emitEdge draws it
     const auto lines = text::linesOf(e.label);
-    const LabelPlace place = labelSpot.find({besideTheMiddle(points, false), false}, points, lines, boxes, taken);
+    const LabelPlace place = labelSpot.find({besideTheMiddle(points, false), false}, points, lines, boxes, taken, borders);
     spots[i] = place.at;
     taken.push_back(labelSpot.boxOf(place, lines));
   }
