@@ -486,7 +486,7 @@ Grid Text::partsGrid(const IrDocument& doc, int maxWidth) const {
 Text::Text(const theme::Theme& theme, const Notation& notation) : pen_(theme), notation_(notation) {}
 
 std::string Text::render(const IrDocument& doc, bool color, int maxWidth) const {
-  if (doc.table && !doc.table->columns.empty()) return draw(ComposerFactory::of("table", "text", pen_.M, notation_)->compose(doc, 0), color);
+  if (doc.drawnAsTable()) return draw(ComposerFactory::of("table", "text", pen_.M, notation_)->compose(doc, 0), color);
   if (!doc.parts.empty()) return partsGrid(doc, maxWidth).dump(color);
   if (isSequence(doc)) return draw(ComposerFactory::of("sequence", "text", pen_.M, notation_)->compose(doc, 0), color);
   return draw(ComposerFactory::of("boxes", "text", pen_.M, notation_)->compose(doc, contentWidth(maxWidth)), color);
@@ -497,7 +497,7 @@ std::string Text::draw(const Figure& figure, bool color) const {
 }
 
 void Text::cells(const IrDocument& doc, int maxWidth, emit::ISink& out_sink) const {
-  const Grid g = doc.table && !doc.table->columns.empty() ? tableGrid(ComposerFactory::of("table", "text", pen_.M, notation_)->compose(doc, 0))
+  const Grid g = doc.drawnAsTable() ? tableGrid(ComposerFactory::of("table", "text", pen_.M, notation_)->compose(doc, 0))
                  : !doc.parts.empty()                     ? partsGrid(doc, maxWidth)
                  : isSequence(doc)                        ? sequenceGrid(ComposerFactory::of("sequence", "text", pen_.M, notation_)->compose(doc, 0))
                                    : classGrid(ComposerFactory::of("boxes", "text", pen_.M, notation_)->compose(doc, contentWidth(maxWidth)));

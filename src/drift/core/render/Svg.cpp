@@ -679,7 +679,7 @@ std::pair<std::string, std::string> Svg::sequenceStyleOf(const theme::Theme& the
 }
 
 std::string Svg::render(const IrDocument& doc, int maxWidth) const {
-  if (doc.table && !doc.table->columns.empty()) return draw(ComposerFactory::of("table", "svg", metrics_, notation_)->compose(doc, maxWidth));
+  if (doc.drawnAsTable()) return draw(ComposerFactory::of("table", "svg", metrics_, notation_)->compose(doc, maxWidth));
   if (!doc.parts.empty()) {
     std::vector<std::pair<std::string, std::string>> drawings;
     for (const auto& name : doc.parts) drawings.push_back({name, render(doc.part(name), maxWidth)});
