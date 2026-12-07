@@ -63,7 +63,10 @@ variables:
 .prueba:
   script:
     - |
-      if python3 -m venv .prueba && .prueba/bin/pip install -q --no-deps "prueba==$PRUEBA_VERSION"; then
+      # from the group's package index with the job token, as the fleet's other jobs install (never public PyPI)
+      if [ -z "${PIP_INDEX_URL:-}" ]; then
+        echo "costs: PIP_INDEX_URL is not set, so prueba cannot be installed; the counted costs skip naming the reason"
+      elif python3 -m venv .prueba && .prueba/bin/pip install -q --no-deps --index-url "$PIP_INDEX_URL" "prueba==$PRUEBA_VERSION"; then
         export PRUEBA_INCLUDE_DIR="$(.prueba/bin/python -c 'import prueba.instructions as i; print(i.include_dir())')"
         echo "costs: prueba $PRUEBA_VERSION at $PRUEBA_INCLUDE_DIR; $(.prueba/bin/python -c 'import prueba.instructions as i; print(i.why_not() or "this runner counts")')"
       else
