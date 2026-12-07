@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include "Platform.hpp"
+
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -88,7 +90,7 @@ TEST_F(TestJsonSink, ATextIsEscapedAsStreamPySays) {
   EXPECT_EQ(text(controls), nlohmann::json(controls).dump());
   drift::core::emit::JsonSink sink(false, true);
   sink.beginRecord().field("a\"b\n").value("c").endRecord();  // a field is escaped as a value is
-  EXPECT_EQ(sink.result(), R"({"a\"b\n":"c"})");
+  EXPECT_EQ(sink.result(), "{\"a\\\"b\\n\":\"c\"}");  // not a raw string: MSVC misreads one in a macro
 }
 
 TEST_F(TestJsonSink, ATextThatIsNotUtf8IsRefusedWithNlohmannsMessage) {
@@ -220,16 +222,16 @@ TEST_F(TestJsonSink, DsJsonCheckSaysWhetherASinkIsCheckedWhateverTheBuild) {
   };
   const char* before = std::getenv("DS_JSON_CHECK");
   const std::string kept = before ? before : "";
-  setenv("DS_JSON_CHECK", "1", 1);
+  drift::core::test::Environment::set("DS_JSON_CHECK", "1");
   EXPECT_TRUE(refusesNothingWritten(std::nullopt));
   EXPECT_FALSE(refusesNothingWritten(false));  // said by its builder
-  setenv("DS_JSON_CHECK", "0", 1);
+  drift::core::test::Environment::set("DS_JSON_CHECK", "0");
   EXPECT_FALSE(refusesNothingWritten(std::nullopt));
   EXPECT_TRUE(refusesNothingWritten(true));
   if (before) {
-    setenv("DS_JSON_CHECK", kept.c_str(), 1);
+    drift::core::test::Environment::set("DS_JSON_CHECK", kept);
   } else {
-    unsetenv("DS_JSON_CHECK");
+    drift::core::test::Environment::unset("DS_JSON_CHECK");
   }
 }
 

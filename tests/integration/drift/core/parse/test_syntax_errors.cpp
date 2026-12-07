@@ -127,7 +127,7 @@ TEST_F(TestSyntaxErrors, FourTimesTheLinesCostFarLessThanSixteenTimes) {
     std::string text = "group p {\n";
     for (int i = 0; i < lines; ++i) text += line;
     auto best = std::chrono::steady_clock::duration::max();
-    for (int run = 0; run < 3; ++run) {
+    for (int run = 0; run < 7; ++run) {  // the best of seven: a shared CI runner is noisy (DS-913)
       const auto start = std::chrono::steady_clock::now();
       EXPECT_TRUE(parser.parseText("x.sk", text).hasSyntaxErrors);
       best = std::min(best, std::chrono::steady_clock::now() - start);

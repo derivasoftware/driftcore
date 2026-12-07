@@ -192,6 +192,8 @@ if(DRIFTCORE_BUILD_TESTS)
     set(test_name ${test_src})
     string(REPLACE "test_" "" group ${test_name})
     add_executable(${test_name} ${driftcore_TESTS_${group}})
+    # what the tests ask of the system, said for POSIX and for Windows (tests/support/Platform.hpp, DS-913)
+    target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/support)
     target_link_libraries(${test_name} PRIVATE driftcore driftcore_fixture_sketch
                                                GTest::gtest_main)
     target_compile_definitions(
@@ -208,6 +210,11 @@ if(DRIFTCORE_BUILD_TESTS)
       else()
         set_tests_properties(${test_name} PROPERTIES LABELS "memory")
       endif()
+    endif()
+    # the parser's tests time two sizes against each other (CST-00841-1): run alone, so a parallel ctest on a small
+    # machine does not slow one size and not the other (DS-913: 9.2x on a 3-core macOS runner, 4-5x alone)
+    if(test_name STREQUAL "test_integration_parse")
+      set_tests_properties(${test_name} PROPERTIES RUN_SERIAL TRUE)
     endif()
   endforeach()
   # libFuzzer targets, clang only, opt-in: the memory module's property drivers (MEMORY-TEST-CATALOGUE.md §8, P2), and

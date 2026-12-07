@@ -42,7 +42,11 @@ void* operator new(std::size_t bytes, const std::nothrow_t&) noexcept {
 void* operator new(std::size_t bytes, std::align_val_t alignment) {
   ++allocations;
   const std::size_t a = static_cast<std::size_t>(alignment);
+#ifdef _WIN32
+  if (void* p = _aligned_malloc(bytes ? bytes : 1, a)) {  // Windows has no aligned_alloc; freed by _aligned_free
+#else
   if (void* p = std::aligned_alloc(a, (bytes + a - 1) / a * a)) {
+#endif
     return p;
   }
   throw std::bad_alloc();
@@ -50,8 +54,13 @@ void* operator new(std::size_t bytes, std::align_val_t alignment) {
 void operator delete(void* p) noexcept { std::free(p); }
 void operator delete(void* p, const std::nothrow_t&) noexcept { std::free(p); }
 void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+#ifdef _WIN32
+void operator delete(void* p, std::align_val_t) noexcept { _aligned_free(p); }
+void operator delete(void* p, std::size_t, std::align_val_t) noexcept { _aligned_free(p); }
+#else
 void operator delete(void* p, std::align_val_t) noexcept { std::free(p); }
 void operator delete(void* p, std::size_t, std::align_val_t) noexcept { std::free(p); }
+#endif
 #endif
 #endif
 

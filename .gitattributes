@@ -1,0 +1,2 @@
+# every text file is checked out with LF on every system: goldens and fixtures are compared byte for byte (DS-913)
+* text=auto eol=lf
