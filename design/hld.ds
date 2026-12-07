@@ -24,6 +24,26 @@ package driftcore {
     tags: architecture, driftcore
   }
 
+  constraint CST-00852-1 {
+    tags: architecture, driftcore, release
+    status: draft
+    category: architecture
+    title: driftcore builds and passes its tests on Linux x86-64, Windows x86-64 and macOS on Apple silicon
+    rationale:
+      code-f3 for the Owner, 2026-12-07 (DS-912, DS-913): DriftSpec 0.3 is published as wheels for these three
+      systems and builds from source on each, so the library under it builds there with the compilers its users
+      have: GCC, MSVC and Apple clang. Test code says what it asks of the system once per system
+      (tests/support/Platform.hpp); the library itself asks nothing of one.
+  }
+
+  verification VER-00852-1 {
+    status: draft
+    @constraint CST-00852-1
+    title: GitHub Actions' build workflow builds driftcore in Release and runs every ctest test on ubuntu-24.04 (GCC), windows-2022 (MSVC) and macos-15 (Apple silicon) on every push and tag, main included
+    method: analysis
+    text: .github/workflows/build.yml, on the public mirror github.com/derivasoftware/driftcore; a release is tagged only on a green run.
+  }
+
   package drift {                           // the drift family's one root namespace (Owner, 2026-11-26, DS-529)
     module core {                           // the library, drift::core: one namespace per module
       @requirement SREQ-00021-1

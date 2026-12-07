@@ -211,6 +211,11 @@ if(DRIFTCORE_BUILD_TESTS)
         set_tests_properties(${test_name} PROPERTIES LABELS "memory")
       endif()
     endif()
+    # the parser's tests time two sizes against each other (CST-00841-1): run alone, so a parallel ctest on a small
+    # machine does not slow one size and not the other (DS-913: 9.2x on a 3-core macOS runner, 4-5x alone)
+    if(test_name STREQUAL "test_integration_parse")
+      set_tests_properties(${test_name} PROPERTIES RUN_SERIAL TRUE)
+    endif()
   endforeach()
   # libFuzzer targets, clang only, opt-in: the memory module's property drivers (MEMORY-TEST-CATALOGUE.md §8, P2), and
   # what reads a user's file: the parser in sketch, and a render-IR document drawn (DS-805). The libraries they run are
