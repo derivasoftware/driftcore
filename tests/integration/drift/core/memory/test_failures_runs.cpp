@@ -14,6 +14,7 @@
 #include <type_traits>
 #include <new>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -578,7 +579,8 @@ TEST(TestFailuresRuns, EveryOperationThatTakesNoMemoryIsNoexcept) {
                     std::is_nothrow_destructible<C>::value,
                 "Column's moves");
   Strings strings;
-  static_assert(noexcept(strings.find("")) && noexcept(strings.view(0)), "Strings' find and view");
+  // find's own promise, asked of a string_view: libc++ does not promise a C string's conversion to one (DS-913)
+  static_assert(noexcept(strings.find(std::string_view{})) && noexcept(strings.view(0)), "Strings' find and view");
   static_assert(noexcept(strings.size()) && noexcept(strings.blobBytes()) && noexcept(strings.slotCount()) &&
                     noexcept(strings.reset()) && noexcept(Strings::none()),
                 "Strings' counters and reset");
