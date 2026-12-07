@@ -54,6 +54,21 @@ TEST_F(TestReadingAFolder, EveryFileOfTheLanguageIsReadInPathOrderAndABrokenOneI
   for (const auto& f : files) EXPECT_EQ(f.language, sketch::language());  // each carries the language it was read in
 }
 
+/// A path is written with '/' on every system, and the files come in the order of those paths: a folder's files sort
+/// before a file whose name goes on past the folder's name with a character above '/' (DS-913: '\\' on Windows sorted
+/// them the other way round).
+TEST_F(TestReadingAFolder, APathIsWrittenWithASlashOnEverySystemAndSortsSo) {
+  write("inner0.sk", "group late { }\n");
+  const auto files = parser.parseDirectory(dir_.string());
+  ASSERT_EQ(files.size(), 5u);
+  for (const auto& f : files) EXPECT_EQ(f.path.find('\\'), std::string::npos) << f.path;
+  const auto endsWith = [](const std::string& path, const std::string& end) {
+    return path.size() >= end.size() && path.compare(path.size() - end.size(), end.size(), end) == 0;
+  };
+  EXPECT_TRUE(endsWith(files[3].path, "/inner/a.sk")) << files[3].path;
+  EXPECT_TRUE(endsWith(files[4].path, "/inner0.sk")) << files[4].path;
+}
+
 /// The first byte of a text that is not part of a well-formed UTF-8 character is found once, by text: the parser marks
 /// the file at its line and column, and the JSON sink refuses the text (REQ-00201-1).
 TEST_F(TestReadingAFolder, ATextThatIsNotUtf8IsFoundAtItsFirstSuchByteByTheParserAndRefusedByTheJsonSink) {

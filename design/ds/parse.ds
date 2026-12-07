@@ -46,6 +46,7 @@ package driftcore@drift {
         method: test
         tests:
           tests/integration/drift/core/parse/test_reading_a_folder.cpp::TestReadingAFolder.EveryFileOfTheLanguageIsReadInPathOrderAndABrokenOneIsMarkedWhereItStops
+          tests/integration/drift/core/parse/test_reading_a_folder.cpp::TestReadingAFolder.APathIsWrittenWithASlashOnEverySystemAndSortsSo
       }
     }
 

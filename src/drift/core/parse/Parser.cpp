@@ -171,7 +171,8 @@ ParsedFile Parser::parseFile(const std::string& path) {
 std::vector<ParsedFile> Parser::parseDirectory(const std::string& directory) {
   std::vector<std::string> paths;
   for (const auto& entry : std::filesystem::recursive_directory_iterator(directory)) {
-    if (entry.is_regular_file() && entry.path().extension() == language_->extension) paths.push_back(entry.path().string());
+    // written with '/' on every system, so a file's path and the order of the files are the same on Windows (DS-913)
+    if (entry.is_regular_file() && entry.path().extension() == language_->extension) paths.push_back(entry.path().generic_string());
   }
   std::sort(paths.begin(), paths.end());
   std::vector<ParsedFile> files;
