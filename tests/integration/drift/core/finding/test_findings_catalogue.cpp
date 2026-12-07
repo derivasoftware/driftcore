@@ -8,6 +8,7 @@
 #include "sketch/Severities.hpp"
 #include "FixtureLanguage.hpp"
 #include "drift/core/finding/Catalogue.hpp"
+#include "drift/core/finding/CodeId.hpp"
 
 namespace {
 
@@ -120,6 +121,52 @@ TEST(TestFindingsCatalogue, ALanguageMayTakeTheCoresRowAndAnotherLanguagesSeveri
   EXPECT_TRUE(note.keptApart);
   EXPECT_EQ(note.editor, "hint");
   EXPECT_TRUE(catalogue.severityOf(catalogue.rowOf(Code::E_BROKEN).severity).fails);
+}
+
+// A language whose codes are data (a domain read from a file declares them, DS-598): rows made at run time, each code
+// its place, over the fixture language's severities.
+using DataRow = drift::core::finding::CodeRow<drift::core::finding::CodeId>;
+using DataCatalogue = drift::core::finding::Catalogue<drift::core::finding::CodeId>;
+
+std::vector<DataRow> rowsRead(const std::vector<std::pair<std::size_t, std::string>>& read) {
+  std::vector<DataRow> rows;
+  for (const auto& [place, code] : read)
+    rows.push_back({drift::core::finding::CodeId{place}, code, code[0] == 'E' ? Severity::error : Severity::warning, "read", ""});
+  return rows;
+}
+
+std::string whyDataNotMade(const std::vector<std::pair<std::size_t, std::string>>& read) {
+  try {
+    DataCatalogue catalogue(rowsRead(read), fixture::Language::severities());
+  } catch (const std::invalid_argument& error) {
+    return error.what();
+  }
+  return "";
+}
+
+/// A language with no Code enum hands rows it read at run time: its codes are as many as its rows, each found by its
+/// place and by its printed code, and its findings are made as an enum's are.
+TEST(TestFindingsCatalogue, ALanguageWhoseCodesAreDataHasACatalogueOfItsRows) {
+  const DataCatalogue catalogue(rowsRead({{0, "W-REQ-NO-VER"}, {1, "E-ATTR-TYPE"}, {2, "W-FROZEN"}}), fixture::Language::severities());
+  ASSERT_EQ(catalogue.rows().size(), 3U);
+  EXPECT_EQ(catalogue.rowOf(drift::core::finding::CodeId{1}).code, "E-ATTR-TYPE");
+  const DataRow* found = catalogue.codeOf("W-FROZEN");
+  ASSERT_NE(found, nullptr);
+  EXPECT_EQ(found->id, drift::core::finding::CodeId{2});
+  const drift::core::finding::Finding made =
+      catalogue.finding(drift::core::finding::CodeId{0}, "REQ-00002-1 is approved and nothing verifies it", Location{"errors.argos", 4}, "argos:REQ-00002-1");
+  EXPECT_EQ(made.code, "W-REQ-NO-VER");
+  EXPECT_EQ(catalogue.severityOf(made.severity).name, "warning");
+  EXPECT_EQ(made.subject, "argos:REQ-00002-1");
+}
+
+/// A catalogue of codes that are data is checked as an enum's is: each row at its place, no printed code twice, no row
+/// past its last.
+TEST(TestFindingsCatalogue, ACatalogueOfCodesThatAreDataRefusesWhatAnEnumsRefuses) {
+  EXPECT_EQ(whyDataNotMade({{0, "W-A"}, {1, "W-B"}}), "");
+  EXPECT_EQ(whyDataNotMade({{1, "W-B"}, {0, "W-A"}}), "the catalogue is out of the order of Code at W-B: it is row 0, its Code value is 1");
+  EXPECT_EQ(whyDataNotMade({{0, "W-A"}, {1, "W-A"}}), "the catalogue prints two codes as W-A");
+  EXPECT_EQ(whyDataNotMade({{0, "W-A"}, {2, "W-C"}}), "the catalogue's row W-C names a Code past its last row");
 }
 
 }  // namespace
