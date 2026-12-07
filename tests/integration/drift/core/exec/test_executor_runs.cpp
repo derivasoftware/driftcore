@@ -2,6 +2,9 @@
 // as -j1 at N = 1, 2, 4, 8 (a hundred times each), and the factory's choice of executor.
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <thread>
+
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -142,6 +145,7 @@ TEST_F(TestExecutorRuns, TheFactoryGivesAPoolForMoreJobsAndOneThreadInWebAssembl
   EXPECT_EQ(executor->jobs(), 1u);
 #else
   EXPECT_EQ(dynamic_cast<SequentialExecutor*>(executor.get()), nullptr);
-  EXPECT_EQ(executor->jobs(), 4u);
+  // four, or the machine's threads when it has fewer (REQ-00700-1): a CI runner may have three
+  EXPECT_EQ(executor->jobs(), std::min<std::size_t>(4, std::max(std::thread::hardware_concurrency(), 1u)));
 #endif
 }

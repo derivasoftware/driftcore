@@ -5,6 +5,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <system_error>
 
 namespace {
 
@@ -23,14 +24,17 @@ TEST(TestAsSubproject, ItLeavesTheConsumersOwnOptionsAsTheConsumerSaidThem) {
     command += " -DFETCHCONTENT_SOURCE_DIR_" + upper + "=\"" + (deps / (std::string(name) + "-src")).string() + "\"";
   }
   ASSERT_EQ(std::system((command + " > \"" + out.string() + ".log\" 2>&1").c_str()), 0) << command;
-  std::ifstream in(out / "CMakeCache.txt");
   std::stringstream cache;
-  cache << in.rdbuf();
+  {
+    std::ifstream in(out / "CMakeCache.txt");  // closed before the folder is removed: Windows keeps an open file
+    cache << in.rdbuf();
+  }
   EXPECT_NE(cache.str().find("BUILD_TESTS:BOOL=ON"), std::string::npos);
   EXPECT_NE(cache.str().find("BUILD_SHARED_LIBS:BOOL=ON"), std::string::npos);
   for (const char* name : {"BUILD_EXAMPLES:", "BUILD_FUZZERS:", "INSTALL_PROJECT:", "CMAKE_POLICY_VERSION_MINIMUM:"})
     EXPECT_EQ(cache.str().find(name), std::string::npos) << name << " was written into the consumer's cache";
-  std::filesystem::remove_all(out);
+  std::error_code left;  // a folder the system still holds is left to the next run, which removes it first
+  std::filesystem::remove_all(out, left);
 }
 
 }  // namespace
