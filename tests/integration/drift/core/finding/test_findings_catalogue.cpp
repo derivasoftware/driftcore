@@ -169,4 +169,18 @@ TEST(TestFindingsCatalogue, ACatalogueOfCodesThatAreDataRefusesWhatAnEnumsRefuse
   EXPECT_EQ(whyDataNotMade({{0, "W-A"}, {2, "W-C"}}), "the catalogue's row W-C names a Code past its last row");
 }
 
+/// A code that is data can be handed past the rows (an enum's cannot): asking its row or a finding of it is refused,
+/// naming its place, and nothing past the rows is read.
+TEST(TestFindingsCatalogue, ACodeThatIsDataPastTheRowsIsRefusedNotRead) {
+  const DataCatalogue catalogue(rowsRead({{0, "W-A"}, {1, "E-B"}}), fixture::Language::severities());
+  EXPECT_EQ(catalogue.rowOf(drift::core::finding::CodeId{1}).code, "E-B");
+  try {
+    catalogue.rowOf(drift::core::finding::CodeId{2});
+    ADD_FAILURE() << "a code past the rows was read";
+  } catch (const std::out_of_range& error) {
+    EXPECT_EQ(std::string(error.what()), "the catalogue holds no code at place 2: it has 2 rows");
+  }
+  EXPECT_THROW(catalogue.finding(drift::core::finding::CodeId{7}, "m", Location{"a", 1}), std::out_of_range);
+}
+
 }  // namespace

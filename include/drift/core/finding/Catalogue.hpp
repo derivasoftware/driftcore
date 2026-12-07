@@ -37,8 +37,15 @@ class Catalogue {
   }
 
   const std::vector<Row>& rows() const { return rows_; }
-  /// The row of `code`: one slot, by its place in Code.
-  const Row& rowOf(Code code) const { return rows_[indexOf(code)]; }
+  /// The row of `code`: one slot, by its place in Code. A CodeId past the rows, which no enum can name, throws
+  /// std::out_of_range naming its place (DS-598): a code read at run time is checked, never read past the rows.
+  const Row& rowOf(Code code) const {
+    if constexpr (std::is_same_v<Code, CodeId>)
+      if (indexOf(code) >= rows_.size())
+        throw std::out_of_range("the catalogue holds no code at place " + std::to_string(indexOf(code)) + ": it has " +
+                                std::to_string(rows_.size()) + " rows");
+    return rows_[indexOf(code)];
+  }
   /// The row whose printed code is `code`, or nullptr when the catalogue has none.
   const Row* codeOf(const std::string& code) const {
     for (const Row& row : rows_)

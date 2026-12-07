@@ -43,7 +43,8 @@ package driftcore@drift {
       its rows. The catalogue holds them over a severity table as any catalogue does, finds a row by its code and by
       its printed code, makes a finding from its code, its message, where it is and its subject, and is checked when
       it is made as a catalogue of an enum is: a row away from its place, two rows printed alike, or a row whose code
-      is past the last row stops it, with a message that names the row.
+      is past the last row stops it, with a message that names the row. A code past its rows, which a reader of data
+      can be handed, is refused when its row or a finding is asked of it, naming its place; it is never read.
     rationale:
       driftdomain on driftcore (DS-598, METADOMAIN-2 decision 8): the data loaded at run time is the truth, so a
       domain's codes, its checks' and its renames of the core checks', arrive with the domain and not with a build.
@@ -74,11 +75,12 @@ package driftcore@drift {
     verification VER-00900-1 {
       status: draft
       @requirement REQ-00900-1
-      title: Integration tests confirm a catalogue of codes read at run time finds its rows by place and by printed code, makes findings from them, and refuses a row away from its place, two rows printed alike and a row past its last
+      title: Integration tests confirm a catalogue of codes read at run time finds its rows by place and by printed code, makes findings from them, refuses a row away from its place, two rows printed alike and a row past its last, and refuses a code past its rows when asked for its row or a finding
       method: test
       tests:
         tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ALanguageWhoseCodesAreDataHasACatalogueOfItsRows
         tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACatalogueOfCodesThatAreDataRefusesWhatAnEnumsRefuses
+        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACodeThatIsDataPastTheRowsIsRefusedNotRead
     }
 
     // A severity: its place in the language's table. A language names its own as constants; what one means is its row.
@@ -162,7 +164,7 @@ package driftcore@drift {
       - owns severities_: SeverityTable
       + Catalogue(rows: std::vector<Row>, severities: SeverityTable)
       + rows() -> std::vector<Row>
-      + rowOf(code: Code) -> Row             // one slot, by its place in Code
+      + rowOf(code: Code) -> Row fails std::out_of_range   // one slot, by its place in Code; a CodeId past the rows fails
       + codeOf(code: std::string) -> Row     // by its printed code; nullptr when it holds none
       + severities() -> SeverityTable
       + severityOf(severity: SeverityId) -> SeverityRow
