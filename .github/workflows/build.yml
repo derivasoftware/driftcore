@@ -27,4 +27,4 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel 4
       - name: Test
-        run: ctest --test-dir build -C Release -LE benchmark --output-on-failure --parallel 4
+        run: ctest --test-dir build -C Release --output-on-failure --parallel 4
