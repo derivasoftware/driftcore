@@ -4,8 +4,7 @@
 name: build
 
 on:
-  push:
-    branches-ignore: [main]
+  push:  # every branch and tag, main included: a release is proven where its users build it
   pull_request:
   workflow_dispatch:
 
@@ -21,7 +20,7 @@ jobs:
         os: [ubuntu-24.04, windows-2022, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build

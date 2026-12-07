@@ -9,7 +9,6 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -143,8 +142,10 @@ TEST_F(TestExecutorRuns, TheFactoryGivesAPoolForMoreJobsAndOneThreadInWebAssembl
   EXPECT_NE(dynamic_cast<SequentialExecutor*>(executor.get()), nullptr);
   EXPECT_EQ(executor->jobs(), 1u);
 #else
-  EXPECT_EQ(dynamic_cast<SequentialExecutor*>(executor.get()), nullptr);
-  // four, or the machine's threads when it has fewer (REQ-00700-1): a CI runner may have three
-  EXPECT_EQ(executor->jobs(), std::min<std::size_t>(4, std::max(std::thread::hardware_concurrency(), 1u)));
+  // four, or the machine's threads when it has fewer (REQ-00700-1): a CI runner may have three, and a machine of one
+  // thread runs them in sequence
+  const std::size_t expected = std::min<std::size_t>(4, ExecutorFactory::most());
+  EXPECT_EQ(dynamic_cast<SequentialExecutor*>(executor.get()) == nullptr, expected > 1);
+  EXPECT_EQ(executor->jobs(), expected);
 #endif
 }
