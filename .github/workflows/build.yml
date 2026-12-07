@@ -1,0 +1,30 @@
+# driftcore builds from source and passes its tests on the three platforms it is published for (DS-913):
+# Linux (GCC), Windows (MSVC) and macOS on Apple silicon (Apple clang). The GitLab pipeline stays the gate
+# of every change; this one proves the source builds where its users build it.
+name: build
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+      - name: Test
+        run: ctest --test-dir build -C Release -LE benchmark --output-on-failure --parallel 4
