@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
-#include <pthread.h>
+
+#include "Platform.hpp"
 
 #include <string>
 
@@ -32,13 +33,7 @@ class TestLongMemberLines : public ::testing::Test {
   std::string onASmallStack(const std::string& line) {
     line_ = line;
     drawn_.clear();
-    pthread_attr_t attributes;
-    pthread_attr_init(&attributes);
-    pthread_attr_setstacksize(&attributes, std::size_t{1024} * 1024);
-    pthread_t worker;
-    EXPECT_EQ(pthread_create(&worker, &attributes, draw, this), 0);
-    pthread_join(worker, nullptr);
-    pthread_attr_destroy(&attributes);
+    EXPECT_TRUE(drift::core::test::SmallStack::run(std::size_t{1024} * 1024, draw, this));
     return drawn_;
   }
 };

@@ -192,6 +192,8 @@ if(DRIFTCORE_BUILD_TESTS)
     set(test_name ${test_src})
     string(REPLACE "test_" "" group ${test_name})
     add_executable(${test_name} ${driftcore_TESTS_${group}})
+    # what the tests ask of the system, said for POSIX and for Windows (tests/support/Platform.hpp, DS-913)
+    target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/support)
     target_link_libraries(${test_name} PRIVATE driftcore driftcore_fixture_sketch
                                                GTest::gtest_main)
     target_compile_definitions(

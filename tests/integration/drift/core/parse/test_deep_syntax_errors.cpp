@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
-#include <pthread.h>
+
+#include "Platform.hpp"
 
 #include <string>
 
@@ -29,13 +30,7 @@ class TestDeepSyntaxErrors : public ::testing::Test {
     for (int i = 0; i < levels; ++i) text_ += "group g" + std::to_string(i) + " {\n";
     text_ += bottom + "\n";
     for (int i = 0; i < levels; ++i) text_ += "}\n";
-    pthread_attr_t attributes;
-    pthread_attr_init(&attributes);
-    pthread_attr_setstacksize(&attributes, std::size_t{1024} * 1024);
-    pthread_t worker;
-    EXPECT_EQ(pthread_create(&worker, &attributes, parse, this), 0);
-    pthread_join(worker, nullptr);
-    pthread_attr_destroy(&attributes);
+    EXPECT_TRUE(drift::core::test::SmallStack::run(std::size_t{1024} * 1024, parse, this));
   }
 };
 
