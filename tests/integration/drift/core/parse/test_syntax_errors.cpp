@@ -2,11 +2,11 @@
 #include <utility>
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <chrono>
+#include <cstdint>
 #include <memory>
 #include <string>
 
+#include "Budget.hpp"
 #include "sketch/Language.hpp"
 #include "drift/core/parse/Language.hpp"
 #include "drift/core/parse/Parser.hpp"
@@ -119,22 +119,33 @@ TEST_F(TestSyntaxErrors, AfterAnEarlierErrorNoListContradictsTheBoxItNames) {
 }
 
 /// Describing a file's errors costs in proportion to its size (CST-00841-1): four times the lines cost about four times
-/// as much, not sixteen, whether many lines stand open after one error or each line is an error of its own. The two
-/// sizes are timed in one run, so the bound does not depend on the machine.
+/// as much, not sixteen, whether many lines stand open after one error or each line is an error of its own. The cost is
+/// counted in instructions (DDEV-1655), the same on any machine and under any load, so the bound can be tight.
+/// What four times the lines may cost, counted (was nine times the best of seven timings, DS-913): counted 3.96 and
+/// 4.04 times (DDEV-1655, 2026-12-08), so a description that went quadratic, sixteen times, is far over.
+constexpr std::uint64_t kFourTimesTheLinesPercent = 500;
+
 TEST_F(TestSyntaxErrors, FourTimesTheLinesCostFarLessThanSixteenTimes) {
   drift::core::parse::Parser parser{sketch::language()};
-  const auto cost = [&parser](const std::string& line, int lines) {
+  std::string skipped;
+  const auto cost = [&parser, &skipped](const std::string& line, int lines) {
     std::string text = "group p {\n";
     for (int i = 0; i < lines; ++i) text += line;
-    auto best = std::chrono::steady_clock::duration::max();
-    for (int run = 0; run < 7; ++run) {  // the best of seven: a shared CI runner is noisy (DS-913)
-      const auto start = std::chrono::steady_clock::now();
-      EXPECT_TRUE(parser.parseText("x.sk", text).hasSyntaxErrors);
-      best = std::min(best, std::chrono::steady_clock::now() - start);
-    }
-    return std::chrono::duration<double>(best).count();
+    bool broken = false;
+    const drift::core::test::BudgetCount c =
+        drift::core::test::Budget::count([&] { broken = parser.parseText("x.sk", text).hasSyntaxErrors; });
+    EXPECT_TRUE(broken);
+    EXPECT_LT(c.seconds, drift::core::test::Budget::kHangSeconds) << lines << " lines hung: " << c.seconds << " s";
+    skipped = drift::core::test::Budget::whyNot(c);
+    return c.instructions;
   };
-  for (const std::string line : {"group g {\n", "  bad { }\n  box B { }\n"}) EXPECT_LT(cost(line, 8000), 9 * cost(line, 2000)) << line;
+  for (const std::string line : {"group g {\n", "  bad { }\n  box B { }\n"}) {
+    const auto few = cost(line, 2000);
+    const auto many = cost(line, 8000);
+    if (!skipped.empty()) GTEST_SKIP() << skipped;
+    RecordProperty(line, std::to_string(many) + " / " + std::to_string(few));
+    EXPECT_LT(100 * many, kFourTimesTheLinesPercent * few) << line << ": " << many << " instructions against " << few;
+  }
 }
 
 }  // namespace

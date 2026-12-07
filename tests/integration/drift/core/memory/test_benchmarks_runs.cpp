@@ -3,7 +3,6 @@
 // sanitizer build skips them, its checks and interceptors being what the counts would measure.
 #include <gtest/gtest.h>
 
-#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <memory_resource>
@@ -11,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "Budget.hpp"
 #include "drift/core/memory/Arena.hpp"
 #include "drift/core/memory/Bitset.hpp"
 #include "drift/core/memory/Column.hpp"
@@ -119,25 +119,38 @@ TEST(TestBenchmarksRuns, ASecondLoadOfTheSameWorkloadAllocatesNothing) {
   }
 }
 
+/// What the counters of 4096 chunks may cost against one chunk's, counted (was twenty times the time, plus 10 ms): both
+/// counted 2,800,037 instructions (DDEV-1655, 2026-12-08); a walk over the chunks would be thousands of times more.
+constexpr std::uint64_t kSameCountersPercent = 120;
+
 TEST(TestBenchmarksRuns, EveryCounterIsKeptWithoutAWalk) {
   if (!counting()) GTEST_SKIP() << "measured in a plain Release build";
-  // an arena of one chunk and one of 4096 chunks answer their counters in the same time: no walk over the chunks
-  const auto perCall = [](Arena& arena) {
-    const auto t0 = std::chrono::steady_clock::now();
+  // an arena of one chunk and one of 4096 chunks answer their counters with the same instructions: no walk over the
+  // chunks (counted, not timed, DDEV-1655: two timings on a busy runner do not share its load)
+  std::string skipped;
+  const auto perCall = [&skipped](Arena& arena) {
     std::size_t sum = 0;
-    for (int i = 0; i < 200000; ++i) sum += arena.inUse() + arena.highWater() + arena.chunks();
-    const auto t1 = std::chrono::steady_clock::now();
+    // read through a volatile pointer: each call is made, where the inline counters let a compiler fold the loop into
+    // one multiplication (43 instructions for 200,000 calls, counted; the timing never showed it)
+    Arena* volatile through = &arena;
+    const drift::core::test::BudgetCount c = drift::core::test::Budget::count([&] {
+      for (int i = 0; i < 200000; ++i) sum += through->inUse() + through->highWater() + through->chunks();
+    });
     EXPECT_NE(sum, 0u);
-    return std::chrono::duration<double>(t1 - t0).count();
+    EXPECT_LT(c.seconds, drift::core::test::Budget::kHangSeconds) << "the counters hung: " << c.seconds << " s";
+    skipped = drift::core::test::Budget::whyNot(c);
+    return c.instructions;
   };
   Arena small(256);
   static_cast<void>(small.allocate(8, 8));
   Arena many(256);
   for (int i = 0; i < 4096; ++i) static_cast<void>(many.allocate(300, 8));  // a chunk each, past the first ones
   EXPECT_GE(many.chunks(), 12u);
-  const double one = perCall(small);
-  const double lots = perCall(many);
-  EXPECT_LT(lots, one * 20 + 0.01) << "a counter walked the chunks";  // a walk would be thousands of times slower
+  const auto one = perCall(small);
+  const auto lots = perCall(many);
+  if (!skipped.empty()) GTEST_SKIP() << skipped;
+  RecordProperty("instructions", std::to_string(lots) + " / " + std::to_string(one));
+  EXPECT_LT(100 * lots, kSameCountersPercent * one) << "a counter walked the chunks: " << lots << " instructions against " << one;
 }
 
 TEST(TestBenchmarksRuns, ReleaseHotReadsCarryNoCheck) {

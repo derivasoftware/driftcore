@@ -188,12 +188,33 @@ if(DRIFTCORE_BUILD_TESTS)
   foreach(group IN LISTS driftcore_TEST_GROUPS)
     list(APPEND driftcore_TESTS test_${group})
   endforeach()
+  # prueba's instruction counter (DDEV-1655): the costs the tests compare are counted in executed instructions, not
+  # timed. prueba is the fleet's private test harness, so an outsider's build has no copy: the tests take its header
+  # when this build is pointed at one (GitLab CI points it at the pinned prueba wheel, .prueba in .gitlab-ci.yml), and
+  # skip naming the reason when it is not (tests/support/Budget.hpp).
+  set(PRUEBA_INCLUDE_DIR
+      "$ENV{PRUEBA_INCLUDE_DIR}"
+      CACHE PATH "prueba's C++ include directory (<prueba>/src/prueba/include), for the counted costs")
+  if(NOT PRUEBA_INCLUDE_DIR AND FETCHCONTENT_SOURCE_DIR_PRUEBA)
+    set(PRUEBA_INCLUDE_DIR "${FETCHCONTENT_SOURCE_DIR_PRUEBA}/src/prueba/include")
+  endif()
+  if(PRUEBA_INCLUDE_DIR AND NOT EXISTS "${PRUEBA_INCLUDE_DIR}/prueba/Instructions.hpp")
+    message(FATAL_ERROR "PRUEBA_INCLUDE_DIR=${PRUEBA_INCLUDE_DIR} holds no prueba/Instructions.hpp")
+  endif()
+  if(PRUEBA_INCLUDE_DIR)
+    message(STATUS "costs: instructions counted with ${PRUEBA_INCLUDE_DIR}/prueba/Instructions.hpp")
+  else()
+    message(STATUS "costs: no prueba, the counted costs skip naming the reason")
+  endif()
   foreach(test_src IN LISTS driftcore_TESTS)
     set(test_name ${test_src})
     string(REPLACE "test_" "" group ${test_name})
     add_executable(${test_name} ${driftcore_TESTS_${group}})
     # what the tests ask of the system, said for POSIX and for Windows (tests/support/Platform.hpp, DS-913)
     target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/support)
+    if(PRUEBA_INCLUDE_DIR) # prueba's instruction counter, for the costs counted, not timed (DDEV-1655)
+      target_include_directories(${test_name} SYSTEM PRIVATE ${PRUEBA_INCLUDE_DIR})
+    endif()
     target_link_libraries(${test_name} PRIVATE driftcore driftcore_fixture_sketch
                                                GTest::gtest_main)
     target_compile_definitions(
