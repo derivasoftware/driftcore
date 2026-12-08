@@ -142,10 +142,11 @@ TEST_F(TestSyntaxErrors, FourTimesTheLinesCostFarLessThanSixteenTimes) {
   for (const std::string line : {"group g {\n", "  bad { }\n  box B { }\n"}) {
     const auto few = cost(line, 2000);
     const auto many = cost(line, 8000);
-    if (!skipped.empty()) GTEST_SKIP() << skipped;
+    if (!skipped.empty()) continue;  // every case runs, under the hang guard, before the counter is missed
     RecordProperty(line, std::to_string(many) + " / " + std::to_string(few));
     EXPECT_LT(100 * many, kFourTimesTheLinesPercent * few) << line << ": " << many << " instructions against " << few;
   }
+  if (!skipped.empty()) GTEST_SKIP() << skipped;
 }
 
 }  // namespace
