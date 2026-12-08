@@ -92,6 +92,13 @@ int SyntaxNodes::depthBefore(std::uint32_t at) const {
   return it == depths_.begin() ? 0 : std::prev(it)->second;
 }
 
+int SyntaxNodes::deepestBetween(std::uint32_t from, std::uint32_t to) const {
+  int deepest = depthBefore(from);
+  auto it = std::lower_bound(depths_.begin(), depths_.end(), from, [](const auto& d, std::uint32_t byte) { return d.first < byte; });
+  for (; it != depths_.end() && it->first < to; ++it) deepest = std::max(deepest, it->second);
+  return deepest;
+}
+
 std::size_t SyntaxNodes::lastBefore(std::size_t i, std::uint32_t at) const {
   const std::vector<std::size_t>& inside = entries_[i].children;
   const auto it = std::lower_bound(inside.begin(), inside.end(), at, [this](std::size_t c, std::uint32_t byte) {

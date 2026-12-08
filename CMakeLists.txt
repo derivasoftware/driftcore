@@ -161,6 +161,15 @@ if(DRIFTCORE_BUILD_TESTS)
     PRIVATE ${fixture}/grammar/src
     PUBLIC ${fixture}/include)
   target_link_libraries(driftcore_fixture_sketch PUBLIC driftcore)
+  # outline, a slice of driftspec's grammar whose recovery wraps two misspelt openers in one error, which sketch's
+  # does not (DS-986)
+  set(outline ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/outline)
+  add_library(driftcore_fixture_outline STATIC ${outline}/grammar/src/parser.c ${outline}/src/Language.cpp)
+  target_include_directories(
+    driftcore_fixture_outline
+    PRIVATE ${outline}/grammar/src
+    PUBLIC ${outline}/include)
+  target_link_libraries(driftcore_fixture_outline PUBLIC driftcore)
 
   enable_testing()
   file(GLOB_RECURSE driftcore_TESTS CONFIGURE_DEPENDS
@@ -215,7 +224,7 @@ if(DRIFTCORE_BUILD_TESTS)
     if(PRUEBA_INCLUDE_DIR) # prueba's instruction counter, for the costs counted, not timed (DDEV-1655)
       target_include_directories(${test_name} SYSTEM PRIVATE ${PRUEBA_INCLUDE_DIR})
     endif()
-    target_link_libraries(${test_name} PRIVATE driftcore driftcore_fixture_sketch
+    target_link_libraries(${test_name} PRIVATE driftcore driftcore_fixture_sketch driftcore_fixture_outline
                                                GTest::gtest_main)
     target_compile_definitions(
       ${test_name}

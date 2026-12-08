@@ -124,17 +124,60 @@ void SyntaxError::describe(const SyntaxNodes& nodes, std::size_t i, ParsedFile& 
     const std::string expected = guessed ? "" : expectedAt(nodes, i);  // the parser closed early: what was written there is not taken
     if (!expected.empty()) file.errorDetail += ", which takes " + expected;
   } else {
-    std::string snippet = text_.substr(ts_node_start_byte(node), ts_node_end_byte(node) - ts_node_start_byte(node));
-    snippet = snippet.substr(0, snippet.find('\n'));
-    if (snippet.size() > 24) {  // cut on a code point boundary, never inside one: the message stays UTF-8 (DS-334)
-      std::size_t cut = 24;
-      while (cut > 0 && (static_cast<unsigned char>(snippet[cut]) & 0xC0) == 0x80) --cut;
-      snippet = snippet.substr(0, cut) + "...";
-    }
-    file.errorDetail = "unexpected `" + snippet + "`" + contextOf(nodes, i);
+    file.errorDetail = "unexpected `" + snippetFrom(ts_node_start_byte(node), ts_node_end_byte(node)) + "`" + contextOf(nodes, i);
     const std::string expected = guessed ? "" : expectedAt(nodes, i);
     if (!expected.empty()) file.errorDetail += "; it takes " + expected;
   }
+}
+
+std::string SyntaxError::snippetFrom(std::uint32_t start, std::uint32_t end) const {
+  std::string snippet = text_.substr(start, end - start);
+  snippet = snippet.substr(0, snippet.find('\n'));
+  if (snippet.size() > 24) {  // cut on a code point boundary, never inside one: the message stays UTF-8 (DS-334)
+    std::size_t cut = 24;
+    while (cut > 0 && (static_cast<unsigned char>(snippet[cut]) & 0xC0) == 0x80) --cut;
+    snippet = snippet.substr(0, cut) + "...";
+  }
+  return snippet;
+}
+
+// Recovery may take a second misspelt opener into the error of the first (driftspec's 'clas A { } clas B { }'): a
+// child that begins a line at the error's column, once the boxes the error opened have closed again, is where a
+// declaration started over. A line still inside the first box, or after one never closed, is not (DS-986).
+std::vector<std::size_t> SyntaxError::restartsIn(const SyntaxNodes& nodes, std::size_t i) const {
+  std::vector<std::size_t> out;
+  const TSNode error = nodes.node(i);
+  const TSPoint at = ts_node_start_point(error);
+  const std::uint32_t from = ts_node_start_byte(error);
+  const int depth = nodes.depthBefore(from);
+  // the deepest the text went since the last place said (the error's start, then each restart), carried forward from
+  // one candidate to the next: each stretch of text is scanned once, the cost stays in proportion to the error's size
+  std::uint32_t scanned = from;
+  int deepest = depth;
+  for (const std::size_t c : nodes.children(i)) {
+    const TSNode child = nodes.node(c);
+    if (!ts_node_is_named(child) || nodes.isError(c)) continue;
+    const TSPoint p = ts_node_start_point(child);
+    const std::uint32_t start = ts_node_start_byte(child);
+    if (p.row <= at.row || p.column != at.column) continue;
+    if (text_.find_first_not_of(" \t", start - p.column) != start) continue;  // not the first word of its line
+    deepest = std::max(deepest, nodes.deepestBetween(scanned, start));
+    scanned = start;
+    if (nodes.depthBefore(start) != depth || deepest <= depth) continue;
+    out.push_back(c);
+    deepest = depth;
+  }
+  return out;
+}
+
+FileError SyntaxError::restartAt(const SyntaxNodes& nodes, std::size_t i) const {
+  const TSNode node = nodes.node(i);
+  const TSPoint at = ts_node_start_point(node);
+  const std::uint32_t start = ts_node_start_byte(node);
+  const std::size_t eol = text_.find('\n', start);
+  const std::uint32_t end = static_cast<std::uint32_t>(eol == std::string::npos ? text_.size() : eol);
+  return {static_cast<int>(at.row) + 1, static_cast<int>(at.column) + 1,
+          "unexpected `" + snippetFrom(start, end) + "`" + contextOf(nodes, i)};
 }
 
 std::vector<FileError> SyntaxError::every(TSNode node) const {
@@ -146,7 +189,10 @@ std::vector<FileError> SyntaxError::every(TSNode node) const {
     left.pop_back();
     if (ts_node_is_missing(nodes.node(i)) || nodes.isError(i)) {  // an error holds what follows it until recovery: a
       ParsedFile placed;                                          // narrower one inside it is its own place
-      if (placeAt(nodes, i, placed)) out.push_back({placed.errorLine, placed.errorColumn, placed.errorDetail});
+      if (!placeAt(nodes, i, placed)) continue;
+      out.push_back({placed.errorLine, placed.errorColumn, placed.errorDetail});
+      if (nodes.isError(i))
+        for (const std::size_t r : restartsIn(nodes, i)) out.push_back(restartAt(nodes, r));  // DS-986
     } else if (ts_node_has_error(nodes.node(i))) {
       left.insert(left.end(), nodes.children(i).rbegin(), nodes.children(i).rend());
     }
