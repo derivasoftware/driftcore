@@ -150,7 +150,10 @@ std::vector<std::size_t> SyntaxError::restartsIn(const SyntaxNodes& nodes, std::
   const TSPoint at = ts_node_start_point(error);
   const std::uint32_t from = ts_node_start_byte(error);
   const int depth = nodes.depthBefore(from);
-  std::uint32_t since = from;  // the last place said: the error's start, then each restart
+  // the deepest the text went since the last place said (the error's start, then each restart), carried forward from
+  // one candidate to the next: each stretch of text is scanned once, the cost stays in proportion to the error's size
+  std::uint32_t scanned = from;
+  int deepest = depth;
   for (const std::size_t c : nodes.children(i)) {
     const TSNode child = nodes.node(c);
     if (!ts_node_is_named(child) || nodes.isError(c)) continue;
@@ -158,9 +161,11 @@ std::vector<std::size_t> SyntaxError::restartsIn(const SyntaxNodes& nodes, std::
     const std::uint32_t start = ts_node_start_byte(child);
     if (p.row <= at.row || p.column != at.column) continue;
     if (text_.find_first_not_of(" \t", start - p.column) != start) continue;  // not the first word of its line
-    if (nodes.depthBefore(start) != depth || nodes.deepestBetween(since, start) <= depth) continue;
+    deepest = std::max(deepest, nodes.deepestBetween(scanned, start));
+    scanned = start;
+    if (nodes.depthBefore(start) != depth || deepest <= depth) continue;
     out.push_back(c);
-    since = start;
+    deepest = depth;
   }
   return out;
 }
