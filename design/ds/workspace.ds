@@ -1,0 +1,174 @@
+// LLD of the workspace namespace (drift::core::workspace, DS-1006): the workspaces a tool reads together, each a root
+// with a name and a folder, the first the reader's own. The core yields their files, splits a written name at its
+// root prefix, notes the roots a run names and did not load, and carries a relation as written; it parses nothing
+// (driftproc reads YAML) and resolves no scope (outer scopes, packages and ids stay each tool's). Owner, 2026-12-08:
+// one mechanism for every tool; a name into a root not loaded is an external dependency, never an error.
+
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
+  module workspace {
+    requirement REQ-00962-1 {
+      tags: workspace
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall read several workspaces as named roots in the order given, the first the reader's own, each root's files in path order and each file under the deepest root it lies in
+      text:
+        A tool names the workspaces it reads together, each a root with a name and a folder; the first is the
+        reader's own. The core yields every file of an extension under them: the roots in the order given, each
+        root's files in the byte order of their paths, each file once, under the deepest root its path lies in, so
+        a root inside another keeps its own files and the order of what a tool reads, and the ids it gives, never
+        changes from one run to the next. Hidden files and folders and what a symbolic link names are not read. A
+        file is of a root when its normal absolute path lies in the root's folder, compared folder by folder; a
+        path in no root is of none. A path for a person to read is written root:relative. Two roots of one name are
+        refused, naming both folders, because name:thing would mean either.
+      rationale:
+        Owner, 2026-12-08 (DS-1006): driftcore loads several workspaces and every tool gets it the same way; ds reads
+        several repositories' designs with it (DS-1005) and dd several domains (DS-1004). The core yields files and
+        the tool reads them, since not every tool has a grammar (w2:p2C's review). The finding's file stays the
+        path as read; root:relative is for messages, so no tool's golden changes.
+      verification VER-00962-1 {
+        status: draft
+        @requirement REQ-00962-1
+        title: Integration tests confirm the roots' files come in root order and path order, each under its deepest root, hidden files and symbolic links skipped, a path outside every root of none, displayed as root:relative, and two roots of one name refused
+        method: test
+        tests:
+          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.YieldsEveryRootsFilesRootsInOrderAndPathOrderWithin
+          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.ReadsNoFileThroughASymbolicLink
+          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.AFileIsOfTheDeepestRootItLiesInAndAPathOutsideIsOfNone
+          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.DisplaysAPathAsItsRootAndThePathInsideIt
+          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.RefusesTwoRootsOfOneNameNoRootAndARootWithNoName
+          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.ARootWhoseFolderCannotBeWalkedThrows
+      }
+    }
+
+    requirement REQ-00963-1 {
+      tags: workspace
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall split a written name at its root prefix, a root's name and a single colon, for every tool alike
+      text:
+        A name written from outside its workspace starts with its root's name and a colon: driftspec:REQ-00001-1,
+        driftspec:structure.class. The colon is a single one: a name's own double colon, as DriftSpec writes
+        pkg@module::Class, is never a root prefix, so driftspec:pkg@m::C names root driftspec and pkg@m::C names
+        none. What is before the colon is a root's name only when it is not empty and holds no space, no at sign and
+        no double colon, and something comes after it: a:b:c is root a and name b:c, and :x and x: name no root.
+        Every tool splits a name with this one reading.
+      rationale:
+        w2:p2C's review (DS-1006): ds ids hold ::, and dd's reader took any colon as a qualified name (DS-957); one
+        splitter that both use keeps the two readings from parting.
+      verification VER-00963-1 {
+        status: draft
+        @requirement REQ-00963-1
+        title: An integration test confirms every end of the relations a bridge writes splits at its root prefix alike, a name's own double colon never one
+        method: test
+        tests:
+          tests/integration/drift/core/workspace/test_names_across_workspaces.cpp::TestNamesAcrossWorkspaces.EveryEndSplitsAtItsRootPrefixAlike
+      }
+    }
+
+    requirement REQ-00964-1 {
+      tags: workspace
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall take a name into a root that was not loaded as an external dependency and list each such root once, the first named first, for the tool's output
+      text:
+        A tool asks whether a root a name points into was loaded. One that was not is no error: what the name
+        names is outside what was read. The root is noted once, in the order roots are first named, and the tool
+        writes that list in its output, where a misspelt root shows. The workspace is not changed by asking, so one
+        serves several runs; each run keeps its own list.
+      rationale:
+        Owner, 2026-12-08 (DS-1006, rule 3): a type from a workspace not loaded never fails; it is read from its id as
+        an external dependency, with no export and no declaration. DS-947's list of specs not read is the visible
+        trace, never an error. w2:p2C's review: the list is the run's, so the workspace stays const.
+      verification VER-00964-1 {
+        status: draft
+        @requirement REQ-00964-1
+        title: An integration test confirms the ends a bridge writes into roots not loaded are listed once, the first named first, a misspelt one with them, never refused, each run with its own list
+        method: test
+        tests:
+          tests/integration/drift/core/workspace/test_names_across_workspaces.cpp::TestNamesAcrossWorkspaces.EndsIntoRootsNotLoadedAreListedNeverRefused
+      }
+    }
+
+    requirement REQ-00965-1 {
+      tags: workspace
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall carry a relation a file writes across workspaces as written, its two ends and its kind untyped, with where it is written
+      text:
+        A relation written from outside, as an external tag writes it, is carried with what it is from, its kind and
+        what it is to, each as written with its root prefix, and with the place it is written. The core gives it no
+        meaning: whether the kind exists and may join those two things is the tool's check, and a finding the tool
+        makes of it lands where the relation is written.
+      rationale:
+        Owner, 2026-12-08 (DS-1006): the external-tag syntax is each tool's own grammar; in the core a tag is only a
+        relation. Its place is what makes a tool's finding land on the tag (w2:p2C's review).
+      verification VER-00965-1 {
+        status: draft
+        @requirement REQ-00965-1
+        title: An integration test confirms a relation is handed on untyped with its ends and kind as written and its place kept
+        method: test
+        tests:
+          tests/integration/drift/core/workspace/test_names_across_workspaces.cpp::TestNamesAcrossWorkspaces.ARelationIsHandedOnAsWrittenWithItsPlace
+      }
+    }
+
+    // One workspace a tool reads: the name its things are written under from outside, and its folder.
+    dataclass Root {
+      @requirement REQ-00962-1
+      + name: std::string
+      + folder: std::string
+    }
+
+    // The workspaces read together, the first the reader's own; it never changes once made.
+    class Workspace {
+      @requirement REQ-00962-1
+      @requirement REQ-00964-1
+      - roots_: std::vector<Root>
+      + Workspace(roots: std::vector<Root>) fails InvalidArgument   // none, a root with no name, or two of one name
+      + roots() -> std::vector<Root>
+      + own() -> Root                                               // the first given
+      + rootOf(path: std::string) -> std::optional<std::size_t>      // the deepest root it lies in; none outside every root
+      + files(extension: std::string) -> std::vector<std::string> fails FilesystemError   // roots in order, path order within
+      + loaded(name: std::string) -> bool
+      + display(path: std::string) -> std::string                   // root:relative, for a message
+    }
+
+    // A written name split at its root prefix.
+    dataclass Qualified {
+      @requirement REQ-00963-1
+      + root: std::string                   // empty when it names none
+      + local: std::string
+    }
+
+    // The one reading of a root prefix every tool shares.
+    class QualifiedNames {
+      @requirement REQ-00963-1
+      + static split(written: std::string) -> Qualified
+    }
+
+    // The roots a run names and did not load, owned by the run.
+    class UnreadRoots {
+      @requirement REQ-00964-1
+      - names_: std::vector<std::string>
+      + refer(workspace: Workspace, name: std::string) -> bool      // loaded; one not loaded is noted once
+      + names() -> std::vector<std::string>                         // first named first
+    }
+
+    // A relation as a file writes it, before a tool types it.
+    dataclass Relation {
+      @requirement REQ-00965-1
+      + from: std::string
+      + kind: std::string
+      + to: std::string
+      + location: driftcore@drift@core::finding::Location
+    }
+  }
+  }
+}
+
+// The workspace module: the roots, the splitter, the unread roots and the relation (DS-1006).
+diagram CL_WorkspaceNamespace {
+  kind: class
+  include: driftcore@drift@core::workspace::*
+}
