@@ -31,6 +31,28 @@ package driftcore@drift {
     tags: architecture, findings, driftcore
   }
 
+  // DS-598: driftdomain reads a domain's codes from its .dd at run time; REQ-00304-1's enum stays for the languages that
+  // have one
+  requirement REQ-00900-1 {
+    status: draft
+    @refines SREQ-00021-1
+    title: The core shall make every finding of a language whose codes are data from a catalogue of the rows it reads, each code the place of its row, checked as a catalogue of an enum is
+    text:
+      A language that reads its codes at run time, as a domain read from a file declares its own, has no enum to
+      hand the core. Its codes are places: the first row it reads is its first code, and its codes are as many as
+      its rows. The catalogue holds them over a severity table as any catalogue does, finds a row by its code and by
+      its printed code, makes a finding from its code, its message, where it is and its subject, and is checked when
+      it is made as a catalogue of an enum is: a row away from its place, two rows printed alike, or a row whose code
+      is past the last row stops it, with a message that names the row. A code past its rows, which a reader of data
+      can be handed, is refused when its row or a finding is asked of it, naming its place; it is never read.
+    rationale:
+      driftdomain on driftcore (DS-598, METADOMAIN-2 decision 8): the data loaded at run time is the truth, so a
+      domain's codes, its checks' and its renames of the core checks', arrive with the domain and not with a build.
+      A code that is a place mirrors a severity that is a place (REQ-00304-1), and keeps the catalogue the one maker
+      of a finding for every language.
+    tags: architecture, findings, driftcore
+  }
+
   module finding {
     @requirement REQ-00304-1                 // the catalogue depends on no other module of the core
     verification VER-00327-3 {
@@ -50,6 +72,17 @@ package driftcore@drift {
         tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ALanguageMayTakeTheCoresRowAndAnotherLanguagesSeverities
     }
 
+    verification VER-00900-1 {
+      status: draft
+      @requirement REQ-00900-1
+      title: Integration tests confirm a catalogue of codes read at run time finds its rows by place and by printed code, makes findings from them, refuses a row away from its place, two rows printed alike and a row past its last, and refuses a code past its rows when asked for its row or a finding
+      method: test
+      tests:
+        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ALanguageWhoseCodesAreDataHasACatalogueOfItsRows
+        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACatalogueOfCodesThatAreDataRefusesWhatAnEnumsRefuses
+        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACodeThatIsDataPastTheRowsIsRefusedNotRead
+    }
+
     // A severity: its place in the language's table. A language names its own as constants; what one means is its row.
     class SeverityId <<==, !=>> {
       @requirement REQ-00304-1
@@ -58,6 +91,16 @@ package driftcore@drift {
       + index() -> std::size_t
       operator ==(other: SeverityId) -> bool
       operator !=(other: SeverityId) -> bool
+    }
+
+    // A code of a language whose codes are data: its place in the catalogue's rows, as a severity is its place in the table
+    class CodeId <<==, !=>> {
+      @requirement REQ-00900-1
+      - index_: std::size_t
+      + CodeId(index: std::size_t)
+      + index() -> std::size_t
+      operator ==(other: CodeId) -> bool
+      operator !=(other: CodeId) -> bool
     }
 
     // what one severity means (DriftSpec's SeveritySpec, its id the row's place)
@@ -112,20 +155,22 @@ package driftcore@drift {
     }
 
     // One language's catalogue: one Row per value of Code in its order (Code::last_ its last), checked when made. Row is
-    // CodeRow<Code> unless the language derives its own. Header-only, as a template.
+    // CodeRow<Code> unless the language derives its own. Header-only, as a template. Over CodeId, codes read at run
+    // time, as many as its rows (DS-598).
     class Catalogue<Code, Row> {
       @requirement REQ-00304-1
+      @requirement REQ-00900-1
       - owns many rows_: std::vector<Row>
       - owns severities_: SeverityTable
       + Catalogue(rows: std::vector<Row>, severities: SeverityTable)
       + rows() -> std::vector<Row>
-      + rowOf(code: Code) -> Row             // one slot, by its place in Code
+      + rowOf(code: Code) -> Row fails std::out_of_range   // one slot, by its place in Code; a CodeId past the rows fails
       + codeOf(code: std::string) -> Row     // by its printed code; nullptr when it holds none
       + severities() -> SeverityTable
       + severityOf(severity: SeverityId) -> SeverityRow
       + finding(code: Code, message: std::string, location: Location, subject: std::string) -> Finding   // the one maker of a finding
       - static indexOf(code: Code) -> std::size_t
-      - static codeCount() -> std::size_t
+      - codeCount() -> std::size_t           // Code::last_ and one; over CodeId, its rows
       - after(index: std::size_t) -> std::string   // the code of the row before a place, to name a code it lacks
       - checkEveryCodeHasOneRow() -> void    // a row per code, no code twice, no printed code twice
       - checkOrder() -> void                 // each row at its code's place
