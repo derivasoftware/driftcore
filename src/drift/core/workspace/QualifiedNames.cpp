@@ -15,11 +15,13 @@ Qualified QualifiedNames::split(const std::string& written) {
       continue;
     }
     const std::string root = written.substr(0, i);
-    if (root.empty() || i + 1 == written.size() || root.find_first_of(" \t@:") != std::string::npos) break;
+    if (i + 1 == written.size() || written[i + 1] == '/' || !isRootName(root)) break;  // `http://` is a URL, no root
     return Qualified{root, written.substr(i + 1)};
   }
   return Qualified{"", written};
 }
+
+bool QualifiedNames::isRootName(const std::string& name) { return !name.empty() && name.find_first_of(" \t@:") == std::string::npos; }
 
 }  // namespace workspace
 }  // namespace core

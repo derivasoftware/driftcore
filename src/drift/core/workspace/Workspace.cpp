@@ -5,6 +5,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "drift/core/workspace/QualifiedNames.hpp"
+
 namespace drift {
 namespace core {
 namespace workspace {
@@ -12,11 +14,20 @@ namespace workspace {
 Workspace::Workspace(std::vector<Root> roots) : roots_(std::move(roots)) {
   if (roots_.empty()) throw std::invalid_argument("a workspace reads one root at least");
   for (std::size_t i = 0; i < roots_.size(); ++i) {
-    if (roots_[i].name.empty()) throw std::invalid_argument("the root of " + roots_[i].folder + " has no name");
-    for (std::size_t j = 0; j < i; ++j)
+    if (!QualifiedNames::isRootName(roots_[i].name))
+      throw std::invalid_argument("the root of " + roots_[i].folder + " is named '" + roots_[i].name +
+                                  "', which no written name can reach: a root's name is not empty and holds no space, @ or colon");
+    std::filesystem::path folder = std::filesystem::weakly_canonical(std::filesystem::absolute(roots_[i].folder));
+    if (!folder.has_filename()) folder = folder.parent_path();  // `x/` is the folder x
+    folders_.push_back(folder);
+    for (std::size_t j = 0; j < i; ++j) {
       if (roots_[j].name == roots_[i].name)
         throw std::invalid_argument("two roots are named " + roots_[i].name + ": " + roots_[j].folder + " and " + roots_[i].folder +
                                     "; " + roots_[i].name + ":name would mean either");
+      if (folders_[j] == folders_[i])
+        throw std::invalid_argument("two roots read one folder, " + roots_[i].folder + ": " + roots_[j].name + " and " + roots_[i].name +
+                                    "; its files would be of either");
+    }
   }
 }
 
@@ -26,7 +37,7 @@ std::optional<std::size_t> Workspace::rootOf(const std::string& path) const {
   std::optional<std::size_t> best;
   std::size_t depth = 0;
   for (std::size_t r = 0; r < roots_.size(); ++r) {
-    const fs::path folder = fs::weakly_canonical(fs::absolute(roots_[r].folder));
+    const fs::path& folder = folders_[r];
     auto f = file.begin();
     std::size_t parts = 0;
     bool inside = true;
@@ -74,8 +85,7 @@ std::string Workspace::display(const std::string& path) const {
   namespace fs = std::filesystem;
   const std::optional<std::size_t> root = rootOf(path);
   if (!root) return path;
-  const fs::path folder = fs::weakly_canonical(fs::absolute(roots_[*root].folder));
-  return roots_[*root].name + ":" + fs::weakly_canonical(fs::absolute(path)).lexically_relative(folder).generic_string();
+  return roots_[*root].name + ":" + fs::weakly_canonical(fs::absolute(path)).lexically_relative(folders_[*root]).generic_string();
 }
 
 }  // namespace workspace

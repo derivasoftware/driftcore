@@ -20,7 +20,9 @@ package driftcore@drift {
         changes from one run to the next. Hidden files and folders and what a symbolic link names are not read. A
         file is of a root when its normal absolute path lies in the root's folder, compared folder by folder; a
         path in no root is of none. A path for a person to read is written root:relative. Two roots of one name are
-        refused, naming both folders, because name:thing would mean either.
+        refused, naming both folders, because name:thing would mean either; so are two roots of one folder, whose
+        files would be of either, and a root whose name no written name could reach, by the rule a root prefix is
+        read with.
       rationale:
         Owner, 2026-12-08 (DS-1006): driftcore loads several workspaces and every tool gets it the same way; ds reads
         several repositories' designs with it (DS-1005) and dd several domains (DS-1004). The core yields files and
@@ -29,14 +31,14 @@ package driftcore@drift {
       verification VER-00962-1 {
         status: draft
         @requirement REQ-00962-1
-        title: Integration tests confirm the roots' files come in root order and path order, each under its deepest root, hidden files and symbolic links skipped, a path outside every root of none, displayed as root:relative, and two roots of one name refused
+        title: Integration tests confirm the roots' files come in root order and path order, each under its deepest root, hidden files and symbolic links skipped, a path outside every root of none, displayed as root:relative, and two roots of one name or one folder, or a name no written name reaches, refused
         method: test
         tests:
           tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.YieldsEveryRootsFilesRootsInOrderAndPathOrderWithin
           tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.ReadsNoFileThroughASymbolicLink
           tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.AFileIsOfTheDeepestRootItLiesInAndAPathOutsideIsOfNone
           tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.DisplaysAPathAsItsRootAndThePathInsideIt
-          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.RefusesTwoRootsOfOneNameNoRootAndARootWithNoName
+          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.RefusesTwoRootsOfOneNameOrFolderNoneAndANameNoneReaches
           tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.ARootWhoseFolderCannotBeWalkedThrows
       }
     }
@@ -51,7 +53,8 @@ package driftcore@drift {
         driftspec:structure.class. The colon is a single one: a name's own double colon, as DriftSpec writes
         pkg@module::Class, is never a root prefix, so driftspec:pkg@m::C names root driftspec and pkg@m::C names
         none. What is before the colon is a root's name only when it is not empty and holds no space, no at sign and
-        no double colon, and something comes after it: a:b:c is root a and name b:c, and :x and x: name no root.
+        no double colon, and something other than a slash comes after it: a:b:c is root a and name b:c, and :x, x:
+        and a URL, http://host, name no root.
         Every tool splits a name with this one reading.
       rationale:
         w2:p2C's review (DS-1006): ds ids hold ::, and dd's reader took any colon as a qualified name (DS-957); one
@@ -74,7 +77,8 @@ package driftcore@drift {
       text:
         A tool asks whether a root a name points into was loaded. One that was not is no error: what the name
         names is outside what was read. The root is noted once, in the order roots are first named, and the tool
-        writes that list in its output, where a misspelt root shows. The workspace is not changed by asking, so one
+        writes that list in its output, where a misspelt root shows. A name with no root prefix is of the reader's
+        own root, always loaded. The workspace is not changed by asking, so one
         serves several runs; each run keeps its own list.
       rationale:
         Owner, 2026-12-08 (DS-1006, rule 3): a type from a workspace not loaded never fails; it is read from its id as
@@ -125,7 +129,8 @@ package driftcore@drift {
       @requirement REQ-00962-1
       @requirement REQ-00964-1
       - roots_: std::vector<Root>
-      + Workspace(roots: std::vector<Root>) fails InvalidArgument   // none, a root with no name, or two of one name
+      - folders_: std::vector<std::filesystem::path>                // each root's folder, absolute and normal, made once
+      + Workspace(roots: std::vector<Root>) fails InvalidArgument   // none, a name no written name reaches, two of one name or one folder
       + roots() -> std::vector<Root>
       + own() -> Root                                               // the first given
       + rootOf(path: std::string) -> std::optional<std::size_t>      // the deepest root it lies in; none outside every root
@@ -145,6 +150,7 @@ package driftcore@drift {
     class QualifiedNames {
       @requirement REQ-00963-1
       + static split(written: std::string) -> Qualified
+      + static isRootName(name: std::string) -> bool                // not empty, no space, @ or colon: what split reads
     }
 
     // The roots a run names and did not load, owned by the run.

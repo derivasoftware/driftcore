@@ -24,4 +24,15 @@ TEST(TestWorkspace, KeepsTheRootsAsGivenTheFirstItsOwn) {
   EXPECT_THROW(Workspace({{"", "x"}}), std::invalid_argument);
 }
 
+/// A root no written name could reach is refused by split()'s own rule; so are two roots of one folder, however it is
+/// written.
+TEST(TestWorkspace, RefusesARootNoNameReachesAndTwoRootsOfOneFolder) {
+  EXPECT_THROW(Workspace({{"a b", "x"}}), std::invalid_argument);
+  EXPECT_THROW(Workspace({{"pkg@m", "x"}}), std::invalid_argument);
+  EXPECT_THROW(Workspace({{"a:b", "x"}}), std::invalid_argument);
+  EXPECT_THROW(Workspace({{"one", "x"}, {"two", "x/"}}), std::invalid_argument);
+  EXPECT_THROW(Workspace({{"one", "x"}, {"two", "y/../x"}}), std::invalid_argument);
+  EXPECT_NO_THROW(Workspace({{"one", "x"}, {"two", "x/inner"}}));  // a root inside another is two folders
+}
+
 }  // namespace

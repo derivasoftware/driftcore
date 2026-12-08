@@ -16,7 +16,8 @@ namespace workspace {
 class UnreadRoots {
  public:
   /// Whether the root `name` is loaded in `workspace`; one that is not is noted, once. Never throws for a name it
-  /// does not know.
+  /// does not know. An empty name, what split() gives a name with no prefix, is the reader's own root: loaded, and
+  /// never noted.
   bool refer(const Workspace& workspace, const std::string& name);
   /// The roots noted, the first named first, each once.
   const std::vector<std::string>& names() const { return names_; }

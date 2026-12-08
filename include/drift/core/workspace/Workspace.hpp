@@ -2,6 +2,7 @@
 #define DRIFTCORE_WORKSPACE_WORKSPACE_HPP
 
 #include <cstddef>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <vector>
@@ -18,8 +19,10 @@ namespace workspace {
 /// across several passes; the roots a run names and did not load are noted apart (UnreadRoots).
 class Workspace {
  public:
-  /// The roots, the first the reader's own. None, a root with no name, or two roots with one name throw
-  /// std::invalid_argument; the clash names both folders.
+  /// The roots, the first the reader's own. Throw std::invalid_argument: none; a root whose name no written name can
+  /// reach (QualifiedNames::isRootName: empty, or holding a space, `@` or a colon); two roots of one name, or of one
+  /// folder (its absolute normal form, std::filesystem::weakly_canonical), naming both. The folders are made absolute
+  /// and normal here, once.
   explicit Workspace(std::vector<Root> roots);
 
   const std::vector<Root>& roots() const { return roots_; }
@@ -43,6 +46,7 @@ class Workspace {
 
  private:
   std::vector<Root> roots_;
+  std::vector<std::filesystem::path> folders_;  // each root's folder, absolute and normal, made once
 };
 
 }  // namespace workspace

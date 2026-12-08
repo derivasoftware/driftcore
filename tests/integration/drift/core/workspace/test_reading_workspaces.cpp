@@ -80,9 +80,9 @@ TEST_F(TestReadingWorkspaces, DisplaysAPathAsItsRootAndThePathInsideIt) {
   EXPECT_EQ(ws.display(at("otherwise/x.ds")), at("otherwise/x.ds"));
 }
 
-/// Two roots of one name are refused, naming both folders: name:thing would mean either. So are none and a root with
-/// no name (REQ-00962-1).
-TEST_F(TestReadingWorkspaces, RefusesTwoRootsOfOneNameNoRootAndARootWithNoName) {
+/// Two roots of one name are refused, naming both folders: name:thing would mean either. So are none, a root no
+/// written name reaches, and two roots of one folder (REQ-00962-1).
+TEST_F(TestReadingWorkspaces, RefusesTwoRootsOfOneNameOrFolderNoneAndANameNoneReaches) {
   try {
     Workspace({{"own", at("own")}, {"own", at("other")}});
     FAIL() << "two roots named own were taken";
@@ -92,6 +92,8 @@ TEST_F(TestReadingWorkspaces, RefusesTwoRootsOfOneNameNoRootAndARootWithNoName) 
   }
   EXPECT_THROW(Workspace(std::vector<Root>{}), std::invalid_argument);
   EXPECT_THROW(Workspace({{"", at("own")}}), std::invalid_argument);
+  EXPECT_THROW(Workspace({{"my spec", at("own")}}), std::invalid_argument);  // no written name reaches it
+  EXPECT_THROW(Workspace({{"own", at("own")}, {"again", at("own/a/..")}}), std::invalid_argument);  // one folder
   EXPECT_TRUE(three().loaded("other"));
   EXPECT_FALSE(three().loaded("driftproc"));
 }

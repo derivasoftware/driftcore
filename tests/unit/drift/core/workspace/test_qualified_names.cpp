@@ -41,6 +41,21 @@ TEST(TestQualifiedNames, NoRootWithoutANameOnBothSides) {
   EXPECT_EQ(root("pkg@x:y"), "");
   EXPECT_EQ(root("a b:c"), "");
   EXPECT_EQ(root(""), "");
+  EXPECT_EQ(root("http://host/x"), "");  // a URL, not root http
+  EXPECT_EQ(local("http://host/x"), "http://host/x");
+}
+
+/// A root's name is what split() reads as one, and nothing else (REQ-00963-1).
+TEST(TestQualifiedNames, ARootsNameIsWhatSplitReadsAsOne) {
+  for (const std::string name : {"driftspec", "driftproc-min", "a.b", "R2"}) {
+    EXPECT_TRUE(QualifiedNames::isRootName(name)) << name;
+    EXPECT_EQ(root(name + ":x"), name);
+  }
+  EXPECT_FALSE(QualifiedNames::isRootName(""));
+  for (const std::string name : {"a b", "a\tb", "pkg@m", "a:b", "a::b"}) {
+    EXPECT_FALSE(QualifiedNames::isRootName(name)) << name;
+    EXPECT_NE(root(name + ":x"), name);
+  }
 }
 
 }  // namespace
