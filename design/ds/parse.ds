@@ -160,6 +160,31 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-00957-1 {
+      status: draft
+      @refines REQ-00080-4
+      title: The parser shall report a declaration that recovery restarted inside a syntax error as an error of its own
+      text:
+        When an error is placed where it starts, a child of it that begins a line at the error's own column, after
+        the blocks the error opened have closed back to the depth the error started at, is where a declaration
+        started over. It is reported as an error of its own at its line and column ("unexpected `clas B {`"), with no
+        list of what the place takes. A line at that column still inside the first block, or after a block never
+        closed, is not reported.
+      rationale:
+        DS-986, left from DS-978: driftspec's recovery wraps two misspelt openers of closed classes ('clas A { }' then
+        'clas B { }') in one error, so only the first was reported and a user fixed one mistake to meet the next. The
+        list is left out because the parser's state at a restart is the error's, not the restarted declaration's.
+        driftcore's tests show it on outline, a slice of driftspec's grammar: sketch's recovery splits such blocks.
+      tags: parse, syntax
+      verification VER-00957-1 {
+        status: draft
+        title: An integration test confirms a declaration restarted inside a syntax error is reported at its own line, and a line inside the first block or after an unclosed one is not
+        method: test
+        tests:
+          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.ADeclarationThatStartsOverInsideAnErrorIsAnErrorOfItsOwn
+      }
+    }
+
     requirement REQ-00361-1 {
       status: approved
       @refines REQ-00080-4
@@ -434,6 +459,13 @@ package driftcore@drift {
       - static innerErrorRow(nodes: SyntaxNodes, i: std::size_t) -> long {   // the line of the first error inside the one at i; -1 when none (DS-978)
         @requirement REQ-00956-1
       }
+      - restartsIn(nodes: SyntaxNodes, i: std::size_t) -> std::vector<std::size_t> {  // where recovery restarted a declaration inside the error at i (DS-986)
+        @requirement REQ-00957-1
+      }
+      - restartAt(nodes: SyntaxNodes, i: std::size_t) -> FileError {          // a restart said as an error of its own, with no list
+        @requirement REQ-00957-1
+      }
+      - snippetFrom(start: std::uint32_t, end: std::uint32_t) -> std::string    // the text to its line's end, cut at 24 bytes on a code point
       - describe(nodes: SyntaxNodes, i: std::size_t, file: ParsedFile) -> void   // where the error at i sits and what it is
       - contextOf(nodes: SyntaxNodes, i: std::size_t) -> std::string            // the language's words for the nearest node around it it names
       - placeOf(node: TSNode) -> std::string              // the language's words for a node of its type; none when it names none
@@ -471,6 +503,9 @@ package driftcore@drift {
       + isError(i: std::size_t) -> bool
       + errorBefore(at: std::uint32_t) -> bool
       + depthBefore(at: std::uint32_t) -> int
+      + deepestBetween(from: std::uint32_t, to: std::uint32_t) -> int {   // the most boxes open from one byte to another (DS-986)
+        @requirement REQ-00957-1
+      }
       + lastBefore(i: std::size_t, at: std::uint32_t) -> std::size_t
       + isBox(i: std::size_t) -> bool
       - delimiters(i: std::size_t, out: std::pair<std::string, std::string>) -> bool

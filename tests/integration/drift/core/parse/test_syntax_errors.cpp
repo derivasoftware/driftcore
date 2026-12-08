@@ -7,6 +7,7 @@
 #include <string>
 
 #include "Budget.hpp"
+#include "outline/Language.hpp"
 #include "sketch/Language.hpp"
 #include "drift/core/parse/Language.hpp"
 #include "drift/core/parse/Parser.hpp"
@@ -118,6 +119,26 @@ TEST_F(TestSyntaxErrors, AnErrorThatStartsOnALineBeforeItsInnerOneIsSaidWhereItS
   EXPECT_EQ(f.errors[0].column, 3);
   EXPECT_EQ(f.errors[0].detail.rfind("unexpected `bx A {`", 0), 0u) << f.errors[0].detail;
   EXPECT_EQ(f.errorLine, 2);  // the first place, as place() gives it
+}
+
+/// Recovery may take a second misspelt opener into the error of the first, as driftspec's does (outline is a slice of
+/// its grammar): the declaration that starts over at the error's column, once the first block has closed, is an error
+/// of its own. A line at that column still inside the first block, or after a block never closed, is not (DS-986).
+TEST_F(TestSyntaxErrors, ADeclarationThatStartsOverInsideAnErrorIsAnErrorOfItsOwn) {
+  drift::core::parse::Parser parser{outline::language()};
+  const auto two = parser.parseText("x.ol",
+                                    "package p {\n  module m {\n    clas A {\n      + run() -> int\n    }\n"
+                                    "    clas B {\n      + stop() -> int\n    }\n  }\n}\n");
+  std::vector<int> lines;
+  for (const auto& e : two.errors) lines.push_back(e.line);
+  ASSERT_GE(two.errors.size(), 2u);
+  EXPECT_EQ(std::vector<int>(lines.begin(), lines.begin() + 2), (std::vector<int>{3, 6}));
+  EXPECT_EQ(two.errors[1].column, 5);
+  EXPECT_EQ(two.errors[1].detail.rfind("unexpected `clas B {`", 0), 0u) << two.errors[1].detail;
+  const auto open = parser.parseText("x.ol", "package p {\n  module m {\n    clas A {\n    clas B {\n    clas C {\n  }\n}\n");
+  for (const auto& e : open.errors) EXPECT_NE(e.detail.rfind("unexpected `clas B", 0), 0u) << e.detail;  // never closed
+  const auto inside = parser.parseText("x.ol", "package p {\n  module m {\n    clas A {\n    + run() -> int\n    }\n  }\n}\n");
+  for (const auto& e : inside.errors) EXPECT_NE(e.line, 4) << e.detail;  // at the column, but inside clas A
 }
 
 /// After an earlier error the box is read from the text, and the parser's own state is another box's: a list of what

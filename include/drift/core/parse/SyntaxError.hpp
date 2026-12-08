@@ -34,6 +34,13 @@ class SyntaxError {
   /// The line (0-based) the first error inside the error at `i` starts on, the one the walk would meet first; -1 when
   /// it holds none (DS-978).
   static long innerErrorRow(const SyntaxNodes& nodes, std::size_t i);
+  /// The children of the error at `i` where recovery restarted a declaration (DS-986): each begins a line at the
+  /// error's own column, after the boxes the error opened closed again, back to the depth the error started at.
+  std::vector<std::size_t> restartsIn(const SyntaxNodes& nodes, std::size_t i) const;
+  /// A restart at `i` as an error of its own: its line, cut as describe() cuts it, where it sits; no list.
+  FileError restartAt(const SyntaxNodes& nodes, std::size_t i) const;
+  /// The text from byte `start` to the end of its line, cut at 24 bytes on a code point boundary (DS-334).
+  std::string snippetFrom(std::uint32_t start, std::uint32_t end) const;
   /// Where the error or missing token at `i` sits, and what it is, written into `file`.
   void describe(const SyntaxNodes& nodes, std::size_t i, ParsedFile& file) const;
   /// Where an error sits, with a space before it: the language's words for the nearest node around it it names.

@@ -50,6 +50,8 @@ class SyntaxNodes {
   bool errorBefore(std::uint32_t at) const { return firstErrorEnd_ <= at; }
   /// The boxes the text opened before byte `at`: each opening token of a box's pair less each closing one.
   int depthBefore(std::uint32_t at) const;
+  /// The most boxes the text holds open at any token from byte `from` to before byte `to` (DS-986).
+  int deepestBetween(std::uint32_t from, std::uint32_t to) const;
   /// The last named child of `i` that starts before byte `at`, errors and invented tokens apart; none when there is none.
   std::size_t lastBefore(std::size_t i, std::uint32_t at) const;
   /// Whether `i` is a box: it opens and closes with a token of its own.
