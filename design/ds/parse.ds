@@ -137,6 +137,29 @@ package driftcore@drift {
     }
 
 
+    requirement REQ-00956-1 {
+      status: draft
+      @refines REQ-00080-4
+      title: The parser shall place a syntax error that starts on a line before the first error inside it where it starts, not at the inner one
+      text:
+        An error node holding errors is placed at its first inner error, the narrowest, when that one starts on the
+        error's own line. When the first inner error, the one a walk down the error's first error-holding children
+        meets, starts on a later line, the error is placed where it starts and said as itself ("unexpected `bx A {`").
+      rationale:
+        DS-978, found in DS-26 (driftspec !646): tree-sitter's recovery took a misspelt opener ('clas A {') and what
+        followed it into one error, and the brace or member it then met a line later became an inner error. Placing
+        the inner one said the echo ('unexpected run() -> int', line 4) and not the mistake (line 3). On one line the
+        narrow error stays the better place (it is what the parser stopped on).
+      tags: parse, syntax
+      verification VER-00956-1 {
+        status: draft
+        title: An integration test confirms an error that starts a line before its inner error is placed where it starts and said as itself
+        method: test
+        tests:
+          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AnErrorThatStartsOnALineBeforeItsInnerOneIsSaidWhereItStarts
+      }
+    }
+
     requirement REQ-00361-1 {
       status: approved
       @refines REQ-00080-4
@@ -405,7 +428,12 @@ package driftcore@drift {
       + SyntaxError(text: std::string, language: Language)
       + place(node: TSNode, file: ParsedFile) -> bool
       + every(node: TSNode) -> std::vector<FileError>     // each error under node no other error holds, placed as place() does, in order (DS-653)
-      - placeAt(nodes: SyntaxNodes, start: std::size_t, file: ParsedFile) -> bool   // one loop over a list of its own, at any depth (DS-830)
+      - placeAt(nodes: SyntaxNodes, start: std::size_t, file: ParsedFile) -> bool {  // one loop over a list of its own, at any depth (DS-830)
+        @requirement REQ-00956-1
+      }
+      - static innerErrorRow(nodes: SyntaxNodes, i: std::size_t) -> long {   // the line of the first error inside the one at i; -1 when none (DS-978)
+        @requirement REQ-00956-1
+      }
       - describe(nodes: SyntaxNodes, i: std::size_t, file: ParsedFile) -> void   // where the error at i sits and what it is
       - contextOf(nodes: SyntaxNodes, i: std::size_t) -> std::string            // the language's words for the nearest node around it it names
       - placeOf(node: TSNode) -> std::string              // the language's words for a node of its type; none when it names none

@@ -108,6 +108,18 @@ TEST_F(TestSyntaxErrors, AfterAnEarlierErrorAnErrorSitsInTheBoxTheTextLeftItIn) 
   EXPECT_NE(once.errors[0].detail.find(" in a box"), std::string::npos) << once.errors[0].detail;
 }
 
+/// An error that starts on a line before the first error inside it is said where it starts (DS-978): recovery took
+/// the misspelt opener `bx A {` and what follows it into one error, and the `{` it then met inside is an echo of it.
+TEST_F(TestSyntaxErrors, AnErrorThatStartsOnALineBeforeItsInnerOneIsSaidWhereItStarts) {
+  drift::core::parse::Parser parser{sketch::language()};
+  const auto f = parser.parseText("x.sk", "group p {\n  bx A {\n    box B {\n      : z\n    }\n  }\n}\n");
+  ASSERT_FALSE(f.errors.empty());
+  EXPECT_EQ(f.errors[0].line, 2);
+  EXPECT_EQ(f.errors[0].column, 3);
+  EXPECT_EQ(f.errors[0].detail.rfind("unexpected `bx A {`", 0), 0u) << f.errors[0].detail;
+  EXPECT_EQ(f.errorLine, 2);  // the first place, as place() gives it
+}
+
 /// After an earlier error the box is read from the text, and the parser's own state is another box's: a list of what
 /// that state takes would contradict the box named, so none is given there (DS-854, LANG-04).
 TEST_F(TestSyntaxErrors, AfterAnEarlierErrorNoListContradictsTheBoxItNames) {
