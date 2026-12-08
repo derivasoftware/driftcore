@@ -74,6 +74,13 @@ bool SyntaxError::placeAt(const SyntaxNodes& nodes, std::size_t start, ParsedFil
     const TSNode node = nodes.node(i);
     const std::vector<std::size_t>& children = nodes.children(i);
     if (nodes.isError(i)) {  // its children with an error first, in order; then the error itself
+      // unless the error starts on a line before its first inner one: recovery wrapped what followed the mistake in
+      // it, and the mistake is where it starts (DS-978)
+      const long inner = innerErrorRow(nodes, i);
+      if (inner > static_cast<long>(ts_node_start_point(node).row)) {
+        describe(nodes, i, file);
+        return true;
+      }
       left.push_back({i, true});
       for (auto c = children.rbegin(); c != children.rend(); ++c)
         if (ts_node_has_error(nodes.node(*c))) left.push_back({*c, false});
@@ -85,6 +92,21 @@ bool SyntaxError::placeAt(const SyntaxNodes& nodes, std::size_t start, ParsedFil
     }
   }
   return false;
+}
+
+// Down the first child that holds an error, as placeAt's walk goes, to the first error or invented token under `i`.
+long SyntaxError::innerErrorRow(const SyntaxNodes& nodes, std::size_t i) {
+  for (std::size_t n = i;;) {
+    std::size_t next = SyntaxNodes::none;
+    for (const std::size_t c : nodes.children(n))
+      if (ts_node_has_error(nodes.node(c)) || ts_node_is_missing(nodes.node(c))) {
+        next = c;
+        break;
+      }
+    if (next == SyntaxNodes::none) return -1;
+    if (nodes.isError(next) || ts_node_is_missing(nodes.node(next))) return static_cast<long>(ts_node_start_point(nodes.node(next)).row);
+    n = next;
+  }
 }
 
 // Where the error or the missing token at `i` sits, and what it is, in the language's words.

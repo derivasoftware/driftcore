@@ -31,6 +31,9 @@ class SyntaxError {
  private:
   /// place() for the node at `start`: the first error under it, found at any depth.
   bool placeAt(const SyntaxNodes& nodes, std::size_t start, ParsedFile& file) const;
+  /// The line (0-based) the first error inside the error at `i` starts on, the one the walk would meet first; -1 when
+  /// it holds none (DS-978).
+  static long innerErrorRow(const SyntaxNodes& nodes, std::size_t i);
   /// Where the error or missing token at `i` sits, and what it is, written into `file`.
   void describe(const SyntaxNodes& nodes, std::size_t i, ParsedFile& file) const;
   /// Where an error sits, with a space before it: the language's words for the nearest node around it it names.
