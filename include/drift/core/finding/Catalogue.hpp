@@ -4,9 +4,11 @@
 #include <cstddef>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
+#include "drift/core/finding/CodeId.hpp"
 #include "drift/core/finding/CodeRow.hpp"
 #include "drift/core/finding/Finding.hpp"
 #include "drift/core/finding/Location.hpp"
@@ -20,7 +22,8 @@ namespace finding {
 
 /// One language's findings catalogue (driftcore N3, DS-522, DS-379), over the language's Code
 /// enum. One row per value of Code, in Code's order, `Code::last_` the language's last code, so a row
-/// is read by its code's place. Checked when made: a code with no row, two rows of one code or of one printed code, a
+/// is read by its code's place. A language whose codes are data has no enum: its Code is CodeId, and its codes are as
+/// many as the rows it hands, each row's id its place (DS-598). Checked when made: a code with no row, two rows of one code or of one printed code, a
 /// row out of Code's order, or a row whose severity the table does not hold throws std::invalid_argument naming it.
 /// Row is CodeRow<Code> or a row the language derives from it.
 template <class Code, class Row = CodeRow<Code>>
@@ -34,8 +37,15 @@ class Catalogue {
   }
 
   const std::vector<Row>& rows() const { return rows_; }
-  /// The row of `code`: one slot, by its place in Code.
-  const Row& rowOf(Code code) const { return rows_[indexOf(code)]; }
+  /// The row of `code`: one slot, by its place in Code. A CodeId past the rows, which no enum can name, throws
+  /// std::out_of_range naming its place (DS-598): a code read at run time is checked, never read past the rows.
+  const Row& rowOf(Code code) const {
+    if constexpr (std::is_same_v<Code, CodeId>)
+      if (indexOf(code) >= rows_.size())
+        throw std::out_of_range("the catalogue holds no code at place " + std::to_string(indexOf(code)) + ": it has " +
+                                std::to_string(rows_.size()) + " rows");
+    return rows_[indexOf(code)];
+  }
   /// The row whose printed code is `code`, or nullptr when the catalogue has none.
   const Row* codeOf(const std::string& code) const {
     for (const Row& row : rows_)
@@ -51,8 +61,19 @@ class Catalogue {
   }
 
  private:
-  static std::size_t indexOf(Code code) { return static_cast<std::size_t>(code); }
-  static std::size_t codeCount() { return indexOf(Code::last_) + 1; }
+  static std::size_t indexOf(Code code) {
+    if constexpr (std::is_same_v<Code, CodeId>)
+      return code.index();
+    else
+      return static_cast<std::size_t>(code);
+  }
+  // an enum's codes run to Code::last_; codes that are data are as many as the rows (DS-598)
+  std::size_t codeCount() const {
+    if constexpr (std::is_same_v<Code, CodeId>)
+      return rows_.size();
+    else
+      return indexOf(Code::last_) + 1;
+  }
 
   // the code of the row before a place, to name a code the catalogue lacks (it has no row to name it by)
   std::string after(std::size_t index) const {
@@ -67,7 +88,8 @@ class Catalogue {
     std::vector<const Row*> byCode(count, nullptr);
     for (const Row& row : rows_) {
       if (indexOf(row.id) >= count)
-        throw std::invalid_argument("the catalogue's row " + row.code + " names a Code past Code::last_");
+        throw std::invalid_argument("the catalogue's row " + row.code + " names a Code past " +
+                                    (std::is_same_v<Code, CodeId> ? "its last row" : "Code::last_"));
       const Row*& slot = byCode[indexOf(row.id)];
       if (slot != nullptr)
         throw std::invalid_argument("the catalogue has two rows for one Code: " + slot->code + " and " + row.code);
