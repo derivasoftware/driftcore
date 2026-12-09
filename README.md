@@ -14,6 +14,7 @@ it reads. It was cut out of DriftSpec, unchanged, and DriftSpec is its first con
 | `theme` | the one theme every drawing and page takes its colours and measures from |
 | `finding` | a language's findings catalogue: one row per code of its `Code` enum, or per code it reads at run time (`CodeId`, its place) (the core's columns, or a row it derives from them), checked when made, over a severity table the language hands it; the one maker of a finding |
 | `memory` | where a run puts what it computes: a `Region` of plain data addressed by offsets (one contiguous block, grown by relocation, ready to be mapped as is) and an `Arena`, the `std::pmr::memory_resource` for containers that hold pointers; both rewound when a search backtracks and reset, not freed, between runs; a `Column` per field of a table |
+| `workspace` | the workspaces a tool reads together (DS-1006): named roots in the order given, the first the reader's own, their files in path order; the one splitter of a `root:` prefix every tool shares; the roots a run names and did not load, listed for its output, never an error; a relation as written, untyped, with where it is written. It parses nothing and resolves no scope: those stay the tool's |
 
 The namespace is `drift::core::` (each module a namespace under it, `drift::core::render`), its headers under
 `include/drift/core/`: the drift family has one root namespace, `drift::`, one child per tool (`drift::core`,
