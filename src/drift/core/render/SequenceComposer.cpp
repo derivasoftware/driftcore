@@ -99,7 +99,7 @@ Figure SequenceComposer::compose(const IrDocument& input, int width) const {
   for (size_t b = 0; b < placed.blocks.size(); ++b) {
     const IrNode* frame = projection.blocks()[b];
     const layout::BlockPlace& at = placed.blocks[b];
-    SequenceFrame f{frame, frame->span.first, frame->span.second, at.top, at.bottom, at.left, at.right, {}, frameLines[b]};
+    SequenceFrame f{frame, frame->span.first, frame->span.second, at.top, at.bottom, at.left, at.right, {}, frameLines[b], !frame->over.empty()};
     for (const layout::DividerPlace& d : at.dividers)
       f.dividers.push_back({frame->dividers[d.index].first, d.y, frame->dividers[d.index].second});
     s.frames.push_back(std::move(f));

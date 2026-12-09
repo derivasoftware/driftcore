@@ -24,6 +24,9 @@ struct SequenceFrame {
   /// its label, its kind and its condition, in the lines it is drawn on: one, as written, unless the drawing is bounded
   /// and it had to wrap (DS-904); empty means its label as written
   std::vector<std::string> labelLines;
+  /// a closed frame (DS-1024): it stands over named lifelines on a row of its own and holds no message; its kind is in
+  /// its tab and its label in its body, centred, where a frame round messages writes its condition beside its tab
+  bool closed = false;
 };
 
 }  // namespace render

@@ -339,6 +339,37 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-01326-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The renderers shall draw a frame that names the lifelines it stands over as a closed box on a row of its own
+      text:
+        A frame of a render-IR sequence may name, in `over`, the lifelines it stands over. Such a closed frame holds no
+        message: it stands on a row of its own, its span that one row, between the rows round it, and spans from the
+        leftmost of those lifelines to the rightmost, the lifelines between them included and no other, widened for
+        its label as any frame is. The SVG and the terminal draw it as a box with its kind in its tab or on its top and
+        its label centred in its body, over the lifelines, which do not run through it. A frame round it holds it, and may start, end or divide at its row. A closed
+        frame that spans more than one row, shares its row with a message or another closed frame, is past every row
+        its document has, or names a lifeline its sequence lacks is refused with an error that says which. A sequence
+        whose frames name no lifeline is laid out and drawn exactly as before. A row is numbered among the document's
+        edges and its closed frames: a document with k closed frames may number its rows up to k past its edges.
+      rationale:
+        DS-1024, for DDEV-1701: DriftSpec's story form (DDEV-1689) writes `ref over a, b : SEQ_X` for a stretch another
+        requirement's story tells, as iris's 96 refs do. A frame had to start and end on a message's row, rows existed
+        only for messages, and a frame's sides came only from its messages, so a ref that holds nothing could not be drawn.
+      tags: render, layout, sequence, driftcore
+    }
+
+    verification VER-01326-1 {
+      status: draft
+      @requirement REQ-01326-1
+      title: Integration tests draw a closed frame between messages and inside an alt, in SVG and in text, over the lifelines it names
+      method: test
+      tests:
+        tests/integration/drift/core/render/test_closed_frame.cpp::TestClosedFrame.ItIsDrawnInSvgOverTheLanesItNamesWithItsLabelCentredInItsBody
+        tests/integration/drift/core/render/test_closed_frame.cpp::TestClosedFrame.ItIsDrawnInTextWithItsKindOnItsTopAndItsLabelInItsBody
+    }
+
     requirement REQ-00842-1 {
       status: approved
       @refines SREQ-00021-1
@@ -565,6 +596,7 @@ package driftcore@drift {
       + sectionKinds: std::vector<std::string>
       + span: std::pair<int, int>
       + dividers: std::vector<std::pair<int, std::string>>
+      + over: std::vector<std::string> { @requirement REQ-01326-1 }   // a closed frame's lifelines, by id (DS-1024)
     }
 
     dataclass IrEdge {
@@ -962,6 +994,9 @@ package driftcore@drift {
       + blocks() -> std::vector<const IrNode*>
       + laneOf() -> std::map<std::string, std::size_t>   // a lifeline's lane, by its id
       + takeLaneOf() -> std::map<std::string, std::size_t>   // handed over: the projection keeps none after
+      - closedRows(doc: IrDocument, messageRows: std::set<int>, bound: std::size_t) -> std::set<int> { @requirement REQ-01326-1 }   // the rows of its closed frames, each checked (DS-1024)
+      - static closedCount(doc: IrDocument) -> std::size_t { @requirement REQ-01326-1 }   // a row more for each
+      - static isClosed(n: IrNode) -> bool { @requirement REQ-01326-1 }   // a frame over named lifelines, with a start
     }
 
     // a table of the render-IR as the layout's table graph: each text as the sink writes it, measured word by word in
@@ -1077,6 +1112,7 @@ package driftcore@drift {
       + right: int
       + owns many dividers: std::vector<SequenceDivider>
       + labelLines: std::vector<std::string>  // its label in the lines it is drawn on (DS-904)
+      + closed: bool { @requirement REQ-01326-1 }  // over named lifelines, holding no message: its label in its body (DS-1024)
     }
 
     // an else of a frame: the message it comes before, where its line lands, and the condition it says

@@ -81,6 +81,7 @@ IrDocument IrDocument::parse(const std::string& json) {
       if (n.contains("span") && n["span"].size() == 2) node.span = {n["span"][0].get<int>(), n["span"][1].get<int>()};
       for (const auto& d : n.value("dividers", nlohmann::json::array()))
         node.dividers.push_back({d.value("at", 0), d.value("label", std::string())});
+      for (const auto& o : n.value("over", nlohmann::json::array())) node.over.push_back(o.get<std::string>());
       doc.nodes.push_back(node);
       ++nodesRead;
     }

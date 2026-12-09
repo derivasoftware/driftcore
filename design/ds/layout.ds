@@ -409,6 +409,7 @@ package driftcore@drift {
       + dividers: std::vector<int>
       + dividerLength: std::size_t           // the longest of its elses' labels, in characters (DS-582)
       + lines: int                           // the lines its condition is written on (DS-904)
+      + over: std::vector<std::size_t>       // the lanes a closed frame stands over, on a row of its own (DS-1024)
     }
 
     // where a sequence lands, in the sink's units: a place per lane, per row and per frame, its size, and the

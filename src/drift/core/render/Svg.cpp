@@ -491,8 +491,8 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
   out << "<style>" << style << sequenceStyle << "</style>\n<defs>" << markers(px) << "  <marker id=\"" << px
       << "msg\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"11\" markerHeight=\"11\" orient=\"auto\"><path "
          "class=\"pr-filled\" d=\"M1,1 L11,6 L1,11 Z\"/></marker>\n</defs>\n";
-  // frames under everything
-  for (const SequenceFrame& f : s.frames) {
+  // a frame: under everything, or a closed one over the lifelines, filled as a head is so they do not run through it
+  const auto frame = [&](const SequenceFrame& f) {
     const std::string kind = f.node->classifier;
     std::string condition = f.node->label;
     if (condition.rfind(kind + " ", 0) == 0) condition = condition.substr(kind.size() + 1);
@@ -500,16 +500,24 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
         << f.first << "\" data-last=\"" << f.last << "\" data-top=\"" << f.top << "\" data-bottom=\"" << f.bottom
         << "\" transform=\"translate(0," << f.top << ")\">";
     out << "<title>" << text::escapeXml(kind + ": " + condition) << "</title>";
-    out << "<rect x=\"" << f.left << "\" y=\"0\" width=\"" << f.right - f.left << "\" height=\"" << f.bottom - f.top << "\" rx=\"3\"/>";
+    out << "<rect x=\"" << f.left << "\" y=\"0\" width=\"" << f.right - f.left << "\" height=\"" << f.bottom - f.top << "\" rx=\"3\""
+        << (f.closed ? " style=\"fill:var(--pr-box-fill)\"" : "") << "/>";
     const int tabW = static_cast<int>(kind.size()) * 7 + 16;
     out << "<path class=\"pr-frame-tab\" d=\"M" << f.left << ",0 H" << f.left + tabW << " V" << FRAME_HEAD - 6 << " L" << f.left + tabW - 6
         << "," << FRAME_HEAD << " H" << f.left << " Z\"/>";
     out << "<text class=\"pr-frame-label\" x=\"" << f.left + 8 << "\" y=\"" << FRAME_HEAD - 7 << "\">" << text::escapeXml(kind)
         << "</text>";
     const std::vector<std::string> said = conditionLines(f);
-    for (std::size_t l = 0; l < said.size(); ++l)  // more lines than one go down from the first, under the tab's height
-      out << "<text class=\"pr-frame-cond\" x=\"" << f.left + tabW + 10 << "\" y=\"" << FRAME_HEAD - 7 + static_cast<int>(l) * 14 << "\">"
-          << text::escapeXml(said[l]) << "</text>";
+    // a closed frame's label is in its body, centred, its last line on its row's line (DS-1024)
+    const int bodyY = f.closed ? s.rows[f.first].line - f.top + 4 - static_cast<int>(said.size() - 1) * 14 : 0;
+    for (std::size_t l = 0; l < said.size(); ++l) {  // more lines than one go down from the first, under the tab's height
+      if (f.closed)
+        out << "<text class=\"pr-frame-cond\" x=\"" << (f.left + f.right) / 2 << "\" y=\"" << bodyY + static_cast<int>(l) * 14
+            << "\" text-anchor=\"middle\">" << text::escapeXml(said[l]) << "</text>";
+      else
+        out << "<text class=\"pr-frame-cond\" x=\"" << f.left + tabW + 10 << "\" y=\"" << FRAME_HEAD - 7 + static_cast<int>(l) * 14 << "\">"
+            << text::escapeXml(said[l]) << "</text>";
+    }
     for (const SequenceDivider& d : f.dividers) {
       const int dy = d.y;  // in the lead reserved above its row
       out << "<line class=\"pr-frame-divider\" data-divider-row=\"" << d.row << "\" data-y=\"" << dy << "\" x1=\"" << f.left << "\" y1=\""
@@ -518,7 +526,9 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
           << dy - f.top + 13 << "\">[" << text::escapeXml(d.label) << "]</text>";
     }
     out << "</g>\n";
-  }
+  };
+  for (const SequenceFrame& f : s.frames)
+    if (!f.closed) frame(f);
   // lifelines
   for (const Lane& l : lanes) {
     const IrNode& n = *l.node;
@@ -542,6 +552,13 @@ std::string Svg::sequenceSvg(const Figure& figure) const {
              "\" text-anchor=\"middle\">" + text::escapeXml(n.label) + "</text></g>";
     }
     out << (n.href.empty() ? head : "<a href=\"" + text::escapeXml(n.href) + "\" class=\"pr-link\">" + head + "</a>") << "</g>\n";
+  }
+  // a closed frame over the lifelines, after an empty row of its own the script moves it by, as it moves a message's
+  for (const SequenceFrame& f : s.frames) {
+    if (!f.closed) continue;
+    out << "<g class=\"pr-row pr-ref-row\" data-row=\"" << f.first << "\" data-y=\"" << s.rows[f.first].top << "\" data-h=\""
+        << s.rows[f.first].bottom - s.rows[f.first].top << "\"></g>\n";
+    frame(f);
   }
   // rows: one group per message, positioned at its absolute y, movable by the script
   for (std::size_t at = 0; at < messages.size(); ++at) {
