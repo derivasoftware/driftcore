@@ -72,6 +72,9 @@ bool SequenceProjection::isClosed(const IrNode& n) { return n.kind == "frame" &&
 std::set<int> SequenceProjection::closedRows(const IrDocument& doc, const std::set<int>& messageRows, std::size_t bound) const {
   std::set<int> closed;
   for (const auto& n : doc.nodes) {
+    // a frame with no start is not drawn; one that names its lifelines and no row says what it cannot be (w2:pC, !110)
+    if (n.kind == "frame" && !n.over.empty() && n.span.first < 0)
+      throw std::invalid_argument("a closed frame of a sequence, over " + n.over.front() + ", names no row");
     if (!isClosed(n)) continue;
     const int row = n.span.first;
     const std::string at = "a closed frame of a sequence, at row " + std::to_string(row);

@@ -147,6 +147,7 @@ TEST(TestSequenceProjection, AClosedFrameOffARowOfItsOwnOrOverAnUnknownLifelineI
   };
   EXPECT_EQ(refused({1, 1}, {"a", "b"}, -1), "");
   EXPECT_EQ(refused({1, 2}, {"a"}, -1), "a closed frame of a sequence, at row 1, spans more than its own row");
+  EXPECT_EQ(refused({-1, -1}, {"b"}, -1), "a closed frame of a sequence, over b, names no row");
   EXPECT_EQ(refused({0, 0}, {"a"}, -1), "a closed frame of a sequence, at row 0, shares its row");
   EXPECT_EQ(refused({1, 1}, {"a"}, 1), "a closed frame of a sequence, at row 1, shares its row");
   EXPECT_EQ(refused({2, 2}, {"a"}, -1), "a closed frame of a sequence, at row 2, is past every row its document has");

@@ -39,7 +39,7 @@ class SequenceProjection {
   std::map<std::string, std::size_t> takeLaneOf() { return std::move(laneOf_); }
 
  private:
-  /// The rows of `doc`'s closed frames, the frames over named lifelines (DS-1024). One that spans more than one row,
+  /// The rows of `doc`'s closed frames, the frames over named lifelines (DS-1024). One that names no row, spans more than one row,
   /// stands on a row of `messageRows` or of another closed frame, at a row not below `bound`, or over a lifeline the
   /// sequence does not hold throws std::invalid_argument.
   std::set<int> closedRows(const IrDocument& doc, const std::set<int>& messageRows, std::size_t bound) const;

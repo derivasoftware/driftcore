@@ -349,7 +349,7 @@ package driftcore@drift {
         leftmost of those lifelines to the rightmost, the lifelines between them included and no other, widened for
         its label as any frame is. The SVG and the terminal draw it as a box with its kind in its tab or on its top and
         its label centred in its body, over the lifelines, which do not run through it. A frame round it holds it, and may start, end or divide at its row. A closed
-        frame that spans more than one row, shares its row with a message or another closed frame, is past every row
+        frame that names no row, spans more than one row, shares its row with a message or another closed frame, is past every row
         its document has, or names a lifeline its sequence lacks is refused with an error that says which. A sequence
         whose frames name no lifeline is laid out and drawn exactly as before. A row is numbered among the document's
         edges and its closed frames: a document with k closed frames may number its rows up to k past its edges.
