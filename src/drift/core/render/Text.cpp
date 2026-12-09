@@ -306,8 +306,20 @@ Grid Text::sequenceGrid(const Figure& figure) const {
     g.put(right, bottom, "\xE2\x94\x98", kMuted);
     // the first line on its top, any more under it, inside the frame (DS-904)
     const std::vector<std::string> head = f.labelLines.empty() ? std::vector<std::string>{f.node->label} : f.labelLines;
-    g.text(left + 1, top, " " + head[0] + " ", kMuted);
-    for (std::size_t l = 1; l < head.size(); ++l) g.text(left + 2, top + static_cast<int>(l), head[l], kMuted);
+    if (f.closed) {  // over the lifelines: its body blank, its kind on its top, its label centred in it (DS-1024)
+      for (int yy = top + 1; yy < bottom; ++yy)
+        for (int xx = left + 1; xx < right; ++xx) g.put(xx, yy, " ", kMuted);
+      const std::string& kind = f.node->classifier;
+      std::vector<std::string> said = head;
+      if (said[0].rfind(kind + " ", 0) == 0) said[0] = said[0].substr(kind.size() + 1);
+      g.text(left + 1, top, " " + kind + " ", kMuted);
+      const int last = s.rows[f.first].line, n = static_cast<int>(said.size());
+      for (int l = 0; l < n; ++l)
+        g.text((left + right) / 2 - static_cast<int>(text::characters(said[l])) / 2, last - (n - 1) + l, said[l], kMuted);
+    } else {
+      g.text(left + 1, top, " " + head[0] + " ", kMuted);
+      for (std::size_t l = 1; l < head.size(); ++l) g.text(left + 2, top + static_cast<int>(l), head[l], kMuted);
+    }
     for (const SequenceDivider& d : f.dividers) {
       const int yy = d.y;
       for (int xx = left + 1; xx < right; ++xx) g.put(xx, yy, "\xE2\x94\x84", kMuted);

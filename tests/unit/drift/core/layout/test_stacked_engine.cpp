@@ -124,4 +124,48 @@ TEST(TestStackedEngine, TheLastLanesSelfMessageFitsInTheWidth) {
   EXPECT_GE(p.width, p.lanes[1].centre + p.selfWidth + 40 * 8);
 }
 
+/// A closed frame stands on a row of its own (DS-1024, REQ-01326-1): a header and a body between the rows round it,
+/// from the leftmost to the rightmost lane it names and no wider than they need, a lane between them included.
+TEST(TestStackedEngine, AClosedFrameStandsOnItsOwnRowOverTheLanesItNames) {
+  drift::core::layout::SequenceGraph g;
+  g.lanes = {{4, false}, {4, false}, {4, false}, {4, false}};
+  g.messages = {{0, 1, 3, 0}, {1, 3, 3, 2}};
+  drift::core::layout::SequenceBlock ref{1, 1, 3, 5, {}, 0};
+  ref.over = {2, 1};
+  g.blocks = {ref};
+  const drift::core::layout::SequencePlacement p = svgEngine().place(g);
+  ASSERT_EQ(p.rows.size(), 3u);
+  ASSERT_EQ(p.blocks.size(), 1u);
+  EXPECT_LE(p.rows[0].bottom, p.rows[1].top);
+  EXPECT_LE(p.rows[1].top, p.blocks[0].top);
+  EXPECT_LT(p.blocks[0].top, p.rows[1].line);  // its header, then its body
+  EXPECT_LT(p.rows[1].line, p.blocks[0].bottom);
+  EXPECT_LE(p.blocks[0].bottom, p.rows[1].bottom);
+  EXPECT_LE(p.rows[1].bottom, p.rows[2].top);
+  EXPECT_LT(p.blocks[0].left, p.lanes[1].centre);
+  EXPECT_GT(p.blocks[0].left, p.lanes[0].centre);
+  EXPECT_GT(p.blocks[0].right, p.lanes[2].centre);
+  EXPECT_LT(p.blocks[0].right, p.lanes[3].centre);
+}
+
+/// A frame round a closed frame holds it (DS-1024): an alt that holds nothing else spans the lanes the closed frame
+/// stands over, round it, and an else may come right after it.
+TEST(TestStackedEngine, AFrameRoundAClosedFrameHoldsIt) {
+  drift::core::layout::SequenceGraph g;
+  g.lanes = {{4, false}, {4, false}, {4, false}};
+  g.messages = {{2, 0, 3, 1}};
+  drift::core::layout::SequenceBlock alt{0, 1, 3, 3, {1}, 4};
+  drift::core::layout::SequenceBlock ref{0, 0, 3, 5, {}, 0};
+  ref.over = {1, 2};
+  g.blocks = {alt, ref};
+  const drift::core::layout::SequencePlacement p = svgEngine().place(g);
+  ASSERT_EQ(p.blocks.size(), 2u);
+  EXPECT_LT(p.blocks[0].top, p.blocks[1].top);
+  EXPECT_LT(p.blocks[0].left, p.blocks[1].left);
+  EXPECT_GT(p.blocks[0].right, p.blocks[1].right);
+  ASSERT_EQ(p.blocks[0].dividers.size(), 1u);
+  EXPECT_GT(p.blocks[0].dividers[0].y, p.blocks[1].bottom);
+  EXPECT_LT(p.blocks[0].dividers[0].y, p.rows[1].line);
+}
+
 }  // namespace

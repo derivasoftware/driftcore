@@ -68,4 +68,15 @@ TEST(TestIrDocumentShape, JsonThatIsNoRenderIrIsRefusedInItsOwnWords) {
   EXPECT_EQ(said(R"({"nodes":[{"id":"a"}]})"), "");
 }
 
+/// A closed frame names the lifelines it stands over (DS-1024): read in the order written; a frame that names none has
+/// none, as every frame written before.
+TEST(TestIrDocument, AClosedFrameIsReadWithTheLifelinesItStandsOver) {
+  const auto doc = drift::core::render::IrDocument::parse(R"({"ir":1,"kind":"sequence","nodes":[
+    {"id":"r","kind":"frame","classifier":"ref","label":"ref SEQ_X","span":[0,0],"over":["b","a"]},
+    {"id":"f","kind":"frame","classifier":"alt","label":"alt","span":[0,0]}],"edges":[]})");
+  ASSERT_EQ(doc.nodes.size(), 2u);
+  EXPECT_EQ(doc.nodes[0].over, (std::vector<std::string>{"b", "a"}));
+  EXPECT_TRUE(doc.nodes[1].over.empty());
+}
+
 }  // namespace

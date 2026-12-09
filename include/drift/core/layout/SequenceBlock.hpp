@@ -18,6 +18,9 @@ struct SequenceBlock {
   std::vector<int> dividers;
   std::size_t dividerLength = 0;  ///< the longest of its elses' labels, in characters
   int lines = 1;  ///< the lines its condition is written on, last so a block written as before keeps one (DS-904)
+  /// the lanes a closed frame stands over (DS-1024): it holds no message, stands on its row alone (first == last) and
+  /// spans from the leftmost of them to the rightmost. Empty for a frame round the messages of its rows.
+  std::vector<std::size_t> over;
 };
 
 }  // namespace layout

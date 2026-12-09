@@ -29,6 +29,9 @@ struct IrNode {
   std::vector<std::string> sectionKinds;
   std::pair<int, int> span{-1, -1};                   ///< frame: first and last sequence row
   std::vector<std::pair<int, std::string>> dividers;  ///< frame: else sections
+  /// frame: the lifelines a closed frame stands over, by id; such a frame holds no message and stands on a row of its
+  /// own, its span that one row (DS-1024). Empty for a frame round the messages it spans.
+  std::vector<std::string> over;
   // which sections hold members and the letter a badge carries are the language's: Notation (driftcore L4, L6)
 };
 

@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -21,8 +22,10 @@ namespace render {
 class SequenceProjection {
  public:
   /// The lanes of `doc`, reading which of its nodes are lifelines and which are actors by `notation`. A message whose
-  /// row is negative or not below the document's edges, a frame's start or end or a divider at a row no message is drawn
-  /// at, and a frame that ends before it starts throw std::invalid_argument (REQ-00840-1).
+  /// row is negative or not below the document's edges and closed frames, a frame's start or end or a divider at a row where neither a
+  /// message nor a closed frame is drawn, and a frame that ends before it starts throw std::invalid_argument
+  /// (REQ-00840-1); so does a closed frame that is not on a row of its own or names a lifeline the document lacks
+  /// (REQ-01326-1).
   SequenceProjection(const IrDocument& doc, const Notation& notation);
   // a temporary document is refused: what is kept beside the graph points into it (DS-864)
   SequenceProjection(const IrDocument&& doc, const Notation& notation) = delete;
@@ -36,6 +39,15 @@ class SequenceProjection {
   std::map<std::string, std::size_t> takeLaneOf() { return std::move(laneOf_); }
 
  private:
+  /// The rows of `doc`'s closed frames, the frames over named lifelines (DS-1024). One that names no row, spans more than one row,
+  /// stands on a row of `messageRows` or of another closed frame, at a row not below `bound`, or over a lifeline the
+  /// sequence does not hold throws std::invalid_argument.
+  std::set<int> closedRows(const IrDocument& doc, const std::set<int>& messageRows, std::size_t bound) const;
+  /// How many closed frames `doc` holds: each stands on a row of its own, so a sequence has that many rows more.
+  static std::size_t closedCount(const IrDocument& doc);
+  /// Whether `n` is a closed frame: a frame over named lifelines, with a start (DS-1024).
+  static bool isClosed(const IrNode& n);
+
   layout::SequenceGraph graph_;
   std::vector<const IrNode*> lanes_;
   std::vector<const IrEdge*> messages_;
