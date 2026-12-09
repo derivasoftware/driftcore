@@ -17,9 +17,7 @@ Workspace::Workspace(std::vector<Root> roots) : roots_(std::move(roots)) {
     if (!QualifiedNames::isRootName(roots_[i].name))
       throw std::invalid_argument("the root of " + roots_[i].folder + " is named '" + roots_[i].name +
                                   "', which no written name can reach: a root's name is not empty and holds no space, @ or colon");
-    std::filesystem::path folder = std::filesystem::weakly_canonical(std::filesystem::absolute(roots_[i].folder));
-    if (!folder.has_filename()) folder = folder.parent_path();  // `x/` is the folder x
-    folders_.push_back(folder);
+    folders_.push_back(normalFolder(roots_[i].folder));
     for (std::size_t j = 0; j < i; ++j) {
       if (roots_[j].name == roots_[i].name)
         throw std::invalid_argument("two roots are named " + roots_[i].name + ": " + roots_[j].folder + " and " + roots_[i].folder +
@@ -29,6 +27,12 @@ Workspace::Workspace(std::vector<Root> roots) : roots_(std::move(roots)) {
                                     "; its files would be of either");
     }
   }
+}
+
+std::filesystem::path Workspace::normalFolder(const std::string& folder) {
+  std::filesystem::path normal = std::filesystem::weakly_canonical(std::filesystem::absolute(folder));
+  if (!normal.has_filename()) normal = normal.parent_path();  // `x/` is the folder x
+  return normal;
 }
 
 std::optional<std::size_t> Workspace::rootOf(const std::string& path) const {

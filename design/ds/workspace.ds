@@ -131,6 +131,7 @@ package driftcore@drift {
       - roots_: std::vector<Root>
       - folders_: std::vector<std::filesystem::path>                // each root's folder, absolute and normal, made once
       + Workspace(roots: std::vector<Root>) fails InvalidArgument   // none, a name no written name reaches, two of one name or one folder
+      + static normalFolder(folder: std::string) -> std::filesystem::path   // absolute and normal, x/ is x: how roots' folders compare
       + roots() -> std::vector<Root>
       + own() -> Root                                               // the first given
       + rootOf(path: std::string) -> std::optional<std::size_t>      // the deepest root it lies in; none outside every root

@@ -25,6 +25,10 @@ class Workspace {
   /// and normal here, once.
   explicit Workspace(std::vector<Root> roots);
 
+  /// A folder in the form roots are compared in: absolute and normal (std::filesystem::weakly_canonical), `x/` the
+  /// folder x. Two spellings of one folder give one path, so a tool that dedupes the folders it is given before making
+  /// a Workspace does it by the workspace's own rule (DS-1012).
+  static std::filesystem::path normalFolder(const std::string& folder);
   const std::vector<Root>& roots() const { return roots_; }
   /// The reader's own root: the first given.
   const Root& own() const { return roots_.front(); }
