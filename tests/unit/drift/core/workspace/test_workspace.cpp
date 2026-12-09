@@ -35,4 +35,15 @@ TEST(TestWorkspace, RefusesARootNoNameReachesAndTwoRootsOfOneFolder) {
   EXPECT_NO_THROW(Workspace({{"one", "x"}, {"two", "x/inner"}}));  // a root inside another is two folders
 }
 
+/// A folder however it is written, with a trailing separator or through `..`, is one normal folder: the form two roots
+/// are told apart by, which a tool dedupes its folders with (DS-1012).
+TEST(TestWorkspace, OneFolderHoweverWrittenIsOneNormalFolder) {
+  EXPECT_EQ(Workspace::normalFolder("x"), Workspace::normalFolder("x/"));
+  EXPECT_EQ(Workspace::normalFolder("x"), Workspace::normalFolder("y/../x"));
+  EXPECT_EQ(Workspace::normalFolder("x"), Workspace::normalFolder("./x"));
+  EXPECT_NE(Workspace::normalFolder("x"), Workspace::normalFolder("x/inner"));
+  EXPECT_TRUE(Workspace::normalFolder("x").is_absolute());
+  EXPECT_EQ(Workspace::normalFolder("x").filename(), "x");
+}
+
 }  // namespace
