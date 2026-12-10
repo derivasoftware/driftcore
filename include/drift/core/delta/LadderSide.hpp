@@ -52,7 +52,7 @@ class LadderSide {
   std::vector<Neighbour> nbs_;             // grouped by row, sorted within
   std::vector<std::uint32_t> nbStart_;     // by row: where its neighbours start; one past the last row at the end
 
-  std::uint64_t semantic(std::uint32_t row, std::uint32_t& out_count) const;   // hash of its semantic fields
+  std::uint32_t semanticFields(std::uint32_t row) const;                        // how many it has, for the weight
   void hashSubtree(std::uint32_t row);                                           // content_ and weight_, children first
   void indexNeighbours();
 };

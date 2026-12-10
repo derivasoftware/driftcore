@@ -3,7 +3,8 @@
 #include <algorithm>
 #include <utility>
 
-#include "drift/core/delta/Hash64.hpp"
+#include "drift/core/delta/FieldClasses.hpp"
+#include "drift/core/delta/FieldHash.hpp"
 #include "drift/core/facts/Containment.hpp"
 #include "drift/core/facts/FieldClass.hpp"
 
@@ -34,11 +35,9 @@ LadderSide::LadderSide(const facts::FactBase& facts, const IMatchHints& hints) :
     if (parent != facts::FactBase::none()) {
       ordered_[row] = facts_.childrenOf(facts_.kindOf(parent)) == facts::Containment::Ordered ? 1 : 0;
     }
-    std::uint32_t count = 0;
     // An ordered child's key is its position, so its name says nothing of what it is: kind and fields only.
-    std::uint64_t h = Hash64::text(Hash64::kSeed, kind(row));
-    h = Hash64::text(h, ordered_[row] != 0 ? std::string_view() : std::string_view(name_[row]));
-    signature_[row] = Hash64::finish(Hash64::number(h, semantic(row, count)));
+    const std::string_view name = ordered_[row] != 0 ? std::string_view() : std::string_view(name_[row]);
+    signature_[row] = FieldHash::mix(FieldHash::of(facts_, row, FieldClasses::semantic()), FieldHash::text(name));
   }
   for (std::uint32_t row : byKey_) {
     if (facts_.parentOf(row) == facts::FactBase::none()) hashSubtree(row);
@@ -65,26 +64,21 @@ std::vector<std::uint32_t> LadderSide::orderedChildren(std::uint32_t row) const 
   return out;
 }
 
-std::uint64_t LadderSide::semantic(std::uint32_t row, std::uint32_t& out_count) const {
-  std::vector<std::pair<std::string_view, std::string_view>> fields;
-  for (const auto& [field, text] : facts_.values(row)) {
-    if (facts_.classOf(field) == facts::FieldClass::Semantic) fields.emplace_back(facts_.fieldName(field), text);
+std::uint32_t LadderSide::semanticFields(std::uint32_t row) const {
+  std::uint32_t count = 0;
+  for (const auto& value : facts_.values(row)) {
+    if (facts_.classOf(value.first) == facts::FieldClass::Semantic) ++count;
   }
-  std::sort(fields.begin(), fields.end());
-  std::uint64_t h = Hash64::kSeed;
-  for (const auto& [field, text] : fields) h = Hash64::text(Hash64::text(h, field), text);
-  out_count = static_cast<std::uint32_t>(fields.size());
-  return h;
+  return count;
 }
 
 void LadderSide::hashSubtree(std::uint32_t row) {
   // Children first; a tree's depth is the model's nesting, a handful of levels.
   for (std::uint32_t child : facts_.children(row)) hashSubtree(child);
-  std::uint32_t fields = 0;
-  std::uint64_t h = Hash64::text(Hash64::kSeed, kind(row));
-  h = Hash64::number(h, static_cast<std::uint64_t>(perspective(row)));
-  h = Hash64::number(h, semantic(row, fields));
-  std::uint32_t w = fields;
+  // Kind and semantic fields, perspective, then the children: keyed by name, ordered in order; never its own key.
+  std::uint64_t h = FieldHash::mix(FieldHash::of(facts_, row, FieldClasses::semantic()),
+                                   static_cast<std::uint64_t>(perspective(row)));
+  std::uint32_t w = semanticFields(row);
   std::vector<std::pair<std::string_view, std::uint64_t>> keyed;
   std::vector<std::uint64_t> inOrder;
   for (std::uint32_t child : facts_.children(row)) {
@@ -96,11 +90,11 @@ void LadderSide::hashSubtree(std::uint32_t row) {
     }
   }
   std::sort(keyed.begin(), keyed.end());
-  h = Hash64::number(h, keyed.size());
-  for (const auto& [name, child] : keyed) h = Hash64::number(Hash64::text(h, name), child);
-  h = Hash64::number(h, inOrder.size());
-  for (std::uint64_t child : inOrder) h = Hash64::number(h, child);
-  content_[row] = Hash64::finish(h);
+  h = FieldHash::mix(h, keyed.size());
+  for (const auto& [name, child] : keyed) h = FieldHash::mix(FieldHash::mix(h, FieldHash::text(name)), child);
+  h = FieldHash::mix(h, inOrder.size());
+  for (std::uint64_t child : inOrder) h = FieldHash::mix(h, child);
+  content_[row] = h;
   weight_[row] = w;
 }
 
