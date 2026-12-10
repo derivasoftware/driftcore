@@ -110,6 +110,11 @@ package driftcore {
           kind: library
         }
       }
+      module delta {                        // what changed between two versions, from their facts (DS-1036)
+        interface delta {
+          kind: library
+        }
+      }
     }
   }
 }
