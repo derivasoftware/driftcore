@@ -51,11 +51,14 @@ class Patch {
   /// entry not whole keeps the earlier kind and parent, and gives none() for them.
   std::uint32_t written() const noexcept { return key_.size(); }
   std::uint32_t writtenKey(std::uint32_t i) const { return key_[i]; }
-  std::uint32_t writtenKind(std::uint32_t i) const { return writtenWhole(i) ? kind_[whole_[i]] : none(); }
-  std::uint32_t writtenParent(std::uint32_t i) const { return writtenWhole(i) ? parent_[whole_[i]] : none(); }
+  std::uint32_t writtenKind(std::uint32_t i) const;
+  std::uint32_t writtenParent(std::uint32_t i) const;
   /// Whether it holds every field of the entity it writes; otherwise the entity keeps its kind, parent and field names
   /// in order and it holds only the fields whose text changed, by position.
-  bool writtenWhole(std::uint32_t i) const { return whole_[i] != none(); }
+  bool writtenWhole(std::uint32_t i) const noexcept { return rankOf(whole_, i) != none(); }
+  /// Whether the key written just before it is another than in the earlier version, and which: out_key, none() at
+  /// the top. An entry that keeps it holds none.
+  bool writtenBefore(std::uint32_t i, std::uint32_t& out_key) const noexcept;
   /// What it holds of an entity's fields: (field name, text) ids in the later version's order when whole, else
   /// (position, text) ids of the fields whose text changed.
   std::vector<std::pair<std::uint32_t, std::uint32_t>> writtenValues(std::uint32_t i) const;
@@ -79,6 +82,8 @@ class Patch {
   /// Whether an entity is written alike in both: kind, parent, its fields in order and the key written before it.
   static bool same(const drift::core::facts::FactBase& before, std::uint32_t b, const drift::core::facts::FactBase& after, std::uint32_t a);
   static std::uint32_t idOf(drift::core::memory::Strings& out_names, std::string_view text);  ///< none() for ""
+  /// Where i stands among the ascending entries of a sparse column; none() when it is not one.
+  static std::uint32_t rankOf(const drift::core::memory::Column<std::uint32_t>& entries, std::uint32_t i) noexcept;
   static std::vector<Record> relationRecords(const drift::core::facts::FactBase& facts, drift::core::memory::Strings& out_names);
   static std::vector<Record> findingRecords(const drift::core::facts::FactBase& facts, drift::core::memory::Strings& out_names);
   /// The records only one side holds, each as many times as that side holds it more: out_gone and out_come.
@@ -97,10 +102,12 @@ class Patch {
   drift::core::memory::Column<std::uint8_t> fieldClass_;
   drift::core::memory::Column<std::uint32_t> removed_;         // keys only the earlier holds, by id
   drift::core::memory::Column<std::uint32_t> key_;             // entities written, in the later's order
-  drift::core::memory::Column<std::uint32_t> kind_;            // of the whole entries only
+  drift::core::memory::Column<std::uint32_t> kind_;            // by whole_'s row
   drift::core::memory::Column<std::uint32_t> parent_;
-  drift::core::memory::Column<std::uint32_t> before_;          // the key written just before it, or none()
-  drift::core::memory::Column<std::uint32_t> whole_;          // its row in kind_ and parent_, or none(): only the fields changed
+  drift::core::memory::Column<std::uint32_t> movedAt_;         // entries whose key before changed, ascending
+  drift::core::memory::Column<std::uint32_t> before_;          // that key, or none() at the top, by movedAt_'s row
+  drift::core::memory::Column<std::uint32_t> whole_;           // entries holding every field, ascending; the rest
+                                                               // hold only the fields changed, by position
   drift::core::memory::Column<std::uint32_t> valueEnd_;        // entity i's values end here
   drift::core::memory::Column<std::uint32_t> valueField_;      // field name (or position), text
   drift::core::memory::Column<std::uint32_t> valueText_;

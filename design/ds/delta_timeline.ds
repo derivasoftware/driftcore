@@ -116,7 +116,7 @@ package driftcore@drift {
         Owner, 2026-12-11 (roadmap §1.5 and step 5): 333 whole versions are ~1.7 GB in the POC's Python and not
         viable in C++; one base plus patches, every text held once, is under 10 MB. A generated history of the same
         size stands for it in the test; driftspec's own history is measured on the MR (DS-1039: 339 readable
-        versions, 9.5 MB).
+        versions, 9.2 MB with the last version held).
     }
 
     verification VER-01313-1 {
@@ -141,10 +141,11 @@ package driftcore@drift {
       - fieldClass_: driftcore@drift@core::memory::Column<std::uint8_t>
       - removed_: driftcore@drift@core::memory::Column<std::uint32_t>         // keys only the earlier holds, by id
       - key_: driftcore@drift@core::memory::Column<std::uint32_t>             // entities written, in the later's order: key, kind, parent
-      - kind_: driftcore@drift@core::memory::Column<std::uint32_t>             // of the whole entries only
+      - kind_: driftcore@drift@core::memory::Column<std::uint32_t>             // by whole_'s row
       - parent_: driftcore@drift@core::memory::Column<std::uint32_t>
-      - before_: driftcore@drift@core::memory::Column<std::uint32_t>          // the key written just before it, or none
-      - whole_: driftcore@drift@core::memory::Column<std::uint32_t>           // its row in kind_ and parent_, or none: only the fields changed, by position
+      - movedAt_: driftcore@drift@core::memory::Column<std::uint32_t>         // entries whose key before changed, ascending
+      - before_: driftcore@drift@core::memory::Column<std::uint32_t>          // that key, or none at the top, by movedAt_'s row
+      - whole_: driftcore@drift@core::memory::Column<std::uint32_t>           // entries holding every field, ascending; the rest only the fields changed, by position
       - valueEnd_: driftcore@drift@core::memory::Column<std::uint32_t>        // entity i's values end here
       - valueField_: driftcore@drift@core::memory::Column<std::uint32_t>      // field name, text
       - valueText_: driftcore@drift@core::memory::Column<std::uint32_t>
@@ -170,6 +171,7 @@ package driftcore@drift {
       + writtenKind(i: std::uint32_t) -> std::uint32_t
       + writtenParent(i: std::uint32_t) -> std::uint32_t
       + writtenWhole(i: std::uint32_t) -> bool
+      + writtenBefore(i: std::uint32_t, out_key: std::uint32_t) -> bool   // false when the key before it is the earlier's
       + writtenValues(i: std::uint32_t) -> std::vector<std::pair<std::uint32_t, std::uint32_t>>   // (name, text) when whole, else (position, text)
       + valuesOf(i: std::uint32_t, earlier: std::vector<std::pair<std::uint32_t, std::uint32_t>>) -> std::vector<std::pair<std::uint32_t, std::uint32_t>> fails InvalidArgument
       + writtenOf(key: std::uint32_t) -> std::uint32_t        // a walk of what it writes
@@ -181,6 +183,7 @@ package driftcore@drift {
       - static frames(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings, out_patch: Patch) -> void
       - static same(before: driftcore@drift@core::facts::FactBase, b: std::uint32_t, after: driftcore@drift@core::facts::FactBase, a: std::uint32_t) -> bool   // kind, parent, fields in order, the key before it
       - static idOf(out_names: driftcore@drift@core::memory::Strings, text: std::string_view) -> std::uint32_t
+      - static rankOf(entries: driftcore@drift@core::memory::Column<std::uint32_t>, i: std::uint32_t) -> std::uint32_t
       - static relationRecords(facts: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings) -> std::vector<Record>
       - static findingRecords(facts: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings) -> std::vector<Record>
       - static counted(before: std::vector<Record>, after: std::vector<Record>, out_gone: std::vector<Record>, out_come: std::vector<Record>) -> void

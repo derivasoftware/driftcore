@@ -92,10 +92,9 @@ void Snapshot::advanceEntities(const Patch& patch) {
   // every key either side names, to index dense tables by
   std::uint32_t bound = 0;
   for (const std::uint32_t key : key_) bound = std::max(bound, key + 1);
-  for (std::uint32_t i = 0; i < patch.key_.size(); ++i) {
-    bound = std::max(bound, patch.key_[i] + 1);
+  for (std::uint32_t i = 0; i < patch.key_.size(); ++i) bound = std::max(bound, patch.key_[i] + 1);
+  for (std::uint32_t i = 0; i < patch.before_.size(); ++i)
     if (patch.before_[i] != kNone) bound = std::max(bound, patch.before_[i] + 1);
-  }
   for (std::uint32_t i = 0; i < patch.removed_.size(); ++i) bound = std::max(bound, patch.removed_[i] + 1);
   std::vector<std::uint8_t> rewritten(bound, 0);  // removed or written by the patch
   for (std::uint32_t i = 0; i < patch.removed_.size(); ++i) rewritten[patch.removed_[i]] = 1;
@@ -114,7 +113,15 @@ void Snapshot::advanceEntities(const Patch& patch) {
   for (std::uint32_t e = 0; e < rows; ++e) rowOf[key_[e]] = e;
   for (std::uint32_t e = 0; e < rows; ++e)
     if (rewritten[key_[e]] == 0) follow(e == 0 ? kNone : key_[e - 1], e);
-  for (std::uint32_t i = 0; i < patch.key_.size(); ++i) follow(patch.before_[i], kWritten | i);
+  for (std::uint32_t i = 0; i < patch.key_.size(); ++i) {
+    std::uint32_t before = kNone;
+    if (!patch.writtenBefore(i, before)) {  // the same key before it as here
+      const std::uint32_t row = rowOf[patch.key_[i]];
+      if (row == kNone) throw std::invalid_argument("Snapshot::advance: a patch not taken from this version");
+      before = row == 0 ? kNone : key_[row - 1];
+    }
+    follow(before, kWritten | i);
+  }
 
   Snapshot moved;
   moved.key_.reserve(expected);
@@ -164,6 +171,7 @@ void Snapshot::advanceEntities(const Patch& patch) {
   valueEnd_ = std::move(moved.valueEnd_);
   valueField_ = std::move(moved.valueField_);
   valueText_ = std::move(moved.valueText_);
+  for (auto* ids : {&key_, &kind_, &parent_, &valueEnd_, &valueField_, &valueText_}) ids->shrink_to_fit();
 }
 
 void Snapshot::advanceRelations(const Patch& patch) {
@@ -188,6 +196,7 @@ void Snapshot::advanceRelations(const Patch& patch) {
     throw std::invalid_argument("Snapshot::advance: a patch not taken from this version");
   kept.insert(kept.end(), come.begin(), come.end());
   relation_ = std::move(kept);
+  relation_.shrink_to_fit();
 }
 
 void Snapshot::advanceFindings(const Patch& patch) {
@@ -216,6 +225,7 @@ void Snapshot::advanceFindings(const Patch& patch) {
     throw std::invalid_argument("Snapshot::advance: a patch not taken from this version");
   for (Finding& finding : come) kept.push_back(std::move(finding));
   finding_ = std::move(kept);
+  finding_.shrink_to_fit();
 }
 
 void Snapshot::write(const Strings& names, FactBase& out_facts) const {

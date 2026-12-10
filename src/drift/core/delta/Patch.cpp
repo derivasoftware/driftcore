@@ -47,7 +47,7 @@ bool Patch::empty() const noexcept {
 std::size_t Patch::bytes() const noexcept {
   std::size_t total = 0;
   for (const auto* column : {&kindWord_, &relationWord_, &fieldKind_, &fieldWord_, &removed_, &key_, &kind_, &parent_,
-                             &before_, &whole_, &valueEnd_, &valueField_, &valueText_, &relation_, &finding_, &bound_,
+                             &movedAt_, &before_, &whole_, &valueEnd_, &valueField_, &valueText_, &relation_, &finding_, &bound_,
                              &frame_})
     total += column->capacityRows() * sizeof(std::uint32_t);
   for (const auto* column : {&kindShape_, &relationDerived_, &fieldClass_}) total += column->capacityRows();
@@ -65,6 +65,30 @@ std::uint32_t Patch::writtenOf(std::uint32_t key) const noexcept {
   for (std::uint32_t i = 0; i < key_.size(); ++i)
     if (key_[i] == key) return i;
   return none();
+}
+
+std::uint32_t Patch::rankOf(const drift::core::memory::Column<std::uint32_t>& entries, std::uint32_t i) noexcept {
+  const std::uint32_t* begin = entries.data();
+  const std::uint32_t* end = begin + entries.size();
+  const std::uint32_t* at = std::lower_bound(begin, end, i);
+  return at != end && *at == i ? static_cast<std::uint32_t>(at - begin) : none();
+}
+
+std::uint32_t Patch::writtenKind(std::uint32_t i) const {
+  const std::uint32_t row = rankOf(whole_, i);
+  return row == none() ? none() : kind_[row];
+}
+
+std::uint32_t Patch::writtenParent(std::uint32_t i) const {
+  const std::uint32_t row = rankOf(whole_, i);
+  return row == none() ? none() : parent_[row];
+}
+
+bool Patch::writtenBefore(std::uint32_t i, std::uint32_t& out_key) const noexcept {
+  const std::uint32_t row = rankOf(movedAt_, i);
+  if (row == none()) return false;
+  out_key = before_[row];
+  return true;
 }
 
 std::vector<std::pair<std::uint32_t, std::uint32_t>> Patch::valuesOf(
@@ -121,7 +145,11 @@ void Patch::entities(const FactBase& before, const FactBase& after, Strings& out
     const std::uint32_t b = before.entityOf(after.key(a));
     if (b != none() && same(before, b, after, a)) continue;
     out_patch.key_.push(out_names.intern(after.key(a)));
-    out_patch.before_.push(a == 0 ? none() : out_names.intern(after.key(a - 1)));
+    const bool keptBefore = b != none() && (b == 0) == (a == 0) && (a == 0 || before.key(b - 1) == after.key(a - 1));
+    if (!keptBefore) {  // the key before it, held only where it is another than in the earlier version
+      out_patch.movedAt_.push(out_patch.key_.size() - 1);
+      out_patch.before_.push(a == 0 ? none() : out_names.intern(after.key(a - 1)));
+    }
     const auto afterValues = after.values(a);
     bool whole = true;
     if (b != none() && before.kindName(before.kindOf(b)) == after.kindName(after.kindOf(a)) &&
@@ -136,8 +164,8 @@ void Patch::entities(const FactBase& before, const FactBase& after, Strings& out
           out_patch.valueText_.push(out_names.intern(afterValues[j].second));
         }
     }
-    out_patch.whole_.push(whole ? out_patch.kind_.size() : none());
     if (whole) {
+      out_patch.whole_.push(out_patch.key_.size() - 1);
       out_patch.kind_.push(out_names.intern(after.kindName(after.kindOf(a))));
       out_patch.parent_.push(idOf(out_names, after.parentKey(a)));
     }
