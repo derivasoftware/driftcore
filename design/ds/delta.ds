@@ -2,7 +2,11 @@
 // their facts (drift::core::facts) and knowing no tool. The roadmap's step 2 (driftcore-delta-roadmap.md, Owner's GO
 // 2026-12-11); the ladder that pairs what moved (DS-1037, w2:pK) is built on the same hash.
 //
-// This first part is the one hash the delta and the ladder share (w2:pK and w2:pS, agreed with code-f3): an entity's
+// The print and the delta: a version reduced to what tells what changed, taken once from its sealed facts, and the
+// delta between two prints, keyed by identity key. Keys are text across versions and ids a run's: two prints compare
+// in one id space made with Strings::absorb (Owner, decision 2).
+//
+// The first part is the one hash the delta and the ladder share (w2:pK and w2:pS, agreed with code-f3): an entity's
 // fields of the classes asked, by field name, with its kind and without its key, and the mix every larger hash is built
 // with. 64 bits, FNV-1a over length-prefixed texts with a splitmix64 finish, the same on every platform and run.
 
@@ -37,6 +41,62 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-01406-1 {
+      tags: delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall give what changed between two versions of a model from their facts, by identity key, entities added, removed, changed with the fields that changed and moved, and relations and findings added and removed, counted
+      text:
+        A tool hands the facts of two versions of its model. The core reduces each to a print that outlives the
+        facts and gives the delta between two prints, knowing no kind. An entity is matched by its key. One only in
+        the later version is added, one only in the earlier removed. One whose content changed, its fields of every
+        class but cosmetic, its kind or its parent, is changed, with the names of the fields whose text changed,
+        appeared or went, and kind or parent named when those changed. One whose content is the same and whose
+        cosmetic fields, where it is written, changed is moved. Relations are compared as counted multisets of their
+        kind, ends and qualifier, each kept with its derived mark; findings as counted multisets of their code,
+        severity, subject, message and bound keys, without their place. Every list is in byte order of its keys, so
+        two versions give one delta whatever order their facts were written in. The delta tells whether anything
+        changed but where things are written.
+      rationale:
+        Owner, 2026-12-11 (delta roadmap step 2): the delta at reload, made model-agnostic. w2:pS's spike gave the
+        same delta exactly on all 331 MR deltas of driftspec's design/ from a print of ds's export; the core takes it
+        from the facts every tool fills, so any tool that fills a fact base gets a delta at reload with no delta code
+        of its own. Moved is kept apart because most of a reload's changed ids are lines shifting in an edited file.
+      verification VER-01406-1 {
+        status: draft
+        @requirement REQ-01406-1
+        title: Integration tests confirm two versions written in different orders give their entities added, removed, changed with their fields and kind and moved, relations counted with their derived mark and findings without place, and a version compared with itself gives no change
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_model_deltas.cpp::TestModelDeltas.TwoVersionsGiveWhatChangedBetweenThem
+          tests/integration/drift/core/delta/test_model_deltas.cpp::TestModelDeltas.AVersionComparedWithItselfHoldsNoChange
+      }
+    }
+
+    requirement REQ-01407-1 {
+      tags: delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall write a model's delta through a sink as one record, its fields in byte order and every list in the order of its keys
+      text:
+        The delta is written into any sink of emit as one record: entities, with their lists added, changed,
+        moved and removed; findings and relations, each with their lists added and removed. A changed entity carries
+        its key, kind and fields; a relation its kind, ends, qualifier, derived mark and count; a finding its code,
+        severity, subject, message, bound keys and count. Every record's fields are in byte order, as a sink asks,
+        and an empty list is written empty, so a reader finds every field in every delta.
+      rationale:
+        Owner, 2026-12-11 (delta roadmap step 2): the delta has a JSON form through emit, which ds's reload hands to
+        Python and the viewer reads.
+      verification VER-01407-1 {
+        status: draft
+        @requirement REQ-01407-1
+        title: An integration test confirms a delta is written as JSON through a sink with its fields in byte order and its lists in key order
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_model_deltas.cpp::TestModelDeltas.TheDeltaIsWrittenAsJsonThroughASink
+      }
+    }
+
     // Which field classes a hash reads.
     class FieldClasses <<==, !=>> {
       @requirement REQ-01405-1
@@ -64,11 +124,83 @@ package driftcore@drift {
       - static fnv(hash: std::uint64_t, bytes: const void*, size: std::size_t) -> std::uint64_t
       - static finish(x: std::uint64_t) -> std::uint64_t        // splitmix64
     }
+
+    // A version reduced to what tells what changed, taken once from its sealed facts.
+    class Print {
+      @requirement REQ-01406-1
+      - names_: driftcore@drift@core::memory::Strings
+      - key_: std::vector<NameId>
+      - kind_: std::vector<NameId>
+      - parent_: std::vector<NameId>
+      - content_: std::vector<std::uint64_t>                    // every class but cosmetic, with kind and parent
+      - cosmetic_: std::vector<std::uint64_t>                   // where it is written
+      - fieldBegin_: std::vector<std::uint32_t>
+      - fieldName_: std::vector<NameId>                         // content fields by name
+      - fieldHash_: std::vector<std::uint64_t>
+      - relation_: std::vector<Relation>                        // kind, from, to, qualifier, derived
+      - finding_: std::vector<Finding>                          // code, severity, subject, message, bound keys
+      + Print(facts: driftcore@drift@core::facts::FactBase) fails InvalidArgument   // a base not sealed
+      + static diff(before: Print, after: Print) -> ModelDelta  // one id space by Strings::absorb, one pass
+      + entities() -> std::size_t
+      + relations() -> std::size_t
+      + findings() -> std::size_t
+      - static fieldsChanged(before: Print, b: std::size_t, after: Print, a: std::size_t) -> std::vector<std::string>
+      - static split(joined: std::string_view) -> std::vector<std::string>
+    }
+
+    // What changed between two versions, keyed by identity key.
+    class ModelDelta {
+      @requirement REQ-01406-1
+      @requirement REQ-01407-1
+      + added: std::vector<std::string>
+      + removed: std::vector<std::string>
+      + changed: std::vector<EntityChange>
+      + moved: std::vector<std::string>
+      + relationsAdded: std::vector<RelationChange>
+      + relationsRemoved: std::vector<RelationChange>
+      + findingsAdded: std::vector<FindingChange>
+      + findingsRemoved: std::vector<FindingChange>
+      + unchanged() -> bool                                     // nothing but moves
+      + emit(sink: driftcore@drift@core::emit::ISink) -> void
+      - static keys(sink: driftcore@drift@core::emit::ISink, keys: std::vector<std::string>) -> void
+      - static relations(sink: driftcore@drift@core::emit::ISink, relations: std::vector<RelationChange>) -> void
+      - static findings(sink: driftcore@drift@core::emit::ISink, findings: std::vector<FindingChange>) -> void
+    }
+
+    // An entity whose content changed.
+    dataclass EntityChange {
+      @requirement REQ-01406-1
+      + key: std::string
+      + kind: std::string
+      + fields: std::vector<std::string>
+    }
+
+    // A relation added or removed, counted.
+    dataclass RelationChange {
+      @requirement REQ-01406-1
+      + kind: std::string
+      + from: std::string
+      + to: std::string
+      + qualifier: std::string
+      + derived: bool
+      + count: std::uint32_t
+    }
+
+    // A finding added or removed, counted, without its place.
+    dataclass FindingChange {
+      @requirement REQ-01406-1
+      + code: std::string
+      + severity: std::string
+      + subject: std::string
+      + message: std::string
+      + bound: std::vector<std::string>
+      + count: std::uint32_t
+    }
   }
   }
 }
 
-// The delta module: the hash the delta and the ladder share (DS-1036).
+// The delta module: the hash, the print and the delta (DS-1036).
 diagram CL_DeltaNamespace {
   kind: class
   include: driftcore@drift@core::delta::*

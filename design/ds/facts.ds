@@ -251,6 +251,7 @@ package driftcore@drift {
       + field(kind: std::string_view, name: std::string_view, fieldClass: FieldClass) -> std::uint32_t fails InvalidArgument
       + entity(key: std::string_view, kind: std::string_view, parent: std::string_view) -> std::uint32_t fails InvalidArgument
       + value(key: std::string_view, field: std::string_view, text: std::string_view) -> void fails InvalidArgument
+      + value(entity: std::uint32_t, field: std::uint32_t, text: std::string_view) -> void fails InvalidArgument   // by rows, no key looked up again (DS-1036)
       + relation(kind: std::string_view, from: std::string_view, to: std::string_view, qualifier: std::string_view) -> std::uint32_t fails InvalidArgument
       + finding(code: std::string_view, severity: std::string_view, subject: std::string_view, bound: std::vector<std::string_view>, message: std::string_view, place: std::string_view) -> std::uint32_t
       + frame(frame: Frame) -> void
@@ -260,6 +261,7 @@ package driftcore@drift {
       + kindNamed(name: std::string_view) -> std::uint32_t                    // none when undeclared
       + relationKindNamed(name: std::string_view) -> std::uint32_t
       + fieldNamed(kind: std::string_view, name: std::string_view) -> std::uint32_t
+      + fieldOf(kind: std::uint32_t, name: std::string_view) -> std::uint32_t   // by the kind's row; none when it declares none
       + kinds() -> std::uint32_t
       + kindName(kind: std::uint32_t) -> std::string_view
       + perspectiveOf(kind: std::uint32_t) -> Perspective
@@ -293,6 +295,20 @@ package driftcore@drift {
       + subject(finding: std::uint32_t) -> std::string_view
       + boundKeys(finding: std::uint32_t) -> std::vector<std::string_view>
       + message(finding: std::uint32_t) -> std::string_view
+      + kindNameId(kind: std::uint32_t) -> std::uint32_t                    // the ids in names() of the texts above (DS-1036)
+      + fieldNameId(field: std::uint32_t) -> std::uint32_t
+      + relationKindNameId(relationKind: std::uint32_t) -> std::uint32_t
+      + keyId(entity: std::uint32_t) -> std::uint32_t
+      + parentKeyId(entity: std::uint32_t) -> std::uint32_t                 // none at the top
+      + valueIds(entity: std::uint32_t) -> std::vector<std::pair<std::uint32_t, std::uint32_t>>   // (field, text id)
+      + fromId(relation: std::uint32_t) -> std::uint32_t
+      + toId(relation: std::uint32_t) -> std::uint32_t
+      + qualifierId(relation: std::uint32_t) -> std::uint32_t               // none when nothing qualifies it
+      + codeId(finding: std::uint32_t) -> std::uint32_t
+      + severityId(finding: std::uint32_t) -> std::uint32_t
+      + subjectId(finding: std::uint32_t) -> std::uint32_t                  // none when about no entity
+      + messageId(finding: std::uint32_t) -> std::uint32_t
+      + boundIds(finding: std::uint32_t) -> std::vector<std::uint32_t>
       + place(finding: std::uint32_t) -> std::string_view
       + frame() -> Frame
       - writable(where: const char*) -> void                                          // a write after seal is a misuse

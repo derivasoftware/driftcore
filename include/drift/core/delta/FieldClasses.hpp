@@ -14,7 +14,13 @@ namespace delta {
 class FieldClasses {
  public:
   /// Every class.
-  static constexpr FieldClasses all() noexcept { return FieldClasses(0x0F); }
+  static constexpr FieldClasses all() noexcept {
+    return FieldClasses()
+        .with(drift::core::facts::FieldClass::Semantic)
+        .with(drift::core::facts::FieldClass::Prose)
+        .with(drift::core::facts::FieldClass::Cosmetic)
+        .with(drift::core::facts::FieldClass::Derived);
+  }
   /// Semantic alone: what an entity is, not how it is told.
   static constexpr FieldClasses semantic() noexcept { return FieldClasses().with(drift::core::facts::FieldClass::Semantic); }
   /// Every class but Cosmetic: what changes an entity, not where it is written.

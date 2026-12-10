@@ -1,5 +1,12 @@
 #include <gtest/gtest.h>
 
+#include <optional>
+#include <stdexcept>
+#include <string_view>
+#include <string>
+#include <utility>
+#include <vector>
+
 #include "drift/core/facts/FactBase.hpp"
 #include "drift/core/memory/Misuse.hpp"
 
@@ -7,6 +14,7 @@ namespace {
 
 using drift::core::facts::Containment;
 using drift::core::facts::FactBase;
+using drift::core::facts::FieldClass;
 using drift::core::facts::Perspective;
 
 // A misuse a checked build stops, naming where; a Release build does not check it.
@@ -65,6 +73,60 @@ TEST_F(TestFactBaseMisuse, AReadOfWhatSealBuildsBeforeSealIsStopped) {
   EXPECT_FACTS_MISUSE(static_cast<void>(facts.values(0)), "FactBase::values");
   EXPECT_FACTS_MISUSE(static_cast<void>(facts.outgoing(0, "shop::Cart")), "FactBase::outgoing");
   EXPECT_FACTS_MISUSE(static_cast<void>(facts.incoming(0, "shop::Cart")), "FactBase::incoming");
+}
+
+/// A value written by its entity's row and a field of its kind reads back as one written by key; a row past the base,
+/// a field of another kind and a field twice are refused (DS-1036).
+TEST(TestFactBase, AValueWrittenByRowsReadsAsOneWrittenByKey) {
+  FactBase facts;
+  facts.kind("class", Perspective::Static, Containment::Keyed);
+  facts.kind("enum", Perspective::Static, Containment::Keyed);
+  facts.field("class", "title", FieldClass::Prose);
+  const std::uint32_t enumTitle = facts.field("enum", "title", FieldClass::Prose);
+  const std::uint32_t row = facts.entity("A", "class", "");
+  const std::uint32_t title = facts.fieldOf(facts.kindOf(row), "title");
+  EXPECT_EQ(facts.fieldOf(facts.kindOf(row), "nothing"), FactBase::none());
+  EXPECT_EQ(facts.fieldOf(99, "title"), FactBase::none());
+  facts.value(row, title, "a");
+  EXPECT_THROW(facts.value(row, title, "again"), std::invalid_argument);
+  EXPECT_THROW(facts.value(row, enumTitle, "b"), std::invalid_argument);
+  EXPECT_THROW(facts.value(7, title, "c"), std::invalid_argument);
+  facts.seal();
+  EXPECT_EQ(facts.valueOf(row, "title"), std::optional<std::string_view>("a"));
+}
+
+/// The ids of a base's texts are their ids in names(), none where the text is empty, so a reader copying names() once
+/// reads every text by id (DS-1036).
+TEST(TestFactBase, EveryTextIsReadByItsIdInNames) {
+  FactBase facts;
+  const std::uint32_t kind = facts.kind("class", Perspective::Static, Containment::Keyed);
+  const std::uint32_t field = facts.field("class", "title", FieldClass::Prose);
+  const std::uint32_t uses = facts.relationKind("uses", false);
+  facts.entity("p", "class", "");
+  const std::uint32_t a = facts.entity("p::A", "class", "p");
+  facts.value("p::A", "title", "A");
+  const std::uint32_t r = facts.relation("uses", "p::A", "p", "");
+  const std::uint32_t f = facts.finding("W", "warning", "", {"p::A", "p"}, "m", "f:1");
+  facts.seal();
+  const auto& names = facts.names();
+  EXPECT_EQ(names.view(facts.kindNameId(kind)), "class");
+  EXPECT_EQ(names.view(facts.fieldNameId(field)), "title");
+  EXPECT_EQ(names.view(facts.relationKindNameId(uses)), "uses");
+  EXPECT_EQ(names.view(facts.keyId(a)), "p::A");
+  EXPECT_EQ(names.view(facts.parentKeyId(a)), "p");
+  EXPECT_EQ(facts.parentKeyId(facts.entityOf("p")), FactBase::none());
+  ASSERT_EQ(facts.valueIds(a).size(), 1u);
+  EXPECT_EQ(facts.valueIds(a)[0].first, field);
+  EXPECT_EQ(names.view(facts.valueIds(a)[0].second), "A");
+  EXPECT_EQ(names.view(facts.fromId(r)), "p::A");
+  EXPECT_EQ(names.view(facts.toId(r)), "p");
+  EXPECT_EQ(facts.qualifierId(r), FactBase::none());
+  EXPECT_EQ(names.view(facts.codeId(f)), "W");
+  EXPECT_EQ(names.view(facts.severityId(f)), "warning");
+  EXPECT_EQ(facts.subjectId(f), FactBase::none());
+  EXPECT_EQ(names.view(facts.messageId(f)), "m");
+  ASSERT_EQ(facts.boundIds(f).size(), 2u);
+  EXPECT_EQ(names.view(facts.boundIds(f)[1]), "p");
 }
 
 }  // namespace

@@ -116,8 +116,23 @@ void FactBase::value(std::string_view key, std::string_view field, std::string_v
   const std::uint32_t fieldId = names_.find(field);
   const std::uint32_t fieldRow = fieldId == none() ? none() : fieldOfKind(entityKind_[entityRow], fieldId);
   if (fieldRow == none()) throw refused("a field its kind does not declare:", field);
+  value(entityRow, fieldRow, text);
+}
+
+std::uint32_t FactBase::fieldOf(std::uint32_t kind, std::string_view name) const noexcept {
+  const std::uint32_t id = names_.find(name);
+  if (kind >= kindName_.size() || id == none()) return none();
+  return fieldOfKind(kind, id);
+}
+
+void FactBase::value(std::uint32_t entityRow, std::uint32_t fieldRow, std::string_view text) {
+  writable("FactBase::value");
+  if (entityRow >= entityKey_.size()) throw refused("a value on no entity, row", std::to_string(entityRow));
+  if (fieldRow >= fieldName_.size() || fieldKind_[fieldRow] != entityKind_[entityRow])
+    throw refused("a field its kind does not declare, row", std::to_string(fieldRow));
   for (std::uint32_t v = entityLastValue_[entityRow]; v != none(); v = valueBefore_[v]) {  // the entity's few, newest first
-    if (valueField_[v] == fieldRow) throw refused("a field written twice:", std::string(key) + " " + std::string(field));
+    if (valueField_[v] == fieldRow)
+      throw refused("a field written twice:", std::string(key(entityRow)) + " " + std::string(fieldName(fieldRow)));
   }
   const std::uint32_t id = names_.intern(text);
   valueBefore_.push(entityLastValue_[entityRow]);
@@ -303,6 +318,20 @@ std::vector<std::string_view> FactBase::boundKeys(std::uint32_t finding) const {
   const std::uint32_t first = finding == 0 ? 0 : findingBoundEnd_[finding - 1];
   std::vector<std::string_view> out;
   for (std::uint32_t b = first; b < findingBoundEnd_[finding]; ++b) out.push_back(names_.view(bound_[b]));
+  return out;
+}
+
+std::vector<std::pair<std::uint32_t, std::uint32_t>> FactBase::valueIds(std::uint32_t entity) const {
+  memory::Misuse::expect(sealed_, "FactBase::valueIds", "a read before seal");
+  std::vector<std::pair<std::uint32_t, std::uint32_t>> out;
+  for (const std::uint32_t v : valuesOf_.targets(entity)) out.emplace_back(valueField_[v], valueText_[v]);
+  return out;
+}
+
+std::vector<std::uint32_t> FactBase::boundIds(std::uint32_t finding) const {
+  const std::uint32_t first = finding == 0 ? 0 : findingBoundEnd_[finding - 1];
+  std::vector<std::uint32_t> out;
+  for (std::uint32_t b = first; b < findingBoundEnd_[finding]; ++b) out.push_back(bound_[b]);
   return out;
 }
 
