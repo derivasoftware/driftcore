@@ -34,8 +34,14 @@ class BlockSource {
   static std::byte* take(std::size_t bytes);
   /// gives back a block take() made, of the size asked; a null block is nothing to give
   static void give(std::byte* block, std::size_t bytes) noexcept;
-  /// the limit of a kind
-  static std::size_t reach(Reach kind) noexcept;
+  /// the limit of a kind; inline, as every row a column takes asks it (DS-1056)
+  static std::size_t reach(Reach kind) noexcept {
+#ifdef DRIFT_MEMORY_TESTING
+    return reach_[static_cast<std::size_t>(kind)];
+#else
+    return kDefaultReach[static_cast<std::size_t>(kind)];
+#endif
+  }
   /// Strings' hash of a text: the computed one, or the forced one in a testing build
   static std::uint32_t hashed(std::uint32_t computed) noexcept;
 

@@ -2507,7 +2507,7 @@ package driftcore@drift {
       + kAlignment: std::size_t = 64             // a constant (DriftSpec has no static attribute)
       + static take(bytes: std::size_t) -> std::byte*
       + static give(block: std::byte*, bytes: std::size_t) -> void
-      + static reach(kind: Reach) -> std::size_t
+      + static reach(kind: Reach) -> std::size_t   // inline: a constant outside a testing build (DS-1056)
       + static hashed(computed: std::uint32_t) -> std::uint32_t
       + static failAt(nth: std::size_t) -> void
       + static lowerReach(type: std::string_view, limit: std::size_t) -> void
@@ -2582,7 +2582,8 @@ package driftcore@drift {
       operator !=(other: Region) -> bool
       - inside(bytes: std::uint32_t, size: std::size_t) -> bool
       - static alignUp(value: std::size_t, alignment: std::size_t) -> std::size_t
-      - place(count: std::size_t, size: std::size_t, alignment: std::size_t) -> std::uint32_t
+      - place(count: std::size_t, size: std::size_t, alignment: std::size_t) -> std::uint32_t   // inline: in the block while it fits and the block is within the reach (DS-1056)
+      - placeGrowing(count: std::size_t, size: std::size_t, alignment: std::size_t) -> std::uint32_t   // the reach checked, the block grown
       - grow(needed: std::size_t) -> void
       - firstBlock() -> std::size_t
     }

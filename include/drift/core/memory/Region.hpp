@@ -8,6 +8,7 @@
 #include "drift/core/memory/BlockSource.hpp"
 #include "drift/core/memory/Misuse.hpp"
 #include "drift/core/memory/Offset.hpp"
+#include "drift/core/memory/Poison.hpp"
 
 namespace drift {
 namespace core {
@@ -86,7 +87,20 @@ class Region {
   static std::size_t alignUp(std::size_t value, std::size_t alignment) noexcept {
     return (value + alignment - 1) / alignment * alignment;  // value is below the reach: no wrap
   }
-  std::uint32_t place(std::size_t count, std::size_t size, std::size_t alignment);
+  /// count values of size bytes at the alignment: in the block when they fit it and the block is within the reach,
+  /// inline, as a column's row takes it; otherwise placeGrowing, which checks the reach and grows (DS-1056)
+  std::uint32_t place(std::size_t count, std::size_t size, std::size_t alignment) {
+    const std::size_t start = alignUp(used_, alignment);
+    if (start <= capacity_ && count <= (capacity_ - start) / size && capacity_ <= BlockSource::reach(Reach::RegionBytes)) {
+      const std::size_t end = start + count * size;
+      Poison::clear(block_ + used_, end - used_);  // the padding and the place: held now
+      used_ = static_cast<std::uint32_t>(end);
+      highWater_ = highWater_ < end ? end : highWater_;
+      return static_cast<std::uint32_t>(start);
+    }
+    return placeGrowing(count, size, alignment);
+  }
+  std::uint32_t placeGrowing(std::size_t count, std::size_t size, std::size_t alignment);
   void grow(std::size_t needed);
   std::size_t firstBlock() const noexcept;
 
