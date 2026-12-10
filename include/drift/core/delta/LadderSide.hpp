@@ -32,6 +32,8 @@ class LadderSide {
   const std::string& name(std::uint32_t row) const { return name_[row]; }
   const std::string& lineage(std::uint32_t row) const { return lineage_[row]; }
   bool ordered(std::uint32_t row) const noexcept { return ordered_[row] != 0; }
+  /// A step or inside one: its key holds a position, so an equal key says nothing of what it is.
+  bool positional(std::uint32_t row) const noexcept { return positional_[row] != 0; }
   std::vector<std::uint32_t> keyedChildren(std::uint32_t row) const;     ///< sorted by key
   std::vector<std::uint32_t> orderedChildren(std::uint32_t row) const;   ///< in the order written
   std::uint64_t signature(std::uint32_t row) const noexcept { return signature_[row]; }
@@ -47,7 +49,8 @@ class LadderSide {
   std::vector<std::string> name_;          // by row: the tool's name of the key
   std::vector<std::string> lineage_;       // by row: the tool's lineage, "" for none
   std::vector<std::uint8_t> ordered_;      // by row: 1 when its parent keeps its children in order
-  std::vector<std::uint64_t> signature_;   // by row: kind, name and semantic fields
+  std::vector<std::uint8_t> positional_;   // by row: 1 when it or an ancestor is ordered
+  std::vector<std::uint64_t> signature_;   // by row: its content, and its name unless it is a step
   std::vector<std::uint64_t> content_;     // by row: the subtree without the element's own name
   std::vector<std::uint32_t> weight_;      // by row: semantic fields plus descendants
   std::vector<Neighbour> nbs_;             // grouped by row, sorted within

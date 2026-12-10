@@ -33,9 +33,10 @@ Correspondence LadderRun::run() {
     const std::uint32_t y = after_.rowOf(before_.key(x));
     if (y != kNone) take(x, y, 1, Rule::Key, "same key");
   }
-  // Ordered children are positions, not identities: let them go, and realign them under their paired parents.
+  // Steps are positions, not identities, and so are the keys of what they hold: let them go, and realign them
+  // under their paired parents, their own children carried and aligned with them.
   for (std::uint32_t x : before_.entities()) {
-    if (before_.ordered(x) && pairBefore_[x] != kNone) drop(x);
+    if (before_.positional(x) && pairBefore_[x] != kNone) drop(x);
   }
   // 2 anchors and propagation.
   for (std::uint32_t x : before_.entities()) {
@@ -130,22 +131,26 @@ void LadderRun::align(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t d = lb[j];
     if (pairBefore_[c] != kNone || pairAfter_[d] != kNone || !compatible(c, d)) continue;
     take(c, d, 2, Rule::Aligned, evidence);
-    align(c, d);
+    carry(c, d, 2);  // a step's own keyed children (a frame's messages) come with it; carry ends by aligning
   }
 }
 
 void LadderRun::carry(std::uint32_t x, std::uint32_t y, std::uint8_t level) {
-  std::vector<std::uint32_t> free;
+  // The other side's unpaired keyed children by name, so each child finds its namesakes without a scan.
+  std::vector<std::pair<std::string_view, std::uint32_t>> free;
   for (std::uint32_t d : after_.keyedChildren(y)) {
-    if (pairAfter_[d] == kNone) free.push_back(d);
+    if (pairAfter_[d] == kNone) free.emplace_back(after_.name(d), d);
   }
+  std::sort(free.begin(), free.end());
   for (std::uint32_t c : before_.keyedChildren(x)) {
     if (pairBefore_[c] != kNone) continue;
+    const std::string_view name = before_.name(c);
     std::uint32_t only = kNone;
     std::uint32_t count = 0;
-    for (std::uint32_t d : free) {
-      if (pairAfter_[d] == kNone && after_.name(d) == before_.name(c) && compatible(c, d)) {
-        only = d;
+    for (auto it = std::lower_bound(free.begin(), free.end(), std::make_pair(name, std::uint32_t{0}));
+         it != free.end() && it->first == name; ++it) {
+      if (pairAfter_[it->second] == kNone && compatible(c, it->second)) {
+        only = it->second;
         ++count;
       }
     }
