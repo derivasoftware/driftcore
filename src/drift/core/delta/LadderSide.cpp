@@ -1,0 +1,147 @@
+#include "drift/core/delta/LadderSide.hpp"
+
+#include <algorithm>
+#include <utility>
+
+#include "drift/core/delta/Hash64.hpp"
+#include "drift/core/facts/Containment.hpp"
+#include "drift/core/facts/FieldClass.hpp"
+
+namespace drift {
+namespace core {
+namespace delta {
+
+namespace {
+constexpr std::string_view kContains = "contains";
+}  // namespace
+
+LadderSide::LadderSide(const facts::FactBase& facts, const IMatchHints& hints) : facts_(facts) {
+  const std::uint32_t n = facts_.entities();
+  byKey_.resize(n);
+  for (std::uint32_t row = 0; row < n; ++row) byKey_[row] = row;
+  std::sort(byKey_.begin(), byKey_.end(),
+            [this](std::uint32_t x, std::uint32_t y) { return facts_.key(x) < facts_.key(y); });
+  name_.resize(n);
+  lineage_.resize(n);
+  ordered_.assign(n, 0);
+  signature_.assign(n, 0);
+  content_.assign(n, 0);
+  weight_.assign(n, 0);
+  for (std::uint32_t row = 0; row < n; ++row) {
+    name_[row] = hints.name(key(row), kind(row));
+    lineage_[row] = hints.lineage(key(row), kind(row));
+    const std::uint32_t parent = facts_.parentOf(row);
+    if (parent != facts::FactBase::none()) {
+      ordered_[row] = facts_.childrenOf(facts_.kindOf(parent)) == facts::Containment::Ordered ? 1 : 0;
+    }
+    std::uint32_t count = 0;
+    // An ordered child's key is its position, so its name says nothing of what it is: kind and fields only.
+    std::uint64_t h = Hash64::text(Hash64::kSeed, kind(row));
+    h = Hash64::text(h, ordered_[row] != 0 ? std::string_view() : std::string_view(name_[row]));
+    signature_[row] = Hash64::finish(Hash64::number(h, semantic(row, count)));
+  }
+  for (std::uint32_t row : byKey_) {
+    if (facts_.parentOf(row) == facts::FactBase::none()) hashSubtree(row);
+  }
+  indexNeighbours();
+}
+
+std::uint32_t LadderSide::rowOf(std::string_view key) const { return facts_.entityOf(key); }
+
+std::vector<std::uint32_t> LadderSide::keyedChildren(std::uint32_t row) const {
+  std::vector<std::uint32_t> out;
+  for (std::uint32_t child : facts_.children(row)) {
+    if (!ordered(child)) out.push_back(child);
+  }
+  std::sort(out.begin(), out.end(), [this](std::uint32_t x, std::uint32_t y) { return key(x) < key(y); });
+  return out;
+}
+
+std::vector<std::uint32_t> LadderSide::orderedChildren(std::uint32_t row) const {
+  std::vector<std::uint32_t> out;
+  for (std::uint32_t child : facts_.children(row)) {
+    if (ordered(child)) out.push_back(child);
+  }
+  return out;
+}
+
+std::uint64_t LadderSide::semantic(std::uint32_t row, std::uint32_t& out_count) const {
+  std::vector<std::pair<std::string_view, std::string_view>> fields;
+  for (const auto& [field, text] : facts_.values(row)) {
+    if (facts_.classOf(field) == facts::FieldClass::Semantic) fields.emplace_back(facts_.fieldName(field), text);
+  }
+  std::sort(fields.begin(), fields.end());
+  std::uint64_t h = Hash64::kSeed;
+  for (const auto& [field, text] : fields) h = Hash64::text(Hash64::text(h, field), text);
+  out_count = static_cast<std::uint32_t>(fields.size());
+  return h;
+}
+
+void LadderSide::hashSubtree(std::uint32_t row) {
+  // Children first; a tree's depth is the model's nesting, a handful of levels.
+  for (std::uint32_t child : facts_.children(row)) hashSubtree(child);
+  std::uint32_t fields = 0;
+  std::uint64_t h = Hash64::text(Hash64::kSeed, kind(row));
+  h = Hash64::number(h, static_cast<std::uint64_t>(perspective(row)));
+  h = Hash64::number(h, semantic(row, fields));
+  std::uint32_t w = fields;
+  std::vector<std::pair<std::string_view, std::uint64_t>> keyed;
+  std::vector<std::uint64_t> inOrder;
+  for (std::uint32_t child : facts_.children(row)) {
+    w += 1 + weight_[child];
+    if (ordered(child)) {
+      inOrder.push_back(content_[child]);
+    } else {
+      keyed.emplace_back(name_[child], content_[child]);
+    }
+  }
+  std::sort(keyed.begin(), keyed.end());
+  h = Hash64::number(h, keyed.size());
+  for (const auto& [name, child] : keyed) h = Hash64::number(Hash64::text(h, name), child);
+  h = Hash64::number(h, inOrder.size());
+  for (std::uint64_t child : inOrder) h = Hash64::number(h, child);
+  content_[row] = Hash64::finish(h);
+  weight_[row] = w;
+}
+
+void LadderSide::indexNeighbours() {
+  const std::uint32_t n = facts_.entities();
+  std::vector<std::pair<std::uint32_t, Neighbour>> all;
+  for (std::uint32_t r = 0; r < facts_.relations(); ++r) {
+    const std::string_view rel = facts_.relationKindName(facts_.relationKindOf(r));
+    const std::uint32_t from = facts_.entityOf(facts_.from(r));
+    const std::uint32_t to = facts_.entityOf(facts_.to(r));
+    if (from != facts::FactBase::none() && to != facts::FactBase::none()) {
+      all.push_back({from, Neighbour{rel, '>', to}});
+      all.push_back({to, Neighbour{rel, '<', from}});
+    }
+  }
+  for (std::uint32_t row = 0; row < n; ++row) {
+    const std::uint32_t parent = facts_.parentOf(row);
+    if (parent != facts::FactBase::none()) {
+      all.push_back({row, Neighbour{kContains, '<', parent}});
+      all.push_back({parent, Neighbour{kContains, '>', row}});
+    }
+  }
+  // Within a row by (relation, direction, the other's key): the order a tool wrote the relations in is not seen.
+  std::sort(all.begin(), all.end(), [this](const auto& x, const auto& y) {
+    if (x.first != y.first) return x.first < y.first;
+    if (x.second.relation != y.second.relation) return x.second.relation < y.second.relation;
+    if (x.second.direction != y.second.direction) return x.second.direction < y.second.direction;
+    return key(x.second.other) < key(y.second.other);
+  });
+  all.erase(std::unique(all.begin(), all.end(),
+                        [](const auto& x, const auto& y) { return x.first == y.first && x.second == y.second; }),
+            all.end());
+  nbStart_.assign(n + 1, 0);
+  nbs_.reserve(all.size());
+  for (const auto& [row, nb] : all) {
+    ++nbStart_[row + 1];
+    nbs_.push_back(nb);
+  }
+  for (std::uint32_t row = 0; row < n; ++row) nbStart_[row + 1] += nbStart_[row];
+}
+
+}  // namespace delta
+}  // namespace core
+}  // namespace drift
