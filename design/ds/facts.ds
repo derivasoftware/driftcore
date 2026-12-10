@@ -1,0 +1,313 @@
+// LLD of the facts namespace (drift::core::facts, DS-1035): one version of a model as plain facts, in the shape every
+// drift tool can fill and every reader of a model can read without knowing the tool. The roadmap's step 1
+// (driftcore-delta-roadmap.md, Owner's GO 2026-12-11): the delta module (DS-1036 on) reads it, and the rule engines of
+// ds (check::Facts) and dd (store::rules::Tables) build the same thing today, each its own way.
+//
+// What it is: entities by an identity key the tool writes as text, each of a kind and inside a parent; relations
+// between keys, each of a relation kind, with what qualifies the pair as written; each entity's fields as text; the
+// findings of the version, each with the keys it binds; and the frame the version was read in. What it is not: a
+// model. It names no kind, no relation and no field: every one is a word the tool declares, with the one thing the
+// core needs to know of it (a kind's perspective and the shape of its children, whether a relation kind is derived,
+// a field's class). Decisions (Owner, 2026-12-11): keys are text across versions and ids are a run's (decision 2);
+// the shape of containment and derived relations are declared as data (decision 3).
+//
+// Layout: every text is interned once in one Strings table (memory), so a key, a kind and a value are each a NameId;
+// entities, fields, relations and findings are rows of Columns; containment and each relation kind are Csr built
+// once, by seal(). Two bases are put into one id space with Strings::absorb on their names() (decision 2).
+
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
+  module facts {
+    requirement REQ-01301-1 {
+      tags: facts, delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The fact base shall keep the words a tool declares, each kind with its perspective and the shape of its children, each relation kind with whether it is derived, each field of a kind with its class there
+      text:
+        A tool declares the words of its language before it writes a fact: each kind with its perspective (static,
+        dynamic, logic or view) and whether the children of its entities are keyed or kept in the order written; each
+        relation kind with whether it is derived, made by the tool from other facts rather than written; each field a
+        declared kind's entities may carry, with its class there (semantic, prose, cosmetic or derived), since one name
+        may be derived on one kind and written on another. A word is found again by its name, a field by its kind and
+        name. Declaring it again the same way gives the same word; another way, or a field of an undeclared kind, is
+        refused, naming it. A name may be a kind and a relation kind at once. The fact base names no kind, relation or
+        field of any tool.
+      rationale:
+        Owner, 2026-12-11 (DS-1035, step 1 of driftcore-delta-roadmap.md): the delta becomes a module of the core, over one
+        shape of model facts that ds's check::Facts and dd's store::rules::Tables each build their own way today.
+        Decision 3: what a delta must know of a word (ordered children, derived relations, field classes) is data the
+        tool declares, never a list in the core.
+      verification VER-01301-1 {
+        status: draft
+        @requirement REQ-01301-1
+        title: An integration test declares kinds, relation kinds and fields, reads back what was said of each and finds each by name, and is refused a word declared two ways
+        method: test
+        tests:
+          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.KeepsTheWordsAToolDeclaresAndRefusesOneDeclaredTwoWays
+      }
+    }
+
+    requirement REQ-01302-1 {
+      tags: facts, delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The fact base shall keep each entity by the text key the tool gives it, of a declared kind and inside its parent, and give each entity's children in the order written
+      text:
+        An entity has an identity key, the text the tool gives it, unique in the version, a declared kind and the key of
+        its parent, empty at the top. A parent the version holds no entity for is kept as written. Once sealed, an entity is
+        found by its key, with its kind and parent, and its children come in the order they were written, whatever their
+        keys say. A key used twice or an undeclared kind is refused, naming it.
+      rationale:
+        Owner, 2026-12-11 (DS-1035, step 1 of driftcore-delta-roadmap.md): the delta becomes a module of the core, over one
+        shape of model facts that ds's check::Facts and dd's store::rules::Tables each build their own way today.
+        Decision 2: identity is the key the tool writes; the order written is what a delta aligns ordered children by.
+      verification VER-01302-1 {
+        status: draft
+        @requirement REQ-01302-1
+        title: Integration tests find entities by key with their kind and parent, give children in the order written and keep a parent that is no entity, and refuse a key twice or an undeclared kind
+        method: test
+        tests:
+          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.AnswersEachEntityByItsKeyWithItsKindAndParent
+          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.GivesChildrenInTheOrderWrittenAndKeepsAParentItHoldsNoEntityFor
+          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.RefusesAKeyTwiceOrAnUndeclaredKindNamingIt
+      }
+    }
+
+    requirement REQ-01303-1 {
+      tags: facts, delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The fact base shall join keys by declared relation kinds both ways, keeping an end that is no entity, each repeat and what qualifies the pair
+      text:
+        A relation joins two keys, each as written and either of them perhaps no entity of the version, by a declared
+        relation kind, with what qualifies the pair as written (a multiplicity), empty when nothing does. The same relation
+        written twice is kept twice. Once sealed, for a key and a relation kind it gives the relations from it and to it,
+        in the order written. An undeclared relation kind is refused, naming it.
+      rationale:
+        Owner, 2026-12-11 (DS-1035, step 1 of driftcore-delta-roadmap.md): the delta becomes a module of the core, over one
+        shape of model facts that ds's check::Facts and dd's store::rules::Tables each build their own way today.
+        The POC (FINDINGS.md 4): an end that is no entity must keep its own name, or every such relation reads as removed
+        and added again.
+      verification VER-01303-1 {
+        status: draft
+        @requirement REQ-01303-1
+        title: Integration tests join keys both ways per relation kind, keep an end that is no entity, a repeat and a qualifier, and refuse an undeclared relation kind
+        method: test
+        tests:
+          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.JoinsKeysBothWaysPerRelationKindKeepingEndsThatAreNoEntityAndRepeats
+          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.RefusesAnUndeclaredRelationKindNamingIt
+      }
+    }
+
+    requirement REQ-01304-1 {
+      tags: facts, delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The fact base shall keep each entity's fields as text of the fields its kind declares, one value each, in the order written
+      text:
+        An entity's fields are text values of the fields its kind declares, one value each. Once sealed, an entity gives its fields in
+        the order written, and the value of one field by its name, or none. A value on a key that is no entity, an
+        field its kind does not declare or a field written twice on one entity is refused, naming it, and what was
+        written stays.
+      rationale:
+        Owner, 2026-12-11 (DS-1035, step 1 of driftcore-delta-roadmap.md): the delta becomes a module of the core, over one
+        shape of model facts that ds's check::Facts and dd's store::rules::Tables each build their own way today.
+      verification VER-01304-1 {
+        status: draft
+        @requirement REQ-01304-1
+        title: Integration tests read an entity's fields in the order written and one by name, and refuse a value on no entity, a field its kind does not declare or a field twice
+        method: test
+        tests:
+          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.KeepsEachEntitysFieldsInTheOrderWritten
+          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.RefusesAFieldTwiceAnUndeclaredFieldOrAValueOnNoEntityNamingIt
+      }
+    }
+
+    requirement REQ-01305-1 {
+      tags: facts, delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The fact base shall keep the findings of a version with the keys each binds, and the frame the version was read in
+      text:
+        A finding has a code, a severity, the key of its subject (empty when it is about no entity), the keys it binds, a
+        message and a place, all as the tool gives them. The frame says which tool and engine read the version, the
+        revision of their language and the roots read.
+      rationale:
+        Owner, 2026-12-11 (DS-1035, step 1 of driftcore-delta-roadmap.md): the delta becomes a module of the core, over one
+        shape of model facts that ds's check::Facts and dd's store::rules::Tables each build their own way today.
+        Roadmap 1.6: why a finding came or went is its bound keys against the fact delta, or the frame when the engine
+        changed and the facts did not.
+      verification VER-01305-1 {
+        status: draft
+        @requirement REQ-01305-1
+        title: An integration test keeps findings with their subject, bound keys, message and place, one about no entity, and the frame
+        method: test
+        tests:
+          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.KeepsFindingsWithTheKeysTheyBindAndTheFrame
+      }
+    }
+
+    requirement REQ-01306-1 {
+      tags: facts, delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The fact base shall hold every text once, so two versions are put into one id space through their names and are never compared by their own ids
+      text:
+        Every text the fact base holds (keys, words, values, findings) is held once, and a key is found by its text. Its
+        ids are the run's: two versions are put into one id space by absorbing one's names into the other's, where the same
+        key is one id whatever its id in either version.
+      rationale:
+        Owner, 2026-12-11 (DS-1035, step 1 of driftcore-delta-roadmap.md): the delta becomes a module of the core, over one
+        shape of model facts that ds's check::Facts and dd's store::rules::Tables each build their own way today.
+        Decision 2 (Owner, 2026-12-11): keys are text across versions, interned per run, joined with Strings::absorb.
+      verification VER-01306-1 {
+        status: draft
+        @requirement REQ-01306-1
+        title: An integration test absorbs one version's names into another's and finds the same key at one id there
+        method: test
+        tests:
+          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.TwoBasesShareOneIdSpaceThroughTheirNames
+      }
+    }
+
+    // What a kind is part of: a delta compares each perspective with its own matcher.
+    enum Perspective {
+      @requirement REQ-01301-1
+      Static, Dynamic, Logic, View
+    }
+
+    // The shape of an entity's children: found by their keys, or kept in the order written (a sequence's messages).
+    enum Containment {
+      @requirement REQ-01301-1
+      Keyed, Ordered
+    }
+
+    // What a field is to a reader of a change: meaning, words, place, or computed from the rest.
+    enum FieldClass {
+      @requirement REQ-01301-1
+      Semantic, Prose, Cosmetic, Derived
+    }
+
+    // The tool and engine that read a version, the revision of their language, and the roots they read.
+    dataclass Frame {
+      @requirement REQ-01305-1
+      + tool: std::string
+      + engine: std::string
+      + revision: std::string
+      + roots: std::vector<std::string>
+    }
+
+    // One version of a model as facts: written by one tool, sealed once, then read.
+    class FactBase {
+      @requirement REQ-01301-1
+      @requirement REQ-01302-1
+      @requirement REQ-01303-1
+      @requirement REQ-01304-1
+      @requirement REQ-01305-1
+      @requirement REQ-01306-1
+      - names_: driftcore@drift@core::memory::Strings                 // every text, once
+      - kindPerspective_: driftcore@drift@core::memory::Column<std::uint8_t>   // by kind row
+      - kindChildren_: driftcore@drift@core::memory::Column<std::uint8_t>
+      - kindName_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - relationName_: driftcore@drift@core::memory::Column<std::uint32_t>     // by relation kind row
+      - relationDerived_: driftcore@drift@core::memory::Column<std::uint8_t>
+      - fieldName_: driftcore@drift@core::memory::Column<std::uint32_t>        // by field row
+      - fieldClass_: driftcore@drift@core::memory::Column<std::uint8_t>
+      - fieldKind_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - fieldRow_: std::unordered_map<std::uint64_t, std::uint32_t>            // (kind, name) -> its row
+      - kKind: std::uint8_t = 0                                              // the two spaces a word is declared in
+      - kRelation: std::uint8_t = 1
+      - wordRow_: std::unordered_map<std::uint64_t, std::uint32_t>             // (word space, name) -> its row
+      - entityKey_: driftcore@drift@core::memory::Column<std::uint32_t>        // by entity row
+      - entityKind_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - entityParentKey_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - entityParent_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - entityOfName_: driftcore@drift@core::memory::Column<std::uint32_t>     // by name id: its entity row, or none
+      - valueEntity_: driftcore@drift@core::memory::Column<std::uint32_t>      // by value row
+      - valueField_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - valueText_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - valuesOf_: driftcore@drift@core::memory::Csr                         // entity row -> its value rows, in the order written
+      - written_: std::unordered_set<std::uint64_t>                          // (entity, field) pairs written
+      - relationKind_: driftcore@drift@core::memory::Column<std::uint32_t>     // by relation row
+      - relationFrom_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - relationTo_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - relationQualifier_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - findingCode_: driftcore@drift@core::memory::Column<std::uint32_t>      // by finding row
+      - findingSeverity_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - findingSubject_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - findingMessage_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - findingPlace_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - findingBoundFirst_: driftcore@drift@core::memory::Column<std::uint32_t>   // by finding row, one past the last
+      - bound_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - children_: driftcore@drift@core::memory::Csr                         // entity row -> child rows, in order written
+      - forward_: std::vector<driftcore@drift@core::memory::Csr>              // by relation kind: from name -> relation rows
+      - backward_: std::vector<driftcore@drift@core::memory::Csr>             // by relation kind: to name -> relation rows
+      - frame_: Frame
+      - sealed_: bool
+      + static none() -> std::uint32_t
+      + kind(name: std::string_view, perspective: Perspective, children: Containment) -> std::uint32_t fails InvalidArgument
+      + relationKind(name: std::string_view, derived: bool) -> std::uint32_t fails InvalidArgument
+      + field(kind: std::string_view, name: std::string_view, fieldClass: FieldClass) -> std::uint32_t fails InvalidArgument
+      + entity(key: std::string_view, kind: std::string_view, parent: std::string_view) -> std::uint32_t fails InvalidArgument
+      + value(key: std::string_view, field: std::string_view, text: std::string_view) -> void fails InvalidArgument
+      + relation(kind: std::string_view, from: std::string_view, to: std::string_view, qualifier: std::string_view) -> std::uint32_t fails InvalidArgument
+      + finding(code: std::string_view, severity: std::string_view, subject: std::string_view, bound: std::vector<std::string_view>, message: std::string_view, place: std::string_view) -> std::uint32_t
+      + frame(frame: Frame) -> void
+      + seal() -> void
+      + sealed() -> bool
+      + names() -> driftcore@drift@core::memory::Strings
+      + kindNamed(name: std::string_view) -> std::uint32_t                    // none when undeclared
+      + relationKindNamed(name: std::string_view) -> std::uint32_t
+      + fieldNamed(kind: std::string_view, name: std::string_view) -> std::uint32_t
+      + kinds() -> std::uint32_t
+      + kindName(kind: std::uint32_t) -> std::string_view
+      + perspectiveOf(kind: std::uint32_t) -> Perspective
+      + childrenOf(kind: std::uint32_t) -> Containment
+      + relationKinds() -> std::uint32_t
+      + relationKindName(relationKind: std::uint32_t) -> std::string_view
+      + derived(relationKind: std::uint32_t) -> bool
+      + fields() -> std::uint32_t
+      + fieldName(field: std::uint32_t) -> std::string_view
+      + fieldKindOf(field: std::uint32_t) -> std::uint32_t
+      + classOf(field: std::uint32_t) -> FieldClass
+      + entities() -> std::uint32_t
+      + entityOf(key: std::string_view) -> std::uint32_t                    // none when the version holds no such key
+      + key(entity: std::uint32_t) -> std::string_view
+      + kindOf(entity: std::uint32_t) -> std::uint32_t
+      + parentKey(entity: std::uint32_t) -> std::string_view                  // as written; empty at the top
+      + parentOf(entity: std::uint32_t) -> std::uint32_t                      // its entity row, none when it holds none
+      + children(entity: std::uint32_t) -> driftcore@drift@core::memory::CsrRange
+      + values(entity: std::uint32_t) -> std::vector<std::pair<std::uint32_t, std::string_view>>   // (field, text), in the order written
+      + valueOf(entity: std::uint32_t, field: std::string_view) -> std::optional<std::string_view>
+      + relations() -> std::uint32_t
+      + relationKindOf(relation: std::uint32_t) -> std::uint32_t
+      + from(relation: std::uint32_t) -> std::string_view
+      + to(relation: std::uint32_t) -> std::string_view
+      + qualifier(relation: std::uint32_t) -> std::string_view
+      + outgoing(relationKind: std::uint32_t, key: std::string_view) -> driftcore@drift@core::memory::CsrRange   // relation rows
+      + incoming(relationKind: std::uint32_t, key: std::string_view) -> driftcore@drift@core::memory::CsrRange
+      + findings() -> std::uint32_t
+      + code(finding: std::uint32_t) -> std::string_view
+      + severity(finding: std::uint32_t) -> std::string_view
+      + subject(finding: std::uint32_t) -> std::string_view
+      + boundKeys(finding: std::uint32_t) -> std::vector<std::string_view>
+      + message(finding: std::uint32_t) -> std::string_view
+      + place(finding: std::uint32_t) -> std::string_view
+      + frame() -> Frame
+      - word(space: std::uint8_t, name: std::string_view) -> std::uint32_t    // its row in that space, or none
+      - declare(space: std::uint8_t, name: std::string_view, row: std::uint32_t) -> void
+      - writable(where: const char*) -> void                                          // a write after seal is a misuse
+      - text(id: std::uint32_t) -> std::string_view                          // "" for none
+      - static wordKey(space: std::uint32_t, name: std::uint32_t) -> std::uint64_t   // a word's place in wordRow_, a field's in fieldRow_
+      - static refused(what: const char*, name: std::string_view) -> std::invalid_argument   // the error that names it
+      - static range(index: std::vector<driftcore@drift@core::memory::Csr>, relationKind: std::uint32_t, name: std::uint32_t) -> driftcore@drift@core::memory::CsrRange
+    }
+  }
+  }
+}
+
+// The facts module: one version of a model as facts, for the delta and every reader (DS-1035).
+diagram CL_FactsNamespace {
+  kind: class
+  include: driftcore@drift@core::facts::*
+}
