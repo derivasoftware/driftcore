@@ -1,11 +1,15 @@
 #include "drift/core/delta/Print.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <stdexcept>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 #include "drift/core/delta/FieldHash.hpp"
+#include "drift/core/delta/FindingCauses.hpp"
+#include "drift/core/facts/Frame.hpp"
 
 namespace drift {
 namespace core {
@@ -13,7 +17,8 @@ namespace delta {
 
 namespace facts = drift::core::facts;
 
-Print::Print(const facts::FactBase& facts) : names_(facts.names()) {
+Print::Print(const facts::FactBase& facts)
+    : names_(facts.names()), tool_(facts.frame().tool), engine_(facts.frame().engine) {
   // the base's texts copied once: every key, kind, field and relation end below is the base's own id, so nothing is
   // hashed into a table again (DS-1036)
   if (!facts.sealed()) throw std::invalid_argument("a print is taken from a sealed fact base");
@@ -63,16 +68,24 @@ Print::Print(const facts::FactBase& facts) : names_(facts.names()) {
   std::string bound;
   for (std::uint32_t f = 0; f < facts.findings(); ++f) {
     bound.clear();
-    for (const NameId key : facts.boundIds(f)) bound.append(names_.view(key)).push_back('\x1f');
+    for (const NameId key : facts.boundIds(f)) append(bound, names_.view(key));
     finding_.push_back({facts.codeId(f), facts.severityId(f), facts.subjectId(f), facts.messageId(f), names_.intern(bound)});
   }
 }
 
+void Print::append(std::string& out_joined, std::string_view key) {
+  out_joined.append(std::to_string(key.size())).push_back(':');  // its length first: a key may hold any byte
+  out_joined.append(key);
+}
+
 std::vector<std::string> Print::split(std::string_view joined) {
   std::vector<std::string> out;
-  std::size_t start = 0;
-  for (std::size_t end; (end = joined.find('\x1f', start)) != std::string_view::npos; start = end + 1)
-    out.emplace_back(joined.substr(start, end - start));
+  for (std::size_t at = 0; at < joined.size();) {
+    const std::size_t colon = joined.find(':', at);
+    const std::size_t size = std::stoul(std::string(joined.substr(at, colon - at)));
+    out.emplace_back(joined.substr(colon + 1, size));
+    at = colon + 1 + size;
+  }
   return out;
 }
 
@@ -102,7 +115,13 @@ std::vector<std::string> Print::fieldsChanged(const Print& before, std::size_t b
   return out;
 }
 
-ModelDelta Print::diff(const Print& before, const Print& after) {
+ModelDelta Print::diff(const Print& before, const Print& after) { return between(before, after, nullptr); }
+
+ModelDelta Print::diff(const Print& before, const Print& after, const Correspondence& correspondence) {
+  return between(before, after, &correspondence);
+}
+
+ModelDelta Print::between(const Print& before, const Print& after, const Correspondence* correspondence) {
   constexpr std::uint32_t none = drift::core::memory::Strings::none();
   drift::core::memory::Strings joint(before.names_);  // before's ids stay; after's are put beside them
   const auto absorbed = joint.absorb(after.names_);
@@ -145,21 +164,28 @@ ModelDelta Print::diff(const Print& before, const Print& after) {
     if (inWas > inIs) delta.relationsRemoved.push_back(relationOf(r, inWas - inIs));
   }
 
+  // findings: before's subject and bound keys carried to the keys after where the ladder paired them (DS-1040)
   std::vector<Finding> wasF = before.finding_, isF;
+  if (correspondence != nullptr) {
+    const auto carried = [&](NameId id) {
+      if (id == none) return id;
+      const auto after = correspondence->afterOf(joint.view(id));
+      return after ? joint.intern(std::string(*after)) : id;
+    };
+    for (Finding& f : wasF) {
+      f[2] = carried(f[2]);
+      if (f[4] == none) continue;
+      std::string bound;
+      for (const std::string& key : split(joint.view(f[4]))) {
+        const auto after = correspondence->afterOf(key);
+        append(bound, after ? std::string_view(*after) : std::string_view(key));
+      }
+      f[4] = joint.intern(bound);
+    }
+  }
   isF.reserve(after.finding_.size());
   for (const Finding& f : after.finding_) isF.push_back({toJoint(f[0]), toJoint(f[1]), toJoint(f[2]), toJoint(f[3]), toJoint(f[4])});
-  std::sort(wasF.begin(), wasF.end()), std::sort(isF.begin(), isF.end());
-  const auto findingOf = [&](const Finding& f, std::uint32_t count) {
-    return FindingChange{text(f[0]), text(f[1]), text(f[2]), text(f[3]), split(f[4] == none ? std::string_view() : joint.view(f[4])), count};
-  };
-  for (std::size_t i = 0, j = 0; i < wasF.size() || j < isF.size();) {
-    const Finding& f = (j == isF.size() || (i < wasF.size() && wasF[i] < isF[j])) ? wasF[i] : isF[j];
-    std::uint32_t inWas = 0, inIs = 0;
-    while (i < wasF.size() && wasF[i] == f) ++i, ++inWas;
-    while (j < isF.size() && isF[j] == f) ++j, ++inIs;
-    if (inIs > inWas) delta.findingsAdded.push_back(findingOf(f, inIs - inWas));
-    if (inWas > inIs) delta.findingsRemoved.push_back(findingOf(f, inWas - inIs));
-  }
+  findingsBetween(std::move(wasF), std::move(isF), joint, delta);
 
   // byte order of the keys, so one pair of versions gives one delta byte for byte
   std::sort(delta.added.begin(), delta.added.end());
@@ -172,11 +198,55 @@ ModelDelta Print::diff(const Print& before, const Print& after) {
   std::sort(delta.relationsAdded.begin(), delta.relationsAdded.end(), byRelation);
   std::sort(delta.relationsRemoved.begin(), delta.relationsRemoved.end(), byRelation);
   const auto byFinding = [](const FindingChange& x, const FindingChange& y) {
-    return std::tie(x.code, x.severity, x.subject, x.message, x.bound) < std::tie(y.code, y.severity, y.subject, y.message, y.bound);
+    return std::tie(x.code, x.subject, x.bound, x.severity, x.message, x.wasSeverity, x.wasMessage) <
+           std::tie(y.code, y.subject, y.bound, y.severity, y.message, y.wasSeverity, y.wasMessage);
   };
-  std::sort(delta.findingsAdded.begin(), delta.findingsAdded.end(), byFinding);
-  std::sort(delta.findingsRemoved.begin(), delta.findingsRemoved.end(), byFinding);
+  for (auto* list : {&delta.findingsAdded, &delta.findingsRemoved, &delta.findingsChanged})
+    std::sort(list->begin(), list->end(), byFinding);
+  FindingCauses::attribute(delta, drift::core::facts::Frame{before.tool_, before.engine_, "", {}},
+                           drift::core::facts::Frame{after.tool_, after.engine_, "", {}});
   return delta;
+}
+
+void Print::findingsBetween(std::vector<Finding> was, std::vector<Finding> is, drift::core::memory::Strings& joint,
+                            ModelDelta& out_delta) {
+  constexpr NameId none = drift::core::memory::Strings::none();
+  const auto text = [&](NameId id) { return id == none ? std::string() : std::string(joint.view(id)); };
+  // a finding is (code, subject, bound); what it says is (severity, message): sorted by what it is, then by what it says
+  const auto order = [](const Finding& x, const Finding& y) {
+    return std::tie(x[0], x[2], x[4], x[1], x[3]) < std::tie(y[0], y[2], y[4], y[1], y[3]);
+  };
+  const auto same = [](const Finding& x, const Finding& y) { return x[0] == y[0] && x[2] == y[2] && x[4] == y[4]; };
+  std::sort(was.begin(), was.end(), order), std::sort(is.begin(), is.end(), order);
+  const auto changeOf = [&](const Finding& f) {
+    return FindingChange{text(f[0]), text(f[1]), text(f[2]), text(f[3]), split(f[4] == none ? std::string_view() : joint.view(f[4]))};
+  };
+  const auto put = [](std::vector<FindingChange>& list, FindingChange change) {  // the same change once, counted
+    if (!list.empty() && std::tie(list.back().code, list.back().subject, list.back().bound, list.back().severity,
+                                  list.back().message, list.back().wasSeverity, list.back().wasMessage) ==
+                             std::tie(change.code, change.subject, change.bound, change.severity, change.message,
+                                      change.wasSeverity, change.wasMessage))
+      ++list.back().count;
+    else
+      list.push_back(std::move(change));
+  };
+  for (std::size_t i = 0, j = 0; i < was.size() || j < is.size();) {
+    const Finding& f = (j == is.size() || (i < was.size() && order(was[i], is[j]))) ? was[i] : is[j];
+    std::vector<Finding> before, after;  // this finding's, each sorted by what it says
+    while (i < was.size() && same(was[i], f)) before.push_back(was[i++]);
+    while (j < is.size() && same(is[j], f)) after.push_back(is[j++]);
+    std::vector<Finding> gone, come;  // what is said on one side only
+    std::set_difference(before.begin(), before.end(), after.begin(), after.end(), std::back_inserter(gone), order);
+    std::set_difference(after.begin(), after.end(), before.begin(), before.end(), std::back_inserter(come), order);
+    const std::size_t paired = std::min(gone.size(), come.size());
+    for (std::size_t k = 0; k < paired; ++k) {  // the same finding, said otherwise
+      FindingChange change = changeOf(come[k]);
+      change.wasSeverity = text(gone[k][1]), change.wasMessage = text(gone[k][3]);
+      put(out_delta.findingsChanged, std::move(change));
+    }
+    for (std::size_t k = paired; k < come.size(); ++k) put(out_delta.findingsAdded, changeOf(come[k]));
+    for (std::size_t k = paired; k < gone.size(); ++k) put(out_delta.findingsRemoved, changeOf(gone[k]));
+  }
 }
 
 }  // namespace delta

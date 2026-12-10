@@ -15,7 +15,7 @@ using drift::core::facts::FieldClass;
 using drift::core::facts::Perspective;
 
 /// A print holds every entity, relation and finding of the base it is taken from, and refuses a base not sealed
-/// (REQ-01406-1).
+/// (REQ-01406-2).
 TEST(TestPrint, HoldsEveryEntityRelationAndFindingOfItsBase) {
   FactBase facts;
   facts.kind("class", Perspective::Static, Containment::Keyed);
@@ -37,7 +37,7 @@ TEST(TestPrint, HoldsEveryEntityRelationAndFindingOfItsBase) {
 }
 
 /// A field that appears, one that goes and one whose text changes are each named; a parent that changes is named as
-/// parent (REQ-01406-1).
+/// parent (REQ-01406-2).
 TEST(TestPrint, NamesTheFieldsThatAppearGoOrChangeAndAParentThatChanges) {
   const auto version = [](bool later) {
     FactBase facts;
@@ -56,7 +56,7 @@ TEST(TestPrint, NamesTheFieldsThatAppearGoOrChangeAndAParentThatChanges) {
 }
 
 /// The print's content and cosmetic hashes are FieldHash::of's, over every class but cosmetic and over cosmetic: an
-/// entity whose cosmetic field alone changes is moved, and one whose content field changes is changed (REQ-01406-1).
+/// entity whose cosmetic field alone changes is moved, and one whose content field changes is changed (REQ-01406-2).
 TEST(TestPrint, ReadsContentAndCosmeticAsFieldHashDoes) {
   const auto version = [](const char* title, const char* at) {
     FactBase facts;
