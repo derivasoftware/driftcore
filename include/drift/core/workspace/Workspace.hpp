@@ -3,12 +3,14 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "drift/core/workspace/Root.hpp"
+#include "drift/core/workspace/RootFiles.hpp"
 
 namespace drift {
 namespace core {
@@ -32,6 +34,8 @@ class Workspace {
   /// folder x. Two spellings of one folder give one path, so a tool that dedupes the folders it is given before making
   /// a Workspace does it by the workspace's own rule (DS-1012).
   static std::filesystem::path normalFolder(const std::string& folder);
+  /// The roots as given, each with its name, folder and kind; a handed root's files were moved into the workspace, so
+  /// each blob is held once, and are read through files() and text().
   const std::vector<Root>& roots() const { return roots_; }
   /// The reader's own root: the first given.
   const Root& own() const { return roots_.front(); }
@@ -50,7 +54,8 @@ class Workspace {
   std::vector<std::string> files(const std::string& extension) const;
   /// The bytes of a file files() yields (DS-1038): a handed root's as given, a folder's read from the disk. Throw
   /// std::invalid_argument: `name:relative` of a handed root that holds no such file; std::runtime_error: a file on the
-  /// disk that cannot be read. Every tool reads its files through this one door, whatever the root.
+  /// disk that cannot be read; std::invalid_argument: a path that lies in no root. Every tool reads its files through
+  /// this one door, whatever the root.
   std::string text(const std::string& path) const;
   /// Whether a root of that name was loaded.
   bool loaded(const std::string& name) const;
@@ -59,12 +64,12 @@ class Workspace {
   std::string display(const std::string& path) const;
 
  private:
-  std::vector<Root> roots_;
-  std::vector<std::filesystem::path> folders_;  // each root's folder, absolute and normal, made once; empty when handed
-  /// Refuse a handed file whose path is not relative and inside its root, and two files at one path.
-  static void checkHanded(const Root& root);
-  /// the handed root a path names by its `name:` prefix, and the relative part; none for a path of no handed root
-  std::optional<std::pair<std::size_t, std::string>> handedOf(const std::string& path) const;
+  /// The shape of a root's files, made once: its folder, or the files it was handed, moved out of the root (the one
+  /// place the two kinds of root part).
+  static std::shared_ptr<const RootFiles> shapeOf(Root& root);
+
+  std::vector<Root> roots_;                              // as given; a handed root's files moved into its shape
+  std::vector<std::shared_ptr<const RootFiles>> shapes_;  // each root's files, a folder or handed, made once
 };
 
 }  // namespace workspace

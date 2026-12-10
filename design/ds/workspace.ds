@@ -182,6 +182,47 @@ package driftcore@drift {
       + static of(name: std::string, files: std::vector<File>) -> Root   // a root of the files given, no folder
     }
 
+    // One root's files, however they are held: the workspace keeps the rules across roots, each shape its own files.
+    class RootFiles {
+      @requirement REQ-00962-1
+      @requirement REQ-01403-1
+      + ~RootFiles()
+      + folder() -> std::optional<std::filesystem::path>             // absolute and normal; none when handed
+      + files(extension: std::string) -> std::vector<std::string>   // path order, hidden ones not read
+      + depth(path: std::string) -> std::optional<std::size_t>      // how deep it lies in this root; none outside
+      + relative(path: std::string) -> std::string
+      + text(path: std::string) -> std::string
+    }
+
+    // A root's files in a folder on the disk.
+    class FolderFiles : RootFiles {
+      @requirement REQ-00962-1
+      - given_: std::string                                         // walked as given
+      - normal_: std::filesystem::path                              // compared by, made once
+      + FolderFiles(folder: std::string)
+      + static normal(folder: std::string) -> std::filesystem::path
+      + folder() -> std::optional<std::filesystem::path>
+      + files(extension: std::string) -> std::vector<std::string> fails FilesystemError
+      + depth(path: std::string) -> std::optional<std::size_t>      // folder by folder: /x/foobar is not in /x/foo
+      + relative(path: std::string) -> std::string
+      + text(path: std::string) -> std::string fails RuntimeError
+    }
+
+    // A root's files as a caller hands them, in memory, sorted by path so a read is a binary search.
+    class HandedFiles : RootFiles {
+      @requirement REQ-01403-1
+      - name_: std::string
+      - files_: std::vector<File>                                   // sorted by path; taken, not copied
+      + HandedFiles(name: std::string, files: std::vector<File>) fails InvalidArgument
+      - static checkPath(root: std::string, path: std::string) -> void fails InvalidArgument   // relative, inside, generic
+      - static hidden(path: std::string) -> bool                    // a part starts with a dot
+      + folder() -> std::optional<std::filesystem::path>             // none
+      + files(extension: std::string) -> std::vector<std::string>   // name:relative
+      + depth(path: std::string) -> std::optional<std::size_t>      // above every folder for name:, none otherwise
+      + relative(path: std::string) -> std::string
+      + text(path: std::string) -> std::string fails InvalidArgument
+    }
+
     // A file a caller hands, with no folder behind it.
     dataclass File {
       @requirement REQ-01403-1
@@ -212,17 +253,16 @@ package driftcore@drift {
       @requirement REQ-00962-1
       @requirement REQ-00964-1
       @requirement REQ-01403-1
-      - roots_: std::vector<Root>
-      - folders_: std::vector<std::filesystem::path>                // each root's folder, absolute and normal, made once
+      - roots_: std::vector<Root>                                   // as given; a handed root's files moved into its shape
+      - shapes_: std::vector<std::shared_ptr<const RootFiles>>           // each root's files, a folder or handed, made once
       + Workspace(roots: std::vector<Root>) fails InvalidArgument   // none, a name no written name reaches, two of one name or one folder
       + static normalFolder(folder: std::string) -> std::filesystem::path   // absolute and normal, x/ is x: how roots' folders compare
       + roots() -> std::vector<Root>
       + own() -> Root                                               // the first given
       + rootOf(path: std::string) -> std::optional<std::size_t>      // the deepest root it lies in; none outside every root
       + files(extension: std::string) -> std::vector<std::string> fails FilesystemError   // roots in order, path order within
-      + text(path: std::string) -> std::string fails InvalidArgument, RuntimeError   // handed bytes, or the disk's
-      - static checkHanded(root: Root) -> void fails InvalidArgument
-      - handedOf(path: std::string) -> std::optional<std::pair<std::size_t, std::string>>
+      + text(path: std::string) -> std::string fails InvalidArgument, RuntimeError   // through the root's shape
+      - static shapeOf(root: Root) -> std::shared_ptr<const RootFiles>    // the one place the two kinds of root part
       + loaded(name: std::string) -> bool
       + display(path: std::string) -> std::string                   // root:relative, for a message
     }
