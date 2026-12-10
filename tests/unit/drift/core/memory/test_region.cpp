@@ -5,9 +5,12 @@
 
 #include "drift/core/memory/LimitExceeded.hpp"
 #include "drift/core/memory/Region.hpp"
+#include "memory_test_seam.hpp"
 
 using drift::core::memory::Offset;
+using drift::core::memory::LimitExceeded;
 using drift::core::memory::Region;
+using drift::core::memory::testing::Seam;
 
 TEST(TestRegion, AnAllocationIsAlignedForItsType) {
   Region region(64);
@@ -80,4 +83,33 @@ TEST(TestRegion, AReservePastTheReachThrowsLimitExceededAndAReserveWithinItKeeps
   EXPECT_GE(region.capacity(), 4096u);
   EXPECT_EQ(region.used(), 16u);
   EXPECT_EQ(region.highWater(), 16u);  // a reserve is no use
+}
+
+// DS-1056: a place is taken in the block, inline, only while the block is within the reach; a block grown before the
+// reach was lowered has room past it, and a place there is still refused, the region as it was
+TEST(TestRegion, ABlockWithRoomPastALoweredReachStillHoldsToTheReach) {
+  DRIFT_REQUIRE_SEAM();
+  Seam seam;
+  Region region(256);
+  region.allocate<char>(10);
+  ASSERT_GE(region.capacity(), 256u);
+  seam.lowerReach("Region", 100);
+  EXPECT_EQ(region.allocate<char>(10).bytes, 10u);  // within the reach: taken, in the block as it was
+  const std::size_t used = region.used();
+  const std::byte* data = region.data();
+  EXPECT_THROW(region.allocate<char>(85), LimitExceeded);  // room in the block, past the reach
+  EXPECT_EQ(region.used(), used);
+  EXPECT_EQ(region.data(), data);
+}
+
+// DS-1056: an alignment can put a place's start past the block's end, which is no room in the block
+TEST(TestRegion, AnAlignedStartPastTheBlockIsNoRoomInIt) {
+  DRIFT_REQUIRE_SEAM();
+  Seam seam;
+  seam.lowerReach("Region", 100);
+  Region region(64);
+  region.allocate<char>(99);
+  ASSERT_EQ(region.capacity(), 100u);  // grown to the reach, which is no multiple of 8
+  EXPECT_THROW(region.allocate<std::uint64_t>(), LimitExceeded);  // it would start at 104
+  EXPECT_EQ(region.used(), 99u);
 }

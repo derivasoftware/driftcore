@@ -73,7 +73,7 @@ Region::~Region() {
   BlockSource::give(block_, capacity_);
 }
 
-std::uint32_t Region::place(std::size_t count, std::size_t size, std::size_t alignment) {
+std::uint32_t Region::placeGrowing(std::size_t count, std::size_t size, std::size_t alignment) {
   const std::size_t reach = BlockSource::reach(Reach::RegionBytes);
   const std::size_t start = alignUp(used_, alignment);
   if (start > reach || count > (reach - start) / size) {

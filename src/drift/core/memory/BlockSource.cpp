@@ -46,14 +46,6 @@ void BlockSource::give(std::byte* block, std::size_t bytes) noexcept {
 #endif
 }
 
-std::size_t BlockSource::reach(Reach kind) noexcept {
-#ifdef DRIFT_MEMORY_TESTING
-  return reach_[static_cast<std::size_t>(kind)];
-#else
-  return kDefaultReach[static_cast<std::size_t>(kind)];
-#endif
-}
-
 std::uint32_t BlockSource::hashed(std::uint32_t computed) noexcept {
 #ifdef DRIFT_MEMORY_TESTING
   if (hashForced_) {
