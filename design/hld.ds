@@ -105,6 +105,11 @@ package driftcore {
           kind: library
         }
       }
+      module facts {                        // one version of a model as facts, for the delta and every reader (DS-1035)
+        interface facts {
+          kind: library
+        }
+      }
     }
   }
 }
