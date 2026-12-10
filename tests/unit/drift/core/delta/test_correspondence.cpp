@@ -1,0 +1,54 @@
+#include <gtest/gtest.h>
+
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "drift/core/delta/Correspondence.hpp"
+
+namespace {
+
+using drift::core::delta::Correspondence;
+using drift::core::delta::Pair;
+using drift::core::delta::Rule;
+
+Correspondence sample() {
+  std::vector<Pair> pairs = {
+      Pair{"b", "y", 2, Rule::Content, "identical content", true},
+      Pair{"a", "z", 1, Rule::Key, "same key", false},
+      Pair{"c", "x", 3, Rule::Lineage, "same lineage", false},
+  };
+  return Correspondence(std::move(pairs), {"q", "p"}, {"w", "v"});
+}
+
+/// The pairs come sorted by the key before, and each side's unpaired keys sorted, whatever order they were given in
+/// (REQ-01470-1).
+TEST(TestCorrespondence, SortsPairsByTheKeyBeforeAndTheUnpairedKeys) {
+  const Correspondence c = sample();
+  ASSERT_EQ(c.pairs().size(), 3u);
+  EXPECT_EQ(c.pairs()[0].before, "a");
+  EXPECT_EQ(c.pairs()[1].before, "b");
+  EXPECT_EQ(c.pairs()[2].before, "c");
+  EXPECT_EQ(c.unpairedBefore(), (std::vector<std::string>{"p", "q"}));
+  EXPECT_EQ(c.unpairedAfter(), (std::vector<std::string>{"v", "w"}));
+}
+
+/// Each side's key finds its partner, and a key in no pair finds none (REQ-01470-1).
+TEST(TestCorrespondence, FindsEachSidesPartnerAndNoneForAnUnpairedKey) {
+  const Correspondence c = sample();
+  EXPECT_EQ(c.afterOf("b"), std::optional<std::string_view>("y"));
+  EXPECT_EQ(c.beforeOf("x"), std::optional<std::string_view>("c"));
+  EXPECT_EQ(c.beforeOf("z"), std::optional<std::string_view>("a"));
+  EXPECT_EQ(c.afterOf("p"), std::nullopt);
+  EXPECT_EQ(c.beforeOf("v"), std::nullopt);
+  EXPECT_EQ(c.afterOf("zz"), std::nullopt);
+}
+
+/// It counts the pairs that wait for a person (REQ-01470-1).
+TEST(TestCorrespondence, CountsTheProposedPairs) {
+  EXPECT_EQ(sample().proposed(), 1u);
+  EXPECT_EQ(Correspondence({}, {}, {}).proposed(), 0u);
+}
+
+}  // namespace

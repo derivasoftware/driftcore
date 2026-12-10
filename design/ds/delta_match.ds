@@ -1,0 +1,328 @@
+// LLD of the delta's matching ladder (drift::core::delta, DS-1037): which entity of one version is which of the next,
+// from two sealed fact bases (drift::core::facts, step 1). The roadmap's step 3 (driftcore-delta-roadmap.md §1.3,
+// Owner's GO 2026-12-11), ported from the replay POC's ladder (driftdelta-poc/driftdelta/ladder.py).
+//
+// The ladder: level 1 pairs equal keys, then lets go of ordered children, whose keys are positions. Level 2 aligns
+// ordered children under paired parents (a longest common subsequence of signatures), then pairs unique content and
+// anchored neighbours to a fixpoint, each pair carrying the same-named children under it. Level 3 pairs one lineage on
+// each side, then the fixpoint again. Each pair says what found it; evidence too thin to take is proposed for a person
+// (decision 8). The model is opaque: a kind, a name and a lineage are the tool's words, asked through its IMatchHints.
+// Every walk goes by key text, and the neighbour vote, the one parallel phase, writes one slot per voter; so the result
+// is the same whatever order the facts were written in and at any number of jobs.
+
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
+  module delta {
+    requirement REQ-01470-1 {
+      tags: delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The delta shall give which entity of one version is which of the next as pairs of keys, each with the level and rule that found it, its evidence in words and whether it waits for a person, and the keys of each side left unpaired
+      text:
+        Matched from two sealed fact bases, a correspondence holds pairs of an entity key of the version before and one of
+        the version after, each entity in one pair at most. Each pair names its level (1 identity, 2 anchors and
+        propagation, 3 lineage), its rule (key, aligned, content, carried, neighbours or lineage), its evidence in words,
+        and whether it is proposed: taken on evidence thin enough that a person confirms it. The keys of each side in no
+        pair are listed, sorted; the pairs are sorted by the key before, and each side's key finds its partner.
+      rationale:
+        Owner, 2026-12-11 (DS-1037, step 3 of driftcore-delta-roadmap.md): the delta of every drift tool starts from which
+        element is which; a pair without its reason cannot be reviewed, and decision 8 keeps weak matches for a human.
+      verification VER-01470-1 {
+        status: draft
+        @requirement REQ-01470-1
+        title: An integration test matches two versions and reads each pair's level, rule and evidence, the unpaired keys of each side, and each side's partner
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.ACorrespondenceSaysWhatFoundEachPairAndListsTheUnpaired
+      }
+    }
+
+    requirement REQ-01471-1 {
+      tags: delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The delta shall pair entities by their equal keys, and the ordered children of paired parents by position and content
+      text:
+        An entity of the version before pairs with the entity of the version after that has its key (level 1, rule key).
+        The children of a kind kept in order are steps whose keys are their positions: they pair under paired parents by
+        aligning the two lists, the steps both keep in order (by kind, name and semantic fields) and each gap of the same
+        length on both sides by position (level 2, rule aligned), so a step inserted does not unpair the steps after it.
+      rationale:
+        Owner, 2026-12-11 (DS-1037, roadmap §1.3): identity first; the POC's replay measured positional keys as the main
+        source of false removals in sequences.
+      verification VER-01471-1 {
+        status: draft
+        @requirement REQ-01471-1
+        title: An integration test pairs equal keys and realigns the steps of a sequence after one is inserted
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.EqualKeysPairAndStepsRealignAfterAnInsert
+      }
+    }
+
+    requirement REQ-01472-1 {
+      tags: delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The delta shall pair the entities whose content is the same and found once on each side, proposing the pair when that content states little
+      text:
+        An entity's content is its kind, perspective and semantic fields with the content of its children, keyed children
+        by name and ordered children in order, its own key left out; its weight counts its semantic fields and
+        descendants. An unpaired entity of weight 2 or more whose content is found once among each side's unpaired
+        entities pairs with that one (level 2, rule content), larger first; weight 2 or 3 is proposed. Content is hashed
+        with the delta's one hash (FieldHash), the same across runs and processes.
+      rationale:
+        Owner, 2026-12-11 (DS-1037, roadmap §1.3): a renamed or moved element keeps its content; content seen twice is no
+        evidence, and a little content is weak evidence (decision 8).
+      verification VER-01472-1 {
+        status: draft
+        @requirement REQ-01472-1
+        title: Integration tests pair a renamed class by its content, propose a pair of thin content, and pair nothing by content found twice
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.ARenamedClassPairsByItsContentAndThinContentIsProposed
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.ContentThatIsNotUniqueIsNoEvidence
+      }
+    }
+
+    requirement REQ-01473-1 {
+      tags: delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The delta shall pair an entity with the candidate that shares most of its already paired neighbours, and carry each pair's same-named children with it
+      text:
+        An unpaired entity votes for the unpaired entities of the version after, of a related kind and the same
+        perspective, that reach through the same relation kind and direction an entity paired with one of its own
+        neighbours (containment counts as a relation). The best candidate wins with two anchors, or one and the same name,
+        and never on a tie; the pair is kept when no entity with more anchors chose the same candidate (level 2, rule
+        neighbours), proposed on one anchor. Every pair made after level 1 carries its keyed children that have one
+        unpaired child of the same name on the other side (rule carried), and realigns its ordered children. Content and
+        neighbours repeat until neither pairs anything more.
+      rationale:
+        Owner, 2026-12-11 (DS-1037, roadmap §1.3): an element renamed and changed is still found by what it is connected to,
+        and its contents move with it.
+      verification VER-01473-1 {
+        status: draft
+        @requirement REQ-01473-1
+        title: Integration tests pair a renamed and changed class by its neighbours with its members carried, propose one anchor with the same name, and pair nothing on a tie
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.ARenamedAndChangedClassPairsByItsAnchoredNeighbours
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.OneAnchorAndTheSameNameIsProposedAndATieIsNothing
+      }
+    }
+
+    requirement REQ-01474-1 {
+      tags: delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The delta shall ask the tool for a key's name, a key's lineage and whether two kinds are related, and match with none of them when the tool gives no hints
+      text:
+        What only the tool knows comes through its match hints: a key's name, what stays the same under a renamed parent;
+        a key's lineage, what stays across revisions; and whether two kinds may be one element seen two ways. An unpaired
+        entity whose lineage is found once among each side's unpaired entities pairs with that one (level 3, rule lineage).
+        A tool that gives no hints matches with each key its own name, no lineage, and each kind related to itself only.
+      rationale:
+        Owner, 2026-12-11 (DS-1037, roadmap §1.3): the core names no kind; ds supplies the lineage of a revised requirement
+        and the kinds that are one another's (a function become a method).
+      verification VER-01474-1 {
+        status: draft
+        @requirement REQ-01474-1
+        title: An integration test pairs a revised requirement by its lineage and a function become a method through the hints, and neither with no hints
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.LineageAndRelatedKindsComeFromTheToolsHints
+      }
+    }
+
+    requirement REQ-01475-1 {
+      tags: delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The delta shall give the same correspondence whatever order the tool wrote the facts in and at any number of jobs
+      text:
+        Two versions written in any order of their entities, values and relations, and matched at any number of jobs, give
+        the same pairs with the same evidence and the same unpaired keys.
+      rationale:
+        Owner, 2026-12-11 (DS-1037, roadmap §1.3): a delta that changes with the order of reading or the machine cannot be
+        reviewed or cached.
+      verification VER-01475-1 {
+        status: draft
+        @requirement REQ-01475-1
+        title: An integration test matches shuffled copies of two generated versions at 1, 4 and 8 jobs and compares every pair and unpaired key
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.TheSameCorrespondenceInAnyOrderAndAtAnyJobCount
+      }
+    }
+
+    enum Rule {
+      @requirement REQ-01470-1
+      Key, Aligned, Content, Carried, Neighbours, Lineage
+    }
+
+    dataclass Pair {
+      @requirement REQ-01470-1
+      + before: std::string
+      + after: std::string
+      + level: std::uint8_t
+      + rule: Rule
+      + evidence: std::string
+      + proposed: bool
+      + ruleName() -> std::string_view
+    }
+
+    class Correspondence {
+      @requirement REQ-01470-1
+      - owns many pairs_: std::vector<Pair>                     // sorted by before
+      - byAfter_: std::vector<std::uint32_t>                     // pair rows sorted by after
+      - unpairedBefore_: std::vector<std::string>
+      - unpairedAfter_: std::vector<std::string>
+      + Correspondence(pairs: std::vector<Pair>, unpairedBefore: std::vector<std::string>, unpairedAfter: std::vector<std::string>)
+      + pairs() -> std::vector<Pair>
+      + unpairedBefore() -> std::vector<std::string>
+      + unpairedAfter() -> std::vector<std::string>
+      + afterOf(before: std::string_view) -> std::optional<std::string_view>
+      + beforeOf(after: std::string_view) -> std::optional<std::string_view>
+      + proposed() -> std::uint32_t
+    }
+
+    // what only the tool knows; pure, asked from any thread
+    class IMatchHints {
+      @requirement REQ-01474-1
+      + ~IMatchHints()
+      + abstract name(key: std::string_view, kind: std::string_view) -> std::string
+      + abstract lineage(key: std::string_view, kind: std::string_view) -> std::string
+      + abstract related(kindBefore: std::string_view, kindAfter: std::string_view) -> bool
+    }
+
+    class NoHints : IMatchHints {
+      @requirement REQ-01474-1
+      + name(key: std::string_view, kind: std::string_view) -> std::string
+      + lineage(key: std::string_view, kind: std::string_view) -> std::string
+      + related(kindBefore: std::string_view, kindAfter: std::string_view) -> bool
+    }
+
+    dataclass Neighbour <<==>> {
+      @requirement REQ-01473-1
+      + relation: std::string_view
+      + direction: char
+      + other: std::uint32_t
+      operator ==(o: Neighbour) -> bool
+    }
+
+    dataclass Vote {
+      @requirement REQ-01473-1
+      + kNone: std::uint32_t = 4294967295        // no candidate (a constant)
+      + after: std::uint32_t
+      + anchors: std::uint32_t
+      + candidates: std::uint32_t
+    }
+
+    // one version as the ladder reads it: indexed once, walked by key
+    class LadderSide {
+      @requirement REQ-01471-1
+      @requirement REQ-01472-1
+      @requirement REQ-01473-1
+      @requirement REQ-01475-1
+      - kContains: std::string_view = "contains"   // the relation a parent and its children make (a constant)
+      - refs facts_: driftcore@drift@core::facts::FactBase
+      - byKey_: std::vector<std::uint32_t>
+      - name_: std::vector<std::string>
+      - lineage_: std::vector<std::string>
+      - ordered_: std::vector<std::uint8_t>
+      - signature_: std::vector<std::uint64_t>
+      - content_: std::vector<std::uint64_t>
+      - weight_: std::vector<std::uint32_t>
+      - owns many nbs_: std::vector<Neighbour>
+      - nbStart_: std::vector<std::uint32_t>
+      + LadderSide(facts: driftcore@drift@core::facts::FactBase, hints: IMatchHints)
+      + facts() -> driftcore@drift@core::facts::FactBase
+      + entities() -> std::vector<std::uint32_t>
+      + rowOf(key: std::string_view) -> std::uint32_t
+      + key(row: std::uint32_t) -> std::string_view
+      + kind(row: std::uint32_t) -> std::string_view
+      + perspective(row: std::uint32_t) -> driftcore@drift@core::facts::Perspective
+      + name(row: std::uint32_t) -> std::string
+      + lineage(row: std::uint32_t) -> std::string
+      + ordered(row: std::uint32_t) -> bool
+      + keyedChildren(row: std::uint32_t) -> std::vector<std::uint32_t>
+      + orderedChildren(row: std::uint32_t) -> std::vector<std::uint32_t>
+      + signature(row: std::uint32_t) -> std::uint64_t
+      + content(row: std::uint32_t) -> std::uint64_t
+      + weight(row: std::uint32_t) -> std::uint32_t
+      + neighboursBegin(row: std::uint32_t) -> Neighbour
+      + neighboursEnd(row: std::uint32_t) -> Neighbour
+      - semanticFields(row: std::uint32_t) -> std::uint32_t
+      - hashSubtree(row: std::uint32_t) -> void
+      - indexNeighbours() -> void
+    }
+
+    // the vote of one unpaired entity: a unit of an exec phase, writing only its own slot
+    class NeighbourVote : driftcore@drift@core::exec::IUnit {
+      @requirement REQ-01473-1
+      @requirement REQ-01475-1
+      - refs before_: LadderSide
+      - refs after_: LadderSide
+      - refs hints_: IMatchHints
+      - pairBefore_: std::vector<std::uint32_t>
+      - index_: std::vector<std::tuple<std::string_view, char, std::uint32_t, std::uint32_t>>
+      - voters_: std::vector<std::uint32_t>
+      - refs votes_: driftcore@drift@core::exec::Slots<Vote>
+      + NeighbourVote(before: LadderSide, after: LadderSide, hints: IMatchHints, pairBefore: std::vector<std::uint32_t>, index: std::vector<std::tuple<std::string_view, char, std::uint32_t, std::uint32_t>>, voters: std::vector<std::uint32_t>, out_votes: driftcore@drift@core::exec::Slots<Vote>)
+      + run(i: std::size_t, worker: std::size_t) -> void
+    }
+
+    // one run of the ladder: the pairs so far and the phases that make them
+    class LadderRun {
+      @requirement REQ-01470-1
+      @requirement REQ-01471-1
+      @requirement REQ-01472-1
+      @requirement REQ-01473-1
+      @requirement REQ-01474-1
+      @requirement REQ-01475-1
+      - kNone: std::uint32_t = 4294967295        // unpaired: FactBase::none() (constants)
+      - kMostCells: std::size_t = 4194304        // the largest alignment table; past it, prefix and suffix only
+      - refs before_: LadderSide
+      - refs after_: LadderSide
+      - refs hints_: IMatchHints
+      - refs executor_: driftcore@drift@core::exec::IExecutor
+      - pairBefore_: std::vector<std::uint32_t>
+      - pairAfter_: std::vector<std::uint32_t>
+      - level_: std::vector<std::uint8_t>
+      - rule_: std::vector<Rule>
+      - evidence_: std::vector<std::string>
+      - proposed_: std::vector<std::uint8_t>
+      + LadderRun(before: LadderSide, after: LadderSide, hints: IMatchHints, executor: driftcore@drift@core::exec::IExecutor)
+      + run() -> Correspondence
+      - take(x: std::uint32_t, y: std::uint32_t, level: std::uint8_t, rule: Rule, evidence: std::string, proposed: bool) -> void
+      - drop(x: std::uint32_t) -> void
+      - compatible(x: std::uint32_t, y: std::uint32_t) -> bool
+      - align(x: std::uint32_t, y: std::uint32_t) -> void
+      - carry(x: std::uint32_t, y: std::uint32_t, level: std::uint8_t) -> void
+      - contentRound(level: std::uint8_t) -> std::uint32_t
+      - neighbourRound(level: std::uint8_t) -> std::uint32_t
+      - lineageRound() -> void
+      - fixpoint(level: std::uint8_t) -> void
+      - unpaired(side: LadderSide, pairs: std::vector<std::uint32_t>) -> std::vector<std::uint32_t>
+      - result() -> Correspondence
+    }
+
+    // the face: two sealed fact bases in, a correspondence out
+    class Ladder {
+      @requirement REQ-01470-1
+      @requirement REQ-01475-1
+      - refs executor_: driftcore@drift@core::exec::IExecutor
+      - refs hints_: IMatchHints
+      + Ladder(executor: driftcore@drift@core::exec::IExecutor, hints: IMatchHints)
+      + match(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase) -> Correspondence
+    }
+  }
+  }
+}
+
+diagram CL_DeltaMatch {
+  kind: class
+  include: driftcore@drift@core::delta::*
+  show: ownership
+}
