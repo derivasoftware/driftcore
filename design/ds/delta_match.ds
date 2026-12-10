@@ -203,12 +203,11 @@ package driftcore@drift {
       + related(kindBefore: std::string_view, kindAfter: std::string_view) -> bool
     }
 
-    dataclass Neighbour {
+    dataclass Neighbour <<==>> {
       @requirement REQ-01473-1
       + relation: std::string_view
       + direction: char
       + other: std::uint32_t
-      operator <(o: Neighbour) -> bool
       operator ==(o: Neighbour) -> bool
     }
 
