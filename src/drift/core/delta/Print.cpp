@@ -13,60 +13,58 @@ namespace delta {
 
 namespace facts = drift::core::facts;
 
-Print::Print(const facts::FactBase& facts) {
+Print::Print(const facts::FactBase& facts) : names_(facts.names()) {
+  // the base's texts copied once: every key, kind, field and relation end below is the base's own id, so nothing is
+  // hashed into a table again (DS-1036)
   if (!facts.sealed()) throw std::invalid_argument("a print is taken from a sealed fact base");
-  // per field and kind of this base, once: its name here, the hash of its name, its class
-  std::vector<NameId> fieldHere(facts.fields());
-  std::vector<std::uint64_t> fieldNameHash(facts.fields());
+  constexpr NameId none = drift::core::memory::Strings::none();
+  std::vector<std::uint64_t> textHash(names_.size());  // each text hashed once, however many fields hold it
+  std::vector<bool> hashed(names_.size(), false);
+  const auto hashOf = [&](NameId id) {
+    if (id == none) return FieldHash::text("");
+    if (!hashed[id]) textHash[id] = FieldHash::text(names_.view(id)), hashed[id] = true;
+    return textHash[id];
+  };
   std::vector<bool> fieldCosmetic(facts.fields());
-  for (std::uint32_t f = 0; f < facts.fields(); ++f) {
-    fieldHere[f] = names_.intern(facts.fieldName(f));
-    fieldNameHash[f] = FieldHash::text(facts.fieldName(f));
-    fieldCosmetic[f] = facts.classOf(f) == facts::FieldClass::Cosmetic;
-  }
-  std::vector<NameId> kindHere(facts.kinds());
-  std::vector<std::uint64_t> kindHash(facts.kinds());
-  for (std::uint32_t k = 0; k < facts.kinds(); ++k) kindHere[k] = names_.intern(facts.kindName(k)), kindHash[k] = FieldHash::text(facts.kindName(k));
+  for (std::uint32_t f = 0; f < facts.fields(); ++f) fieldCosmetic[f] = facts.classOf(f) == facts::FieldClass::Cosmetic;
 
   const std::uint32_t n = facts.entities();
   key_.reserve(n), kind_.reserve(n), parent_.reserve(n), content_.reserve(n), cosmetic_.reserve(n);
   fieldBegin_.reserve(n + 1);
-  std::vector<std::tuple<std::string_view, std::uint32_t, std::string_view>> fields;  // name, field row, text
+  std::vector<std::tuple<std::string_view, std::uint32_t, NameId>> fields;  // name, field row, text id
   for (std::uint32_t e = 0; e < n; ++e) {
-    const std::string_view parent = facts.parentKey(e);
     const std::uint32_t kind = facts.kindOf(e);
-    key_.push_back(names_.intern(facts.key(e)));
-    kind_.push_back(kindHere[kind]);
-    parent_.push_back(names_.intern(parent));
+    key_.push_back(facts.keyId(e));
+    kind_.push_back(facts.kindNameId(kind));
+    parent_.push_back(facts.parentKeyId(e));
     fields.clear();
-    for (const auto& [field, text] : facts.values(e)) fields.emplace_back(facts.fieldName(field), field, text);
+    for (const auto& [field, text] : facts.valueIds(e)) fields.emplace_back(facts.fieldName(field), field, text);
     std::sort(fields.begin(), fields.end());
     // FieldHash::of over content and over cosmetic, in one pass: the same chains, each text hashed once
-    std::uint64_t content = kindHash[kind], cosmetic = kindHash[kind];
+    const std::uint64_t kindHash = hashOf(kind_.back());
+    std::uint64_t content = kindHash, cosmetic = kindHash;
     fieldBegin_.push_back(static_cast<std::uint32_t>(fieldName_.size()));
     for (const auto& [name, field, text] : fields) {
-      const std::uint64_t textHash = FieldHash::text(text);
+      const std::uint64_t textHash = hashOf(text);
       std::uint64_t& chain = fieldCosmetic[field] ? cosmetic : content;
-      chain = FieldHash::mix(FieldHash::mix(chain, fieldNameHash[field]), textHash);
-      if (!fieldCosmetic[field]) fieldName_.push_back(fieldHere[field]), fieldHash_.push_back(textHash);
+      chain = FieldHash::mix(FieldHash::mix(chain, hashOf(facts.fieldNameId(field))), textHash);
+      if (!fieldCosmetic[field]) fieldName_.push_back(facts.fieldNameId(field)), fieldHash_.push_back(textHash);
     }
-    content_.push_back(FieldHash::mix(content, FieldHash::text(parent)));
+    content_.push_back(FieldHash::mix(content, hashOf(parent_.back())));
     cosmetic_.push_back(cosmetic);
   }
   fieldBegin_.push_back(static_cast<std::uint32_t>(fieldName_.size()));
   relation_.reserve(facts.relations());
   for (std::uint32_t r = 0; r < facts.relations(); ++r) {
     const std::uint32_t kind = facts.relationKindOf(r);
-    relation_.emplace_back(names_.intern(facts.relationKindName(kind)), names_.intern(facts.from(r)), names_.intern(facts.to(r)),
-                           names_.intern(facts.qualifier(r)), facts.derived(kind));
+    relation_.emplace_back(facts.relationKindNameId(kind), facts.fromId(r), facts.toId(r), facts.qualifierId(r), facts.derived(kind));
   }
   finding_.reserve(facts.findings());
   std::string bound;
   for (std::uint32_t f = 0; f < facts.findings(); ++f) {
     bound.clear();
-    for (const std::string_view key : facts.boundKeys(f)) bound.append(key).push_back('\x1f');
-    finding_.push_back({names_.intern(facts.code(f)), names_.intern(facts.severity(f)), names_.intern(facts.subject(f)),
-                        names_.intern(facts.message(f)), names_.intern(bound)});
+    for (const NameId key : facts.boundIds(f)) bound.append(names_.view(key)).push_back('\x1f');
+    finding_.push_back({facts.codeId(f), facts.severityId(f), facts.subjectId(f), facts.messageId(f), names_.intern(bound)});
   }
 }
 
@@ -95,7 +93,11 @@ std::vector<std::string> Print::fieldsChanged(const Print& before, std::size_t b
     }
   }
   if (before.names_.view(before.kind_[b]) != after.names_.view(after.kind_[a])) out.emplace_back("kind");
-  if (before.names_.view(before.parent_[b]) != after.names_.view(after.parent_[a])) out.emplace_back("parent");
+  constexpr NameId none = drift::core::memory::Strings::none();
+  const auto parentOf = [](const Print& p, std::size_t row) {
+    return p.parent_[row] == none ? std::string_view() : p.names_.view(p.parent_[row]);  // none at the top
+  };
+  if (parentOf(before, b) != parentOf(after, a)) out.emplace_back("parent");
   std::sort(out.begin(), out.end());
   return out;
 }
@@ -103,12 +105,13 @@ std::vector<std::string> Print::fieldsChanged(const Print& before, std::size_t b
 ModelDelta Print::diff(const Print& before, const Print& after) {
   constexpr std::uint32_t none = drift::core::memory::Strings::none();
   drift::core::memory::Strings joint(before.names_);  // before's ids stay; after's are put beside them
-  const auto toJoint = joint.absorb(after.names_);
-  const auto text = [&](NameId id) { return std::string(joint.view(id)); };
+  const auto absorbed = joint.absorb(after.names_);
+  const auto toJoint = [&](NameId id) { return id == none ? none : absorbed[id]; };  // none (no parent, no qualifier) stays none
+  const auto text = [&](NameId id) { return id == none ? std::string() : std::string(joint.view(id)); };
   ModelDelta delta;
 
   std::vector<std::uint32_t> afterRow(joint.size(), none);
-  for (std::uint32_t a = 0; a < after.key_.size(); ++a) afterRow[toJoint[after.key_[a]]] = a;
+  for (std::uint32_t a = 0; a < after.key_.size(); ++a) afterRow[toJoint(after.key_[a])] = a;
   std::vector<bool> matched(after.key_.size(), false);
   for (std::uint32_t b = 0; b < before.key_.size(); ++b) {
     const std::uint32_t a = afterRow[before.key_[b]];
@@ -128,7 +131,7 @@ ModelDelta Print::diff(const Print& before, const Print& after) {
   // relations: counted multisets, compared in the joint id space
   std::vector<Relation> was = before.relation_, is;
   is.reserve(after.relation_.size());
-  for (const auto& [k, f, t, q, d] : after.relation_) is.emplace_back(toJoint[k], toJoint[f], toJoint[t], toJoint[q], d);
+  for (const auto& [k, f, t, q, d] : after.relation_) is.emplace_back(toJoint(k), toJoint(f), toJoint(t), toJoint(q), d);
   std::sort(was.begin(), was.end()), std::sort(is.begin(), is.end());
   const auto relationOf = [&](const Relation& r, std::uint32_t count) {
     return RelationChange{text(std::get<0>(r)), text(std::get<1>(r)), text(std::get<2>(r)), text(std::get<3>(r)), std::get<4>(r), count};
@@ -144,10 +147,10 @@ ModelDelta Print::diff(const Print& before, const Print& after) {
 
   std::vector<Finding> wasF = before.finding_, isF;
   isF.reserve(after.finding_.size());
-  for (const Finding& f : after.finding_) isF.push_back({toJoint[f[0]], toJoint[f[1]], toJoint[f[2]], toJoint[f[3]], toJoint[f[4]]});
+  for (const Finding& f : after.finding_) isF.push_back({toJoint(f[0]), toJoint(f[1]), toJoint(f[2]), toJoint(f[3]), toJoint(f[4])});
   std::sort(wasF.begin(), wasF.end()), std::sort(isF.begin(), isF.end());
   const auto findingOf = [&](const Finding& f, std::uint32_t count) {
-    return FindingChange{text(f[0]), text(f[1]), text(f[2]), text(f[3]), split(joint.view(f[4])), count};
+    return FindingChange{text(f[0]), text(f[1]), text(f[2]), text(f[3]), split(f[4] == none ? std::string_view() : joint.view(f[4])), count};
   };
   for (std::size_t i = 0, j = 0; i < wasF.size() || j < isF.size();) {
     const Finding& f = (j == isF.size() || (i < wasF.size() && wasF[i] < isF[j])) ? wasF[i] : isF[j];

@@ -46,6 +46,10 @@ class FactBase {
   /// A field's text on the entity of `key`: an unknown key, a field its kind does not declare or a field twice is
   /// std::invalid_argument.
   void value(std::string_view key, std::string_view field, std::string_view text);
+  /// The same by rows, for a tool writing many values (DS-1036): the entity's row as entity() gave it and a field of
+  /// its kind as fieldOf() gives it, so no key is looked up again. A row past the base's or a field of another kind is
+  /// std::invalid_argument; a field twice is, as above.
+  void value(std::uint32_t entity, std::uint32_t field, std::string_view text);
   /// A relation of a declared kind between two keys as written, either perhaps no entity, with what qualifies the pair
   /// ("" when nothing does); the same one twice is kept twice. Its row.
   std::uint32_t relation(std::string_view kind, std::string_view from, std::string_view to, std::string_view qualifier);
@@ -66,6 +70,8 @@ class FactBase {
   std::uint32_t kindNamed(std::string_view name) const noexcept { return rowOf(kindOfName_, names_.find(name)); }
   std::uint32_t relationKindNamed(std::string_view name) const noexcept { return rowOf(relationKindOfName_, names_.find(name)); }
   std::uint32_t fieldNamed(std::string_view kind, std::string_view name) const noexcept;
+  /// A field of the kind of that row, by its name; none() when the kind declares none.
+  std::uint32_t fieldOf(std::uint32_t kind, std::string_view name) const noexcept;
 
   std::uint32_t kinds() const noexcept { return kindName_.size(); }
   std::string_view kindName(std::uint32_t kind) const;
@@ -109,6 +115,23 @@ class FactBase {
   std::string_view subject(std::uint32_t finding) const;
   std::vector<std::string_view> boundKeys(std::uint32_t finding) const;
   std::string_view message(std::uint32_t finding) const;
+  /// The ids in names() of the texts above (DS-1036), for a reader that copies names() once and compares by id, as the
+  /// delta's print does; none() where the text is "" (no parent, no qualifier, no subject).
+  std::uint32_t kindNameId(std::uint32_t kind) const { return kindName_[kind]; }
+  std::uint32_t fieldNameId(std::uint32_t field) const { return fieldName_[field]; }
+  std::uint32_t relationKindNameId(std::uint32_t relationKind) const { return relationName_[relationKind]; }
+  std::uint32_t keyId(std::uint32_t entity) const { return entityKey_[entity]; }
+  std::uint32_t parentKeyId(std::uint32_t entity) const { return entityParentKey_[entity]; }
+  /// An entity's fields as (field, text id), in the order written.
+  std::vector<std::pair<std::uint32_t, std::uint32_t>> valueIds(std::uint32_t entity) const;
+  std::uint32_t fromId(std::uint32_t relation) const { return relationFrom_[relation]; }
+  std::uint32_t toId(std::uint32_t relation) const { return relationTo_[relation]; }
+  std::uint32_t qualifierId(std::uint32_t relation) const { return relationQualifier_[relation]; }
+  std::uint32_t codeId(std::uint32_t finding) const { return findingCode_[finding]; }
+  std::uint32_t severityId(std::uint32_t finding) const { return findingSeverity_[finding]; }
+  std::uint32_t subjectId(std::uint32_t finding) const { return findingSubject_[finding]; }
+  std::uint32_t messageId(std::uint32_t finding) const { return findingMessage_[finding]; }
+  std::vector<std::uint32_t> boundIds(std::uint32_t finding) const;
   std::string_view place(std::uint32_t finding) const;
 
   const Frame& frame() const noexcept { return frame_; }
