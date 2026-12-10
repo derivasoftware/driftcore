@@ -97,13 +97,20 @@ std::uint32_t FactBase::entity(std::string_view key, std::string_view kind, std:
   writable("FactBase::entity");
   const std::uint32_t kindRow = kindNamed(kind);
   if (kindRow == none()) throw refused("an undeclared kind:", kind);
-  if (entityOf(key) != none()) throw refused("a key used twice:", key);
-  const std::uint32_t id = names_.intern(key);
+  return entity(key, kindRow, parent);
+}
+
+std::uint32_t FactBase::entity(std::string_view key, std::uint32_t kind, std::string_view parent) {
+  writable("FactBase::entity");
+  if (kind >= kinds()) throw refused("an undeclared kind, row", std::to_string(kind));
+  const std::uint32_t known = names_.size();
+  const std::uint32_t id = names_.intern(key);  // one hash: a key new to the names is no entity's yet
+  if (id < known && rowOf(entityOfName_, id) != none()) throw refused("a key used twice:", key);
   const std::uint32_t parentId = parent.empty() ? none() : names_.intern(parent);
   const std::uint32_t row = entityKey_.push(id);
   setRow(entityOfName_, id, row);
   entityLastValue_.push(none());
-  entityKind_.push(kindRow);
+  entityKind_.push(kind);
   entityParentKey_.push(parentId);
   entityParent_.push(none());  // found by seal, once every entity is written
   return row;
@@ -147,13 +154,20 @@ std::uint32_t FactBase::relation(std::string_view kind, std::string_view from, s
   writable("FactBase::relation");
   const std::uint32_t kindRow = relationKindNamed(kind);
   if (kindRow == none()) throw refused("an undeclared relation kind:", kind);
+  return relation(kindRow, from, to, qualifier);
+}
+
+std::uint32_t FactBase::relation(std::uint32_t kind, std::string_view from, std::string_view to,
+                                 std::string_view qualifier) {
+  writable("FactBase::relation");
+  if (kind >= relationKinds()) throw refused("an undeclared relation kind, row", std::to_string(kind));
   const std::uint32_t f = names_.intern(from);
   const std::uint32_t t = names_.intern(to);
   const std::uint32_t q = qualifier.empty() ? none() : names_.intern(qualifier);
   relationFrom_.push(f);
   relationTo_.push(t);
   relationQualifier_.push(q);
-  return relationKind_.push(kindRow);
+  return relationKind_.push(kind);
 }
 
 std::uint32_t FactBase::finding(std::string_view code, std::string_view severity, std::string_view subject,
