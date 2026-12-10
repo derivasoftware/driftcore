@@ -16,18 +16,20 @@ using drift::core::memory::Strings;
 
 using drift::core::facts::FieldClass;
 
-Timeline::Timeline() { tip_.seal(); }
+Timeline::Timeline() = default;
 
 bool Timeline::append(std::string revision, FactBase next) {
   if (!next.sealed()) throw std::invalid_argument("Timeline::append: a version not sealed");
-  Patch patch = Patch::of(tip_, next, names_);
+  FactBase last;  // the last version written out only while the next patch is taken
+  tip_.write(names_, last);
+  Patch patch = Patch::of(last, next, names_);
   if (!steps_.empty() && patch.empty()) {
     revisions_.back().push_back(std::move(revision));
     return false;
   }
+  tip_.advance(patch);
   steps_.push_back(patch.fitted());
   revisions_.push_back({std::move(revision)});
-  tip_ = std::move(next);
   return true;
 }
 
@@ -54,7 +56,17 @@ FactBase Timeline::at(std::uint32_t step) const {
 
 Between Timeline::between(std::uint32_t earlier, std::uint32_t later) const {
   if (earlier >= steps() || later >= steps()) throw std::invalid_argument("Timeline::between: a step past the last");
-  return Between{Print::diff(Print(at(earlier)), Print(at(later))), true};
+  // one replay: the first of the two written on the way to the second
+  const std::uint32_t first = std::min(earlier, later), last = std::max(earlier, later);
+  Snapshot version;
+  FactBase atFirst, atLast;
+  for (std::uint32_t s = 0; s <= last; ++s) {
+    version.advance(steps_[s]);
+    if (s == first) version.write(names_, atFirst);
+  }
+  version.write(names_, atLast);
+  const Print printFirst(atFirst), printLast(atLast);
+  return Between{earlier <= later ? Print::diff(printFirst, printLast) : Print::diff(printLast, printFirst), true};
 }
 
 History Timeline::history(std::string_view key) const {
@@ -107,6 +119,7 @@ std::size_t Timeline::bytes() const noexcept {
   std::size_t total = names_.blobBytes() + std::size_t{names_.size()} * 2 * sizeof(std::uint32_t) +
                       names_.slotCount() * sizeof(std::uint32_t);
   for (const Patch& patch : steps_) total += sizeof(Patch) + patch.bytes();
+  total += tip_.bytes();
   for (const auto& names : revisions_)
     for (const std::string& name : names) total += sizeof(std::string) + name.capacity();
   return total;

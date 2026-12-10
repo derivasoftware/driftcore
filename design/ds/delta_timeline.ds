@@ -211,6 +211,7 @@ package driftcore@drift {
       + advance(patch: Patch) -> void fails InvalidArgument   // a patch not taken from it
       + write(names: driftcore@drift@core::memory::Strings, out_facts: driftcore@drift@core::facts::FactBase) -> void fails InvalidArgument   // out_facts written to
       + entities() -> std::uint32_t
+      + bytes() -> std::size_t
       - static idOf(out_names: driftcore@drift@core::memory::Strings, text: std::string_view, emptyIsNone: bool) -> std::uint32_t
       - static textOf(names: driftcore@drift@core::memory::Strings, id: std::uint32_t) -> std::string_view
       - advanceEntities(patch: Patch) -> void
@@ -255,7 +256,7 @@ package driftcore@drift {
       - names_: driftcore@drift@core::memory::Strings
       - steps_: std::vector<Patch>                  // step 0 moves nothing to the first version
       - revisions_: std::vector<std::vector<std::string>>   // each step's revisions, its own first
-      - tip_: driftcore@drift@core::facts::FactBase                                   // the last version, to take the next patch from
+      - tip_: Snapshot                              // the last version as ids, written out only to take the next patch
       + static none() -> std::uint32_t
       + Timeline()
       + append(revision: std::string, next: driftcore@drift@core::facts::FactBase) -> bool fails InvalidArgument   // false when equal to the last: no step
@@ -265,17 +266,18 @@ package driftcore@drift {
       + at(step: std::uint32_t) -> driftcore@drift@core::facts::FactBase fails InvalidArgument
       + between(earlier: std::uint32_t, later: std::uint32_t) -> Between fails InvalidArgument
       + history(key: std::string_view) -> History
-      + bytes() -> std::size_t                      // names, patches and revisions; not the tip
+      + bytes() -> std::size_t                      // names, patches, revisions and the last version
       - changed(words: std::vector<FieldWord>, kindBefore: std::uint32_t, parentBefore: std::uint32_t, before: Values, kindAfter: std::uint32_t, parentAfter: std::uint32_t, after: Values, out_moved: bool) -> std::vector<std::string>
       - static cosmetic(words: std::vector<FieldWord>, kind: std::uint32_t, field: std::uint32_t) -> bool
     }
 
     sequence Timeline::append {
-      -> Patch.of(tip_, next, names_) -> patch
+      -> tip_.write(names_, last)
+      -> Patch.of(last, next, names_) -> patch
       alt equal / differs {
         // its revision another name of the last step
       } else {
-        // the step kept, the tip now next
+        -> tip_.advance(patch)
       }
     }
 
@@ -287,8 +289,10 @@ package driftcore@drift {
     }
 
     sequence Timeline::between {
-      -> at(earlier) -> before
-      -> at(later) -> after
+      loop [each step up to the later] {
+        -> Snapshot.advance(patch)
+        // the earlier written as the replay passes it: one replay
+      }
       // a print of each, b and a
       -> Print.diff(b, a) -> delta
     }

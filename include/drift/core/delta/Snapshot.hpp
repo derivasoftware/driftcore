@@ -2,6 +2,7 @@
 #define DRIFTCORE_DELTA_SNAPSHOT_HPP
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -30,6 +31,8 @@ class Snapshot {
   /// Writes it into out_facts, empty, and seals it; one already written to is std::invalid_argument.
   void write(const drift::core::memory::Strings& names, drift::core::facts::FactBase& out_facts) const;
   std::uint32_t entities() const noexcept { return static_cast<std::uint32_t>(key_.size()); }
+  /// What it holds, in bytes.
+  std::size_t bytes() const noexcept;
 
  private:
   using Relation = std::array<std::uint32_t, 4>;  // kind, from, to, qualifier

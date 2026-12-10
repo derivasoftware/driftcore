@@ -12,6 +12,7 @@
 #include "drift/core/delta/Between.hpp"
 #include "drift/core/delta/History.hpp"
 #include "drift/core/delta/Patch.hpp"
+#include "drift/core/delta/Snapshot.hpp"
 #include "drift/core/facts/FactBase.hpp"
 #include "drift/core/memory/Strings.hpp"
 
@@ -43,7 +44,7 @@ class Timeline {
   Between between(std::uint32_t earlier, std::uint32_t later) const;
   /// The steps that added, changed, moved or removed the key as written, in order; composed.
   History history(std::string_view key) const;
-  /// What it holds, in bytes: its names, its patches and its revisions; not the last version, kept to take the next
+  /// What it holds, in bytes: its names, its patches, its revisions and the last version, kept as ids to take the next
   /// patch from.
   std::size_t bytes() const noexcept;
 
@@ -61,7 +62,7 @@ class Timeline {
   drift::core::memory::Strings names_;
   std::vector<Patch> steps_;                      // step 0 moves nothing to the first version
   std::vector<std::vector<std::string>> revisions_;
-  drift::core::facts::FactBase tip_;                                  // the last version
+  Snapshot tip_;                                  // the last version, as ids
 };
 
 }  // namespace delta

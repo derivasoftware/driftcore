@@ -253,6 +253,17 @@ void Snapshot::write(const Strings& names, FactBase& out_facts) const {
   out_facts.seal();
 }
 
+std::size_t Snapshot::bytes() const noexcept {
+  std::size_t total = sizeof(Snapshot);
+  for (const auto* ids : {&kindWord_, &relationWord_, &fieldKind_, &fieldWord_, &key_, &kind_, &parent_, &valueEnd_,
+                          &valueField_, &valueText_, &frame_})
+    total += ids->capacity() * sizeof(std::uint32_t);
+  for (const auto* bytes : {&kindShape_, &relationDerived_, &fieldClass_}) total += bytes->capacity();
+  total += relation_.capacity() * sizeof(Relation);
+  for (const Finding& finding : finding_) total += finding.capacity() * sizeof(std::uint32_t);
+  return total + finding_.capacity() * sizeof(Finding);
+}
+
 std::uint32_t Snapshot::idOf(Strings& out_names, std::string_view text, bool emptyIsNone) {
   return emptyIsNone && text.empty() ? kNone : out_names.intern(text);
 }
