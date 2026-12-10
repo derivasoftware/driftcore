@@ -340,6 +340,20 @@ void generated(FactBase& f, unsigned seed, int renamed) {
                                 std::to_string((k + 1) % 12);
       facts.push_back({3, [ck, other](FactBase& g) { g.relation("uses", ck, other, ""); }});
     }
+    // A sequence of steps per package: its steps' written order is data, so they are one fact, written in order;
+    // the renamed version inserts a step at the front, so its steps realign.
+    const std::string sk = pk + "::flow";
+    const bool insert = renamed >= 0;
+    facts.push_back({1, [sk, pk, insert](FactBase& g) {
+                       g.entity(sk, "sequence", pk);
+                       std::vector<std::string> steps = {"open", "read", "close"};
+                       if (insert) steps.insert(steps.begin(), "check");
+                       for (std::size_t i = 0; i < steps.size(); ++i) {
+                         const std::string key = sk + "::" + std::to_string(i);
+                         g.entity(key, "message", sk);
+                         g.value(key, "text", steps[i]);
+                       }
+                     }});
   }
   std::mt19937 rng(seed);
   std::shuffle(facts.begin(), facts.end(), rng);
@@ -364,7 +378,7 @@ TEST(TestLadder, TheSameCorrespondenceInAnyOrderAndAtAnyJobCount) {
   FactBase b;
   generated(b, 2, 3);
   const Correspondence reference = match(a, b, hints, 1);
-  EXPECT_EQ(reference.pairs().size(), 258u);  // every entity: 6 packages, 72 classes, 180 methods
+  EXPECT_EQ(reference.pairs().size(), 282u);  // every entity: 6 packages, 72 classes, 180 methods, 6 flows of 3
   EXPECT_GT(std::count_if(reference.pairs().begin(), reference.pairs().end(),
                           [](const auto& p) { return p.rule != Rule::Key; }),
             0);
