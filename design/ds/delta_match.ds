@@ -44,8 +44,10 @@ package driftcore@drift {
       title: The delta shall pair entities by their equal keys, and the ordered children of paired parents by position and content
       text:
         An entity of the version before pairs with the entity of the version after that has its key (level 1, rule key).
-        The children of a kind kept in order are steps whose keys are their positions: they pair under paired parents by
-        aligning the two lists, the steps both keep in order (by kind, name and semantic fields) and each gap of the same
+        The children of a kind kept in order are steps whose keys are their positions, and so are the keys of what a
+        step holds: these let go of their key pairs, and steps pair under paired parents by
+        aligning the two lists, the steps both keep in order (by their content as REQ-01472-1 has it: kind, semantic fields and what
+        they hold, so a frame is known by its messages) and each gap of the same
         length on both sides by position (level 2, rule aligned), so a step inserted does not unpair the steps after it.
       rationale:
         Owner, 2026-12-11 (DS-1037, roadmap §1.3): identity first; the POC's replay measured positional keys as the main
@@ -93,9 +95,11 @@ package driftcore@drift {
       text:
         An unpaired entity votes for the unpaired entities of the version after, of a related kind and the same
         perspective, that reach through the same relation kind and direction an entity paired with one of its own
-        neighbours (containment counts as a relation). The best candidate wins with two anchors, or one and the same name,
-        and never on a tie; the pair is kept when no entity with more anchors chose the same candidate (level 2, rule
-        neighbours), proposed on one anchor. Every pair made after level 1 carries its keyed children that have one
+        neighbours (containment counts as a relation); each such link counts once, so an anchor reached through two
+        relations counts twice. The candidate with most anchors wins with two anchors, or one and the same name; between
+        two with as many, the one with the same name wins, and with none or both nothing does. The pair is kept when no
+        entity with more anchors chose the same candidate, and with as many nothing is kept (level 2, rule neighbours);
+        it is proposed on one anchor. Every pair made after level 1 carries its keyed children that have one
         unpaired child of the same name on the other side (rule carried), and realigns its ordered children. Content and
         neighbours repeat until neither pairs anything more.
       rationale:
@@ -104,11 +108,12 @@ package driftcore@drift {
       verification VER-01473-1 {
         status: draft
         @requirement REQ-01473-1
-        title: Integration tests pair a renamed and changed class by its neighbours with its members carried, propose one anchor with the same name, and pair nothing on a tie
+        title: Integration tests pair a renamed and changed class by its neighbours with its members carried, propose one anchor with the same name, pair nothing on a tie, and carry an aligned frame's message with it
         method: test
         tests:
           tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.ARenamedAndChangedClassPairsByItsAnchoredNeighbours
           tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.OneAnchorAndTheSameNameIsProposedAndATieIsNothing
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.AnAlignedStepCarriesItsKeyedChildren
       }
     }
 
@@ -231,6 +236,7 @@ package driftcore@drift {
       - name_: std::vector<std::string>
       - lineage_: std::vector<std::string>
       - ordered_: std::vector<std::uint8_t>
+      - positional_: std::vector<std::uint8_t>
       - signature_: std::vector<std::uint64_t>
       - content_: std::vector<std::uint64_t>
       - weight_: std::vector<std::uint32_t>
@@ -246,6 +252,7 @@ package driftcore@drift {
       + name(row: std::uint32_t) -> std::string
       + lineage(row: std::uint32_t) -> std::string
       + ordered(row: std::uint32_t) -> bool
+      + positional(row: std::uint32_t) -> bool
       + keyedChildren(row: std::uint32_t) -> std::vector<std::uint32_t>
       + orderedChildren(row: std::uint32_t) -> std::vector<std::uint32_t>
       + signature(row: std::uint32_t) -> std::uint64_t

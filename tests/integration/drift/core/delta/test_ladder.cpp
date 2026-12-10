@@ -228,6 +228,48 @@ TEST(TestLadder, ARenamedAndChangedClassPairsByItsAnchoredNeighbours) {
   EXPECT_EQ(c.unpairedAfter(), std::vector<std::string>{"shop::Basket::clear"});
 }
 
+// A sequence of frames, each a step holding one keyed message "m" of the given text; one more frame in front when
+// asked, so every frame's key shifts by one.
+// A frame keeps its messages keyed (ds today) or in order (dd, and ds with DS-1058): the ladder pairs both.
+void frames(FactBase& f, bool inserted, Containment frameChildren) {
+  declare(f);
+  f.kind("frame", Perspective::Dynamic, frameChildren);
+  f.entity("p", "package", "");
+  f.entity("p::s", "sequence", "p");
+  std::vector<std::string> texts = {"open", "read"};
+  if (inserted) texts.insert(texts.begin(), "check");
+  for (std::size_t i = 0; i < texts.size(); ++i) {
+    const std::string frame = "p::s::" + std::to_string(i);
+    f.entity(frame, "frame", "p::s");
+    f.entity(frame + "::m", "message", frame);
+    f.value(frame + "::m", "text", texts[i]);
+  }
+  f.seal();
+}
+
+/// A frame is known by what it holds: realigned after an insert, it brings its message, carried when the frame keeps
+/// its messages keyed and aligned when it keeps them in order, taken outright either way (REQ-01471-1, REQ-01473-1).
+TEST(TestLadder, AnAlignedStepCarriesItsKeyedChildren) {
+  const PathHints hints;
+  for (const auto [shape, rule] : {std::pair{Containment::Keyed, Rule::Carried},
+                                   std::pair{Containment::Ordered, Rule::Aligned}}) {
+    FactBase a;
+    frames(a, false, shape);
+    FactBase b;
+    frames(b, true, shape);
+    const Correspondence c = match(a, b, hints);
+    EXPECT_EQ(c.afterOf("p::s::0"), std::optional<std::string_view>("p::s::1"));
+    EXPECT_EQ(pairOf(c, "p::s::0")->rule, Rule::Aligned);
+    const auto* message = pairOf(c, "p::s::0::m");
+    ASSERT_NE(message, nullptr);
+    EXPECT_EQ(message->after, "p::s::1::m");
+    EXPECT_EQ(message->rule, rule);
+    EXPECT_FALSE(message->proposed);
+    EXPECT_EQ(c.afterOf("p::s::1::m"), std::optional<std::string_view>("p::s::2::m"));
+    EXPECT_EQ(c.unpairedAfter(), (std::vector<std::string>{"p::s::0", "p::s::0::m"}));
+  }
+}
+
 /// One anchor and the same name is enough, but only proposed; two candidates with the same evidence are a tie, and
 /// nothing pairs (REQ-01473-1).
 TEST(TestLadder, OneAnchorAndTheSameNameIsProposedAndATieIsNothing) {

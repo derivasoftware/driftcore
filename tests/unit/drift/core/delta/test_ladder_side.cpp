@@ -62,6 +62,8 @@ TEST_F(TestLadderSide, WalksEntitiesAndKeyedChildrenByKeyAndStepsAsWritten) {
   EXPECT_EQ(steps, (std::vector<std::string>{"p::s::1", "p::s::0"}));
   EXPECT_TRUE(side.ordered(side.rowOf("p::s::0")));
   EXPECT_FALSE(side.ordered(side.rowOf("p::A")));
+  EXPECT_TRUE(side.positional(side.rowOf("p::s::0")));
+  EXPECT_FALSE(side.positional(side.rowOf("p::s")));
   EXPECT_EQ(side.rowOf("p::none"), FactBase::none());
 }
 

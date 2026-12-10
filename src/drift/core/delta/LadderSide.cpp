@@ -21,6 +21,7 @@ LadderSide::LadderSide(const facts::FactBase& facts, const IMatchHints& hints) :
   name_.resize(n);
   lineage_.resize(n);
   ordered_.assign(n, 0);
+  positional_.assign(n, 0);
   signature_.assign(n, 0);
   content_.assign(n, 0);
   weight_.assign(n, 0);
@@ -31,12 +32,19 @@ LadderSide::LadderSide(const facts::FactBase& facts, const IMatchHints& hints) :
     if (parent != facts::FactBase::none()) {
       ordered_[row] = facts_.childrenOf(facts_.kindOf(parent)) == facts::Containment::Ordered ? 1 : 0;
     }
-    // An ordered child's key is its position, so its name says nothing of what it is: kind and fields only.
-    const std::string_view name = ordered_[row] != 0 ? std::string_view() : std::string_view(name_[row]);
-    signature_[row] = FieldHash::mix(FieldHash::of(facts_, row, FieldClasses::semantic()), FieldHash::text(name));
+  }
+  for (std::uint32_t row = 0; row < n; ++row) {
+    for (std::uint32_t at = row; at != facts::FactBase::none() && positional_[row] == 0; at = facts_.parentOf(at)) {
+      positional_[row] = ordered_[at];
+    }
   }
   for (std::uint32_t row : byKey_) {
     if (facts_.parentOf(row) == facts::FactBase::none()) hashSubtree(row);
+  }
+  // What a step is: its content, children included (a frame is what it holds). Its key is a position, so its name
+  // says nothing; a keyed entity's name is part of what it is.
+  for (std::uint32_t row = 0; row < n; ++row) {
+    signature_[row] = ordered_[row] != 0 ? content_[row] : FieldHash::mix(content_[row], FieldHash::text(name_[row]));
   }
   indexNeighbours();
 }
