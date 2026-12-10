@@ -117,17 +117,101 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-01403-1 {
+      tags: workspace
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall read a root from the files a caller hands it, a relative path and bytes each, with no folder, beside the roots read from folders and under the same rules
+      text:
+        A root is a folder or the files a caller hands it: each a path relative to the root, in generic form, and
+        its bytes, as read from git or from a save. A handed root touches no disk. Its files are yielded by
+        extension as name:relative, in the byte order of their relative paths, hidden ones not read, so a tool
+        lists, places and displays them as it does a folder's. Every file's bytes are read through the workspace,
+        from memory for a handed root and from the disk for a folder, so a tool reads both one way. A handed path
+        that is empty, absolute or not generic, or that has an empty, . or .. part, is refused, as are two files at
+        one path; a handed root's name follows the rules of every root.
+      rationale:
+        Owner, 2026-12-11 (delta roadmap step 4, DS-1038; decision 4): a version read from git has no folder, and
+        callers hand file sets with no libgit2 in the core. A file set beside the folder form is the one core change
+        reading history needs; the delta at reload and the timeline read versions this way.
+      verification VER-01403-1 {
+        status: draft
+        @requirement REQ-01403-1
+        title: Integration tests confirm a version loads from handed bytes with no folder, its files listed, read, placed and displayed, a handed root reads beside a folder in the order given, and a path outside its root, two files at one path and two roots of one name are refused
+        method: test
+        tests:
+          tests/integration/drift/core/workspace/test_handed_workspaces.cpp::TestHandedWorkspaces.AVersionLoadsFromHandedBytesWithNoFolder
+          tests/integration/drift/core/workspace/test_handed_workspaces.cpp::TestHandedWorkspaces.AHandedOwnRootReadsBesideAFolder
+          tests/integration/drift/core/workspace/test_handed_workspaces.cpp::TestHandedWorkspaces.RefusesHandedPathsOutsideTheRootTwoOfOnePathAndTwoRootsOfOneName
+      }
+    }
+
+    requirement REQ-01404-1 {
+      tags: workspace
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall give a tool its versions through one source, oldest first, each a name and its roots, the caller handing the versions it read
+      text:
+        A version source answers which versions there are, oldest first and each name once, and the roots of each,
+        from which the version is read as a workspace. The core reads no git and runs no shell: the source the core
+        gives keeps the versions a caller hands, in the order handed. A version with no name, no root, or handed
+        twice is refused, and so is asking for one never handed.
+      rationale:
+        Owner, 2026-12-11 (DS-1038, decision 4): callers hand file sets, no libgit2 for now. Git revisions, a live
+        session's saves and a release are each a source of versions; the delta and the timeline read any of them
+        alike.
+      verification VER-01404-1 {
+        status: draft
+        @requirement REQ-01404-1
+        title: Integration tests confirm handed versions come back in the order handed with their roots, load as workspaces, and an unnamed, rootless, twice-handed or unknown version is refused
+        method: test
+        tests:
+          tests/integration/drift/core/workspace/test_handed_workspaces.cpp::TestHandedWorkspaces.AVersionLoadsFromHandedBytesWithNoFolder
+          tests/integration/drift/core/workspace/test_handed_workspaces.cpp::TestHandedWorkspaces.AVersionSourceRefusesNoNameNoRootTwiceAndAVersionNeverHanded
+      }
+    }
+
     // One workspace a tool reads: the name its things are written under from outside, and its folder.
     dataclass Root {
       @requirement REQ-00962-1
+      @requirement REQ-01403-1
       + name: std::string
-      + folder: std::string
+      + folder: std::string                 // "" when handed
+      + files: std::vector<File>            // a handed root's files
+      + handed: bool
+      + static of(name: std::string, files: std::vector<File>) -> Root   // a root of the files given, no folder
+    }
+
+    // A file a caller hands, with no folder behind it.
+    dataclass File {
+      @requirement REQ-01403-1
+      + path: std::string                   // relative to its root, generic form
+      + bytes: std::string
+    }
+
+    // Where a tool's versions come from; the core reads no git.
+    class VersionSource {
+      @requirement REQ-01404-1
+      + ~VersionSource()
+      + versions() -> std::vector<std::string>                      // oldest first
+      + roots(version: std::string) -> std::vector<Root> fails InvalidArgument
+      + workspace(version: std::string) -> Workspace
+    }
+
+    // The versions a caller hands, in the order handed.
+    class HandedVersions : VersionSource {
+      @requirement REQ-01404-1
+      - versions_: std::vector<std::pair<std::string, std::vector<Root>>>
+      + add(version: std::string, roots: std::vector<Root>) -> void fails InvalidArgument
+      + versions() -> std::vector<std::string>
+      + roots(version: std::string) -> std::vector<Root> fails InvalidArgument
     }
 
     // The workspaces read together, the first the reader's own; it never changes once made.
     class Workspace {
       @requirement REQ-00962-1
       @requirement REQ-00964-1
+      @requirement REQ-01403-1
       - roots_: std::vector<Root>
       - folders_: std::vector<std::filesystem::path>                // each root's folder, absolute and normal, made once
       + Workspace(roots: std::vector<Root>) fails InvalidArgument   // none, a name no written name reaches, two of one name or one folder
@@ -136,6 +220,9 @@ package driftcore@drift {
       + own() -> Root                                               // the first given
       + rootOf(path: std::string) -> std::optional<std::size_t>      // the deepest root it lies in; none outside every root
       + files(extension: std::string) -> std::vector<std::string> fails FilesystemError   // roots in order, path order within
+      + text(path: std::string) -> std::string fails InvalidArgument, RuntimeError   // handed bytes, or the disk's
+      - static checkHanded(root: Root) -> void fails InvalidArgument
+      - handedOf(path: std::string) -> std::optional<std::pair<std::size_t, std::string>>
       + loaded(name: std::string) -> bool
       + display(path: std::string) -> std::string                   // root:relative, for a message
     }
