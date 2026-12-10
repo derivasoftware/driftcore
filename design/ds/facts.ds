@@ -209,15 +209,15 @@ package driftcore@drift {
       - kindPerspective_: driftcore@drift@core::memory::Column<std::uint8_t>   // by kind row
       - kindChildren_: driftcore@drift@core::memory::Column<std::uint8_t>
       - kindName_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - kindFirstField_: driftcore@drift@core::memory::Column<std::uint32_t>   // the head of the kind's field list, or none
+      - kindOfName_: driftcore@drift@core::memory::Column<std::uint32_t>       // by name id: its kind row, or none
       - relationName_: driftcore@drift@core::memory::Column<std::uint32_t>     // by relation kind row
       - relationDerived_: driftcore@drift@core::memory::Column<std::uint8_t>
+      - relationKindOfName_: driftcore@drift@core::memory::Column<std::uint32_t>   // by name id: its relation kind row, or none
       - fieldName_: driftcore@drift@core::memory::Column<std::uint32_t>        // by field row
       - fieldClass_: driftcore@drift@core::memory::Column<std::uint8_t>
       - fieldKind_: driftcore@drift@core::memory::Column<std::uint32_t>
-      - fieldRow_: std::unordered_map<std::uint64_t, std::uint32_t>            // (kind, name) -> its row
-      - kKind: std::uint8_t = 0                                              // the two spaces a word is declared in
-      - kRelation: std::uint8_t = 1
-      - wordRow_: std::unordered_map<std::uint64_t, std::uint32_t>             // (word space, name) -> its row
+      - fieldNext_: driftcore@drift@core::memory::Column<std::uint32_t>        // the next field of the same kind, or none
       - entityKey_: driftcore@drift@core::memory::Column<std::uint32_t>        // by entity row
       - entityKind_: driftcore@drift@core::memory::Column<std::uint32_t>
       - entityParentKey_: driftcore@drift@core::memory::Column<std::uint32_t>
@@ -227,7 +227,8 @@ package driftcore@drift {
       - valueField_: driftcore@drift@core::memory::Column<std::uint32_t>
       - valueText_: driftcore@drift@core::memory::Column<std::uint32_t>
       - valuesOf_: driftcore@drift@core::memory::Csr                         // entity row -> its value rows, in the order written
-      - written_: std::unordered_set<std::uint64_t>                          // (entity, field) pairs written
+      - entityLastValue_: driftcore@drift@core::memory::Column<std::uint32_t>  // by entity row: its newest value row, or none
+      - valueBefore_: driftcore@drift@core::memory::Column<std::uint32_t>      // by value row: the entity's value before it, or none
       - relationKind_: driftcore@drift@core::memory::Column<std::uint32_t>     // by relation row
       - relationFrom_: driftcore@drift@core::memory::Column<std::uint32_t>
       - relationTo_: driftcore@drift@core::memory::Column<std::uint32_t>
@@ -237,11 +238,11 @@ package driftcore@drift {
       - findingSubject_: driftcore@drift@core::memory::Column<std::uint32_t>
       - findingMessage_: driftcore@drift@core::memory::Column<std::uint32_t>
       - findingPlace_: driftcore@drift@core::memory::Column<std::uint32_t>
-      - findingBoundFirst_: driftcore@drift@core::memory::Column<std::uint32_t>   // by finding row, one past the last
+      - findingBoundEnd_: driftcore@drift@core::memory::Column<std::uint32_t>   // by finding row: one past its last bound key
       - bound_: driftcore@drift@core::memory::Column<std::uint32_t>
       - children_: driftcore@drift@core::memory::Csr                         // entity row -> child rows, in order written
-      - forward_: std::vector<driftcore@drift@core::memory::Csr>              // by relation kind: from name -> relation rows
-      - backward_: std::vector<driftcore@drift@core::memory::Csr>             // by relation kind: to name -> relation rows
+      - forward_: driftcore@drift@core::memory::Csr                          // from name -> relation rows, grouped by kind
+      - backward_: driftcore@drift@core::memory::Csr                         // to name -> relation rows, grouped by kind
       - frame_: Frame
       - sealed_: bool
       + static none() -> std::uint32_t
@@ -294,13 +295,13 @@ package driftcore@drift {
       + message(finding: std::uint32_t) -> std::string_view
       + place(finding: std::uint32_t) -> std::string_view
       + frame() -> Frame
-      - word(space: std::uint8_t, name: std::string_view) -> std::uint32_t    // its row in that space, or none
-      - declare(space: std::uint8_t, name: std::string_view, row: std::uint32_t) -> void
       - writable(where: const char*) -> void                                          // a write after seal is a misuse
       - text(id: std::uint32_t) -> std::string_view                          // "" for none
-      - static wordKey(space: std::uint32_t, name: std::uint32_t) -> std::uint64_t   // a word's place in wordRow_, a field's in fieldRow_
+      - fieldOfKind(kindRow: std::uint32_t, name: std::uint32_t) -> std::uint32_t   // walks the kind's field list
+      - static rowOf(byName: driftcore@drift@core::memory::Column<std::uint32_t>, name: std::uint32_t) -> std::uint32_t   // none when it holds none
+      - static setRow(out_byName: driftcore@drift@core::memory::Column<std::uint32_t>, name: std::uint32_t, row: std::uint32_t) -> void   // grows with none
       - static refused(what: const char*, name: std::string_view) -> std::invalid_argument   // the error that names it
-      - static range(index: std::vector<driftcore@drift@core::memory::Csr>, relationKind: std::uint32_t, name: std::uint32_t) -> driftcore@drift@core::memory::CsrRange
+      - range(index: driftcore@drift@core::memory::Csr, relationKind: std::uint32_t, name: std::uint32_t) -> driftcore@drift@core::memory::CsrRange   // one kind's rows among a name's
     }
   }
   }

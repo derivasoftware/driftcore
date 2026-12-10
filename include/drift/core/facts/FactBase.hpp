@@ -5,8 +5,6 @@
 #include <optional>
 #include <stdexcept>
 #include <string_view>
-#include <unordered_map>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -65,8 +63,8 @@ class FactBase {
   const drift::core::memory::Strings& names() const noexcept { return names_; }
 
   /// The row of a declared word, by its name; none() when the tool declared none.
-  std::uint32_t kindNamed(std::string_view name) const noexcept { return word(kKind, name); }
-  std::uint32_t relationKindNamed(std::string_view name) const noexcept { return word(kRelation, name); }
+  std::uint32_t kindNamed(std::string_view name) const noexcept { return rowOf(kindOfName_, names_.find(name)); }
+  std::uint32_t relationKindNamed(std::string_view name) const noexcept { return rowOf(relationKindOfName_, names_.find(name)); }
   std::uint32_t fieldNamed(std::string_view kind, std::string_view name) const noexcept;
 
   std::uint32_t kinds() const noexcept { return kindName_.size(); }
@@ -116,29 +114,30 @@ class FactBase {
   const Frame& frame() const noexcept { return frame_; }
 
  private:
-  // the two spaces a word is declared in: one name may be a kind and a relation kind at once; a field is a kind's
-  static constexpr std::uint8_t kKind = 0;
-  static constexpr std::uint8_t kRelation = 1;
-
-  std::uint32_t word(std::uint8_t space, std::string_view name) const noexcept;
-  void declare(std::uint8_t space, std::string_view name, std::uint32_t row);
   void writable(const char* where) const noexcept;
   std::string_view text(std::uint32_t id) const noexcept;
-  static std::uint64_t wordKey(std::uint32_t space, std::uint32_t name) noexcept;  ///< a word's place in wordRow_, a field's in fieldRow_
+  std::uint32_t fieldOfKind(std::uint32_t kindRow, std::uint32_t name) const noexcept;  ///< walks the kind's field list
+  /// The row a name id holds in a column by name id, or none when it holds none.
+  static std::uint32_t rowOf(const drift::core::memory::Column<std::uint32_t>& byName, std::uint32_t name) noexcept;
+  /// Sets the row a name id holds, growing the column by name id with none up to it.
+  static void setRow(drift::core::memory::Column<std::uint32_t>& out_byName, std::uint32_t name, std::uint32_t row);
   static std::invalid_argument refused(const char* what, std::string_view name);  ///< the error that names it
-  static drift::core::memory::CsrRange range(const std::vector<drift::core::memory::Csr>& index, std::uint32_t relationKind, std::uint32_t name);
+  /// The relation rows of one kind among a name's, which seal keeps grouped by kind.
+  drift::core::memory::CsrRange range(const drift::core::memory::Csr& index, std::uint32_t relationKind, std::uint32_t name) const;
 
   drift::core::memory::Strings names_;
   drift::core::memory::Column<std::uint8_t> kindPerspective_;
   drift::core::memory::Column<std::uint8_t> kindChildren_;
   drift::core::memory::Column<std::uint32_t> kindName_;
+  drift::core::memory::Column<std::uint32_t> kindFirstField_;
+  drift::core::memory::Column<std::uint32_t> kindOfName_;
   drift::core::memory::Column<std::uint32_t> relationName_;
   drift::core::memory::Column<std::uint8_t> relationDerived_;
+  drift::core::memory::Column<std::uint32_t> relationKindOfName_;
   drift::core::memory::Column<std::uint32_t> fieldName_;
   drift::core::memory::Column<std::uint8_t> fieldClass_;
   drift::core::memory::Column<std::uint32_t> fieldKind_;
-  std::unordered_map<std::uint64_t, std::uint32_t> fieldRow_;
-  std::unordered_map<std::uint64_t, std::uint32_t> wordRow_;
+  drift::core::memory::Column<std::uint32_t> fieldNext_;
   drift::core::memory::Column<std::uint32_t> entityKey_;
   drift::core::memory::Column<std::uint32_t> entityKind_;
   drift::core::memory::Column<std::uint32_t> entityParentKey_;
@@ -148,7 +147,8 @@ class FactBase {
   drift::core::memory::Column<std::uint32_t> valueField_;
   drift::core::memory::Column<std::uint32_t> valueText_;
   drift::core::memory::Csr valuesOf_;
-  std::unordered_set<std::uint64_t> written_;
+  drift::core::memory::Column<std::uint32_t> entityLastValue_;
+  drift::core::memory::Column<std::uint32_t> valueBefore_;
   drift::core::memory::Column<std::uint32_t> relationKind_;
   drift::core::memory::Column<std::uint32_t> relationFrom_;
   drift::core::memory::Column<std::uint32_t> relationTo_;
@@ -158,11 +158,11 @@ class FactBase {
   drift::core::memory::Column<std::uint32_t> findingSubject_;
   drift::core::memory::Column<std::uint32_t> findingMessage_;
   drift::core::memory::Column<std::uint32_t> findingPlace_;
-  drift::core::memory::Column<std::uint32_t> findingBoundFirst_;
+  drift::core::memory::Column<std::uint32_t> findingBoundEnd_;
   drift::core::memory::Column<std::uint32_t> bound_;
   drift::core::memory::Csr children_;
-  std::vector<drift::core::memory::Csr> forward_;
-  std::vector<drift::core::memory::Csr> backward_;
+  drift::core::memory::Csr forward_;
+  drift::core::memory::Csr backward_;
   Frame frame_;
   bool sealed_ = false;
 };

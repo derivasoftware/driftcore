@@ -1,5 +1,6 @@
 #include "drift/core/facts/FactBase.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 
@@ -9,23 +10,24 @@ namespace drift {
 namespace core {
 namespace facts {
 
-std::uint64_t FactBase::wordKey(std::uint32_t space, std::uint32_t name) noexcept {
-  return (static_cast<std::uint64_t>(space) << 32) | name;
+std::uint32_t FactBase::rowOf(const drift::core::memory::Column<std::uint32_t>& byName, std::uint32_t name) noexcept {
+  return name == none() || name >= byName.size() ? none() : byName[name];
+}
+
+void FactBase::setRow(drift::core::memory::Column<std::uint32_t>& out_byName, std::uint32_t name, std::uint32_t row) {
+  if (out_byName.size() <= name) out_byName.append(name + 1 - out_byName.size(), none());
+  out_byName[name] = row;
 }
 
 std::invalid_argument FactBase::refused(const char* what, std::string_view name) {
   return std::invalid_argument(std::string(what) + " '" + std::string(name) + "'");
 }
 
-std::uint32_t FactBase::word(std::uint8_t space, std::string_view name) const noexcept {
-  const std::uint32_t id = names_.find(name);
-  if (id == none()) return none();
-  const auto it = wordRow_.find(wordKey(space, id));
-  return it == wordRow_.end() ? none() : it->second;
-}
-
-void FactBase::declare(std::uint8_t space, std::string_view name, std::uint32_t row) {
-  wordRow_.emplace(wordKey(space, names_.intern(name)), row);
+std::uint32_t FactBase::fieldOfKind(std::uint32_t kindRow, std::uint32_t name) const noexcept {
+  for (std::uint32_t f = kindFirstField_[kindRow]; f != none(); f = fieldNext_[f]) {
+    if (fieldName_[f] == name) return f;
+  }
+  return none();
 }
 
 void FactBase::writable(const char* where) const noexcept {
@@ -38,7 +40,7 @@ std::string_view FactBase::text(std::uint32_t id) const noexcept {
 
 std::uint32_t FactBase::kind(std::string_view name, Perspective perspective, Containment children) {
   writable("FactBase::kind");
-  const std::uint32_t row = word(kKind, name);
+  const std::uint32_t row = kindNamed(name);
   if (row != none()) {
     if (perspectiveOf(row) != perspective || childrenOf(row) != children) throw refused("a kind declared two ways:", name);
     return row;
@@ -46,14 +48,15 @@ std::uint32_t FactBase::kind(std::string_view name, Perspective perspective, Con
   const std::uint32_t id = names_.intern(name);
   kindPerspective_.push(static_cast<std::uint8_t>(perspective));
   kindChildren_.push(static_cast<std::uint8_t>(children));
+  kindFirstField_.push(none());
   const std::uint32_t made = kindName_.push(id);
-  declare(kKind, name, made);
+  setRow(kindOfName_, id, made);
   return made;
 }
 
 std::uint32_t FactBase::relationKind(std::string_view name, bool derived) {
   writable("FactBase::relationKind");
-  const std::uint32_t row = word(kRelation, name);
+  const std::uint32_t row = relationKindNamed(name);
   if (row != none()) {
     if (this->derived(row) != derived) throw refused("a relation kind declared two ways:", name);
     return row;
@@ -61,13 +64,13 @@ std::uint32_t FactBase::relationKind(std::string_view name, bool derived) {
   const std::uint32_t id = names_.intern(name);
   relationDerived_.push(derived ? 1 : 0);
   const std::uint32_t made = relationName_.push(id);
-  declare(kRelation, name, made);
+  setRow(relationKindOfName_, id, made);
   return made;
 }
 
 std::uint32_t FactBase::field(std::string_view kind, std::string_view name, FieldClass fieldClass) {
   writable("FactBase::field");
-  const std::uint32_t kindRow = word(kKind, kind);
+  const std::uint32_t kindRow = kindNamed(kind);
   if (kindRow == none()) throw refused("a field of an undeclared kind:", kind);
   const std::uint32_t row = fieldNamed(kind, name);
   if (row != none()) {
@@ -77,29 +80,29 @@ std::uint32_t FactBase::field(std::string_view kind, std::string_view name, Fiel
   const std::uint32_t id = names_.intern(name);
   fieldClass_.push(static_cast<std::uint8_t>(fieldClass));
   fieldKind_.push(kindRow);
+  fieldNext_.push(kindFirstField_[kindRow]);  // the kind's list, newest first
   const std::uint32_t made = fieldName_.push(id);
-  fieldRow_.emplace(wordKey(kindRow, id), made);
+  kindFirstField_[kindRow] = made;
   return made;
 }
 
 std::uint32_t FactBase::fieldNamed(std::string_view kind, std::string_view name) const noexcept {
-  const std::uint32_t kindRow = word(kKind, kind);
+  const std::uint32_t kindRow = kindNamed(kind);
   const std::uint32_t id = names_.find(name);
   if (kindRow == none() || id == none()) return none();
-  const auto it = fieldRow_.find(wordKey(kindRow, id));
-  return it == fieldRow_.end() ? none() : it->second;
+  return fieldOfKind(kindRow, id);
 }
 
 std::uint32_t FactBase::entity(std::string_view key, std::string_view kind, std::string_view parent) {
   writable("FactBase::entity");
-  const std::uint32_t kindRow = word(kKind, kind);
+  const std::uint32_t kindRow = kindNamed(kind);
   if (kindRow == none()) throw refused("an undeclared kind:", kind);
   if (entityOf(key) != none()) throw refused("a key used twice:", key);
   const std::uint32_t id = names_.intern(key);
   const std::uint32_t parentId = parent.empty() ? none() : names_.intern(parent);
-  if (entityOfName_.size() <= id) entityOfName_.append(id + 1 - entityOfName_.size(), none());
   const std::uint32_t row = entityKey_.push(id);
-  entityOfName_[id] = row;
+  setRow(entityOfName_, id, row);
+  entityLastValue_.push(none());
   entityKind_.push(kindRow);
   entityParentKey_.push(parentId);
   entityParent_.push(none());  // found by seal, once every entity is written
@@ -110,12 +113,15 @@ void FactBase::value(std::string_view key, std::string_view field, std::string_v
   writable("FactBase::value");
   const std::uint32_t entityRow = entityOf(key);
   if (entityRow == none()) throw refused("a value on no entity:", key);
-  const std::uint32_t fieldRow = fieldNamed(kindName(entityKind_[entityRow]), field);
+  const std::uint32_t fieldId = names_.find(field);
+  const std::uint32_t fieldRow = fieldId == none() ? none() : fieldOfKind(entityKind_[entityRow], fieldId);
   if (fieldRow == none()) throw refused("a field its kind does not declare:", field);
-  if (!written_.insert((static_cast<std::uint64_t>(entityRow) << 32) | fieldRow).second) {
-    throw refused("a field written twice:", std::string(key) + " " + std::string(field));
+  for (std::uint32_t v = entityLastValue_[entityRow]; v != none(); v = valueBefore_[v]) {  // the entity's few, newest first
+    if (valueField_[v] == fieldRow) throw refused("a field written twice:", std::string(key) + " " + std::string(field));
   }
   const std::uint32_t id = names_.intern(text);
+  valueBefore_.push(entityLastValue_[entityRow]);
+  entityLastValue_[entityRow] = valueEntity_.size();
   valueEntity_.push(entityRow);
   valueField_.push(fieldRow);
   valueText_.push(id);
@@ -124,7 +130,7 @@ void FactBase::value(std::string_view key, std::string_view field, std::string_v
 std::uint32_t FactBase::relation(std::string_view kind, std::string_view from, std::string_view to,
                                  std::string_view qualifier) {
   writable("FactBase::relation");
-  const std::uint32_t kindRow = word(kRelation, kind);
+  const std::uint32_t kindRow = relationKindNamed(kind);
   if (kindRow == none()) throw refused("an undeclared relation kind:", kind);
   const std::uint32_t f = names_.intern(from);
   const std::uint32_t t = names_.intern(to);
@@ -140,7 +146,7 @@ std::uint32_t FactBase::finding(std::string_view code, std::string_view severity
                                 std::string_view place) {
   writable("FactBase::finding");
   for (const std::string_view k : bound) bound_.push(names_.intern(k));
-  findingBoundFirst_.push(bound_.size());  // one past its last bound key
+  findingBoundEnd_.push(bound_.size());  // one past its last bound key
   const std::uint32_t c = names_.intern(code);
   const std::uint32_t s = names_.intern(severity);
   const std::uint32_t subj = subject.empty() ? none() : names_.intern(subject);
@@ -180,27 +186,25 @@ void FactBase::seal() {
     to.push(v);
   }
   valuesOf_.build(n, from, to);
+  // the relations by kind, a counting sort, so each name's rows come grouped by kind in both indexes
+  drift::core::memory::Column<std::uint32_t> start(relationKinds() + 1);
+  start.append(relationKinds() + 1, 0);
+  for (std::uint32_t r = 0; r < relations(); ++r) ++start[relationKind_[r] + 1];
+  for (std::uint32_t k = 0; k < relationKinds(); ++k) start[k + 1] += start[k];
+  drift::core::memory::Column<std::uint32_t> order(relations());
+  order.append(relations(), none());
+  for (std::uint32_t r = 0; r < relations(); ++r) order[start[relationKind_[r]]++] = r;
   const std::uint32_t nodes = names_.size();
-  forward_.assign(relationKinds(), drift::core::memory::Csr());
-  backward_.assign(relationKinds(), drift::core::memory::Csr());
-  for (std::uint32_t k = 0; k < relationKinds(); ++k) {
-    drift::core::memory::Column<std::uint32_t> ends;
-    drift::core::memory::Column<std::uint32_t> rows;
-    for (std::uint32_t r = 0; r < relations(); ++r) {
-      if (relationKind_[r] != k) continue;
-      ends.push(relationFrom_[r]);
-      rows.push(r);
-    }
-    forward_[k].build(nodes, ends, rows);
-    ends.reset();
-    rows.reset();
-    for (std::uint32_t r = 0; r < relations(); ++r) {
-      if (relationKind_[r] != k) continue;
-      ends.push(relationTo_[r]);
-      rows.push(r);
-    }
-    backward_[k].build(nodes, ends, rows);
+  from.reset();
+  to.reset();
+  for (std::uint32_t i = 0; i < relations(); ++i) {
+    from.push(relationFrom_[order[i]]);
+    to.push(order[i]);
   }
+  forward_.build(nodes, from, to);
+  from.reset();
+  for (std::uint32_t i = 0; i < relations(); ++i) from.push(relationTo_[order[i]]);
+  backward_.build(nodes, from, to);
   sealed_ = true;
 }
 
@@ -269,10 +273,14 @@ std::string_view FactBase::to(std::uint32_t relation) const { return names_.view
 
 std::string_view FactBase::qualifier(std::uint32_t relation) const { return text(relationQualifier_[relation]); }
 
-drift::core::memory::CsrRange FactBase::range(const std::vector<drift::core::memory::Csr>& index, std::uint32_t relationKind,
-                                 std::uint32_t name) {
-  if (relationKind >= index.size() || name == none() || name >= index[relationKind].nodes()) return {};
-  return index[relationKind].targets(name);
+drift::core::memory::CsrRange FactBase::range(const drift::core::memory::Csr& index, std::uint32_t relationKind,
+                                               std::uint32_t name) const {
+  if (relationKind >= relationKinds() || name == none() || name >= index.nodes()) return {};
+  const drift::core::memory::CsrRange all = index.targets(name);
+  const auto byKind = [this](std::uint32_t row) { return relationKind_[row]; };
+  const auto* first = std::partition_point(all.begin(), all.end(), [&](std::uint32_t r) { return byKind(r) < relationKind; });
+  const auto* last = std::partition_point(first, all.end(), [&](std::uint32_t r) { return byKind(r) == relationKind; });
+  return drift::core::memory::CsrRange{first, last};
 }
 
 drift::core::memory::CsrRange FactBase::outgoing(std::uint32_t relationKind, std::string_view key) const {
@@ -292,9 +300,9 @@ std::string_view FactBase::severity(std::uint32_t finding) const { return names_
 std::string_view FactBase::subject(std::uint32_t finding) const { return text(findingSubject_[finding]); }
 
 std::vector<std::string_view> FactBase::boundKeys(std::uint32_t finding) const {
-  const std::uint32_t first = finding == 0 ? 0 : findingBoundFirst_[finding - 1];
+  const std::uint32_t first = finding == 0 ? 0 : findingBoundEnd_[finding - 1];
   std::vector<std::string_view> out;
-  for (std::uint32_t b = first; b < findingBoundFirst_[finding]; ++b) out.push_back(names_.view(bound_[b]));
+  for (std::uint32_t b = first; b < findingBoundEnd_[finding]; ++b) out.push_back(names_.view(bound_[b]));
   return out;
 }
 
