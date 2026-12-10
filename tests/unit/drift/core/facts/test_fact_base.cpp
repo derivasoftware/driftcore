@@ -30,6 +30,7 @@ class TestFactBaseMisuse : public ::testing::Test {
   void SetUp() override {
     facts.kind("class", Perspective::Static, Containment::Keyed);
     facts.relationKind("refs", false);
+    facts.field("class", "title", FieldClass::Prose);
     facts.entity("shop::Cart", "class", "shop");
   }
 };
@@ -59,8 +60,13 @@ TEST_F(TestFactBaseMisuse, AWriteAfterSealIsStopped) {
   facts.seal();
   EXPECT_FACTS_MISUSE(facts.kind("enum", Perspective::Static, Containment::Keyed), "FactBase::kind");
   EXPECT_FACTS_MISUSE(facts.relationKind("owns", false), "FactBase::relationKind");
+  EXPECT_FACTS_MISUSE(facts.field("class", "owner", FieldClass::Semantic), "FactBase::field");
   EXPECT_FACTS_MISUSE(facts.entity("shop::Line", "class", "shop"), "FactBase::entity");
+  EXPECT_FACTS_MISUSE(facts.entity("shop::Line", 0u, "shop"), "FactBase::entity");
+  EXPECT_FACTS_MISUSE(facts.value("shop::Cart", "title", "t"), "FactBase::value");
+  EXPECT_FACTS_MISUSE(facts.value(0u, 0u, "t"), "FactBase::value");
   EXPECT_FACTS_MISUSE(facts.relation("refs", "shop::Cart", "shop::Line", ""), "FactBase::relation");
+  EXPECT_FACTS_MISUSE(facts.relation(0u, "shop::Cart", "shop::Line", ""), "FactBase::relation");
   EXPECT_FACTS_MISUSE(facts.finding("W-X", "warning", "", {}, "m", ""), "FactBase::finding");
   EXPECT_FACTS_MISUSE(facts.frame({}), "FactBase::frame");
   EXPECT_FACTS_MISUSE(facts.seal(), "FactBase::seal");
@@ -127,6 +133,31 @@ TEST(TestFactBase, EveryTextIsReadByItsIdInNames) {
   EXPECT_EQ(names.view(facts.messageId(f)), "m");
   ASSERT_EQ(facts.boundIds(f).size(), 2u);
   EXPECT_EQ(names.view(facts.boundIds(f)[1]), "p");
+}
+
+/// An entity and a relation written by their kind's row read back as ones written by name; a row past the kinds and
+/// a key twice are refused, and a refused key leaves the base as it was (DS-1056).
+TEST(TestFactBase, AnEntityAndARelationWrittenByRowsReadAsOnesWrittenByName) {
+  FactBase facts;
+  const std::uint32_t cls = facts.kind("class", Perspective::Static, Containment::Keyed);
+  const std::uint32_t uses = facts.relationKind("uses", false);
+  const std::uint32_t a = facts.entity("p::A", cls, "p");
+  EXPECT_EQ(facts.entity("p::B", "class", "p"), a + 1);
+  EXPECT_THROW(facts.entity("p::A", cls, "p"), std::invalid_argument);
+  EXPECT_THROW(facts.entity("p::C", 7u, "p"), std::invalid_argument);
+  const std::uint32_t names = facts.names().size();
+  EXPECT_THROW(facts.entity("p::B", "class", ""), std::invalid_argument);
+  EXPECT_EQ(facts.names().size(), names);  // a key twice adds no text
+  const std::uint32_t r = facts.relation(uses, "p::A", "p::B", "*");
+  EXPECT_THROW(facts.relation(9u, "p::A", "p::B", ""), std::invalid_argument);
+  facts.seal();
+  EXPECT_EQ(facts.entities(), 2u);
+  EXPECT_EQ(facts.kindOf(a), cls);
+  EXPECT_EQ(facts.parentKey(a), "p");
+  EXPECT_EQ(facts.relations(), 1u);
+  EXPECT_EQ(facts.relationKindOf(r), uses);
+  EXPECT_EQ(facts.qualifier(r), "*");
+  EXPECT_EQ(facts.outgoing(uses, "p::A").size(), 1u);
 }
 
 }  // namespace

@@ -43,6 +43,9 @@ class FactBase {
   /// An entity: its key, unique in the version, its declared kind, and its parent's key ("" at the top), which the
   /// version may hold no entity for. Its row. A key twice or an undeclared kind is std::invalid_argument.
   std::uint32_t entity(std::string_view key, std::string_view kind, std::string_view parent);
+  /// The same by the kind's row, as kind() or kindNamed() gave it, so the kind is not looked up again (DS-1056). A row
+  /// past the kinds is std::invalid_argument; a key twice is, as above.
+  std::uint32_t entity(std::string_view key, std::uint32_t kind, std::string_view parent);
   /// A field's text on the entity of `key`: an unknown key, a field its kind does not declare or a field twice is
   /// std::invalid_argument.
   void value(std::string_view key, std::string_view field, std::string_view text);
@@ -53,6 +56,9 @@ class FactBase {
   /// A relation of a declared kind between two keys as written, either perhaps no entity, with what qualifies the pair
   /// ("" when nothing does); the same one twice is kept twice. Its row.
   std::uint32_t relation(std::string_view kind, std::string_view from, std::string_view to, std::string_view qualifier);
+  /// The same by the relation kind's row, as relationKind() or relationKindNamed() gave it (DS-1056). A row past the
+  /// relation kinds is std::invalid_argument.
+  std::uint32_t relation(std::uint32_t kind, std::string_view from, std::string_view to, std::string_view qualifier);
   /// A finding as the tool gives it: its code, severity, subject's key ("" when about no entity), the keys it binds,
   /// its message and its place. Its row.
   std::uint32_t finding(std::string_view code, std::string_view severity, std::string_view subject,
