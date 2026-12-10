@@ -1,0 +1,293 @@
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "drift/core/delta/Happened.hpp"
+#include "drift/core/delta/History.hpp"
+#include "drift/core/delta/Patch.hpp"
+#include "drift/core/delta/Print.hpp"
+#include "drift/core/delta/Timeline.hpp"
+#include "drift/core/emit/JsonSink.hpp"
+#include "drift/core/facts/FactBase.hpp"
+#include "drift/core/memory/Strings.hpp"
+
+namespace {
+
+using drift::core::delta::Happened;
+using drift::core::delta::History;
+using drift::core::delta::ModelDelta;
+using drift::core::delta::Patch;
+using drift::core::delta::Print;
+using drift::core::delta::Timeline;
+using drift::core::facts::Containment;
+using drift::core::facts::FactBase;
+using drift::core::facts::FieldClass;
+using drift::core::facts::Frame;
+using drift::core::facts::Perspective;
+using drift::core::memory::Strings;
+
+/// Everything a version holds, in the order it holds it where order is kept (words, entities, fields) and sorted
+/// where it is a multiset (relations, findings), as one text to compare.
+std::string dump(const FactBase& facts) {
+  std::string out;
+  for (std::uint32_t k = 0; k < facts.kinds(); ++k)
+    out += "kind " + std::string(facts.kindName(k)) + " " + std::to_string(static_cast<int>(facts.perspectiveOf(k))) +
+           std::to_string(static_cast<int>(facts.childrenOf(k))) + "\n";
+  for (std::uint32_t r = 0; r < facts.relationKinds(); ++r)
+    out += "relation kind " + std::string(facts.relationKindName(r)) + (facts.derived(r) ? " derived\n" : "\n");
+  for (std::uint32_t f = 0; f < facts.fields(); ++f)
+    out += "field " + std::string(facts.kindName(facts.fieldKindOf(f))) + "." + std::string(facts.fieldName(f)) + " " +
+           std::to_string(static_cast<int>(facts.classOf(f))) + "\n";
+  for (std::uint32_t e = 0; e < facts.entities(); ++e) {
+    out += "entity " + std::string(facts.key(e)) + " " + std::string(facts.kindName(facts.kindOf(e))) + " in " +
+           std::string(facts.parentKey(e)) + ":";
+    for (const auto& [field, text] : facts.values(e)) out += " " + std::string(facts.fieldName(field)) + "=" + std::string(text);
+    out += "\n";
+  }
+  std::vector<std::string> many;
+  for (std::uint32_t r = 0; r < facts.relations(); ++r)
+    many.push_back("relation " + std::string(facts.relationKindName(facts.relationKindOf(r))) + " " +
+                   std::string(facts.from(r)) + " " + std::string(facts.to(r)) + " " + std::string(facts.qualifier(r)));
+  for (std::uint32_t f = 0; f < facts.findings(); ++f) {
+    std::string finding = "finding " + std::string(facts.code(f)) + " " + std::string(facts.severity(f)) + " " +
+                          std::string(facts.subject(f)) + " " + std::string(facts.message(f)) + " at " +
+                          std::string(facts.place(f)) + " binds";
+    for (const auto key : facts.boundKeys(f)) finding += " " + std::string(key);
+    many.push_back(finding);
+  }
+  std::sort(many.begin(), many.end());
+  for (const std::string& line : many) out += line + "\n";
+  const Frame& frame = facts.frame();
+  out += "frame " + frame.tool + " " + frame.engine + " " + frame.revision;
+  for (const std::string& root : frame.roots) out += " " + root;
+  return out + "\n";
+}
+
+/// A delta as its JSON, to compare two.
+std::string json(const ModelDelta& delta) {
+  drift::core::emit::JsonSink sink(false);
+  delta.emit(sink);
+  sink.described("model delta");
+  return sink.result();
+}
+
+void declare(FactBase& facts) {
+  facts.kind("package", Perspective::Static, Containment::Keyed);
+  facts.kind("class", Perspective::Static, Containment::Keyed);
+  facts.kind("sequence", Perspective::Dynamic, Containment::Ordered);
+  facts.kind("step", Perspective::Dynamic, Containment::Keyed);
+  facts.relationKind("uses", true);
+  facts.relationKind("depends", false);
+  facts.field("class", "title", FieldClass::Prose);
+  facts.field("class", "stereotype", FieldClass::Semantic);
+  facts.field("class", "at", FieldClass::Cosmetic);
+  facts.field("step", "call", FieldClass::Semantic);
+}
+
+/// The earlier version: a package of four classes, a sequence of three steps, relations and findings.
+FactBase earlier() {
+  FactBase facts;
+  declare(facts);
+  facts.entity("p", "package", "");
+  for (const char* name : {"A", "B", "C", "D"}) {
+    const std::string key = std::string("p::") + name;
+    facts.entity(key, "class", "p");
+    facts.value(key, "title", std::string("the ") + name);
+    facts.value(key, "at", std::string("p.ds:") + name);
+  }
+  facts.entity("p::run", "sequence", "p");
+  for (const char* step : {"one", "two", "three"}) {
+    const std::string key = std::string("p::run#") + step;
+    facts.entity(key, "step", "p::run");
+    facts.value(key, "call", step);
+  }
+  facts.relation("uses", "p::A", "p::B", "");
+  facts.relation("uses", "p::A", "p::B", "");
+  facts.relation("depends", "p::C", "p::D", "1..*");
+  facts.finding("W-X", "warning", "p::C", {"p::C"}, "C is loose", "p.ds:3");
+  facts.frame(Frame{"ds", "0.3.54", "r1", {"design"}});
+  facts.seal();
+  return facts;
+}
+
+/// The later version: B retitled, C moved, D gone, E added after A, the sequence's steps reordered, one of the two uses
+/// gone, a depends added, the finding gone and another, and another engine.
+FactBase later() {
+  FactBase facts;
+  declare(facts);
+  facts.entity("p", "package", "");
+  const auto aClass = [&facts](const std::string& key, const std::string& title, const std::string& at) {
+    facts.entity(key, "class", "p");
+    facts.value(key, "title", title);
+    facts.value(key, "at", at);
+  };
+  aClass("p::A", "the A", "p.ds:A");
+  aClass("p::E", "the E", "p.ds:E");
+  aClass("p::B", "the B, retitled", "p.ds:B");
+  aClass("p::C", "the C", "q.ds:C");
+  facts.entity("p::run", "sequence", "p");
+  for (const char* step : {"two", "one", "three"}) {
+    const std::string key = std::string("p::run#") + step;
+    facts.entity(key, "step", "p::run");
+    facts.value(key, "call", step);
+  }
+  facts.relation("uses", "p::A", "p::B", "");
+  facts.relation("depends", "p::C", "p::D", "1..*");
+  facts.relation("depends", "p::E", "p::A", "");
+  facts.finding("W-Y", "error", "", {"p::E", "p::A"}, "E and A", "");
+  facts.frame(Frame{"ds", "0.3.55", "r2", {"design"}});
+  facts.seal();
+  return facts;
+}
+
+/// The keys of an entity's children, in the order the base holds them.
+std::vector<std::string> childrenOf(const FactBase& facts, const std::string& key) {
+  std::vector<std::string> out;
+  for (const std::uint32_t child : facts.children(facts.entityOf(key))) out.emplace_back(facts.key(child));
+  return out;
+}
+
+/// A version with only B's title as given, to build timelines from.
+FactBase withTitle(const std::string& title) {
+  FactBase facts;
+  declare(facts);
+  facts.entity("p", "package", "");
+  facts.entity("p::B", "class", "p");
+  facts.value("p::B", "title", title);
+  facts.value("p::B", "at", "p.ds:1");
+  facts.seal();
+  return facts;
+}
+
+TEST(TestTimeline, APatchAppliedToAVersionGivesTheNextOne) {
+  const FactBase before = earlier();
+  const FactBase after = later();
+  Strings names;
+  const Patch patch = Patch::of(before, after, names);
+  FactBase next;
+  patch.apply(before, names, next);
+  EXPECT_EQ(dump(next), dump(after));
+  EXPECT_EQ(json(Print::diff(Print(next), Print(after))), json(ModelDelta{}));
+
+  const Patch none = Patch::of(after, after, names);
+  EXPECT_TRUE(none.empty());
+  FactBase again;
+  none.apply(after, names, again);
+  EXPECT_EQ(dump(again), dump(after));
+
+  FactBase first;
+  FactBase nothing;
+  nothing.seal();
+  Patch::of(nothing, before, names).apply(nothing, names, first);
+  EXPECT_EQ(dump(first), dump(before));
+}
+
+TEST(TestTimeline, AnOrderedKindsChildrenComeAsTheNextWritesThem) {
+  const FactBase before = earlier();
+  const FactBase after = later();
+  Strings names;
+  FactBase next;
+  Patch::of(before, after, names).apply(before, names, next);
+  EXPECT_EQ(childrenOf(next, "p::run"), (std::vector<std::string>{"p::run#two", "p::run#one", "p::run#three"}));
+  EXPECT_EQ(childrenOf(next, "p"), childrenOf(after, "p"));
+}
+
+TEST(TestTimeline, BetweenTwoVersionsIsTheDeltaOfTheTwoWholeOnes) {
+  Timeline timeline;
+  timeline.append("r0", withTitle("one"));
+  timeline.append("r1", earlier());
+  timeline.append("r2", withTitle("two"));
+  timeline.append("r3", later());
+  const auto between = timeline.between(1, 3);
+  EXPECT_TRUE(between.direct);
+  EXPECT_EQ(json(between.delta), json(Print::diff(Print(earlier()), Print(later()))));
+  EXPECT_EQ(json(timeline.between(3, 1).delta), json(Print::diff(Print(later()), Print(earlier()))));
+  EXPECT_EQ(dump(timeline.at(2)), dump(withTitle("two")));
+}
+
+TEST(TestTimeline, AKeysHistoryNamesEachStepThatTouchedIt) {
+  Timeline timeline;
+  timeline.append("r0", withTitle("one"));  // B added
+  timeline.append("r1", earlier());         // B retitled; A, C, D added
+  timeline.append("r2", later());           // B retitled again; C moved; D removed
+  timeline.append("r3", withTitle("the B, retitled"));  // C removed; B only moved
+  timeline.append("r4", earlier());                     // C back; B retitled
+
+  const History b = timeline.history("p::B");
+  EXPECT_TRUE(b.composed);
+  ASSERT_EQ(b.events.size(), 5u);
+  EXPECT_EQ(b.events[0].happened, Happened::Added);
+  EXPECT_EQ(b.events[0].revision, "r0");
+  EXPECT_EQ(b.events[1].happened, Happened::Changed);
+  EXPECT_EQ(b.events[1].fields, std::vector<std::string>{"title"});  // and moved: a change says the change
+  EXPECT_EQ(b.events[2].step, 2u);
+  EXPECT_EQ(b.events[2].fields, std::vector<std::string>{"title"});
+  EXPECT_EQ(b.events[3].happened, Happened::Moved);
+  EXPECT_TRUE(b.events[3].fields.empty());
+  EXPECT_EQ(b.events[4].revision, "r4");
+
+  const History c = timeline.history("p::C");
+  ASSERT_EQ(c.events.size(), 4u);
+  EXPECT_EQ(c.events[0].happened, Happened::Added);
+  EXPECT_EQ(c.events[1].happened, Happened::Moved);
+  EXPECT_EQ(c.events[1].revision, "r2");
+  EXPECT_EQ(c.events[2].happened, Happened::Removed);
+  EXPECT_EQ(c.events[2].revision, "r3");
+  EXPECT_EQ(c.events[3].happened, Happened::Added);
+  EXPECT_EQ(c.events[3].revision, "r4");
+
+  EXPECT_TRUE(timeline.history("p::nowhere").events.empty());
+}
+
+TEST(TestTimeline, AVersionEqualToTheLastAddsNoStep) {
+  Timeline timeline;
+  EXPECT_TRUE(timeline.append("r0", withTitle("one")));
+  EXPECT_FALSE(timeline.append("r0-again", withTitle("one")));
+  EXPECT_EQ(timeline.steps(), 1u);
+  EXPECT_EQ(timeline.stepOf("r0-again"), 0u);
+  EXPECT_EQ(timeline.revisions(0), (std::vector<std::string>{"r0", "r0-again"}));
+  EXPECT_TRUE(timeline.append("r1", withTitle("two")));
+  EXPECT_EQ(timeline.steps(), 2u);
+  const History b = timeline.history("p::B");
+  ASSERT_EQ(b.events.size(), 2u);
+  EXPECT_EQ(b.events[1].revision, "r1");
+  EXPECT_EQ(timeline.stepOf("r9"), Timeline::none());
+}
+
+/// Version n of a generated history: 6,500 classes in 65 packages, five fields each; version n adds a class, retitles
+/// five and moves two, so each step writes eight.
+FactBase generated(std::uint32_t n) {
+  FactBase facts;
+  declare(facts);
+  for (std::uint32_t p = 0; p < 65; ++p) facts.entity("pkg" + std::to_string(p), "package", "");
+  const auto lastChange = [n](std::uint32_t e, std::uint32_t every) {
+    // the last version up to n that touched e: e is touched by versions v with v % every == e % every
+    const std::uint32_t phase = e % every;
+    return n < phase ? 0u : n - (n - phase) % every;
+  };
+  for (std::uint32_t e = 0; e < 6500 + n; ++e) {
+    const std::string key = "pkg" + std::to_string(e % 65) + "::Class" + std::to_string(e);
+    const std::uint32_t row = facts.entity(key, "class", "pkg" + std::to_string(e % 65));
+    const std::uint32_t kind = facts.kindOf(row);
+    facts.value(row, facts.fieldOf(kind, "title"),
+                "The class " + std::to_string(e) + ", revised in " + std::to_string(lastChange(e, 1300)));
+    facts.value(row, facts.fieldOf(kind, "stereotype"), e % 3 == 0 ? "service" : "entity");
+    facts.value(row, facts.fieldOf(kind, "at"), "design/pkg" + std::to_string(e % 65) + ".ds:" +
+                                                    std::to_string(e / 65 + lastChange(e, 3250)));
+  }
+  facts.seal();
+  return facts;
+}
+
+TEST(TestTimeline, ATimelineOf333VersionsHoldsUnderTenMegabytes) {
+  Timeline timeline;
+  for (std::uint32_t n = 0; n < 333; ++n) timeline.append("r" + std::to_string(n), generated(n));
+  EXPECT_EQ(timeline.steps(), 333u);
+  EXPECT_LT(timeline.bytes(), 10u * 1000u * 1000u);
+  EXPECT_EQ(json(timeline.between(331, 332).delta), json(Print::diff(Print(generated(331)), Print(generated(332)))));
+}
+
+}  // namespace

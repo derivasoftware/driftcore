@@ -1,0 +1,297 @@
+// LLD of the timeline (drift::core::delta, DS-1039): the versions of a model kept as patches from nothing, each moving
+// one version's facts to the next, and the two questions asked of them: what changed between two versions (direct,
+// the reviewer's) and what happened to one element (composed step by step, the historian's). The roadmap's step 5
+// (driftcore-delta-roadmap.md, Owner's GO 2026-12-11).
+//
+// ModelDelta (DS-1036) is the review form: it names the fields that changed and not their text, so it cannot move a
+// base. A Patch is the storage form: what a version writes that the one before did not, with its text. Every text of
+// a timeline is held once, in the timeline's names; a patch holds ids into them, in columns (the GPU-ready layout), so
+// a timeline of driftspec's 333 readable versions holds under 10 MB (CST-01313-1).
+//
+// The versions come in the order the caller hands them: which revisions and in what order (first-parent on a git
+// line) is the caller's (Owner's decision 4: the caller hands file sets). Matching across renames and revisions (the
+// ladder, DS-1037) is the second MR; this one follows a key as written.
+
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
+  module delta {
+    requirement REQ-01309-1 {
+      tags: delta, timeline
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall move one version's facts to the next by a patch of what the next writes that the first did not, giving the next version's facts exactly, children in the order written
+      text:
+        A patch is taken from two sealed fact bases of one model. It holds the words the later declares that the
+        earlier did not, the keys only the earlier holds, every entity the later writes that the earlier does not
+        write the same way (its kind, parent, every field's text and where it stands among the entities; for one
+        that keeps its kind, parent and field names in order, only the fields whose text changed), the relations
+        and findings added and removed as counted multisets, and the later frame when it differs.
+        Applied to the earlier version's facts, it writes a fact base equal to the later's: the same words, the
+        same entities with the same fields in the same order, so an ordered kind's children come as written, the
+        same relations and findings counted alike and the same frame. An empty patch is one between equal versions.
+      rationale:
+        Owner, 2026-12-11 (delta roadmap step 5, E2): a patched version gives the same changes as a whole one. The
+        timeline keeps one base and patches instead of 333 whole versions (~1.7 GB in the POC's Python).
+      verification VER-01309-1 {
+        status: draft
+        @requirement REQ-01309-1
+        title: Integration tests confirm a patch applied to a version gives the next one's facts, words, entities with their fields and order, relations, findings and frame, for added, removed, changed, moved and reordered entities and for equal versions
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.APatchAppliedToAVersionGivesTheNextOne
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AnOrderedKindsChildrenComeAsTheNextWritesThem
+      }
+    }
+
+    requirement REQ-01310-1 {
+      tags: delta, timeline
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall give what changed between any two versions of a timeline directly, from the two versions' facts, and say it was taken directly
+      text:
+        Between two versions, the earlier and the later by their place in the timeline, the core rebuilds each from
+        the timeline's patches and gives the delta of the two (ModelDelta, REQ-01406-1) as two whole versions would
+        give it, whatever versions lie between them. The answer says it was taken directly, not composed.
+      rationale: Owner, 2026-12-11 (roadmap §1.5): between(v1, v2) is the reviewer's question and is computed directly.
+      verification VER-01310-1 {
+        status: draft
+        @requirement REQ-01310-1
+        title: An integration test confirms the delta between two versions of a timeline, with versions between them, is the delta of the two whole versions
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.BetweenTwoVersionsIsTheDeltaOfTheTwoWholeOnes
+      }
+    }
+
+    requirement REQ-01311-1 {
+      tags: delta, timeline
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall give the history of a key as written along a timeline, each step where it was added, changed with the fields that changed, moved or removed, and say it was composed
+      text:
+        The history of a key is the timeline's steps in order, each where the entity of that key was added, changed
+        (its kind, its parent or the fields of every class but cosmetic, naming the fields whose text changed,
+        appeared or went), moved (only where it is written) or removed, with the step's revision. A step that does
+        not touch the key is not in it. It follows the key as written; across a rename or a revision it ends and
+        the new key begins; following it across them is the ladder's (DS-1037), the next change. The answer says it
+        was composed.
+      rationale: Owner, 2026-12-11 (roadmap §1.5): history(key) is the historian's question, composed along the steps.
+      verification VER-01311-1 {
+        status: draft
+        @requirement REQ-01311-1
+        title: An integration test confirms a key's history names each step that added, changed (with its fields), moved or removed it, with its revision, and no other step
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AKeysHistoryNamesEachStepThatTouchedIt
+      }
+    }
+
+    requirement REQ-01312-1 {
+      tags: delta, timeline
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall add no step to a timeline for a version equal to its last, keeping the revision as another name of that step
+      text:
+        A version whose facts equal the last version's, as when a walk meets one content twice, adds no step: its
+        revision becomes another name of the last step, so no change is counted twice and the timeline still
+        answers for that revision.
+      rationale: The POC repeated events once per merge path when it walked every commit (roadmap §1.5); events are deduplicated by content.
+      verification VER-01312-1 {
+        status: draft
+        @requirement REQ-01312-1
+        title: An integration test confirms a version equal to the last adds no step, its revision answers as the last step's, and a later change is one step
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AVersionEqualToTheLastAddsNoStep
+      }
+    }
+
+    constraint CST-01313-1 {
+      tags: delta, timeline, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: A timeline of driftspec's 333 readable design versions shall hold under 10 MB
+      rationale:
+        Owner, 2026-12-11 (roadmap §1.5 and step 5): 333 whole versions are ~1.7 GB in the POC's Python and not
+        viable in C++; one base plus patches, every text held once, is under 10 MB. A generated history of the same
+        size stands for it in the test; driftspec's own history is measured on the MR (DS-1039: 339 readable
+        versions, 9.5 MB).
+    }
+
+    verification VER-01313-1 {
+      status: draft
+      @constraint CST-01313-1
+      title: An integration test confirms a generated timeline of 333 versions of 6,500 entities, each version changing a few, holds under 10 MB
+      method: test
+      tests:
+        tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.ATimelineOf333VersionsHoldsUnderTenMegabytes
+    }
+
+    // What one version writes that the one before did not, with its text: ids into the timeline's names, in columns.
+    class Patch {
+      @requirement REQ-01309-1
+      - wordsChanged_: bool
+      - kindWord_: driftcore@drift@core::memory::Column<std::uint32_t>        // words the later declares when they changed: kinds
+      - kindShape_: driftcore@drift@core::memory::Column<std::uint8_t>        // perspective << 4 | containment
+      - relationWord_: driftcore@drift@core::memory::Column<std::uint32_t>    // relation kinds
+      - relationDerived_: driftcore@drift@core::memory::Column<std::uint8_t>
+      - fieldKind_: driftcore@drift@core::memory::Column<std::uint32_t>       // fields: their kind's name, name, class
+      - fieldWord_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - fieldClass_: driftcore@drift@core::memory::Column<std::uint8_t>
+      - removed_: driftcore@drift@core::memory::Column<std::uint32_t>         // keys only the earlier holds, by id
+      - key_: driftcore@drift@core::memory::Column<std::uint32_t>             // entities written, in the later's order: key, kind, parent
+      - kind_: driftcore@drift@core::memory::Column<std::uint32_t>             // of the whole entries only
+      - parent_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - before_: driftcore@drift@core::memory::Column<std::uint32_t>          // the key written just before it, or none
+      - whole_: driftcore@drift@core::memory::Column<std::uint32_t>           // its row in kind_ and parent_, or none: only the fields changed, by position
+      - valueEnd_: driftcore@drift@core::memory::Column<std::uint32_t>        // entity i's values end here
+      - valueField_: driftcore@drift@core::memory::Column<std::uint32_t>      // field name, text
+      - valueText_: driftcore@drift@core::memory::Column<std::uint32_t>
+      - relation_: driftcore@drift@core::memory::Column<std::uint32_t>        // 5 per relation: sign, kind, from, to, qualifier
+      - finding_: driftcore@drift@core::memory::Column<std::uint32_t>         // 7 per finding: sign, code, severity, subject, message, place, bound count
+      - bound_: driftcore@drift@core::memory::Column<std::uint32_t>           // bound keys, the findings' in order
+      - frameChanged_: bool                  // anything of the frame
+      - frameMoved_: bool                    // anything but its revision
+      - frame_: driftcore@drift@core::memory::Column<std::uint32_t>           // tool, engine, revision, roots
+      + static none() -> std::uint32_t
+      + static of(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings) -> Patch fails InvalidArgument   // either not sealed
+      + apply(base: driftcore@drift@core::facts::FactBase, names: driftcore@drift@core::memory::Strings, out_next: driftcore@drift@core::facts::FactBase) -> void fails InvalidArgument   // through a Snapshot
+      + empty() -> bool                      // moves nothing but the frame's revision
+      + bytes() -> std::size_t
+      + fitted() -> Patch                    // columns no larger than they hold
+      + wordsChanged() -> bool
+      + fieldWords() -> std::uint32_t
+      + fieldWordKind(i: std::uint32_t) -> std::uint32_t
+      + fieldWord(i: std::uint32_t) -> std::uint32_t
+      + fieldWordClass(i: std::uint32_t) -> driftcore@drift@core::facts::FieldClass
+      + written() -> std::uint32_t
+      + writtenKey(i: std::uint32_t) -> std::uint32_t
+      + writtenKind(i: std::uint32_t) -> std::uint32_t
+      + writtenParent(i: std::uint32_t) -> std::uint32_t
+      + writtenWhole(i: std::uint32_t) -> bool
+      + writtenValues(i: std::uint32_t) -> std::vector<std::pair<std::uint32_t, std::uint32_t>>   // (name, text) when whole, else (position, text)
+      + valuesOf(i: std::uint32_t, earlier: std::vector<std::pair<std::uint32_t, std::uint32_t>>) -> std::vector<std::pair<std::uint32_t, std::uint32_t>> fails InvalidArgument
+      + writtenOf(key: std::uint32_t) -> std::uint32_t        // a walk of what it writes
+      + isRemoved(key: std::uint32_t) -> bool
+      - static words(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings, out_patch: Patch) -> void
+      - static entities(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings, out_patch: Patch) -> void
+      - static relations(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings, out_patch: Patch) -> void
+      - static findings(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings, out_patch: Patch) -> void
+      - static frames(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings, out_patch: Patch) -> void
+      - static same(before: driftcore@drift@core::facts::FactBase, b: std::uint32_t, after: driftcore@drift@core::facts::FactBase, a: std::uint32_t) -> bool   // kind, parent, fields in order, the key before it
+      - static idOf(out_names: driftcore@drift@core::memory::Strings, text: std::string_view) -> std::uint32_t
+      - static relationRecords(facts: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings) -> std::vector<Record>
+      - static findingRecords(facts: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings) -> std::vector<Record>
+      - static counted(before: std::vector<Record>, after: std::vector<Record>, out_gone: std::vector<Record>, out_come: std::vector<Record>) -> void
+    }
+
+    // A version as ids into a timeline's names: a patch moves it with no text hashed; written as facts once, at the end.
+    class Snapshot {
+      @requirement REQ-01309-1
+      @requirement REQ-01310-1
+      - kindWord_: std::vector<std::uint32_t>
+      - kindShape_: std::vector<std::uint8_t>
+      - relationWord_: std::vector<std::uint32_t>
+      - relationDerived_: std::vector<std::uint8_t>
+      - fieldKind_: std::vector<std::uint32_t>
+      - fieldWord_: std::vector<std::uint32_t>
+      - fieldClass_: std::vector<std::uint8_t>
+      - key_: std::vector<std::uint32_t>
+      - kind_: std::vector<std::uint32_t>
+      - parent_: std::vector<std::uint32_t>
+      - valueEnd_: std::vector<std::uint32_t>
+      - valueField_: std::vector<std::uint32_t>
+      - valueText_: std::vector<std::uint32_t>
+      - relation_: std::vector<Relation>            // kind, from, to, qualifier
+      - finding_: std::vector<Finding>              // code, severity, subject, message, place, bound keys
+      - frame_: std::vector<std::uint32_t>
+      + Snapshot()
+      + static of(facts: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings) -> Snapshot fails InvalidArgument   // not sealed
+      + advance(patch: Patch) -> void fails InvalidArgument   // a patch not taken from it
+      + write(names: driftcore@drift@core::memory::Strings, out_facts: driftcore@drift@core::facts::FactBase) -> void fails InvalidArgument   // out_facts written to
+      + entities() -> std::uint32_t
+      - static idOf(out_names: driftcore@drift@core::memory::Strings, text: std::string_view, emptyIsNone: bool) -> std::uint32_t
+      - static textOf(names: driftcore@drift@core::memory::Strings, id: std::uint32_t) -> std::string_view
+      - advanceEntities(patch: Patch) -> void
+      - advanceRelations(patch: Patch) -> void
+      - advanceFindings(patch: Patch) -> void
+    }
+
+    // A step of a key's history.
+    enum Happened {
+      @requirement REQ-01311-1
+      Added, Changed, Moved, Removed
+    }
+
+    dataclass HistoryEvent {
+      @requirement REQ-01311-1
+      + step: std::uint32_t
+      + revision: std::string
+      + happened: Happened
+      + fields: std::vector<std::string>                         // the content fields whose text changed, appeared or went
+    }
+
+    dataclass History {
+      @requirement REQ-01311-1
+      + key: std::string
+      + composed: bool                                           // along the steps, not taken directly
+      + events: std::vector<HistoryEvent>
+    }
+
+    dataclass Between {
+      @requirement REQ-01310-1
+      + delta: ModelDelta
+      + direct: bool                                             // from the two versions, not composed
+    }
+
+    // The versions of a model as patches from nothing, every text once.
+    class Timeline {
+      @requirement REQ-01309-1
+      @requirement REQ-01310-1
+      @requirement REQ-01311-1
+      @requirement REQ-01312-1
+      @constraint CST-01313-1
+      - names_: driftcore@drift@core::memory::Strings
+      - steps_: std::vector<Patch>                  // step 0 moves nothing to the first version
+      - revisions_: std::vector<std::vector<std::string>>   // each step's revisions, its own first
+      - tip_: driftcore@drift@core::facts::FactBase                                   // the last version, to take the next patch from
+      + static none() -> std::uint32_t
+      + Timeline()
+      + append(revision: std::string, next: driftcore@drift@core::facts::FactBase) -> bool fails InvalidArgument   // false when equal to the last: no step
+      + steps() -> std::uint32_t
+      + revisions(step: std::uint32_t) -> std::vector<std::string> fails InvalidArgument
+      + stepOf(revision: std::string_view) -> std::uint32_t   // none() when it names none
+      + at(step: std::uint32_t) -> driftcore@drift@core::facts::FactBase fails InvalidArgument
+      + between(earlier: std::uint32_t, later: std::uint32_t) -> Between fails InvalidArgument
+      + history(key: std::string_view) -> History
+      + bytes() -> std::size_t                      // names, patches and revisions; not the tip
+      - changed(words: std::vector<FieldWord>, kindBefore: std::uint32_t, parentBefore: std::uint32_t, before: Values, kindAfter: std::uint32_t, parentAfter: std::uint32_t, after: Values, out_moved: bool) -> std::vector<std::string>
+      - static cosmetic(words: std::vector<FieldWord>, kind: std::uint32_t, field: std::uint32_t) -> bool
+    }
+
+    sequence Timeline::append {
+      -> Patch.of(tip_, next, names_) -> patch
+      alt equal / differs {
+        // its revision another name of the last step
+      } else {
+        // the step kept, the tip now next
+      }
+    }
+
+    sequence Timeline::at {
+      loop [each step up to it] {
+        -> Snapshot.advance(patch)
+      }
+      -> Snapshot.write(names_, out)
+    }
+
+    sequence Timeline::between {
+      -> at(earlier) -> before
+      -> at(later) -> after
+      // a print of each, b and a
+      -> Print.diff(b, a) -> delta
+    }
+  }
+  }
+}
