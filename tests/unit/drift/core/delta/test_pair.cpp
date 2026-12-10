@@ -12,10 +12,12 @@ TEST(TestPair, NamesEachRuleInOneWord) {
   Pair p;
   const std::pair<Rule, const char*> rules[] = {{Rule::Key, "key"},           {Rule::Aligned, "aligned"},
                                                 {Rule::Content, "content"},   {Rule::Carried, "carried"},
-                                                {Rule::Neighbours, "neighbours"}, {Rule::Lineage, "lineage"}};
+                                                {Rule::Neighbours, "neighbours"}, {Rule::Lineage, "lineage"},
+                                                {Rule::Lifted, "lifted"}};
   for (const auto& [rule, word] : rules) {
     p.rule = rule;
     EXPECT_EQ(p.ruleName(), word);
+    EXPECT_EQ(Pair::nameOf(rule), word);
   }
 }
 

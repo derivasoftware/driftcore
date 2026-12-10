@@ -446,4 +446,191 @@ TEST(TestLadder, TheSameCorrespondenceInAnyOrderAndAtAnyJobCount) {
   }
 }
 
+// The language lift, written in an order the seed shuffles: p holds Root, Base, A and B, each class holding run;
+// before, A and B each hold lang; after, Base holds it (and Root too when `tie`), A and B none. `signature` is lang's
+// after (A and B write "(x: T) -> L").
+void lift(FactBase& f, bool after, const std::string& signature = "(x: T) -> L", bool tie = false, bool onlyA = false,
+          unsigned seed = 0) {
+  std::vector<std::function<void(FactBase&)>> facts;
+  for (const char* c : {"p::Root", "p::Base", "p::A", "p::B"}) {
+    const std::string k = c;
+    facts.push_back([k](FactBase& g) {
+      g.entity(k, "class", "p");
+      g.entity(k + "::run", "method", k);
+      g.value(k + "::run", "signature", "() -> void");
+    });
+  }
+  auto lang = [](const std::string& owner, const std::string& sig) {
+    return [owner, sig](FactBase& g) {
+      g.entity(owner + "::lang", "method", owner);
+      g.value(owner + "::lang", "signature", sig);
+    };
+  };
+  if (!after) {
+    facts.push_back(lang("p::A", "(x: T) -> L"));
+    if (!onlyA) facts.push_back(lang("p::B", "(x: T) -> L"));
+  } else {
+    facts.push_back(lang("p::Base", signature));
+    if (tie) facts.push_back(lang("p::Root", signature));
+  }
+  if (seed != 0) {
+    std::mt19937 rng(seed);
+    std::shuffle(facts.begin(), facts.end(), rng);
+  }
+  declare(f);
+  f.entity("p", "package", "");
+  for (const auto& write : facts) write(f);
+  f.seal();
+}
+
+// PathHints, and A and B derive from Base, which derives from Root.
+class Derived : public PathHints {
+ public:
+  bool inheritsFrom(std::string_view child, std::string_view ancestor) const override {
+    const bool sub = child == "p::A" || child == "p::B";
+    return (sub && (ancestor == "p::Base" || ancestor == "p::Root")) || (child == "p::Base" && ancestor == "p::Root");
+  }
+};
+
+/// A and B's lang, moved up to Base which both derive from, is one merge: two keys before, one after, by the lifted
+/// rule, taken because their content is Base::lang's; none of the three is unpaired, and no pair holds them
+/// (REQ-01496-1).
+TEST(TestLadder, MembersMovedUpToTheirOwnersCommonAncestorAreOneMerge) {
+  FactBase a;
+  lift(a, false);
+  FactBase b;
+  lift(b, true);
+  const Correspondence c = match(a, b, Derived());
+  ASSERT_EQ(c.merges().size(), 1u);
+  const auto& m = c.merges()[0];
+  EXPECT_EQ(m.before, (std::vector<std::string>{"p::A::lang", "p::B::lang"}));
+  EXPECT_EQ(m.after, std::vector<std::string>{"p::Base::lang"});
+  EXPECT_EQ(m.ruleName(), "lifted");
+  EXPECT_FALSE(m.proposed);
+  EXPECT_EQ(m.evidence, "same name lang moved up from p::A, p::B to p::Base");
+  EXPECT_TRUE(c.unpairedBefore().empty());
+  EXPECT_TRUE(c.unpairedAfter().empty());
+  EXPECT_EQ(c.afterOf("p::A::lang"), std::nullopt);
+  EXPECT_EQ(c.beforeOf("p::Base::lang"), std::nullopt);
+}
+
+/// One member moved up is a pair, by the lifted rule at level 3, not a merge (REQ-01496-1).
+TEST(TestLadder, OneMemberMovedUpIsAPairByTheLiftedRule) {
+  FactBase a;
+  lift(a, false, "(x: T) -> L", false, true);
+  FactBase b;
+  lift(b, true);
+  const Correspondence c = match(a, b, Derived());
+  EXPECT_TRUE(c.merges().empty());
+  const auto* p = pairOf(c, "p::A::lang");
+  ASSERT_NE(p, nullptr);
+  EXPECT_EQ(p->after, "p::Base::lang");
+  EXPECT_EQ(p->rule, Rule::Lifted);
+  EXPECT_EQ(p->level, 3);
+  EXPECT_FALSE(p->proposed);
+}
+
+/// Two ancestors both gaining the name is a tie: nothing is lifted, the keys stay unpaired (REQ-01473-1,
+/// REQ-01496-1).
+TEST(TestLadder, TwoAncestorsGainingTheNameAreATieAndNothingIsLifted) {
+  FactBase a;
+  lift(a, false);
+  FactBase b;
+  lift(b, true, "(x: T) -> L", true);
+  const Correspondence c = match(a, b, Derived());
+  EXPECT_TRUE(c.merges().empty());
+  EXPECT_EQ(c.unpairedBefore(), (std::vector<std::string>{"p::A::lang", "p::B::lang"}));
+  EXPECT_EQ(c.unpairedAfter(), (std::vector<std::string>{"p::Base::lang", "p::Root::lang"}));
+}
+
+/// A tool that does not say which key derives from which lifts nothing (REQ-01496-1).
+TEST(TestLadder, NothingIsLiftedWhenTheToolSaysNoKeyDerivesFromAnother) {
+  FactBase a;
+  lift(a, false);
+  FactBase b;
+  lift(b, true);
+  const Correspondence c = match(a, b, PathHints());
+  EXPECT_TRUE(c.merges().empty());
+  EXPECT_EQ(c.unpairedBefore(), (std::vector<std::string>{"p::A::lang", "p::B::lang"}));
+  EXPECT_EQ(c.unpairedAfter(), std::vector<std::string>{"p::Base::lang"});
+}
+
+/// A member moved up whose content is not the target's rests on the name alone: the merge is proposed for a person
+/// (REQ-01496-1).
+TEST(TestLadder, AMergeWhoseContentDiffersIsProposed) {
+  FactBase a;
+  lift(a, false);
+  FactBase b;
+  lift(b, true, "(x: T, y: U) -> L");
+  const Correspondence c = match(a, b, Derived());
+  ASSERT_EQ(c.merges().size(), 1u);
+  EXPECT_TRUE(c.merges()[0].proposed);
+}
+
+/// The merges are the same whatever order the facts were written in and at any number of jobs (REQ-01475-1).
+TEST(TestLadder, TheSameMergesInAnyOrderAndAtAnyJobCount) {
+  FactBase a;
+  lift(a, false);
+  FactBase b;
+  lift(b, true);
+  const Correspondence reference = match(a, b, Derived());
+  for (unsigned seed : {3u, 4u, 5u}) {
+    FactBase a2;
+    lift(a2, false, "(x: T) -> L", false, false, seed);
+    FactBase b2;
+    lift(b2, true, "(x: T) -> L", false, false, seed * 7);
+    for (std::size_t jobs : {1u, 4u, 8u}) {
+      const Correspondence c = match(a2, b2, Derived(), jobs);
+      ASSERT_EQ(c.merges().size(), reference.merges().size()) << "seed " << seed << ", jobs " << jobs;
+      EXPECT_EQ(c.merges()[0].before, reference.merges()[0].before);
+      EXPECT_EQ(c.merges()[0].after, reference.merges()[0].after);
+      EXPECT_EQ(c.merges()[0].evidence, reference.merges()[0].evidence);
+      EXPECT_EQ(rows(c), rows(reference));
+    }
+  }
+}
+
+/// A member lifted alone sets the fixpoint going again; the members of a merge stay in their merge, never paired by the
+/// neighbours the lift anchored: A::lang uses C::stamp, lifted alone to Base, as Base::lang uses Base::stamp
+/// (REQ-01496-1).
+TEST(TestLadder, TheMembersOfAMergeStayInItWhenALiftSetsTheFixpointGoingAgain) {
+  auto write = [](FactBase& f, bool after) {
+    declare(f);
+    f.entity("p", "package", "");
+    for (const char* c : {"p::Base", "p::A", "p::B", "p::C"}) f.entity(c, "class", "p");
+    auto member = [&f](const std::string& key, const std::string& owner, const std::string& sig) {
+      f.entity(key, "method", owner);
+      f.value(key, "signature", sig);
+    };
+    if (!after) {
+      member("p::A::lang", "p::A", "(x: T) -> L");
+      member("p::B::lang", "p::B", "(x: T) -> L");
+      member("p::C::stamp", "p::C", "() -> D");
+      f.relation("uses", "p::A::lang", "p::C::stamp", "");
+    } else {
+      member("p::Base::lang", "p::Base", "(x: T) -> L");
+      member("p::Base::stamp", "p::Base", "() -> D");
+      f.relation("uses", "p::Base::lang", "p::Base::stamp", "");
+    }
+    f.seal();
+  };
+  class AllDerive : public PathHints {
+   public:
+    bool inheritsFrom(std::string_view child, std::string_view ancestor) const override {
+      return child != "p::Base" && ancestor == "p::Base";
+    }
+  };
+  FactBase a;
+  write(a, false);
+  FactBase b;
+  write(b, true);
+  const Correspondence c = match(a, b, AllDerive());
+  ASSERT_NE(pairOf(c, "p::C::stamp"), nullptr);
+  EXPECT_EQ(pairOf(c, "p::C::stamp")->rule, Rule::Lifted);
+  ASSERT_EQ(c.merges().size(), 1u);
+  EXPECT_EQ(c.merges()[0].before, (std::vector<std::string>{"p::A::lang", "p::B::lang"}));
+  EXPECT_EQ(pairOf(c, "p::A::lang"), nullptr);
+  EXPECT_EQ(c.beforeOf("p::Base::lang"), std::nullopt);
+}
+
 }  // namespace

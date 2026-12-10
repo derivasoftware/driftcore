@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <map>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -26,6 +27,8 @@ LadderRun::LadderRun(const LadderSide& before, const LadderSide& after, const IM
   rule_.assign(n, Rule::Key);
   evidence_.assign(n, std::string());
   proposed_.assign(n, 0);
+  mergedBefore_.assign(n, 0);
+  mergedAfter_.assign(after_.facts().entities(), 0);
 }
 
 Correspondence LadderRun::run() {
@@ -47,6 +50,8 @@ Correspondence LadderRun::run() {
   // 3 lineage, then propagation again.
   lineageRound();
   fixpoint(3);
+  // 3 again: members moved up to an owner their old owner derives from, as the tool says; what they anchor propagates
+  if (liftRound() > 0) fixpoint(3);
   return result();
 }
 
@@ -74,10 +79,10 @@ void LadderRun::align(std::uint32_t x, std::uint32_t y) {
   std::vector<std::uint32_t> la;
   std::vector<std::uint32_t> lb;
   for (std::uint32_t c : before_.orderedChildren(x)) {
-    if (pairBefore_[c] == kNone) la.push_back(c);
+    if (pairBefore_[c] == kNone && mergedBefore_[c] == 0) la.push_back(c);
   }
   for (std::uint32_t c : after_.orderedChildren(y)) {
-    if (pairAfter_[c] == kNone) lb.push_back(c);
+    if (pairAfter_[c] == kNone && mergedAfter_[c] == 0) lb.push_back(c);
   }
   if (la.empty() || lb.empty()) return;
   const std::size_t n = la.size();
@@ -140,11 +145,11 @@ void LadderRun::carry(std::uint32_t x, std::uint32_t y, std::uint8_t level) {
   // The other side's unpaired keyed children by name, so each child finds its namesakes without a scan.
   std::vector<std::pair<std::string_view, std::uint32_t>> free;
   for (std::uint32_t d : after_.keyedChildren(y)) {
-    if (pairAfter_[d] == kNone) free.emplace_back(after_.name(d), d);
+    if (pairAfter_[d] == kNone && mergedAfter_[d] == 0) free.emplace_back(after_.name(d), d);
   }
   std::sort(free.begin(), free.end());
   for (std::uint32_t c : before_.keyedChildren(x)) {
-    if (pairBefore_[c] != kNone) continue;
+    if (pairBefore_[c] != kNone || mergedBefore_[c] != 0) continue;
     const std::string_view name = before_.name(c);
     std::uint32_t only = kNone;
     std::uint32_t count = 0;
@@ -180,8 +185,8 @@ std::uint32_t LadderRun::contentRound(std::uint8_t level) {
     });
     return out;
   };
-  const std::vector<Entry> ea = entries(before_, unpaired(before_, pairBefore_));
-  const std::vector<Entry> eb = entries(after_, unpaired(after_, pairAfter_));
+  const std::vector<Entry> ea = entries(before_, unpaired(before_, pairBefore_, mergedBefore_));
+  const std::vector<Entry> eb = entries(after_, unpaired(after_, pairAfter_, mergedAfter_));
   auto same = [](const Entry& p, const Entry& q) { return std::get<0>(p) == std::get<0>(q) && std::get<1>(p) == std::get<1>(q); };
   std::vector<std::pair<std::uint32_t, std::uint32_t>> unique;   // (row before, row after)
   for (std::size_t i = 0, j = 0; i < ea.size();) {
@@ -215,8 +220,8 @@ std::uint32_t LadderRun::contentRound(std::uint8_t level) {
 }
 
 std::uint32_t LadderRun::neighbourRound(std::uint8_t level) {
-  const std::vector<std::uint32_t> ra = unpaired(before_, pairBefore_);
-  const std::vector<std::uint32_t> rb = unpaired(after_, pairAfter_);
+  const std::vector<std::uint32_t> ra = unpaired(before_, pairBefore_, mergedBefore_);
+  const std::vector<std::uint32_t> rb = unpaired(after_, pairAfter_, mergedAfter_);
   if (ra.empty() || rb.empty()) return 0;
   NeighbourVote::Index index;
   for (std::uint32_t y : rb) {
@@ -287,8 +292,8 @@ void LadderRun::lineageRound() {
     });
     return out;
   };
-  const std::vector<Entry> ea = entries(before_, unpaired(before_, pairBefore_));
-  const std::vector<Entry> eb = entries(after_, unpaired(after_, pairAfter_));
+  const std::vector<Entry> ea = entries(before_, unpaired(before_, pairBefore_, mergedBefore_));
+  const std::vector<Entry> eb = entries(after_, unpaired(after_, pairAfter_, mergedAfter_));
   std::vector<std::pair<std::uint32_t, std::uint32_t>> unique;
   for (std::size_t i = 0, j = 0; i < ea.size();) {
     std::size_t i2 = i;
@@ -307,15 +312,82 @@ void LadderRun::lineageRound() {
   }
 }
 
+std::uint32_t LadderRun::liftRound() {
+  const facts::FactBase& fb = before_.facts();
+  const facts::FactBase& fa = after_.facts();
+  // The unpaired members after, by name then key, so each member before finds its namesakes without a scan.
+  std::vector<std::pair<std::string_view, std::uint32_t>> free;
+  for (std::uint32_t y : unpaired(after_, pairAfter_, mergedAfter_)) {
+    if (fa.parentOf(y) != kNone) free.emplace_back(after_.name(y), y);
+  }
+  std::sort(free.begin(), free.end(), [this](const auto& p, const auto& q) {
+    return p.first != q.first ? p.first < q.first : after_.key(p.second) < after_.key(q.second);
+  });
+  // Each member before whose owner is paired goes to the one namesake after whose owner its owner's partner derives
+  // from; two such namesakes are a tie, and the member stays unpaired (REQ-01473-1). The hint is asked about two keys
+  // of the version after only. Walked by key, so the result is the same in any order of the facts (REQ-01475-1).
+  std::map<std::string_view, std::vector<std::uint32_t>> into;  // key after -> rows before, sorted by key
+  for (std::uint32_t x : unpaired(before_, pairBefore_, mergedBefore_)) {
+    const std::uint32_t ownerBefore = fb.parentOf(x);
+    if (ownerBefore == kNone || pairBefore_[ownerBefore] == kNone) continue;
+    const std::string_view child = after_.key(pairBefore_[ownerBefore]);
+    const std::string_view name = before_.name(x);
+    std::uint32_t only = kNone;
+    std::uint32_t count = 0;
+    for (auto it = std::lower_bound(free.begin(), free.end(), name,
+                                    [](const auto& p, std::string_view k) { return p.first < k; });
+         it != free.end() && it->first == name; ++it) {
+      const std::string_view ancestor = after_.key(fa.parentOf(it->second));
+      if (ancestor == child || !compatible(x, it->second) || !hints_.inheritsFrom(child, ancestor)) continue;
+      only = it->second;
+      ++count;
+    }
+    if (count == 1) into[after_.key(only)].push_back(x);
+  }
+  // the merges first, so a lone lift's carried children never take a row a merge holds
+  std::vector<std::tuple<std::uint32_t, std::uint32_t, std::string, bool>> lone;  // (row before, row after, evidence, proposed)
+  for (const auto& [key, members] : into) {
+    const std::uint32_t y = after_.rowOf(key);
+    bool same = true;  // every member's content is the target's: taken; else a person confirms it
+    std::string owners;
+    for (std::uint32_t x : members) {
+      same = same && before_.content(x) == after_.content(y);
+      owners += (owners.empty() ? "" : ", ") + std::string(before_.key(fb.parentOf(x)));
+    }
+    std::string evidence = "same name " + after_.name(y) + " moved up from " + owners + " to " +
+                           std::string(after_.key(fa.parentOf(y)));
+    if (members.size() == 1) {
+      lone.emplace_back(members[0], y, std::move(evidence), !same);
+      continue;
+    }
+    Merge merge{{}, {std::string(key)}, Rule::Lifted, std::move(evidence), !same};
+    for (std::uint32_t x : members) {
+      merge.before.emplace_back(before_.key(x));
+      mergedBefore_[x] = 1;
+    }
+    mergedAfter_[y] = 1;
+    merges_.push_back(std::move(merge));
+  }
+  std::uint32_t taken = 0;
+  for (auto& [x, y, evidence, proposed] : lone) {
+    if (pairBefore_[x] != kNone || pairAfter_[y] != kNone) continue;  // carried by an earlier lift
+    take(x, y, 3, Rule::Lifted, std::move(evidence), proposed);
+    carry(x, y, 3);
+    ++taken;
+  }
+  return taken;
+}
+
 void LadderRun::fixpoint(std::uint8_t level) {
   while (contentRound(level) + neighbourRound(level) > 0) {
   }
 }
 
-std::vector<std::uint32_t> LadderRun::unpaired(const LadderSide& side, const std::vector<std::uint32_t>& pairs) const {
+std::vector<std::uint32_t> LadderRun::unpaired(const LadderSide& side, const std::vector<std::uint32_t>& pairs,
+                                               const std::vector<std::uint8_t>& merged) const {
   std::vector<std::uint32_t> out;
   for (std::uint32_t r : side.entities()) {
-    if (pairs[r] == kNone && !side.ordered(r)) out.push_back(r);
+    if (pairs[r] == kNone && merged[r] == 0 && !side.ordered(r)) out.push_back(r);  // a merge's row is taken
   }
   return out;
 }
@@ -326,16 +398,16 @@ Correspondence LadderRun::result() const {
   std::vector<std::string> after;
   for (std::uint32_t x : before_.entities()) {
     if (pairBefore_[x] == kNone) {
-      before.emplace_back(before_.key(x));
+      if (mergedBefore_[x] == 0) before.emplace_back(before_.key(x));
       continue;
     }
     pairs.push_back(Pair{std::string(before_.key(x)), std::string(after_.key(pairBefore_[x])), level_[x], rule_[x],
                          evidence_[x], proposed_[x] != 0});
   }
   for (std::uint32_t y : after_.entities()) {
-    if (pairAfter_[y] == kNone) after.emplace_back(after_.key(y));
+    if (pairAfter_[y] == kNone && mergedAfter_[y] == 0) after.emplace_back(after_.key(y));
   }
-  return Correspondence(std::move(pairs), std::move(before), std::move(after));
+  return Correspondence(std::move(pairs), std::move(before), std::move(after), merges_);
 }
 
 }  // namespace delta

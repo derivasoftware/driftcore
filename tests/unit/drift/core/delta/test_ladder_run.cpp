@@ -45,6 +45,21 @@ class LastSegment : public drift::core::delta::IMatchHints {
   bool related(std::string_view a, std::string_view b) const override { return a == b; }
 };
 
+// LastSegment, and A derives from Base.
+class ADerivesFromBase : public LastSegment {
+ public:
+  bool inheritsFrom(std::string_view child, std::string_view ancestor) const override {
+    return child == "p::A" && ancestor == "p::Base";
+  }
+};
+
+Correspondence run(const FactBase& a, const FactBase& b, const drift::core::delta::IMatchHints& hints) {
+  const LadderSide sa(a, hints);
+  const LadderSide sb(b, hints);
+  const auto executor = ExecutorFactory::of(1);
+  return LadderRun(sa, sb, hints, *executor).run();
+}
+
 Correspondence run(const FactBase& a, const FactBase& b) {
   const LastSegment hints;
   const LadderSide sa(a, hints);
@@ -127,6 +142,30 @@ TEST(TestLadderRun, PairsEveryKeyOfTwoVersionsAlike) {
   }
   EXPECT_TRUE(c.unpairedBefore().empty());
   EXPECT_TRUE(c.unpairedAfter().empty());
+}
+
+/// A member moved up from A to Base, which A derives from, pairs by the lifted rule once A is paired; with the tool
+/// saying nothing of Base, it stays unpaired (REQ-01496-1).
+TEST(TestLadderRun, LiftsAMemberMovedUpToWhatItsOwnerDerivesFrom) {
+  FactBase a;
+  declare(a);
+  a.entity("p", "package", "");
+  a.entity("p::Base", "class", "p");
+  a.entity("p::A", "class", "p");
+  a.entity("p::A::lang", "method", "p::A");
+  a.seal();
+  FactBase b;
+  declare(b);
+  b.entity("p", "package", "");
+  b.entity("p::Base", "class", "p");
+  b.entity("p::Base::lang", "method", "p::Base");
+  b.entity("p::A", "class", "p");
+  b.seal();
+  const Correspondence lifted = run(a, b, ADerivesFromBase());
+  EXPECT_EQ(lifted.afterOf("p::A::lang"), std::optional<std::string_view>("p::Base::lang"));
+  EXPECT_TRUE(lifted.unpairedBefore().empty());
+  const Correspondence none = run(a, b);
+  EXPECT_EQ(none.afterOf("p::A::lang"), std::nullopt);
 }
 
 }  // namespace

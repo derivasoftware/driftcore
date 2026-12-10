@@ -22,7 +22,8 @@ struct Pair {
   std::string evidence;
   bool proposed = false;
 
-  std::string_view ruleName() const noexcept;  ///< key, aligned, content, carried, neighbours or lineage
+  std::string_view ruleName() const noexcept;  ///< key, aligned, content, carried, neighbours, lineage or lifted
+  static std::string_view nameOf(Rule rule) noexcept;  ///< a rule's word, for a pair or a merge
 };
 
 }  // namespace delta
