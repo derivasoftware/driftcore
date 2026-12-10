@@ -23,14 +23,16 @@ namespace delta {
 class LadderRun {
  public:
   LadderRun(const LadderSide& before, const LadderSide& after, const IMatchHints& hints,
-            const exec::IExecutor& executor);
+            const drift::core::exec::IExecutor& executor);
   Correspondence run();
 
  private:
+  static constexpr std::uint32_t kNone = drift::core::facts::FactBase::none();   // unpaired
+  static constexpr std::size_t kMostCells = 4u << 20;     // the largest alignment table; past it, prefix and suffix only
   const LadderSide& before_;
   const LadderSide& after_;
   const IMatchHints& hints_;
-  const exec::IExecutor& executor_;
+  const drift::core::exec::IExecutor& executor_;
   std::vector<std::uint32_t> pairBefore_;   // by row before: its row after, or none
   std::vector<std::uint32_t> pairAfter_;    // by row after: its row before, or none
   std::vector<std::uint8_t> level_;         // by row before

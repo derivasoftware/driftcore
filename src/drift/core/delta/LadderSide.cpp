@@ -12,10 +12,6 @@ namespace drift {
 namespace core {
 namespace delta {
 
-namespace {
-constexpr std::string_view kContains = "contains";
-}  // namespace
-
 LadderSide::LadderSide(const facts::FactBase& facts, const IMatchHints& hints) : facts_(facts) {
   const std::uint32_t n = facts_.entities();
   byKey_.resize(n);

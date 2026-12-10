@@ -15,11 +15,6 @@ namespace drift {
 namespace core {
 namespace delta {
 
-namespace {
-constexpr std::uint32_t kNone = facts::FactBase::none();
-constexpr std::size_t kMostCells = 4u << 20;  // the largest alignment table; past it, prefix and suffix only
-}  // namespace
-
 LadderRun::LadderRun(const LadderSide& before, const LadderSide& after, const IMatchHints& hints,
                      const exec::IExecutor& executor)
     : before_(before), after_(after), hints_(hints), executor_(executor) {

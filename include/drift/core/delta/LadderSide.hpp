@@ -21,14 +21,14 @@ namespace delta {
 /// ordered children in the order written, neighbours sorted by (relation, direction, key).
 class LadderSide {
  public:
-  LadderSide(const facts::FactBase& facts, const IMatchHints& hints);
+  LadderSide(const drift::core::facts::FactBase& facts, const IMatchHints& hints);
 
-  const facts::FactBase& facts() const noexcept { return facts_; }
+  const drift::core::facts::FactBase& facts() const noexcept { return facts_; }
   const std::vector<std::uint32_t>& entities() const noexcept { return byKey_; }   ///< rows, sorted by key
   std::uint32_t rowOf(std::string_view key) const;                               ///< FactBase::none() when absent
   std::string_view key(std::uint32_t row) const { return facts_.key(row); }
   std::string_view kind(std::uint32_t row) const { return facts_.kindName(facts_.kindOf(row)); }
-  facts::Perspective perspective(std::uint32_t row) const { return facts_.perspectiveOf(facts_.kindOf(row)); }
+  drift::core::facts::Perspective perspective(std::uint32_t row) const { return facts_.perspectiveOf(facts_.kindOf(row)); }
   const std::string& name(std::uint32_t row) const { return name_[row]; }
   const std::string& lineage(std::uint32_t row) const { return lineage_[row]; }
   bool ordered(std::uint32_t row) const noexcept { return ordered_[row] != 0; }
@@ -41,7 +41,8 @@ class LadderSide {
   const Neighbour* neighboursEnd(std::uint32_t row) const noexcept { return nbs_.data() + nbStart_[row + 1]; }
 
  private:
-  const facts::FactBase& facts_;
+  static constexpr std::string_view kContains = "contains";   // the relation a parent and its children make
+  const drift::core::facts::FactBase& facts_;
   std::vector<std::uint32_t> byKey_;       // rows sorted by key
   std::vector<std::string> name_;          // by row: the tool's name of the key
   std::vector<std::string> lineage_;       // by row: the tool's lineage, "" for none

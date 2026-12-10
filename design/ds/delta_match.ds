@@ -208,10 +208,13 @@ package driftcore@drift {
       + relation: std::string_view
       + direction: char
       + other: std::uint32_t
+      operator <(o: Neighbour) -> bool
+      operator ==(o: Neighbour) -> bool
     }
 
     dataclass Vote {
       @requirement REQ-01473-1
+      + kNone: std::uint32_t = 4294967295        // no candidate (a constant)
       + after: std::uint32_t
       + anchors: std::uint32_t
       + candidates: std::uint32_t
@@ -223,6 +226,7 @@ package driftcore@drift {
       @requirement REQ-01472-1
       @requirement REQ-01473-1
       @requirement REQ-01475-1
+      - kContains: std::string_view = "contains"   // the relation a parent and its children make (a constant)
       - refs facts_: driftcore@drift@core::facts::FactBase
       - byKey_: std::vector<std::uint32_t>
       - name_: std::vector<std::string>
@@ -278,6 +282,8 @@ package driftcore@drift {
       @requirement REQ-01473-1
       @requirement REQ-01474-1
       @requirement REQ-01475-1
+      - kNone: std::uint32_t = 4294967295        // unpaired: FactBase::none() (constants)
+      - kMostCells: std::size_t = 4194304        // the largest alignment table; past it, prefix and suffix only
       - refs before_: LadderSide
       - refs after_: LadderSide
       - refs hints_: IMatchHints

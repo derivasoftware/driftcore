@@ -20,14 +20,14 @@ namespace delta {
 /// reads the pairs so far (read-only for the phase) and writes only slot i, so the votes are the same at any number
 /// of jobs. A vote counts the neighbours a candidate shares through pairs already made, of a compatible kind and the
 /// same perspective; the best wins only with two anchors, or one and the same name, and never on a tie.
-class NeighbourVote : public exec::IUnit {
+class NeighbourVote : public drift::core::exec::IUnit {
  public:
   /// (relation, direction, anchor row after, candidate row after), sorted.
   using Index = std::vector<std::tuple<std::string_view, char, std::uint32_t, std::uint32_t>>;
 
   NeighbourVote(const LadderSide& before, const LadderSide& after, const IMatchHints& hints,
-                const std::vector<std::uint32_t>& pairBefore, const Index& index,
-                const std::vector<std::uint32_t>& voters, exec::Slots<Vote>& out_votes);
+                const std::vector<std::uint32_t>& pairBefore, const std::vector<std::tuple<std::string_view, char, std::uint32_t, std::uint32_t>>& index,
+                const std::vector<std::uint32_t>& voters, drift::core::exec::Slots<Vote>& out_votes);
   void run(std::size_t i, std::size_t worker) const override;
 
  private:
@@ -35,9 +35,9 @@ class NeighbourVote : public exec::IUnit {
   const LadderSide& after_;
   const IMatchHints& hints_;
   const std::vector<std::uint32_t>& pairBefore_;   // by row before: its pair after, or none
-  const Index& index_;
+  const std::vector<std::tuple<std::string_view, char, std::uint32_t, std::uint32_t>>& index_;
   const std::vector<std::uint32_t>& voters_;       // rows before, sorted by key
-  exec::Slots<Vote>& votes_;
+  drift::core::exec::Slots<Vote>& votes_;
 };
 
 }  // namespace delta

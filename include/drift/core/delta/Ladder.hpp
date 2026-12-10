@@ -16,11 +16,11 @@ namespace delta {
 /// the same whatever order the tool wrote the facts in and at any number of jobs (REQ-01475-1).
 class Ladder {
  public:
-  Ladder(const exec::IExecutor& executor, const IMatchHints& hints);
-  Correspondence match(const facts::FactBase& before, const facts::FactBase& after) const;
+  Ladder(const drift::core::exec::IExecutor& executor, const IMatchHints& hints);
+  Correspondence match(const drift::core::facts::FactBase& before, const drift::core::facts::FactBase& after) const;
 
  private:
-  const exec::IExecutor& executor_;
+  const drift::core::exec::IExecutor& executor_;
   const IMatchHints& hints_;
 };
 

@@ -11,7 +11,7 @@ namespace core {
 namespace delta {
 
 NeighbourVote::NeighbourVote(const LadderSide& before, const LadderSide& after, const IMatchHints& hints,
-                             const std::vector<std::uint32_t>& pairBefore, const Index& index,
+                             const std::vector<std::uint32_t>& pairBefore, const std::vector<std::tuple<std::string_view, char, std::uint32_t, std::uint32_t>>& index,
                              const std::vector<std::uint32_t>& voters, exec::Slots<Vote>& out_votes)
     : before_(before),
       after_(after),
