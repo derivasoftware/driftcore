@@ -1,0 +1,75 @@
+// LLD of the delta namespace (drift::core::delta, DS-1036 on): what changed between two versions of a model, read from
+// their facts (drift::core::facts) and knowing no tool. The roadmap's step 2 (driftcore-delta-roadmap.md, Owner's GO
+// 2026-12-11); the ladder that pairs what moved (DS-1037, w2:pK) is built on the same hash.
+//
+// This first part is the one hash the delta and the ladder share (w2:pK and w2:pS, agreed with code-f3): an entity's
+// fields of the classes asked, by field name, with its kind and without its key, and the mix every larger hash is built
+// with. 64 bits, FNV-1a over length-prefixed texts with a splitmix64 finish, the same on every platform and run.
+
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
+  module delta {
+    requirement REQ-01405-1 {
+      tags: delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall hash an entity's fields of the classes asked, with its kind and without its key, independent of the order they were written and the same on every run and platform
+      text:
+        A tool asks for the hash of an entity over a set of field classes: semantic, prose, cosmetic and derived,
+        any of them. The hash reads the entity's kind and each of its fields of those classes, as a field name and
+        its text, in field name order; it does not read the entity's key nor the order its fields were written, so
+        an entity whose content did not change hashes alike in two versions read apart, and two entities of one
+        content hash alike. Every text is hashed with its length, so no two splittings of the same bytes hash alike.
+        The hash is 64 bits and the same on every run and platform, so a hash one run writes compares with
+        another's. Two hashes mix into one with their order kept, for every hash built of several.
+      rationale:
+        Owner, 2026-12-11 (delta roadmap step 2): the delta at reload hashes each entity from its fields, not from
+        its export JSON, and tells what changed (content: every class but cosmetic) from where it is written
+        (cosmetic). The ladder (step 3, w2:pK) pairs entities by their semantic fields and builds subtree hashes with
+        the same mix; one hash for both keeps the two from parting (code-f3, 2026-12-11).
+      verification VER-01405-1 {
+        status: draft
+        @requirement REQ-01405-1
+        title: An integration test confirms an entity unchanged between two versions read into two fact bases hashes alike whatever order its fields were written, one moved changes only its cosmetic hash, and one retitled its content hash and not its semantic one
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_field_hashes.cpp::TestFieldHashes.TwoVersionsCompareEntityByEntityAcrossTwoBases
+      }
+    }
+
+    // Which field classes a hash reads.
+    class FieldClasses <<==, !=>> {
+      @requirement REQ-01405-1
+      - bits_: std::uint8_t
+      + static all() -> FieldClasses
+      + static semantic() -> FieldClasses                       // what an entity is
+      + static content() -> FieldClasses                        // every class but cosmetic
+      + static cosmetic() -> FieldClasses                       // where it is written
+      + FieldClasses()                                          // none
+      + with(c: driftcore@drift@core::facts::FieldClass) -> FieldClasses
+      + without(c: driftcore@drift@core::facts::FieldClass) -> FieldClasses
+      + has(c: driftcore@drift@core::facts::FieldClass) -> bool
+      operator ==(other: FieldClasses) -> bool
+      operator !=(other: FieldClasses) -> bool
+      - FieldClasses(bits: std::uint8_t)
+      - static bit(c: driftcore@drift@core::facts::FieldClass) -> std::uint8_t
+    }
+
+    // The one hash of the delta and the ladder.
+    class FieldHash {
+      @requirement REQ-01405-1
+      + static of(facts: driftcore@drift@core::facts::FactBase, entity: std::uint32_t, classes: FieldClasses) -> std::uint64_t   // kind and fields by name, not the key
+      + static text(text: std::string_view) -> std::uint64_t    // length-prefixed
+      + static mix(a: std::uint64_t, b: std::uint64_t) -> std::uint64_t   // order kept
+      - static fnv(hash: std::uint64_t, bytes: const void*, size: std::size_t) -> std::uint64_t
+      - static finish(x: std::uint64_t) -> std::uint64_t        // splitmix64
+    }
+  }
+  }
+}
+
+// The delta module: the hash the delta and the ladder share (DS-1036).
+diagram CL_DeltaNamespace {
+  kind: class
+  include: driftcore@drift@core::delta::*
+}
