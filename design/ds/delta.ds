@@ -55,7 +55,7 @@ package driftcore@drift {
         cosmetic fields, where it is written, changed is moved; one whose content and place both changed is listed
         as changed only. Relations are compared as counted multisets of their kind, ends and qualifier, each kept
         with its derived mark; findings as REQ-01481-1 says, by what they are, without their place, each with its
-        cause (REQ-01480-1). Every list is in byte order of its keys, so
+        cause (REQ-01480-2). Every list is in byte order of its keys, so
         two versions give one delta whatever order their facts were written in. The delta tells whether anything
         changed but where things are written.
       rationale:
@@ -93,7 +93,7 @@ package driftcore@drift {
       rationale:
         Owner, 2026-12-11 (delta roadmap step 2): the delta has a JSON form through emit, which ds's reload hands to
         Python and the viewer reads. DS-1040 revises REQ-01407-1: findings gain their changed list, their cause and
-        keys (REQ-01480-1, REQ-01481-1).
+        keys (REQ-01480-2, REQ-01481-1).
       verification VER-01407-2 {
         status: draft
         @requirement REQ-01407-2
@@ -104,7 +104,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-01480-1 {
+    requirement REQ-01480-2 {
       tags: delta
       status: draft
       @refines SREQ-00021-1
@@ -114,23 +114,26 @@ package driftcore@drift {
         added, removed or changed in content, or an end of a relation added or removed. A move alone is no cause, a
         finding having no place. Those keys are given with it, sorted. Its cause is the engine when the frames of the
         two versions name another tool or another engine version; both when both hold; unexplained when neither, which
-        is named and counted, never put down to one of the two. With the ladder's pairs, a finding whose subject or
-        bound keys were renamed or carried follows them: with the same code it is neither gone nor new. No rule is read:
+        is named and counted, never put down to one of the two. With the ladder's correspondence, a finding whose subject or
+        bound keys were renamed, carried or merged follows them, a merged key to the one key its merge became: with
+        the same code it is neither gone nor new. No rule is read:
         a tool's finer causes stay in the tool.
       rationale:
         Owner, 2026-12-11 (delta roadmap step 6, DS-1040, §1.6): a finding appears or goes either because what was
         written changed or because the engine did; the bound keys and the frame are in the fact base for that (§1.1).
         No incremental rule engine: a full check is fast and a second evaluator is not built. code-f3, 2026-12-11:
         unexplained stays named and counted, target 0. driftdomain's MeaningCount puts dd's findings down to a check or
-        a schema change on their subject; the core's engine is dd's check at the coarse grain.
-      verification VER-01480-1 {
+        a schema change on their subject; the core's engine is dd's check at the coarse grain. -2 (DS-1077, w2:p24):
+        since the ladder merges members lifted to a common ancestor (REQ-01496-1), a finding follows a merge too.
+      verification VER-01480-2 {
         status: draft
-        @requirement REQ-01480-1
-        title: Integration tests confirm a finding is put down to the facts it binds, to the engine, to both, or named unexplained when neither or when its entity only moved, and follows its entity through the ladder's pairs
+        @requirement REQ-01480-2
+        title: Integration tests confirm a finding is put down to the facts it binds, to the engine, to both, or named unexplained when neither or when its entity only moved, and follows its entity through the ladder's pairs and merges
         method: test
         tests:
           tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingThatAppearsIsPutDownToTheFactsItBindsOrToTheEngine
           tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingWithNoChangedFactAndTheSameEngineIsUnexplained
+          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingFollowsItsEntityThroughTheLaddersMerges
           tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingFollowsItsEntityThroughTheLaddersPairs
       }
     }
@@ -207,7 +210,7 @@ package driftcore@drift {
       + Print(facts: driftcore@drift@core::facts::FactBase) fails InvalidArgument   // a base not sealed
       + static diff(before: Print, after: Print) -> ModelDelta  // one id space by Strings::absorb, one pass
       + static diff(before: Print, after: Print, correspondence: Correspondence) -> ModelDelta {   // findings follow the ladder's pairs
-        @requirement REQ-01480-1
+        @requirement REQ-01480-2
       }
       + tool() -> std::string
       + engine() -> std::string
@@ -225,7 +228,7 @@ package driftcore@drift {
 
     // Why each finding of a delta appeared, went or changed: the facts it binds, the engine, both, or unexplained.
     class FindingCauses {
-      @requirement REQ-01480-1
+      @requirement REQ-01480-2
       + static attribute(delta: ModelDelta, before: driftcore@drift@core::facts::Frame, after: driftcore@drift@core::facts::Frame) -> void
       + static causeOf(facts: bool, engine: bool) -> std::string   // facts, engine, both or unexplained
       - static changedKeys(delta: ModelDelta) -> std::vector<std::string>   // entities added, removed, changed; relation ends
@@ -274,7 +277,7 @@ package driftcore@drift {
     // A finding added, removed or changed, counted, without its place, with its cause.
     dataclass FindingChange {
       @requirement REQ-01406-2
-      @requirement REQ-01480-1
+      @requirement REQ-01480-2
       + code: std::string
       + severity: std::string
       + subject: std::string

@@ -18,7 +18,7 @@ using drift::core::delta::RelationChange;
 using drift::core::facts::Frame;
 using Keys = std::vector<std::string>;
 
-/// The four causes by name (REQ-01480-1).
+/// The four causes by name (REQ-01480-2).
 TEST(TestFindingCauses, EachCauseHasItsName) {
   EXPECT_EQ(FindingCauses::causeOf(true, false), "facts");
   EXPECT_EQ(FindingCauses::causeOf(false, true), "engine");
@@ -27,7 +27,7 @@ TEST(TestFindingCauses, EachCauseHasItsName) {
 }
 
 /// The fact delta is the entities added, removed and changed and the ends of the relations added and removed; a move
-/// is not in it; the engine changed when the tool or its version did, not its revision or roots (REQ-01480-1).
+/// is not in it; the engine changed when the tool or its version did, not its revision or roots (REQ-01480-2).
 TEST(TestFindingCauses, TheKeysOfTheFactDeltaAndTheFramesGiveEachFindingItsCause) {
   ModelDelta delta;
   delta.added = {"p::N"};

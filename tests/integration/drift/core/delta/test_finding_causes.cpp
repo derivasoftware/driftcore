@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "drift/core/delta/Correspondence.hpp"
+#include "drift/core/delta/Merge.hpp"
 #include "drift/core/delta/ModelDelta.hpp"
 #include "drift/core/delta/Pair.hpp"
 #include "drift/core/delta/Print.hpp"
@@ -14,6 +15,7 @@
 namespace {
 
 using drift::core::delta::Correspondence;
+using drift::core::delta::Merge;
 using drift::core::delta::ModelDelta;
 using drift::core::delta::Pair;
 using drift::core::delta::Print;
@@ -57,7 +59,7 @@ Print version(const std::vector<std::pair<std::string, std::string>>& classes, c
 
 /// A finding that appears with a fact it binds has the written facts as its cause, naming the keys of the fact delta it
 /// binds; one that appears over the same facts checked by another engine has the engine as its cause; both, both
-/// (REQ-01480-1).
+/// (REQ-01480-2).
 TEST(TestFindingCauses, AFindingThatAppearsIsPutDownToTheFactsItBindsOrToTheEngine) {
   const Print was = version({{"p::A", "A"}}, {});
   const Written onB{"W-B", "warning", "p::B", {"p::B", "p::A"}, "B"};
@@ -78,7 +80,7 @@ TEST(TestFindingCauses, AFindingThatAppearsIsPutDownToTheFactsItBindsOrToTheEngi
 }
 
 /// A finding that goes with the fact it bound is put down to it; one that appears with no fact of it changed, under the
-/// same engine, is unexplained, and so is one whose entity only moved: a finding has no place (REQ-01480-1).
+/// same engine, is unexplained, and so is one whose entity only moved: a finding has no place (REQ-01480-2).
 TEST(TestFindingCauses, AFindingWithNoChangedFactAndTheSameEngineIsUnexplained) {
   const Written onB{"W-B", "warning", "p::B", {"p::B"}, "B"};
   const ModelDelta gone = Print::diff(version({{"p::A", "A"}, {"p::B", "B"}}, {onB}), version({{"p::A", "A"}}, {}));
@@ -125,6 +127,18 @@ TEST(TestFindingCauses, AFindingFollowsItsEntityThroughTheLaddersPairs) {
   ASSERT_EQ(byKey.findingsRemoved.size(), 1u);
   EXPECT_EQ(byKey.findingsAdded[0].keys, (Keys{"p::Z"}));
   EXPECT_EQ(byKey.findingsRemoved[0].keys, (Keys{"p::A"}));
+}
+
+/// A finding on a member that moved up with others into one of their owners' ancestor, a merge of the ladder, follows
+/// it as through a pair: the finding on the member before is the one on the member after (w2:p24, !124's merges).
+TEST(TestFindingCauses, AFindingFollowsItsEntityThroughTheLaddersMerges) {
+  const Print was = version({{"p::A", "x"}, {"p::B", "x"}}, {{"W-M", "warning", "p::A", {"p::A"}, "m"}});
+  const Print is = version({{"p::M", "x"}}, {{"W-M", "warning", "p::M", {"p::M"}, "m"}});
+  const Correspondence merged({Pair{"p", "p", 1}}, {}, {}, {Merge{{"p::A", "p::B"}, {"p::M"}}});
+  const ModelDelta followed = Print::diff(was, is, merged);
+  EXPECT_TRUE(followed.findingsAdded.empty());
+  EXPECT_TRUE(followed.findingsRemoved.empty());
+  EXPECT_TRUE(followed.findingsChanged.empty());
 }
 
 /// A finding's bound keys come back as they were written, whatever bytes a key holds: a colon, the unit separator
