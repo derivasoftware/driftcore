@@ -2,6 +2,7 @@
 #define DRIFTCORE_FINDING_FINDING_HPP
 
 #include <string>
+#include <vector>
 
 #include "drift/core/finding/Location.hpp"
 #include "drift/core/finding/SeverityId.hpp"
@@ -18,6 +19,9 @@ struct Finding {
   std::string message;
   Location location;
   std::string subject;  ///< the entity it is about, by identity; "" for a file or a word (DS-426)
+  /// The other entities it reads, by identity, the subject not repeated (DS-1068): what its message names besides
+  /// its subject, so a change to any of them explains a change to it (REQ-01480-2). Empty for most.
+  std::vector<std::string> bound;
 };
 
 }  // namespace finding

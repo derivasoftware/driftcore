@@ -57,7 +57,7 @@ class Catalogue {
   /// The one maker of a finding: its printed code and its severity are its row's.
   Finding finding(Code code, std::string message, Location location, std::string subject = "") const {
     const Row& row = rowOf(code);
-    return {row.code, row.severity, std::move(message), std::move(location), std::move(subject)};
+    return {row.code, row.severity, std::move(message), std::move(location), std::move(subject), {}};  // binding nothing more yet
   }
 
  private:
