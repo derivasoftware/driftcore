@@ -50,6 +50,9 @@ package driftcore@drift {
         crossings with every row set: 0 gives 454 / 83, 1 474 / 60, 2 496 / 44, 3 514 / 33 (crossings / through
         boxes). 2 clears two thirds for +2.9%; no drawing gets taller at any cap, and no two lines come to lie on
         one another that did not before.
+        A requirement of its own because none of the layered engine's said its lines avoid boxes: REQ-00210-2 routes
+        them, its VER-00848-1 only keeps the count from rising (the sweep calls the promise DIA-04, the Owner's), and
+        REQ-01502-1 claims the gap one jog turns in; REQ-00099-1's lines round boxes are the viewer's (code-f3).
       verification VER-01546-1 {
         status: draft
         title: An integration test confirms an edge whose every one-jog route passes a box goes round it by a second jog
@@ -798,6 +801,42 @@ package driftcore@drift {
       + static directed(runs: std::vector<JogRun>, air: int) -> std::vector<int>
       + static countDirected(runs: std::vector<JogRun>, air: int) -> int
       + static air(lane: int) -> int
+    }
+
+    dataclass JogDraft {                     // a jog of an edge's draft, its row not yet set (DS-1101)
+      @requirement REQ-01545-1
+      + edge: std::size_t
+      + index: std::size_t
+      + fromX: int
+      + toX: int
+      + bandTop: int
+      + bandBottom: int
+    }
+
+    dataclass LegSpan {                      // a vertical leg of an edge, as far as it surely runs, kept by its x
+      @requirement REQ-01545-1
+      + edge: std::size_t
+      + y0: int
+      + y1: int
+    }
+
+    // an edge whose one jog passes a box, taken round it by a second down a free column, unless that adds more than
+    // kCap crossings with the other edges, every row set (DS-1101)
+    class SecondJog {
+      @requirement REQ-01545-1
+      - routing_: Routing
+      - air_: int
+      - leaf_: std::vector<bool>
+      - minX_: int
+      - maxX_: int
+      - kCap: int = 2                        // the most crossings a second jog may add (constant): two thirds of the boxes cleared for +2.9%
+      + SecondJog(routing: Routing, air: int)
+      + passes(f: int, t: int, pts: std::vector<Point>, its: std::vector<JogDraft>) -> bool
+      + reroute(edge: std::size_t, f: int, t: int, a: Point, b: Point, pts: std::vector<Point>, jogs: std::vector<JogDraft>, legs: std::multimap<int, LegSpan>) -> bool
+      + static costly(rerouted: std::set<std::size_t>, single: std::map<std::size_t, std::vector<Point>>, twice: std::map<std::size_t, std::vector<Point>>) -> std::set<std::size_t>
+      - blocks(f: int, t: int, x0: int, x1: int, y0: int, y1: int, pad: int) -> bool
+      - beside(legs: std::multimap<int, LegSpan>, edge: std::size_t, x: int, y0: int, y1: int) -> int
+      - static crossings(a: std::vector<Point>, b: std::vector<Point>) -> int
     }
 
     // the scene's engine (DS-389): a frame is fixed, fills shelves or is a tree, and a graph can hold its shelves to
