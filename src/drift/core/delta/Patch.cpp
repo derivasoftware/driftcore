@@ -3,6 +3,7 @@
 #include "drift/core/delta/Snapshot.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <tuple>
