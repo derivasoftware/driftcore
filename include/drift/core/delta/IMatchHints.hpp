@@ -18,6 +18,9 @@ class IMatchHints {
   virtual std::string name(std::string_view key, std::string_view kind) const = 0;
   virtual std::string lineage(std::string_view key, std::string_view kind) const = 0;
   virtual bool related(std::string_view kindBefore, std::string_view kindAfter) const = 0;
+  /// Whether `child` derives from `ancestor`, two keys of the version after (REQ-01496-1): what lets a member moved
+  /// up to the ancestor pair with the one it was. A tool that does not say gives false, and nothing is lifted.
+  virtual bool inheritsFrom(std::string_view child, std::string_view ancestor) const;
 };
 
 }  // namespace delta

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "drift/core/delta/Correspondence.hpp"
+#include "drift/core/delta/Merge.hpp"
 #include "drift/core/delta/IMatchHints.hpp"
 #include "drift/core/delta/LadderSide.hpp"
 #include "drift/core/delta/Rule.hpp"
@@ -39,6 +40,9 @@ class LadderRun {
   std::vector<Rule> rule_;
   std::vector<std::string> evidence_;
   std::vector<std::uint8_t> proposed_;
+  std::vector<Merge> merges_;               // several before become one after (REQ-01496-1)
+  std::vector<std::uint8_t> mergedBefore_;  // by row before: 1 when in a merge
+  std::vector<std::uint8_t> mergedAfter_;   // by row after: 1 when a merge's target
 
   void take(std::uint32_t x, std::uint32_t y, std::uint8_t level, Rule rule, std::string evidence,
             bool proposed = false);
@@ -49,8 +53,11 @@ class LadderRun {
   std::uint32_t contentRound(std::uint8_t level);
   std::uint32_t neighbourRound(std::uint8_t level);
   void lineageRound();
+  std::uint32_t liftRound();
   void fixpoint(std::uint8_t level);
-  std::vector<std::uint32_t> unpaired(const LadderSide& side, const std::vector<std::uint32_t>& pairs) const;
+  /// The rows of a side in no pair and no merge, outside any step, by key.
+  std::vector<std::uint32_t> unpaired(const LadderSide& side, const std::vector<std::uint32_t>& pairs,
+                                      const std::vector<std::uint8_t>& merged) const;
   Correspondence result() const;
 };
 

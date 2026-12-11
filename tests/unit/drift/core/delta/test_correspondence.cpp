@@ -11,6 +11,7 @@
 namespace {
 
 using drift::core::delta::Correspondence;
+using drift::core::delta::Merge;
 using drift::core::delta::Pair;
 using drift::core::delta::Rule;
 
@@ -56,10 +57,25 @@ TEST(TestCorrespondence, CountsTheProposedPairs) {
 /// (REQ-01470-1).
 TEST(TestCorrespondence, WritesItselfAsOneDocument) {
   const auto sink = drift::core::emit::SinkFactory::json(false);
-  Correspondence({Pair{"a", "z", 1, Rule::Key, "same key", false}}, {"p"}, {}).emit(*sink);
+  Correspondence({Pair{"a", "z", 1, Rule::Key, "same key", false}}, {"p"}, {},
+                 {Merge{{"n", "m"}, {"y"}, Rule::Lifted, "moved up", false}})
+      .emit(*sink);
   EXPECT_EQ(sink->result(),
-            R"({"pairs":[{"after":"z","before":"a","evidence":"same key","level":1,"proposed":false,"rule":"key"}],)"
+            R"({"merges":[{"after":["y"],"before":["m","n"],"evidence":"moved up","proposed":false,"rule":"lifted"}],)"
+            R"("pairs":[{"after":"z","before":"a","evidence":"same key","level":1,"proposed":false,"rule":"key"}],)"
             R"("unpaired":{"after":[],"before":["p"]}})");
+}
+
+/// The merges come sorted by the key after, each one's keys before sorted, and none when the ladder made none
+/// (REQ-01496-1).
+TEST(TestCorrespondence, SortsTheMergesByTheKeyAfterAndEachOnesKeysBefore) {
+  const Correspondence c({}, {}, {},
+                         {Merge{{"q", "p"}, {"z"}, Rule::Lifted, "", false}, Merge{{"b", "a"}, {"y"}, Rule::Lifted, "", true}});
+  ASSERT_EQ(c.merges().size(), 2u);
+  EXPECT_EQ(c.merges()[0].after, std::vector<std::string>{"y"});
+  EXPECT_EQ(c.merges()[0].before, (std::vector<std::string>{"a", "b"}));
+  EXPECT_EQ(c.merges()[1].before, (std::vector<std::string>{"p", "q"}));
+  EXPECT_TRUE(Correspondence({}, {}, {}).merges().empty());
 }
 
 }  // namespace

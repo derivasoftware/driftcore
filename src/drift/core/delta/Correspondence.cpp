@@ -9,10 +9,13 @@ namespace core {
 namespace delta {
 
 Correspondence::Correspondence(std::vector<Pair> pairs, std::vector<std::string> unpairedBefore,
-                               std::vector<std::string> unpairedAfter)
+                               std::vector<std::string> unpairedAfter, std::vector<Merge> merges)
     : pairs_(std::move(pairs)),
       unpairedBefore_(std::move(unpairedBefore)),
-      unpairedAfter_(std::move(unpairedAfter)) {
+      unpairedAfter_(std::move(unpairedAfter)),
+      merges_(std::move(merges)) {
+  for (Merge& m : merges_) std::sort(m.before.begin(), m.before.end());
+  std::sort(merges_.begin(), merges_.end(), [](const Merge& x, const Merge& y) { return x.after < y.after; });
   std::sort(pairs_.begin(), pairs_.end(), [](const Pair& x, const Pair& y) { return x.before < y.before; });
   std::sort(unpairedBefore_.begin(), unpairedBefore_.end());
   std::sort(unpairedAfter_.begin(), unpairedAfter_.end());
@@ -38,6 +41,20 @@ std::optional<std::string_view> Correspondence::beforeOf(std::string_view after)
 
 void Correspondence::emit(drift::core::emit::ISink& sink) const {
   sink.beginRecord();
+  sink.field("merges").beginList();
+  for (const Merge& m : merges_) {
+    sink.beginRecord();
+    for (const auto& [side, keys] : {std::pair{"after", &m.after}, std::pair{"before", &m.before}}) {
+      sink.field(side).beginList();
+      for (const std::string& key : *keys) sink.value(key);
+      sink.endList();
+    }
+    sink.field("evidence").value(m.evidence);
+    sink.field("proposed").boolean(m.proposed);
+    sink.field("rule").value(m.ruleName());
+    sink.endRecord();
+  }
+  sink.endList();
   sink.field("pairs").beginList();
   for (const Pair& p : pairs_) {
     sink.beginRecord();

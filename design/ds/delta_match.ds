@@ -5,7 +5,8 @@
 // The ladder: level 1 pairs equal keys, then lets go of ordered children, whose keys are positions. Level 2 aligns
 // ordered children under paired parents (a longest common subsequence of signatures), then pairs unique content and
 // anchored neighbours to a fixpoint, each pair carrying the same-named children under it. Level 3 pairs one lineage on
-// each side, then the fixpoint again. Each pair says what found it; evidence too thin to take is proposed for a person
+// each side, then the fixpoint again; then it lifts the members moved up to an owner their old owner derives from, as
+// the tool says, one member as a pair and several as one merge (DS-1064). Each pair says what found it; evidence too thin to take is proposed for a person
 // (decision 8). The model is opaque: a kind, a name and a lineage are the tool's words, asked through its IMatchHints.
 // Every walk goes by key text, and the neighbour vote, the one parallel phase, writes one slot per voter; so the result
 // is the same whatever order the facts were written in and at any number of jobs.
@@ -20,11 +21,13 @@ package driftcore@drift {
       title: The delta shall give which entity of one version is which of the next as pairs of keys, each with the level and rule that found it, its evidence in words and whether it waits for a person, and the keys of each side left unpaired
       text:
         Matched from two sealed fact bases, a correspondence holds pairs of an entity key of the version before and one of
-        the version after, each entity in one pair at most. Each pair names its level (1 identity, 2 anchors and
-        propagation, 3 lineage), its rule (key, aligned, content, carried, neighbours or lineage), its evidence in words,
+        the version after, each entity in one pair at most, and merges, several keys before become one after
+        (REQ-01496-1). Each pair names its level (1 identity, 2 anchors and
+        propagation, 3 lineage and lifts), its rule (key, aligned, content, carried, neighbours, lineage or lifted), its evidence in words,
         and whether it is proposed: taken on evidence thin enough that a person confirms it. The keys of each side in no
         pair are listed, sorted; the pairs are sorted by the key before, and each side's key finds its partner. It is written through emit as one
-        document every tool prints the same: the pairs in order, each with what found it, then the unpaired keys of each side.
+        document every tool prints the same: the merges, then the pairs in order, each with what found it, then the unpaired
+        keys of each side.
       rationale:
         Owner, 2026-12-11 (DS-1037, step 3 of driftcore-delta-roadmap.md): the delta of every drift tool starts from which
         element is which; a pair without its reason cannot be reviewed, and decision 8 keeps weak matches for a human.
@@ -125,7 +128,8 @@ package driftcore@drift {
       title: The delta shall ask the tool for a key's name, a key's lineage and whether two kinds are related, and match with none of them when the tool gives no hints
       text:
         What only the tool knows comes through its match hints: a key's name, what stays the same under a renamed parent;
-        a key's lineage, what stays across revisions; and whether two kinds may be one element seen two ways. An unpaired
+        a key's lineage, what stays across revisions; whether two kinds may be one element seen two ways; and whether one
+        key of the version after derives from another (REQ-01496-1), false when the tool does not say. An unpaired
         entity whose lineage is found once among each side's unpaired entities pairs with that one (level 3, rule lineage).
         A tool that gives no hints matches with each key its own name, no lineage, and each kind related to itself only.
       rationale:
@@ -162,9 +166,45 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-01496-1 {
+      tags: delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The delta shall pair the members a version moves up to an owner their old owners derive from, one member as a pair and several as one merge, as the tool says which key derives from which
+      text:
+        After lineage, each member still unpaired whose owner is paired is looked for among the unpaired members after of
+        the same name and a related kind, on an owner that the partner of its old owner derives from, as the tool's hints
+        say of two keys of the version after. Found once, it goes there; found on two such owners, it stays unpaired. The
+        members that go to one target make, alone, a pair (level 3, rule lifted) with its same-named children carried,
+        and, two or more, one merge: their keys before, the one key after, the rule lifted and the evidence in words
+        (the name, the old owners and the new one). Taken when each member's content is the target's, else proposed for
+        a person. A merge's keys are in no pair: the rounds after it pass them by. A tool that never says one key derives from another gets the correspondence it had without this.
+      rationale:
+        DS-1064, from DS-1045: driftspec's language lift (module's and package's language become box's, box being what
+        both derive from) was read as five breaking changes while no instance broke. A member pulled up to its owner's
+        ancestor is a refactoring of every model with inheritance (Pull Up Field), so the core finds it for every tool;
+        the tool alone knows what derives from what (w2:pK's review, code-f3's GO 2026-12-11). The shape holds several
+        keys on each side, so one member pushed down to several owners can be added without changing it.
+      verification VER-01496-1 {
+        status: draft
+        @requirement REQ-01496-1
+        title: Integration tests lift two members to their owners' common ancestor as one merge and one member as a pair, lift nothing on a tie or when the tool says nothing, propose a merge whose content differs, keep a merge's members out of every pair the fixpoint after a lift makes, and give the same merges in any order and at any number of jobs
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.MembersMovedUpToTheirOwnersCommonAncestorAreOneMerge
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.OneMemberMovedUpIsAPairByTheLiftedRule
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.TwoAncestorsGainingTheNameAreATieAndNothingIsLifted
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.NothingIsLiftedWhenTheToolSaysNoKeyDerivesFromAnother
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.AMergeWhoseContentDiffersIsProposed
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.TheSameMergesInAnyOrderAndAtAnyJobCount
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.TheMembersOfAMergeStayInItWhenALiftSetsTheFixpointGoingAgain
+      }
+    }
+
     enum Rule {
       @requirement REQ-01470-1
-      Key, Aligned, Content, Carried, Neighbours, Lineage
+      @requirement REQ-01496-1
+      Key, Aligned, Content, Carried, Neighbours, Lineage, Lifted
     }
 
     dataclass Pair {
@@ -172,6 +212,18 @@ package driftcore@drift {
       + before: std::string
       + after: std::string
       + level: std::uint8_t
+      + rule: Rule
+      + evidence: std::string
+      + proposed: bool
+      + ruleName() -> std::string_view
+      + static nameOf(rule: Rule) -> std::string_view
+    }
+
+    // several before become one after; one key after now, the shape open to the other way round
+    dataclass Merge {
+      @requirement REQ-01496-1
+      + before: std::vector<std::string>
+      + after: std::vector<std::string>
       + rule: Rule
       + evidence: std::string
       + proposed: bool
@@ -184,10 +236,12 @@ package driftcore@drift {
       - byAfter_: std::vector<std::uint32_t>                     // pair rows sorted by after
       - unpairedBefore_: std::vector<std::string>
       - unpairedAfter_: std::vector<std::string>
-      + Correspondence(pairs: std::vector<Pair>, unpairedBefore: std::vector<std::string>, unpairedAfter: std::vector<std::string>)
+      - owns many merges_: std::vector<Merge>                   // sorted by after (REQ-01496-1)
+      + Correspondence(pairs: std::vector<Pair>, unpairedBefore: std::vector<std::string>, unpairedAfter: std::vector<std::string>, merges: std::vector<Merge>)
       + pairs() -> std::vector<Pair>
       + unpairedBefore() -> std::vector<std::string>
       + unpairedAfter() -> std::vector<std::string>
+      + merges() -> std::vector<Merge>
       + afterOf(before: std::string_view) -> std::optional<std::string_view>
       + beforeOf(after: std::string_view) -> std::optional<std::string_view>
       + proposed() -> std::uint32_t
@@ -201,6 +255,7 @@ package driftcore@drift {
       + abstract name(key: std::string_view, kind: std::string_view) -> std::string
       + abstract lineage(key: std::string_view, kind: std::string_view) -> std::string
       + abstract related(kindBefore: std::string_view, kindAfter: std::string_view) -> bool
+      + inheritsFrom(child: std::string_view, ancestor: std::string_view) -> bool   // false unless the tool says (REQ-01496-1)
     }
 
     class NoHints : IMatchHints {
@@ -290,6 +345,7 @@ package driftcore@drift {
       @requirement REQ-01473-1
       @requirement REQ-01474-1
       @requirement REQ-01475-1
+      @requirement REQ-01496-1
       - kNone: std::uint32_t = 4294967295        // unpaired: FactBase::none() (constants)
       - kMostCells: std::size_t = 4194304        // the largest alignment table; past it, prefix and suffix only
       - refs before_: LadderSide
@@ -302,6 +358,9 @@ package driftcore@drift {
       - rule_: std::vector<Rule>
       - evidence_: std::vector<std::string>
       - proposed_: std::vector<std::uint8_t>
+      - owns many merges_: std::vector<Merge>
+      - mergedBefore_: std::vector<std::uint8_t>
+      - mergedAfter_: std::vector<std::uint8_t>
       + LadderRun(before: LadderSide, after: LadderSide, hints: IMatchHints, executor: driftcore@drift@core::exec::IExecutor)
       + run() -> Correspondence
       - take(x: std::uint32_t, y: std::uint32_t, level: std::uint8_t, rule: Rule, evidence: std::string, proposed: bool) -> void
@@ -312,8 +371,9 @@ package driftcore@drift {
       - contentRound(level: std::uint8_t) -> std::uint32_t
       - neighbourRound(level: std::uint8_t) -> std::uint32_t
       - lineageRound() -> void
+      - liftRound() -> std::uint32_t
       - fixpoint(level: std::uint8_t) -> void
-      - unpaired(side: LadderSide, pairs: std::vector<std::uint32_t>) -> std::vector<std::uint32_t>
+      - unpaired(side: LadderSide, pairs: std::vector<std::uint32_t>, merged: std::vector<std::uint8_t>) -> std::vector<std::uint32_t>
       - result() -> Correspondence
     }
 

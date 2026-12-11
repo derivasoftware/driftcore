@@ -4,7 +4,9 @@ namespace drift {
 namespace core {
 namespace delta {
 
-std::string_view Pair::ruleName() const noexcept {
+std::string_view Pair::ruleName() const noexcept { return nameOf(rule); }
+
+std::string_view Pair::nameOf(Rule rule) noexcept {
   switch (rule) {
     case Rule::Key:
       return "key";
@@ -18,6 +20,8 @@ std::string_view Pair::ruleName() const noexcept {
       return "neighbours";
     case Rule::Lineage:
       return "lineage";
+    case Rule::Lifted:
+      return "lifted";
   }
   return "";
 }

@@ -15,4 +15,10 @@ TEST(TestNoHints, NamesAKeyByItselfGivesNoLineageAndRelatesAKindToItselfOnly) {
   EXPECT_FALSE(hints.related("function", "method"));
 }
 
+/// With no hints no key derives from another, so nothing is lifted (REQ-01496-1).
+TEST(TestNoHints, SaysNoKeyDerivesFromAnother) {
+  const NoHints hints;
+  EXPECT_FALSE(hints.inheritsFrom("shop::Cart", "shop::Base"));
+}
+
 }  // namespace
