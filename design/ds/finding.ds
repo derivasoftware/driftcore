@@ -152,6 +152,7 @@ package driftcore@drift {
       + message: std::string
       + owns location: Location
       + subject: std::string                 // the entity it is about, by identity; "" for a file or a word (DS-426)
+      + bound: std::vector<std::string>      // the other entities it reads, by identity, subject not repeated (DS-1068)
     }
 
     // One language's catalogue: one Row per value of Code in its order (Code::last_ its last), checked when made. Row is

@@ -65,11 +65,11 @@ Print::Print(const facts::FactBase& facts)
     relation_.emplace_back(facts.relationKindNameId(kind), facts.fromId(r), facts.toId(r), facts.qualifierId(r), facts.derived(kind));
   }
   finding_.reserve(facts.findings());
-  std::string bound;
+  std::vector<std::string_view> bound;
   for (std::uint32_t f = 0; f < facts.findings(); ++f) {
     bound.clear();
-    for (const NameId key : facts.boundIds(f)) append(bound, names_.view(key));
-    finding_.push_back({facts.codeId(f), facts.severityId(f), facts.subjectId(f), facts.messageId(f), names_.intern(bound)});
+    for (const NameId key : facts.boundIds(f)) bound.push_back(names_.view(key));
+    finding_.push_back({facts.codeId(f), facts.severityId(f), facts.subjectId(f), facts.messageId(f), names_.intern(joined(bound))});
   }
 }
 
@@ -78,12 +78,20 @@ void Print::append(std::string& out_joined, std::string_view key) {
   out_joined.append(key);
 }
 
-std::vector<std::string> Print::split(std::string_view joined) {
+std::string Print::joined(std::vector<std::string_view> keys) {
+  std::sort(keys.begin(), keys.end());
+  keys.erase(std::unique(keys.begin(), keys.end()), keys.end());
+  std::string out;
+  for (const std::string_view key : keys) append(out, key);
+  return out;
+}
+
+std::vector<std::string> Print::split(std::string_view text) {
   std::vector<std::string> out;
-  for (std::size_t at = 0; at < joined.size();) {
-    const std::size_t colon = joined.find(':', at);
-    const std::size_t size = std::stoul(std::string(joined.substr(at, colon - at)));
-    out.emplace_back(joined.substr(colon + 1, size));
+  for (std::size_t at = 0; at < text.size();) {
+    const std::size_t colon = text.find(':', at);
+    const std::size_t size = std::stoul(std::string(text.substr(at, colon - at)));
+    out.emplace_back(text.substr(colon + 1, size));
     at = colon + 1 + size;
   }
   return out;
@@ -175,12 +183,14 @@ ModelDelta Print::between(const Print& before, const Print& after, const Corresp
     for (Finding& f : wasF) {
       f[2] = carried(f[2]);
       if (f[4] == none) continue;
-      std::string bound;
-      for (const std::string& key : split(joint.view(f[4]))) {
+      const std::vector<std::string> keys = split(joint.view(f[4]));
+      std::vector<std::string> followed;  // held: the views below read them
+      followed.reserve(keys.size());
+      for (const std::string& key : keys) {
         const auto after = correspondence->followed(key);
-        append(bound, after ? std::string_view(*after) : std::string_view(key));
+        followed.push_back(after ? std::string(*after) : key);
       }
-      f[4] = joint.intern(bound);
+      f[4] = joint.intern(joined({followed.begin(), followed.end()}));  // sorted again: renamed keys sort otherwise
     }
   }
   isF.reserve(after.finding_.size());

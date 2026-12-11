@@ -129,6 +129,25 @@ TEST(TestFindingCauses, AFindingFollowsItsEntityThroughTheLaddersPairs) {
   EXPECT_EQ(byKey.findingsRemoved[0].keys, (Keys{"p::A"}));
 }
 
+/// A finding's bound keys are a set: one of two candidates renamed to a name that sorts before the other is carried
+/// through the ladder's pair, and the finding is the same one said otherwise, changed for a cause the facts give,
+/// not gone and new (DS-1068, driftspec MR 235's native renamed _native).
+TEST(TestFindingCauses, AFindingBindingTwoKeysFollowsOneRenamedThatSortsOtherwise) {
+  const Print was = version({{"p::Live", "L"}, {"p::lsp", "W"}, {"p::native", "W"}},
+                            {{"W-AMBIGUOUS", "warning", "p::Live", {"p::Live", "p::lsp", "p::native"}, "names p::lsp, p::native"}});
+  const Print is = version({{"p::Live", "L"}, {"p::lsp", "W"}, {"p::_native", "W"}},
+                           {{"W-AMBIGUOUS", "warning", "p::Live", {"p::Live", "p::_native", "p::lsp"}, "names p::_native, p::lsp"}});
+  const Correspondence renamed({Pair{"p", "p", 1}, Pair{"p::Live", "p::Live", 1}, Pair{"p::lsp", "p::lsp", 1},
+                                Pair{"p::native", "p::_native", 2}},
+                               {}, {});
+  const ModelDelta delta = Print::diff(was, is, renamed);
+  EXPECT_TRUE(delta.findingsAdded.empty());
+  EXPECT_TRUE(delta.findingsRemoved.empty());
+  ASSERT_EQ(delta.findingsChanged.size(), 1u);
+  EXPECT_EQ(delta.findingsChanged[0].cause, "facts");
+  EXPECT_EQ(delta.findingsChanged[0].bound, (Keys{"p::Live", "p::_native", "p::lsp"}));
+}
+
 /// A finding on a member that moved up with others into one of their owners' ancestor, a merge of the ladder, follows
 /// it as through a pair: the finding on the member before is the one on the member after (w2:p24, !124's merges).
 TEST(TestFindingCauses, AFindingFollowsItsEntityThroughTheLaddersMerges) {
