@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <stdexcept>
 
+#include "drift/core/delta/Correspondence.hpp"
+#include "drift/core/delta/Pair.hpp"
 #include "drift/core/delta/Print.hpp"
 #include "drift/core/delta/Snapshot.hpp"
 #include "drift/core/facts/FieldClass.hpp"
@@ -18,6 +20,8 @@ using drift::core::facts::FieldClass;
 
 Timeline::Timeline() = default;
 
+Timeline::Timeline(const Ladder& ladder) : ladder_(&ladder) {}
+
 bool Timeline::append(std::string revision, FactBase next) {
   if (!next.sealed()) throw std::invalid_argument("Timeline::append: a version not sealed");
   FactBase last;  // the last version written out only while the next patch is taken
@@ -28,6 +32,8 @@ bool Timeline::append(std::string revision, FactBase next) {
     return false;
   }
   tip_.advance(patch);
+  if (ladder_ != nullptr && !steps_.empty()) keepPairs(ladder_->match(last, next));
+  pairEnd_.push_back(static_cast<std::uint32_t>(pairFrom_.size()));
   steps_.push_back(patch.fitted());
   revisions_.push_back({std::move(revision)});
   return true;
@@ -71,22 +77,47 @@ Between Timeline::between(std::uint32_t earlier, std::uint32_t later) const {
 
 History Timeline::history(std::string_view key) const {
   History out{std::string(key), true, {}};
-  const std::uint32_t id = names_.find(key);
+  std::uint32_t id = names_.find(key);
   if (id == none()) return out;
+  for (std::uint32_t step = steps(); step-- > 0;)  // back to the first key the ladder paired it from
+    if (const std::uint32_t row = pairTo(step, id); row != none()) id = pairFrom_[row];
   std::vector<FieldWord> words;  // the fields declared at each step, to tell a cosmetic one
   bool present = false;
   std::uint32_t kind = none(), parent = none();
   Values values;
   for (std::uint32_t step = 0; step < steps(); ++step) {
     const Patch& patch = steps_[step];
+    const std::string& revision = revisions_[step].front();
     if (patch.wordsChanged()) {
       words.clear();
       for (std::uint32_t f = 0; f < patch.fieldWords(); ++f)
         words.emplace_back(patch.fieldWordKind(f), patch.fieldWord(f), patch.fieldWordClass(f));
       std::sort(words.begin(), words.end());
     }
+    if (const std::uint32_t row = present ? pairFrom(step, id) : none(); row != none()) {
+      const std::uint32_t to = pairTo_[row];
+      const std::uint32_t i = patch.writtenOf(to);
+      HistoryEvent event{step, revision, Happened::Matched, {}, std::string(names_.view(to)),
+                         std::string(Pair{"", "", 1, pairRule_[row], "", false}.ruleName()), pairProposed_[row] != 0};
+      if (i != none()) {  // the later key is written here: what changed across the pair
+        bool moved = false;
+        const Values written = patch.valuesOf(i, values);
+        const bool whole = patch.writtenWhole(i);
+        event.fields = changed(words, kind, parent, values, whole ? patch.writtenKind(i) : kind,
+                               whole ? patch.writtenParent(i) : parent, written, moved);
+        if (whole) {
+          kind = patch.writtenKind(i);
+          parent = patch.writtenParent(i);
+        }
+        values = written;
+      }
+      out.events.push_back(std::move(event));
+      id = to;
+      continue;
+    }
+    const std::string at(names_.view(id));
     if (present && patch.isRemoved(id)) {
-      out.events.push_back({step, revisions_[step].front(), Happened::Removed, {}});
+      out.events.push_back({step, revision, Happened::Removed, {}, at});
       present = false;
       continue;
     }
@@ -94,16 +125,16 @@ History Timeline::history(std::string_view key) const {
     if (i == none()) continue;
     const Values written = patch.valuesOf(i, values);
     if (!present) {
-      out.events.push_back({step, revisions_[step].front(), Happened::Added, {}});
+      out.events.push_back({step, revision, Happened::Added, {}, at});
     } else {
       bool moved = false;
       const bool whole = patch.writtenWhole(i);
       std::vector<std::string> fields = changed(words, kind, parent, values, whole ? patch.writtenKind(i) : kind,
                                                 whole ? patch.writtenParent(i) : parent, written, moved);
       if (!fields.empty())
-        out.events.push_back({step, revisions_[step].front(), Happened::Changed, std::move(fields)});
+        out.events.push_back({step, revision, Happened::Changed, std::move(fields), at});
       else if (moved)
-        out.events.push_back({step, revisions_[step].front(), Happened::Moved, {}});
+        out.events.push_back({step, revision, Happened::Moved, {}, at});
     }
     present = true;
     if (patch.writtenWhole(i)) {
@@ -115,11 +146,35 @@ History Timeline::history(std::string_view key) const {
   return out;
 }
 
+void Timeline::keepPairs(const Correspondence& correspondence) {
+  for (const Pair& pair : correspondence.pairs()) {
+    if (pair.before == pair.after) continue;
+    pairFrom_.push_back(names_.intern(pair.before));
+    pairTo_.push_back(names_.intern(pair.after));
+    pairRule_.push_back(pair.rule);
+    pairProposed_.push_back(pair.proposed ? 1 : 0);
+  }
+}
+
+std::uint32_t Timeline::pairFrom(std::uint32_t step, std::uint32_t key) const noexcept {
+  for (std::uint32_t row = step == 0 ? 0 : pairEnd_[step - 1]; row < pairEnd_[step]; ++row)
+    if (pairFrom_[row] == key) return row;
+  return none();
+}
+
+std::uint32_t Timeline::pairTo(std::uint32_t step, std::uint32_t key) const noexcept {
+  for (std::uint32_t row = step == 0 ? 0 : pairEnd_[step - 1]; row < pairEnd_[step]; ++row)
+    if (pairTo_[row] == key) return row;
+  return none();
+}
+
 std::size_t Timeline::bytes() const noexcept {
   std::size_t total = names_.blobBytes() + std::size_t{names_.size()} * 2 * sizeof(std::uint32_t) +
                       names_.slotCount() * sizeof(std::uint32_t);
   for (const Patch& patch : steps_) total += sizeof(Patch) + patch.bytes();
   total += tip_.bytes();
+  total += (pairEnd_.capacity() + pairFrom_.capacity() + pairTo_.capacity()) * sizeof(std::uint32_t) +
+           pairRule_.capacity() * sizeof(Rule) + pairProposed_.capacity();
   for (const auto& names : revisions_)
     for (const std::string& name : names) total += sizeof(std::string) + name.capacity();
   return total;
