@@ -1,6 +1,9 @@
 #include "drift/core/delta/Timeline.hpp"
 
 #include <algorithm>
+#include <map>
+#include <unordered_map>
+#include <unordered_set>
 #include <stdexcept>
 
 #include "drift/core/delta/Correspondence.hpp"
@@ -142,6 +145,156 @@ History Timeline::history(std::string_view key) const {
       parent = patch.writtenParent(i);
     }
     values = written;
+  }
+  return out;
+}
+
+Lives Timeline::lives(const std::vector<std::string>& boxKinds) const {
+  struct Entity {
+    std::uint32_t kind;
+    std::uint32_t parent;
+    Values values;
+  };
+  std::unordered_set<std::uint32_t> isBoxKind;
+  for (const std::string& name : boxKinds)
+    if (const std::uint32_t id = names_.find(name); id != none()) isBoxKind.insert(id);
+  Lives out;
+  std::vector<std::uint32_t> keyOf, kindOf, parentKey;              // a box's last key, kind and parent's key, as ids
+  std::vector<std::vector<std::pair<std::uint32_t, std::uint32_t>>> life;
+  std::vector<std::uint8_t> open;                                    // its last span runs on
+  std::unordered_map<std::uint32_t, std::uint32_t> boxOf;           // a key, as an id, to its box, for good
+  std::unordered_map<std::uint32_t, Entity> alive;                  // the version at the step walked
+  std::unordered_map<std::uint32_t, std::uint32_t> members;         // a key's live members that are not boxes
+  std::vector<FieldWord> words;
+  std::map<std::uint32_t, Happened> touched;                         // the step's boxes, ascending
+  const auto touch = [&](std::uint32_t box, Happened happened) {
+    const auto at = touched.find(box);
+    if (at == touched.end())
+      touched.emplace(box, happened);
+    else if (Lives::strength(happened) > Lives::strength(at->second))
+      at->second = happened;
+  };
+  const auto boxAt = [&](std::uint32_t key) {  // the box a key is, or none()
+    const auto at = boxOf.find(key);
+    return at == boxOf.end() ? none() : at->second;
+  };
+  const auto openBox = [&](std::uint32_t box, std::uint32_t step) {
+    if (!open[box]) life[box].emplace_back(step, none());
+    open[box] = 1;
+  };
+  for (std::uint32_t step = 0; step < steps(); ++step) {
+    const Patch& patch = steps_[step];
+    touched.clear();
+    if (patch.wordsChanged()) {
+      words.clear();
+      for (std::uint32_t f = 0; f < patch.fieldWords(); ++f)
+        words.emplace_back(patch.fieldWordKind(f), patch.fieldWord(f), patch.fieldWordClass(f));
+      std::sort(words.begin(), words.end());
+    }
+    // the ladder's pairs first: a later key goes on as its earlier key's box
+    std::unordered_set<std::uint32_t> pairedFrom, pairedTo;
+    for (std::uint32_t row = step == 0 ? 0 : pairEnd_[step - 1]; row < pairEnd_[step]; ++row) {
+      const std::uint32_t from = pairFrom_[row], to = pairTo_[row];
+      pairedFrom.insert(from);
+      pairedTo.insert(to);
+      if (const std::uint32_t box = boxAt(from); box != none()) {
+        boxOf[to] = box;
+        keyOf[box] = to;
+        touch(box, Happened::Matched);
+      }
+    }
+    for (std::uint32_t r = 0; r < patch.removedKeys(); ++r) {
+      const std::uint32_t key = patch.removedKey(r);
+      const auto gone = alive.find(key);
+      if (gone == alive.end()) continue;
+      const std::uint32_t box = isBoxKind.count(gone->second.kind) != 0 ? boxAt(key) : none();
+      if (box != none()) {
+        if (pairedFrom.count(key) == 0 && keyOf[box] == key) {
+          life[box].back().second = step;
+          open[box] = 0;
+          touch(box, Happened::Removed);
+        }
+      } else {
+        if (members[gone->second.parent] > 0) --members[gone->second.parent];
+        if (const std::uint32_t home = boxAt(gone->second.parent); home != none()) touch(home, Happened::Changed);
+      }
+      alive.erase(gone);
+    }
+    for (std::uint32_t i = 0; i < patch.written(); ++i) {
+      const std::uint32_t key = patch.writtenKey(i);
+      const bool whole = patch.writtenWhole(i);
+      const auto was = alive.find(key);
+      if (was == alive.end()) {  // a key the version before did not hold
+        Entity entity{patch.writtenKind(i), patch.writtenParent(i), patch.valuesOf(i, {})};
+        if (isBoxKind.count(entity.kind) != 0) {
+          std::uint32_t box = boxAt(key);
+          if (box == none()) {
+            box = static_cast<std::uint32_t>(keyOf.size());
+            boxOf[key] = box;
+            keyOf.push_back(key);
+            kindOf.push_back(entity.kind);
+            parentKey.push_back(none());
+            life.emplace_back();
+            open.push_back(0);
+          }
+          keyOf[box] = key;
+          kindOf[box] = entity.kind;
+          parentKey[box] = entity.parent;
+          const bool goesOn = pairedTo.count(key) != 0 && open[box];
+          openBox(box, step);
+          if (!goesOn) touch(box, Happened::Added);
+        } else {
+          ++members[entity.parent];
+          if (const std::uint32_t home = boxAt(entity.parent); home != none()) touch(home, Happened::Changed);
+        }
+        alive.emplace(key, std::move(entity));
+        continue;
+      }
+      Entity& entity = was->second;
+      const std::uint32_t kind = whole ? patch.writtenKind(i) : entity.kind;
+      const std::uint32_t parent = whole ? patch.writtenParent(i) : entity.parent;
+      Values written = patch.valuesOf(i, entity.values);
+      bool moved = false;
+      const bool changed =
+          !this->changed(words, entity.kind, entity.parent, entity.values, kind, parent, written, moved).empty();
+      const bool isBox = isBoxKind.count(entity.kind) != 0;
+      const std::uint32_t box = isBox ? boxAt(key) : boxAt(parent);
+      if (!isBox && parent != entity.parent) {
+        if (members[entity.parent] > 0) --members[entity.parent];
+        ++members[parent];
+      }
+      if (box != none() && (changed || moved)) touch(box, changed ? Happened::Changed : Happened::Moved);
+      if (isBox && box != none()) {
+        kindOf[box] = kind;
+        parentKey[box] = parent;
+      }
+      entity = Entity{kind, parent, std::move(written)};
+    }
+    for (std::uint32_t box = 0; box < keyOf.size(); ++box)
+      if (open[box]) {
+        const auto held = members.find(keyOf[box]);
+        const std::uint32_t weight = (held == members.end() ? 0 : held->second) + 1;
+        if (box >= out.weight_.size()) out.weight_.resize(box + 1, 1);
+        out.weight_[box] = std::max(out.weight_[box], weight);
+      }
+    for (const auto& t : touched) {
+      out.touchBox_.push_back(t.first);
+      out.touchHow_.push_back(t.second);
+    }
+    out.touchEnd_.push_back(static_cast<std::uint32_t>(out.touchBox_.size()));
+    out.revision_.push_back(revisions_[step].front());
+  }
+  out.weight_.resize(keyOf.size(), 1);
+  for (std::uint32_t box = 0; box < keyOf.size(); ++box) {
+    out.key_.emplace_back(names_.view(keyOf[box]));
+    out.kind_.emplace_back(names_.view(kindOf[box]));
+    const std::uint32_t home = parentKey[box] == none() ? none() : boxAt(parentKey[box]);
+    out.parent_.push_back(home == box ? Lives::none() : (home == none() ? Lives::none() : home));
+    for (auto span : life[box]) {
+      out.spanFrom_.push_back(span.first);
+      out.spanTo_.push_back(span.second == none() ? steps() : span.second);
+    }
+    out.spanEnd_.push_back(static_cast<std::uint32_t>(out.spanFrom_.size()));
   }
   return out;
 }

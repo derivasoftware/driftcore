@@ -2,6 +2,7 @@
 
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "drift/core/delta/Ladder.hpp"
@@ -115,6 +116,72 @@ TEST(TestTimeline, ATimelineGivenTheLadderKeepsOnlyThePairsWhoseKeysDiffer) {
   EXPECT_EQ(history.events[1].key, "Basket");
   EXPECT_EQ(timeline.history("Basket").events.size(), 2u);
   EXPECT_EQ(timeline.history("Basket::add").events.back().key, "Basket::add");
+}
+
+/// A version of a package P holding the boxes given, each with the members given, written at the line given.
+FactBase shop(const std::vector<std::pair<std::string, std::vector<std::string>>>& boxes, const std::string& at = "1") {
+  FactBase facts;
+  facts.kind("package", Perspective::Static, Containment::Keyed);
+  facts.kind("class", Perspective::Static, Containment::Keyed);
+  facts.kind("enum", Perspective::Static, Containment::Keyed);
+  facts.field("class", "title", FieldClass::Prose);
+  facts.field("class", "at", FieldClass::Cosmetic);
+  facts.entity("P", "package", "");
+  for (const auto& box : boxes) {
+    facts.entity("P::" + box.first, "class", "P");
+    facts.value("P::" + box.first, "title", "the " + box.first);
+    facts.value("P::" + box.first, "at", "p.ds:" + at);
+    for (const std::string& member : box.second) facts.entity("P::" + box.first + "::" + member, "enum", "P::" + box.first);
+  }
+  facts.seal();
+  return facts;
+}
+
+TEST(TestTimeline, LivesFollowABoxFromAddedToRemovedAndBackAndLightItsMembersChanges) {
+  Timeline timeline;
+  timeline.append("r0", shop({{"Cart", {"add"}}}));
+  timeline.append("r1", shop({{"Cart", {"add", "total"}}, {"Line", {}}}));  // a member lights Cart; a box is P's own
+  timeline.append("r2", shop({{"Cart", {"add", "total"}}}, "9"));         // Line goes; Cart only moves
+  timeline.append("r3", shop({{"Cart", {"add", "total"}}, {"Line", {}}}, "9"));  // Line again
+  const auto lives = timeline.lives({"package", "class"});
+  ASSERT_EQ(lives.steps(), 4u);
+  ASSERT_EQ(lives.boxes(), 3u);  // P, Cart, Line
+  EXPECT_EQ(lives.key(1), "P::Cart");
+  EXPECT_EQ(lives.kind(1), "class");
+  EXPECT_EQ(lives.parent(1), 0u);
+  EXPECT_EQ(lives.parent(0), drift::core::delta::Lives::none());
+  EXPECT_EQ(lives.weight(1), 3u);  // two members at most, plus one
+  using Spans = std::vector<std::pair<std::uint32_t, std::uint32_t>>;
+  EXPECT_EQ(lives.spans(1), (Spans{{0, 4}}));
+  EXPECT_EQ(lives.spans(2), (Spans{{1, 2}, {3, 4}}));
+  EXPECT_FALSE(lives.aliveAt(2, 2));
+  using Touched = std::vector<std::pair<std::uint32_t, Happened>>;
+  EXPECT_EQ(lives.touched(1), (Touched{{1, Happened::Changed}, {2, Happened::Added}}));
+  EXPECT_EQ(lives.touched(2), (Touched{{1, Happened::Moved}, {2, Happened::Removed}}));
+  EXPECT_EQ(lives.revision(3), "r3");
+}
+
+TEST(TestTimeline, LivesKeepOneBoxAcrossTheLaddersRename) {
+  const LastSegment hints;
+  const auto executor = drift::core::exec::ExecutorFactory::of(1);
+  const drift::core::delta::Ladder ladder(*executor, hints);
+  Timeline timeline(ladder);
+  timeline.append("r0", named("Cart"));
+  timeline.append("r1", named("Basket"));
+  const auto lives = timeline.lives({"class"});
+  ASSERT_EQ(lives.boxes(), 1u);
+  EXPECT_EQ(lives.key(0), "Basket");
+  EXPECT_EQ(lives.spans(0), (std::vector<std::pair<std::uint32_t, std::uint32_t>>{{0, 2}}));
+  EXPECT_EQ(lives.touched(1), (std::vector<std::pair<std::uint32_t, Happened>>{{0, Happened::Matched}}));
+}
+
+TEST(TestTimeline, LivesOfAKindNoVersionHoldsAreEmpty) {
+  Timeline timeline;
+  timeline.append("r0", version("one"));
+  const auto lives = timeline.lives({"module"});
+  EXPECT_EQ(lives.boxes(), 0u);
+  EXPECT_EQ(lives.steps(), 1u);
+  EXPECT_TRUE(lives.touched(0).empty());
 }
 
 }  // namespace
