@@ -16,7 +16,7 @@ using drift::core::facts::FactBase;
 using drift::core::facts::Perspective;
 using drift::core::viewer::DeltaOverlay;
 
-/// Each perspective has its word (REQ-01483-1).
+/// Each perspective has its word (REQ-01483-2).
 TEST(TestDeltaOverlay, EachPerspectiveHasItsWord) {
   EXPECT_EQ(DeltaOverlay::perspectiveName(Perspective::Static), "static");
   EXPECT_EQ(DeltaOverlay::perspectiveName(Perspective::Dynamic), "dynamic");
@@ -25,7 +25,7 @@ TEST(TestDeltaOverlay, EachPerspectiveHasItsWord) {
 }
 
 /// A key a delta names that neither version holds keeps only its key and mark, and is counted under no perspective;
-/// the ticks come back as given, the one after counted (REQ-01483-1).
+/// the ticks come back as given, the one after counted (REQ-01483-2).
 TEST(TestDeltaOverlay, AKeyNoVersionHoldsKeepsItsKeyAndMark) {
   FactBase empty;
   empty.frame(drift::core::facts::Frame{"tool", "1.0", "", {}});

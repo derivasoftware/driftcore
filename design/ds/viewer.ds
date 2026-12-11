@@ -165,7 +165,7 @@ package driftcore@drift {
     }
   }
 
-  requirement REQ-01483-1 {
+  requirement REQ-01483-2 {
     tags: viewer, delta
     status: draft
     @refines REQ-01315-1
@@ -176,7 +176,8 @@ package driftcore@drift {
       the change touched is marked added, changed (with its content fields), moved or removed; with the ladder, a
       key paired with another is renamed, or revised under the lineage rule, and keys merged into one are merged,
       each naming the keys it was, the rule and whether the pair waits for a person, instead of one gone and one
-      new. A removed entity keeps its kind, parent and name from the version before. Relations added and removed,
+      new. A renamed or revised entity whose content changed too carries those fields on the same mark, and each key
+      has one mark. A removed entity keeps its kind, parent and name from the version before. Relations added and removed,
       findings added, changed and removed with their causes, and the histories of marked keys it is given come
       with it; the tick after counts the marks by mark and by perspective. It is written as one JSON document,
       keyed as the scene's nodes are, beside the scene and never inside it. The viewer's page given that document
@@ -186,18 +187,20 @@ package driftcore@drift {
       saying what the change did and, on touching an element, its change and history. Other modes drive it through
       window.DS_DELTA (set, clear, history.open, summary). A page given no delta is written as it was.
     rationale:
-      Delta roadmap step 8 (DS-1081, code-f3's GO 2026-12-11): the replay sketch's frame answered in the product, built
+      Delta roadmap step 8 (DS-1081, code-f3's GO 2026-12-11). -2: a rename that also changed showed renamed only
+      (w2:p23's review of !133), and one mark per key is pinned (w2:pC's): the replay sketch's frame answered in the product, built
       once in the core viewer. Marks are an overlay, not render IR, so drawing and delta stay apart (roadmap §3.3).
       Ghosts dashed and without layout, a list when their parent went (code-f3). w2:p3's replay and map (DS-1082)
       drive this mode instead of drawing a second one.
-    verification VER-01483-1 {
+    verification VER-01483-2 {
       status: draft
-      @requirement REQ-01483-1
+      @requirement REQ-01483-2
       title: Integration tests confirm a change's overlay marks each touched entity, folds the ladder's pairs into renames, revisions and merges, keeps a removed one's kind, parent and name, counts by mark and perspective and is written as one document, and that a page carries the overlay and the delta's mode only when given one
       method: test
       tests:
         tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.EachEntityAChangeTouchedIsMarkedAndAPairIsOneEntity
         tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.ItIsWrittenAsOneDocumentWithTheHistoriesItIsGiven
+        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.ARenameThatAlsoChangedCarriesItsFieldsOnItsOneMark
         tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageGivenADeltaCarriesItsModeAndTheOverlay
     }
   }
@@ -413,13 +416,13 @@ package driftcore@drift {
       + static walk() -> std::string
       + static drawings() -> std::string
       + static delta() -> std::string {        // viewer/delta.js: the delta's mode (DS-1081)
-        @requirement REQ-01483-1
+        @requirement REQ-01483-2
       }
     }
 
     // what changed, laid over the later version's scene (DS-1081)
     class DeltaOverlay {
-      @requirement REQ-01483-1
+      @requirement REQ-01483-2
       + static of(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, delta: driftcore@drift@core::delta::ModelDelta, pairs: driftcore@drift@core::delta::Correspondence, from: driftcore@drift@core::delta::Tick, to: driftcore@drift@core::delta::Tick) -> DeltaOverlay
       + history(history: driftcore@drift@core::delta::History) -> void
       + marks() -> std::vector<Mark>
@@ -429,6 +432,7 @@ package driftcore@drift {
       + emit(sink: driftcore@drift@core::emit::ISink) -> void
       + static perspectiveName(perspective: driftcore@drift@core::facts::Perspective) -> std::string
       - static entity(facts: driftcore@drift@core::facts::FactBase, key: std::string, mark: std::string) -> Mark
+      - static fieldsChanged(before: driftcore@drift@core::facts::FactBase, beforeKey: std::string, after: driftcore@drift@core::facts::FactBase, afterKey: std::string) -> std::vector<std::string>
       - static tick(sink: driftcore@drift@core::emit::ISink, tick: driftcore@drift@core::delta::Tick) -> void
       - static findings(sink: driftcore@drift@core::emit::ISink, findings: std::vector<driftcore@drift@core::delta::FindingChange>) -> void
       - static words(sink: driftcore@drift@core::emit::ISink, words: std::vector<std::string>) -> void
@@ -446,7 +450,7 @@ package driftcore@drift {
 
     // what a change did to one entity
     dataclass Mark {
-      @requirement REQ-01483-1
+      @requirement REQ-01483-2
       + key: std::string
       + mark: std::string                      // added, changed, moved, renamed, revised, merged, removed
       + kind: std::string
@@ -461,7 +465,7 @@ package driftcore@drift {
 
     // a relation a change added or removed
     dataclass LinkMark {
-      @requirement REQ-01483-1
+      @requirement REQ-01483-2
       + from: std::string
       + kind: std::string
       + to: std::string

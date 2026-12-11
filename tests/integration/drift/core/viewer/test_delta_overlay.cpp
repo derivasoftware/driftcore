@@ -171,4 +171,37 @@ TEST(TestDeltaOverlay, ItIsWrittenAsOneDocumentWithTheHistoriesItIsGiven) {
   EXPECT_TRUE(none.to().counts.empty());
 }
 
+
+/// A renamed entity whose content changed too carries both on its one mark, and every key is marked once: here A is
+/// renamed B with a new title and B renamed C as it was, so B is also a key the delta says changed (DS-1081, review
+/// of !133).
+TEST(TestDeltaOverlay, ARenameThatAlsoChangedCarriesItsFieldsOnItsOneMark) {
+  const FactBase before = version({{"shop", "package", "", "shop", ""},
+                                   {"shop::A", "class", "shop", "A", "holds x"},
+                                   {"shop::B", "class", "shop", "B", "holds y"}},
+                                  {});
+  const FactBase after = version({{"shop", "package", "", "shop", ""},
+                                  {"shop::B", "class", "shop", "B", "holds x and more"},
+                                  {"shop::C", "class", "shop", "C", "holds y"}},
+                                 {});
+  const Correspondence pairs({Pair{"shop", "shop", 1}, Pair{"shop::A", "shop::B", 2, Rule::Content, "", false},
+                              Pair{"shop::B", "shop::C", 3, Rule::Content, "", false}},
+                             {}, {}, {});
+  const auto delta = Print::diff(Print(before), Print(after), pairs);
+  const DeltaOverlay overlay = DeltaOverlay::of(before, after, delta, &pairs, Tick{"aaa", "", "", ""}, Tick{"bbb", "", "", ""});
+
+  std::vector<std::string> keys;
+  for (const Mark& m : overlay.marks()) keys.push_back(m.key);
+  EXPECT_EQ(keys, (std::vector<std::string>{"shop::B", "shop::C"}));
+  const Mark* b = markOf(overlay, "shop::B");
+  ASSERT_NE(b, nullptr);
+  EXPECT_EQ(b->mark, "renamed");
+  EXPECT_EQ(b->was, (std::vector<std::string>{"shop::A"}));
+  EXPECT_EQ(b->fields, (std::vector<std::string>{"title"}));
+  const Mark* c = markOf(overlay, "shop::C");
+  ASSERT_NE(c, nullptr);
+  EXPECT_EQ(c->mark, "renamed");
+  EXPECT_TRUE(c->fields.empty());
+}
+
 }  // namespace
