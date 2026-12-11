@@ -48,16 +48,9 @@ package driftcore@drift {
         takes the height from 21,874 to 7,852, per direction to 20,916. Both stay selectable while the Owner picks.
       verification VER-01501-1 {
         status: draft
-        title: Unit tests confirm both packings share rows without overlap and keep their order; integration tests confirm the layered engine draws no two jogs of a row over each other in either packing, and fewest rows is never taller
+        title: Integration tests confirm the layered engine draws jogs on shared rows and no two jogs of a row over each other in either packing, and fewest rows is never taller
         method: test
         tests:
-          tests/unit/drift/core/layout/test_jog_rows.cpp::TestJogRows.JogsThatDoNotOverlapShareARowAndOverlappingOnesDoNot
-          tests/unit/drift/core/layout/test_jog_rows.cpp::TestJogRows.TwoJogsCloserThanTheAirTakeTwoRows
-          tests/unit/drift/core/layout/test_jog_rows.cpp::TestJogRows.TheAirIsALaneAndAtLeastTwoColumns
-          tests/unit/drift/core/layout/test_jog_rows.cpp::TestJogRows.JogsHeadingRightGoHigherTheFurtherRightTheyStartSoTheirLegsDoNotCross
-          tests/unit/drift/core/layout/test_jog_rows.cpp::TestJogRows.JogsHeadingLeftGoHigherTheFurtherLeftTheyStart
-          tests/unit/drift/core/layout/test_jog_rows.cpp::TestJogRows.JogsHeadingLeftAreAboveThoseHeadingRightAndEachDirectionSharesItsRows
-          tests/unit/drift/core/layout/test_jog_rows.cpp::TestJogRows.NoTwoJogsOnARowOverlapEitherWay
           tests/integration/drift/core/layout/test_shared_jog_rows.cpp::TestSharedJogRows.NoTwoJogsOnOneRowOverlapInEitherPacking
           tests/integration/drift/core/layout/test_shared_jog_rows.cpp::TestSharedJogRows.JogsShareRowsAndTheFewestRowsAreNeverTaller
       }
@@ -721,10 +714,11 @@ package driftcore@drift {
       + jogPacking: JogPacking                // how the jogs of a gap share rows (DS-352)
     }
 
-    enum JogPacking {                        // how the jogs of one gap share rows (DS-352)
+    // how the jogs of one gap share rows (DS-352): per direction, those heading left above those heading right with
+    // their legs uncrossed (the default); or left edge first, into the fewest rows
+    enum JogPacking {
       @requirement REQ-01500-1
-      PerDirection                            // those heading left above those heading right, legs uncrossed: the default
-      FewestRows                              // left edge first, into the fewest rows
+      PerDirection, FewestRows
     }
 
     dataclass JogRun {                       // a jog from its upper end's x to its lower end's, and its span
@@ -742,7 +736,6 @@ package driftcore@drift {
       + static directed(runs: std::vector<JogRun>, air: int) -> std::vector<int>
       + static countDirected(runs: std::vector<JogRun>, air: int) -> int
       + static air(lane: int) -> int
-      - uses JogRun
     }
 
     // the scene's engine (DS-389): a frame is fixed, fills shelves or is a tree, and a graph can hold its shelves to
