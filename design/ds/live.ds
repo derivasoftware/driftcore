@@ -1,0 +1,310 @@
+// The live session in the core (python/drift_core/live; DS-1071): a workspace followed version by version, served to
+// a browser over HTTP and to an agent over MCP by one contract. Moved from ds as it was (Owner's decision 2026-12-11:
+// module functions and names kept, ds's live tests pass through the core). The one thing of a tool it asks is its
+// engine (engine.tool: files, read, Workspace, severities), which the tool sets. Its modules are drawn below,
+// moved from ds's design/python/python.ds with the code.
+
+// The live session's Python (python/drift_core/live), drawn as ds drew it.
+package driftcore@drift_core {
+  // What it is to depend, for the rules of the live session: through a member or a behaviour (as ds's Python face
+  // defines it).
+  definition depends(a, b) {
+    title: a depends on b itself, through one of its members or through its behaviours
+    if a uses b
+    if m in a, m owns b
+    if m in a, m refs b
+    if m in a, m uses b
+    if m in a, s behaviour-of m, s uses b
+  }
+
+  module live {
+    requirement REQ-01316-1 {
+      tags: viewer, live
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall follow a tool's workspace as a live session, reloading it on each save through the engine the tool sets and serving its page and state over HTTP
+      text:
+        The tool sets the engine the session asks: the files it reads, their texts, one version loaded (its model,
+        its page, its report) and the severity table a page colours by. A session over a workspace loads it once,
+        then again only when a file the engine reads changed, keeps each version's page, findings, coverage, counts
+        and rules, and gives its state as the contract's fields in the contract's order. Served over HTTP, it answers
+        the contract's routes, its page and the shell around it, titled after the workspace and coloured by the
+        tool's severities. The session knows no tool but through its engine.
+      rationale:
+        Owner, 2026-12-11 (via code-f3): the live session goes into driftcore with the viewer, moved as it was;
+        ds's live tests are the proof that nothing changed (REQ-00230-1, REQ-00089-2, REQ-00090-1 on ds's side).
+      verification VER-01316-1 {
+        status: draft
+        @requirement REQ-01316-1
+        title: Tests with a tool of the tests' own confirm a session follows the engine the tool sets, reloads only after a save, gives its state in the contract's fields, writes the shell with the tool's severities and serves its state and page over HTTP
+        method: test
+        tests:
+          tests/integration/drift_core/live/test_live_alone.py::TestLiveAlone::test_a_session_follows_the_engine_the_tool_sets
+          tests/integration/drift_core/live/test_live_alone.py::TestLiveAlone::test_the_shell_is_titled_and_coloured_by_the_tools_severities
+          tests/integration/drift_core/live/test_live_alone.py::TestLiveAlone::test_the_session_is_served_over_http
+      }
+    }
+
+    // what the session asks the tool, set once by the tool (ds sets its module driftspec): engine.tool, with
+    // files(workspace), read(workspace), Workspace(files) and severities()
+    module engine {
+      @requirement REQ-01316-1
+    }
+
+  module browser {                             // the browser this machine has, for the doors that open a page
+    @requirement REQ-01316-1
+    function open_in_browser(target: str) -> None   // a URL or a local file: on WSL the Windows browser, elsewhere the default
+  }
+
+
+  // ---- the live session ---------------------------------------------------------------------------
+  // The live session is split by what each part does (DS-322): the session and its contract, the page
+  // around the viewer, the routes served over HTTP, the client side with the MCP tools, and the command
+  // line, which stays in the tool (ds: driftspec.live).
+  module live_session {                        // the session over one workspace, and the parts it is made of
+    @requirement REQ-01316-1
+
+    // The session holds the version shown and composes three parts, each with one job (DS-322): what
+    // both sides keep, the pages that follow it, and the files it watches. None of them knows the
+    // session; the session tells the pages when what is kept changes.
+    rule the-parts-of-the-session-know-no-session {
+      title: the annotations, the events and the watcher know nothing of the session that composes them
+      @requirement REQ-01316-1
+      for class c in driftcore@drift_core@live::live_session
+      where c != driftcore@drift_core@live::live_session::Live
+      never depends(c, driftcore@drift_core@live::live_session::Live)
+    }
+
+    // ds's rule the-parts-of-the-session-reach-no-engine named ds's facade; in the core the engine is the tool's, set at run time (engine.tool: only Watcher and Live ask it)
+
+    class Live {                               // a session over one workspace: its model version by version, and what both sides point at
+      @requirement REQ-01316-1
+      + workspace: str                         // the workspace's real path
+      + title: str                             // the project's name, or the workspace's when it is not called design
+      + lock: threading.Lock
+      + version: int
+      + page: str                              // the viewer of the version shown
+      + optional loaded: engine.tool.Workspace | None      // the version shown, loaded once in the engine (DS-173)
+      + history: list[dict]                    // the last reloads: version, when, how long
+      + findings: list[dict]
+      + coverage: list[dict]                   // what is not yet written, kept apart from the findings (DS-386)
+      + counts: dict
+      + selection: dict
+      + rules: list[dict]
+      + isolated: list[str]
+      + error: str
+      + boot: str                              // when the server started: a page from an older one reloads itself
+      + owns annotations: Annotations          // what both sides keep, beside the design
+      + owns events: Events                    // the pages that follow the session
+      + owns watcher: Watcher                  // the .ds files, watched
+      + reload() -> bool
+      + rules_of(model, findings) -> list[dict] {
+        @requirement REQ-01316-1
+      }
+      + state() -> dict {
+        @requirement REQ-01316-1                 // each finding and coverage item with its subject
+      }
+      + shown(f) -> dict {                     // a finding as a page reads it: code, severity, message, file, line, subject
+        @requirement REQ-01316-1
+      }
+      + tick() -> None                         // one look at the files; an error is kept, never raised
+      + watch(every: float) -> None
+      + annotated(frame: list[str]) -> None    // what is kept, saved and told to every page
+      + focus(identity: str, also: list[str] | None) -> int
+      + note(identity: str, text: str, tone: str, frame: bool) -> int
+      + highlight(ids: list[str], tone: str, add: bool, frame: bool) -> int
+      + clear(what: str) -> None
+      + select(identity: str | None, label: str) -> None
+      + seen(ids: list[str], seen: bool) -> int {
+        @requirement REQ-01316-1
+      }
+      + comment(identity: str, text: str) -> int {
+        @requirement REQ-01316-1
+      }
+      + unread(mark: bool) -> list[dict] {
+        @requirement REQ-01316-1
+      }
+      + isolate(ids: list[str], tell: bool) -> list[str] {
+        @requirement REQ-01316-1
+      }
+    }
+
+    class Annotations {                        // what both sides point at and keep: notes, highlights, comments
+      @requirement REQ-01316-1
+      + store: str                             // <workspace>/.driftspec/live.json
+      + notes: list[dict]
+      + highlights: list[dict]
+      + comments: list[dict]
+      + load() -> None
+      + save() -> None                         // a read-only workspace keeps them for the session only
+      + told(frame: list[str]) -> dict         // what a page is told when they change
+      + note(identity: str, text: str, tone: str) -> int
+      + highlight(ids: list[str], tone: str, add: bool) -> int
+      + clear(what: str) -> None
+      + seen(ids: list[str], seen: bool) -> int {
+        @requirement REQ-01316-1
+      }
+      + comment(identity: str, text: str) -> int {
+        @requirement REQ-01316-1
+      }
+      + unread() -> list[dict] {
+        @requirement REQ-01316-1
+      }
+      + mark_read() -> None {
+        @requirement REQ-01316-1
+      }
+    }
+
+    class Events {                             // the pages that follow the session, a queue each
+      @requirement REQ-01316-1
+      + listeners: list[queue.Queue]
+      + listen() -> queue.Queue
+      + leave(q: queue.Queue) -> None
+      + broadcast(event: str, data: dict) -> None  // a copy, taken when sent: a page reads what was sent (DS-414)
+      + count() -> int
+    }
+
+    class Watcher {                            // the .ds files of a workspace: what they were, and whether a save changed them
+      @requirement REQ-01316-1
+      + workspace: str
+      + stamp: tuple | None                    // what the files were at the last look; none before the first
+      + files_stamp() -> tuple
+      + changed() -> bool                      // the first look is a change
+      + follow(tick: Callable[[], None], every: float, stopped: Callable[[], bool]) -> None
+    }
+
+    // The files the engine reads, stamped: a save in a dot-folder is a change, as the engine reads it.
+    sequence Watcher::files_stamp {
+      // the engine's files(workspace): engine.tool.files
+      return stamp
+    }
+
+    // ds's rule the-watcher-stamps-what-the-engine-reads named ds's facade; in the core the engine is the tool's, set at run time (Watcher.files_stamp asks engine.tool.files)
+
+    // A save: the version loaded once, and its model, its page and its check asked of it (DS-173).
+    sequence Live::reload {
+      local loaded: object
+      -> watcher.changed() -> changed
+      opt nothing was saved since / unchanged {
+        return false
+      }
+      -> loaded.model() -> model
+      -> loaded.page(title, focus) -> page
+      -> loaded.report() -> report
+      -> rules_of(model, findings) -> rules
+      -> events.broadcast(event, data)
+      return true
+    }
+  }
+
+  module live_contract {                       // the contract of the session, declared once
+    @requirement REQ-01316-1
+
+    // Each operation is one row: its route, what the contract says of it, what the session answers, the
+    // MCP tool and the word of the command line that call it (DS-322). The HTTP routes, the tools and the
+    // commands are read from the table, so the three doors cannot disagree; GET /contract is described
+    // from it too.
+    rule the-contract-knows-no-door {
+      title: the contract names what the session answers and knows none of the doors that serve it
+      @requirement REQ-01316-1
+      for class c in driftcore@drift_core@live::live_contract, class d in driftcore@drift_core@live::live_http
+      never depends(c, d)
+    }
+
+    rule the-contract-holds-no-session {
+      title: the contract asks the session it is given and holds none
+      @requirement REQ-01316-1
+      for class c in driftcore@drift_core@live::live_contract
+      never depends(c, driftcore@drift_core@live::live_session::Live)
+    }
+
+    dataclass Tool {                           // an operation as an MCP tool
+      @requirement REQ-01316-1
+      + name: str
+      + description: str
+      + properties: dict                       // its arguments, as a JSON schema
+      + required: tuple[str, ...]
+      + rank: int                              // where tools/list puts it
+      + body: Callable[[dict], dict | None]    // the request its arguments make; none for a GET
+      + after: Callable[[dict], object]        // what of the answer it gives back
+      + schema() -> dict
+    }
+
+    dataclass Word {                           // an operation as a word of the command line
+      @requirement REQ-01316-1
+      + word: str
+      + body: Callable                         // the request its words make; none for a GET
+      + optional indent: int | None
+      + show: Callable[[dict], object]         // what of the answer it prints
+    }
+
+    dataclass Operation {                      // one operation of the session
+      @requirement REQ-01316-1
+      + verb: str
+      + path: str
+      + doc: str                               // what the contract says of it
+      + optional answer: Callable | None       // what the session answers; none for a route the server writes itself
+      + optional tool: Tool | None
+      + optional word: Word | None
+      + route() -> str
+    }
+
+    class Contract {                           // the operations in the order the contract lists them
+      @requirement REQ-01316-1
+      + operations: tuple[Operation, ...]
+      + describe() -> dict                     // what GET /contract answers
+      + gets() -> dict[str, Callable]
+      + posts() -> dict[str, Callable]
+      + tools() -> list[Operation]             // in the order tools/list gives them
+      + words() -> list[Operation]
+    }
+  }
+
+  module live_page {                           // the page around the viewer, which follows the session
+    @requirement REQ-01316-1
+
+    function shell(title: str, workspace: str) -> str {   // a finding clicked frames its subject; the selection filter keeps what is about it
+      @requirement REQ-01316-1                 // a light or dark switch, the viewer following it
+    }
+  }
+
+  module live_http {                           // the session served over HTTP on this machine only
+    @requirement REQ-01316-1
+
+    class Handler {                            // one request to a session; handler_for binds a subclass to each session
+      @requirement REQ-01316-1
+      + live: Live
+      + log_message(*a)
+      + local() -> bool {                      // the Host and the Origin are this session's own (DS-302)
+        @requirement REQ-01316-1
+      }
+      + send(code: int, body: bytes, ctype: str) -> None
+      + json(obj, code: int) -> None
+      + do_GET()
+      + page() -> None
+      + events() -> None                       // the events a page follows, until the session stops
+      + stream(q: queue.Queue) -> None         // the next event, or a keep-alive
+      + do_POST()
+    }
+
+    function handler_for(live: Live) -> type[Handler]
+    function serve(workspace: str, port: int, open_browser: bool, block: bool) -> Live
+  }
+
+  module live_mcp {                            // the client side, the one who writes, and the MCP tools for an agent
+    @requirement REQ-01316-1
+
+    function call(port: int, path: str, data: dict | None) -> dict
+    function open_workspace(port: int, args: dict, opened: dict) -> str
+    function state(port: int) -> dict
+    function asked(port: int, op: Operation, args: dict | None) -> object  // an operation asked with the body its tool makes
+    function answering(op: Operation)          // the call of a tool of the contract
+    function tool(port: int, name: str, args: dict, opened: dict) -> object
+    function initialize(port: int, msg: dict, opened: dict) -> dict
+    function called(port: int, msg: dict, opened: dict) -> dict
+    function reply(stdout, i, result, error) -> None
+    function answer(port: int, msg: dict, opened: dict, stdout) -> None
+    function mcp(port: int, stdin, stdout) -> None
+  }
+  }
+}
