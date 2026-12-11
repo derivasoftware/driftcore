@@ -101,12 +101,12 @@ select=function(id){dlSelect0(id); if(!DL||!id) return; const m=dlMarkOf(id), h=
 // a key no node shows (it went, or another mode names it): its own card
 function dlGone(key,events){const m=DL&&DL.marks.find(x=>x.key===key)||{key,mark:'',name:''}; SEL=null;
   card.innerHTML=`<div class="hd"><div><div class="st">${esc(m.kind||'')}${dlWhere(key)?' · '+esc(dlWhere(key)):''}</div><b>${esc(dlName(m))}</b></div>`+
-    `<span class="acts"><button data-dlsum="1">what changed</button><button class="x" data-close="1" aria-label="Close">×</button></span></div>`+
+    `<span class="acts"><button data-dlsum="1" aria-label="What changed">←</button><button class="x" data-close="1" aria-label="Close">×</button></span></div>`+
     (m.mark?dlChange(m):'')+dlHistory(key,events);
   card.hidden=false; dock(true); if(N[m.parent]) frameIds([m.parent]); loop();}
 function dlSummary(within){if(!DL) return; SEL=null; const a=DL.after||{};
   const inBox=m=>!within||m.key===within||anc(N[m.key]?m.key:m.parent).includes(within)||m.parent===within;
-  let h=`<div class="hd"><div><div class="st">what this change did${within&&N[within]?' · in '+esc(N[within].label):''}</div><b>${esc(a.title||a.revision||'this change')}</b></div>`+
+  let h=`<div class="hd"><div>${within&&N[within]?`<div class="st">${esc(N[within].label)}</div>`:''}<b>${esc(a.title||a.revision||'this change')}</b></div>`+
     `<span class="acts"><button class="x" data-close="1" aria-label="Close">×</button></span></div>`;
   DL_ORDER.forEach(k=>{const ms=DL.marks.filter(m=>m.mark===k&&inBox(m)); if(!ms.length) return;
     h+=`<section class="dlsum"><h4><span class="c" style="background:${dlCol(k)}">${DL_SIGN[k]}</span> ${DL_WORD[k]} <span class="n">${ms.length}</span></h4>`+
@@ -120,7 +120,14 @@ function dlSummary(within){if(!DL) return; SEL=null; const a=DL.after||{};
 card.addEventListener('click',e=>{const k=e.target.closest('[data-dlkey]'); if(k){e.stopPropagation(); dlGone(k.dataset.dlkey); return;}
   if(e.target.closest('[data-dlsum]')){e.stopPropagation(); dlSummary();}},true);
 
-window.DS_DELTA={set:dlSet, clear:()=>dlSet(null), get overlay(){return DL;}, summary:dlSummary,
+window.DS_DELTA={set:dlSet, clear:()=>dlSet(null), get overlay(){return DL;}, summary:dlSummary, frame:()=>dlFrame(false),
   history:{open(key,events){if(N[key]&&!events){select(key); frameIds([key]); return 'node';} dlGone(key,events); return 'card';}}};
-// the page opens on what the change did, unless it was asked to open framed on something
-if(typeof DELTA!=='undefined'){dlSet(await dlInflate(DELTA)); if(DL&&!FOCUS.length) dlSummary();}
+// what the change touched, framed in the room the card leaves: the marked boxes and the boxes that lost something
+// (at once when the page opens, so it never shows the scene cut by the card first)
+function dlFrame(now){if(!DL) return false; const ids=new Set(); DLBY.forEach((m,k)=>{if(N[k]) ids.add(k); else if(N[k+'#sig']) ids.add(k+'#sig');});
+  DLGONE.forEach((l,p)=>ids.add(p)); if(!ids.size) return false; if(!now) return frameIds([...ids]);
+  const hit=[...ids].map(i=>N[i]).filter(Boolean).map(n=>n.kind==='row'?N[n.parent]:n); if(!hit.length) return false;
+  const r=hit.reduce((u,n)=>union(u,{x:n.x,y:n.y,w:n.w,h:n.h}),{x:hit[0].x,y:hit[0].y,w:hit[0].w,h:hit[0].h});
+  resize(); Object.assign(cam,fit(r,.35)); loop(); return true;}
+// the page opens on what the change did, framed on it in the room the docked card leaves, unless it was asked to open on something
+if(typeof DELTA!=='undefined'){dlSet(await dlInflate(DELTA)); if(DL&&!FOCUS.length){dlSummary(); dlFrame(true);}}
