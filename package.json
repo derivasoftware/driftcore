@@ -1,0 +1,12 @@
+{
+  "name": "driftcore-viewer-tests",
+  "private": true,
+  "description": "The viewer's own code under test: the parts of viewer/ that decide, run by vitest over scenes the core writes (DS-1097).",
+  "type": "module",
+  "scripts": {
+    "test:viewer": "vitest run tests/integration/viewer"
+  },
+  "devDependencies": {
+    "vitest": "3.2.4"
+  }
+}

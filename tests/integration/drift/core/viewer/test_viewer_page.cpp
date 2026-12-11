@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -81,6 +82,19 @@ TEST(TestViewerPage, TheCompiledInFilesAreTheViewersFiles) {
   EXPECT_EQ(Assets::page(), fileText(dir + "/scene.html"));
   EXPECT_EQ(Assets::walk(), fileText(dir + "/walkplayer.js") + fileText(dir + "/walk.js"));
   EXPECT_EQ(Assets::drawings(), fileText(dir + "/drawings.js"));
+}
+
+/// The scene the viewer's own tests read (tests/integration/viewer, DS-1097) is the shop as the core describes it,
+/// kept in the repository so they need no build: equal to what SceneDescription writes now. DRIFTCORE_WRITE_FIXTURES=1
+/// writes it anew.
+TEST(TestViewerPage, TheViewerTestsSceneIsWhatTheCoreWrites) {
+  const HashIdentities identities;
+  auto described = SinkFactory::json(false);
+  SceneDescription(ShopScene::make(), identities).describe(*described);
+  const std::string path = std::string(DRIFTCORE_SOURCE_DIR) + "/tests/fixtures/viewer/shop.scene.json";
+  const char* write = std::getenv("DRIFTCORE_WRITE_FIXTURES");
+  if (write != nullptr && std::string(write) == "1") std::ofstream(path, std::ios::binary) << described->result() << "\n";
+  EXPECT_EQ(fileText(path), described->result() + "\n");
 }
 
 }  // namespace

@@ -80,6 +80,23 @@ cpp-test:
     - !reference [.ccache, before_script]
     - !reference [.prueba, script]
 
+# The viewer's own code (DS-1097): the parts of viewer/ that decide, run by vitest over scenes the core writes, kept as
+# fixtures the C++ tests hold equal to what SceneDescription writes. cpp-test runs each gtest binary, not ctest, so the
+# viewer's tests need a job of their own, as in driftspec; they need the checkout and node only, no build.
+viewer-js:
+  extends: [.on-mr]
+  stage: test
+  needs: []
+  script:
+    - node --version
+    - npm ci --no-audit --no-fund
+    - ROOT="$CI_PROJECT_DIR" npx vitest run tests/integration/viewer --reporter=default
+      --reporter=junit --outputFile.junit=viewer.junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: viewer.junit.xml
+
 # driftcore built for the browser, as driftspec builds it (DS-1069): Emscripten's standard library is libc++, which
 # does not pull in by the way what libstdc++ does (<iterator> for std::back_inserter broke driftspec's wasm build twice
 # on 2026-12-11, !121 and !122). Every source of driftcore's own is compiled for syntax only with em++, at the
