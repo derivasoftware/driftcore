@@ -3,7 +3,8 @@
 // with LIVES beside the scene (a timeline's Lives::write, packed); a page without them is written as it was. A step
 // shows the boxes alive then, the ones gone faded, the ones not yet written hidden, and what the step did to each box
 // in colour. Touching a tile the scene still holds frames it there. The strip of step 8 drives it through
-// window.dsMap.go(step) once it lands; until then the map carries its own slider.
+// window.dsMap.go(step) once it lands; until then the map carries its own slider. The replay walks the steps on the
+// map's bar alone (dsMap.film) and hears each one (dsMap.onStep).
 const LV=JSON.parse(await new Response(new Blob([Uint8Array.from(atob(LIVES),c=>c.charCodeAt(0))]).stream()
   .pipeThrough(new DecompressionStream('deflate'))).text());
 if(LV.boxes.length&&LV.steps.length){
@@ -19,7 +20,8 @@ gmStyle.textContent=`#gmap{position:absolute;inset:0;z-index:2;background:var(--
 #gmap .holder.matched>rect{stroke:var(--k-interface)}#gmap .holder.moved>rect{stroke:var(--fg)}
 #gmap text{font-size:11px;fill:var(--fg);pointer-events:none}#gmap g{cursor:pointer}
 #gmap .bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);font-size:13px}
-#gmap .bar input{flex:1}#gmap .bar button{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);
+#gmap.film{display:flex;top:auto;background:transparent;pointer-events:none}#gmap.film svg{display:none}
+#gmap.film .bar{pointer-events:auto;background:var(--panel)}#gmap .bar input{flex:1}#gmap .bar button{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);
 background:var(--panel);color:var(--fg);font:inherit;cursor:pointer}#gmap .what{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}`;
 document.head.appendChild(gmStyle);
 const gm=document.createElement('div'); gm.id='gmap';
@@ -82,7 +84,9 @@ function gPaint(s){
     g.setAttribute('class',base+(gAlive(b,s)?'':gBorn(b,s)?' gone':' unborn')+(touched[i]?' '+touched[i]:''));});
   gWhere.textContent=`${s+1} / ${LV.steps.length} · ${String(LV.steps[s]).slice(0,10)}`;
   const n=(LV.touched[s]||[]).length; gWhat.textContent=n?`${n} box${n===1?'':'es'} touched`:'';
+  gHear.forEach(f=>f(s));
 }
+const gHear=[];
 function gPick(i){
   const b=LV.boxes[i];
   if(typeof N!=='undefined'&&N[b.key]){gOpen(false); window.DS_VIEW&&DS_VIEW.frameAny([b.key]); window.dsViewer&&dsViewer.select(b.key); return;}
@@ -96,11 +100,13 @@ gPlayBtn.onclick=()=>{if(gTimer){gStop();return;} if(+gRange.value>=LV.steps.len
 gRange.oninput=()=>{gStop();gPaint(+gRange.value);};
 const gBtn=document.createElement('button'); gBtn.id='gmapbtn'; gBtn.textContent='map'; gBtn.setAttribute('aria-pressed','false');
 gBtn.title='every box the design ever held, over its history';
-function gOpen(on){gm.classList.toggle('open',on); gBtn.setAttribute('aria-pressed',String(on)); if(on) gLayout(); else gStop();}
+function gOpen(on){gm.classList.remove('film'); gm.classList.toggle('open',on); gBtn.setAttribute('aria-pressed',String(on)); if(on) gLayout(); else gStop();}
+// the bar alone, over the scene: another mode walks the steps on it (the replay)
+function gFilm(on){gOpen(false); gm.classList.toggle('film',on); gm.classList.toggle('open',on); if(on) gPaint(+gRange.value);}
 gBtn.onclick=()=>gOpen(!gm.classList.contains('open'));
 const gIso=document.getElementById('iso'); if(gIso) gIso.after(gBtn); else document.body.appendChild(gBtn);
 window.addEventListener('resize',()=>{if(gm.classList.contains('open')) gLayout();});
 gRange.value=String(LV.steps.length-1);
-window.dsMap={go:gGo, open:gOpen, steps:LV.steps.length};
+window.dsMap={go:gGo, open:gOpen, film:gFilm, onStep:f=>gHear.push(f), step:()=>+gRange.value, steps:LV.steps.length};
 if(new URLSearchParams(location.search).has('map')) gOpen(true);
 }

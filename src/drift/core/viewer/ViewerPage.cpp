@@ -67,20 +67,21 @@ std::string ViewerPage::page(const drift::core::scene::SceneDocument& document, 
     out_sink.endRecord();
     drawn = "const DRAWINGS='" + drift::core::format::common::Packing::pack(out_sink.result()) + "';\n";
   }
-  // a page given a timeline's box lives carries the global map, inside the viewer's code, and the lives packed beside
-  // the scene; any other page is written as it was (DS-1082)
+  // a page given a timeline's box lives carries the global map and the replay, inside the viewer's code, and the lives
+  // packed beside the scene; any other page is written as it was (DS-1082)
   if (!lives.empty()) {
     const size_t end = code.rfind("})();");
-    if (end != std::string::npos) code.insert(end, Assets::globalmap() + "\n");
+    if (end != std::string::npos) code.insert(end, Assets::globalmap() + "\n" + Assets::film() + "\n");
     drawn += "const LIVES='" + drift::core::format::common::Packing::pack(lives) + "';\n";
   }
   // a page given what changed carries the delta's mode, after every other mode, and the overlay packed beside the
-  // scene (DS-1081); a page given none is written as it was
-  if (!delta.empty()) {
+  // scene (DS-1081); the replay draws through that mode too, so a page given box lives carries it without an overlay;
+  // a page given neither is written as it was
+  if (!delta.empty() || !lives.empty()) {
     const size_t end = code.rfind("})();");
     if (end != std::string::npos) code.insert(end, Assets::delta() + "\n");
-    drawn += "const DELTA='" + drift::core::format::common::Packing::pack(delta) + "';\n";
   }
+  if (!delta.empty()) drawn += "const DELTA='" + drift::core::format::common::Packing::pack(delta) + "';\n";
   const size_t codeFrom = out.find(open, out.find("<body>")), codeTo = out.rfind(close);
   const std::string inflate =
       "const inflate=async p=>new Response(new Blob([Uint8Array.from(atob(p),c=>c.charCodeAt(0))]).stream()"
