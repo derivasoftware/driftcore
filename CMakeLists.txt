@@ -272,6 +272,20 @@ if(DRIFTCORE_BUILD_TESTS)
       set_tests_properties(${test_name} PROPERTIES RUN_SERIAL TRUE)
     endif()
   endforeach()
+  # the viewer's own code, run by node (DS-1097): the parts of viewer/ that decide, over scenes the core writes; vitest
+  # comes from the package.json at the root (npm ci). No node: the test fails rather than vanish, so a runner without it
+  # is noticed, as in ds
+  find_program(DRIFTCORE_NODE node)
+  if(DRIFTCORE_NODE)
+    add_test(
+      NAME viewer_js
+      COMMAND ${DRIFTCORE_NODE} ${CMAKE_CURRENT_SOURCE_DIR}/node_modules/vitest/vitest.mjs run
+              ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/viewer
+      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    set_tests_properties(viewer_js PROPERTIES ENVIRONMENT "ROOT=${CMAKE_CURRENT_SOURCE_DIR}")
+  else()
+    add_test(NAME viewer_js COMMAND ${CMAKE_COMMAND} -E false)
+  endif()
   # libFuzzer targets, clang only, opt-in: the memory module's property drivers (MEMORY-TEST-CATALOGUE.md §8, P2), and
   # what reads a user's file: the parser in sketch, and a render-IR document drawn (DS-805). The libraries they run are
   # instrumented too, or the fuzzer sees no path and the sanitizers no access inside them.

@@ -25,7 +25,9 @@ driftspec = ["design"]
 cpp = ["src", "include"]
 python = ["python"]
 
-# GoogleTest executables named test_*, under tests/unit/<package>/ and tests/integration/<package>/.
+# GoogleTest executables named test_*, under tests/unit/<package>/ and tests/integration/<package>/; the viewer's own
+# code runs on vitest, over scenes the core writes (DS-1097).
 [tests]
 gtest = ["tests"]
 pytest = ["tests"]
+vitest = ["tests/integration/viewer"]

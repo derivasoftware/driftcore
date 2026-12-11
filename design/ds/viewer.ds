@@ -37,6 +37,134 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01530-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: The viewer shall read a tool's compact scene back as named records, and replay each tour by following the behaviour each call goes on into as the tool says
+    text:
+      The scene's records come as arrays whose columns the scene's fields name, nodes and behaviours named by their
+      index; the viewer reads them back as records with every index replaced by the identity it names, and reads a
+      scene of another version as it comes. A tour is a behaviour expanded: each call is a step one level below the
+      behaviour that makes it, goes on into the behaviour the tool names for it, and its answer comes back from
+      there; a call that goes on into nothing stops at its step. A named path is a tour of its own.
+    rationale:
+      DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
+      code in a viewer-js job of its own. The decoding and the tours were tested only through ds; here they are
+      tested over a scene the core writes itself, the shop, kept as a fixture equal to what SceneDescription writes.
+    verification VER-01531-1 {
+      status: draft
+      title: Integration tests confirm the viewer reads the shop the core describes back as named records and replays its checkout into the card's charge and back, and its declined path alone; the fixture equals what the core writes
+      method: test
+      tests:
+        tests/integration/viewer/scene.test.ts::its records come back named by their columns, and what an index named by its identity
+        tests/integration/viewer/scene.test.ts::a scene of another version is read as it comes
+        tests/integration/viewer/scene.test.ts::a call goes on into the behaviour the tool says, one level deeper, and its answer comes back
+        tests/integration/viewer/scene.test.ts::a call that goes on into nothing stops there, and a named path is a tour of its own
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheViewerTestsSceneIsWhatTheCoreWrites
+    }
+  }
+
+  requirement REQ-01532-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: The walkthroughs' mode shall read each walkthrough as its steps in the order written, each with its diagram by name, what it lights by identity and the behaviour it replays
+    text:
+      A scene's walkthroughs come as records like the rest; the walkthroughs' mode reads each one with its name, its
+      title and its steps in the order written, and each step with its title, its diagram by name, what it focuses,
+      lights and stands at by identity, its text, and the behaviour it replays named as the tours name it, none when
+      it replays none. A scene with no walkthrough has none to play.
+    rationale:
+      DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
+      code in a viewer-js job of its own.
+    verification VER-01533-1 {
+      status: draft
+      title: Integration tests confirm the walkthroughs' mode reads the shop's walkthrough step by step, names the behaviour a step replays as the tours do, and finds none in a scene without one
+      method: test
+      tests:
+        tests/integration/viewer/walkthroughs.test.ts::each step comes with its diagram by name and what it lights by identity, in the order written
+        tests/integration/viewer/walkthroughs.test.ts::a step that replays a behaviour names it as the tours do; one that replays none names none
+        tests/integration/viewer/walkthroughs.test.ts::a scene with no walkthrough has none to play
+    }
+  }
+
+  requirement REQ-01534-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: The viewer's map shall draw at rest only inheritance, every other relation kind turned on by the reader and kept for the reader
+    text:
+      At rest the map draws what inherits and what realises and no other relation. The reader turns any relation kind
+      on or off from a list of every kind, each with a stroke of its own; the choice is kept, and a choice that
+      cannot be read is no choice. Across two boxes in structure a relation that does not inherit is drawn as the
+      boxes' dependency.
+    rationale:
+      DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
+      code in a viewer-js job of its own. The same behaviour stays approved in driftspec as REQ-00335-1, verified
+      there end to end on the page ds writes.
+    verification VER-01535-1 {
+      status: draft
+      title: Integration tests confirm the map draws inheritance alone until a kind is turned on, keeps the reader's choice, lists every kind with a stroke of its own, and draws a relation across two boxes in structure as their dependency
+      method: test
+      tests:
+        tests/integration/viewer/relations.test.ts::inheritance alone until the reader turns a kind on
+        tests/integration/viewer/relations.test.ts::a choice is kept as the list of the kinds on, inheritance included
+        tests/integration/viewer/relations.test.ts::every relation the map can draw is in the list, each drawn in a style of its own
+        tests/integration/viewer/relations.test.ts::across two boxes in structure a relation is drawn as their dependency, unless it inherits; elsewhere as itself
+    }
+  }
+
+  requirement REQ-01536-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: A drawing shall rest the same on every page that shows it: each relation by its kind, quiet when it touches a class unless it inherits, its tips in the colour of the card they touch at three quarters of their size
+    text:
+      The script every page shows a drawing with decides from an edge's classes and the classes of the boxes at its
+      ends what kind the relation is and whether it waits to be asked: one that touches a class or a closed box does,
+      unless it inherits; one between interfaces, or with ends the drawing does not hold, stays. A tip wears the
+      colour of the kind of card it touches, a package keeping it as drawn, and is drawn at three quarters of the
+      width written, a width not written taken as 12.
+    rationale:
+      DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
+      code in a viewer-js job of its own. driftspec keeps its tests of the same over the drawings ds writes
+      (REQ-00320-1).
+    verification VER-01537-1 {
+      status: draft
+      title: Integration tests confirm the script decides each relation's kind and rest, and each tip's colour and size, from the classes a drawing carries
+      method: test
+      tests:
+        tests/integration/viewer/drawings.test.ts::each relation says its kind, and one that touches a class waits to be asked unless it inherits
+        tests/integration/viewer/drawings.test.ts::a tip wears the colour of the kind of card it touches and is drawn at three quarters of its size
+    }
+  }
+
+  requirement REQ-01538-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: The viewer's map shall join a class to a base above it with a trunk only when no box lies in its way, and route the line round the boxes otherwise
+    text:
+      A class whose base sits above it is joined to the base by a trunk: up from the class, across at most half the
+      gap, up into the base, one triangle on the base. When a leg of that trunk would run through a box between them,
+      the line is routed round the boxes, as the map's other lines are; a box beside the trunk, or one it only
+      touches, leaves it a trunk.
+    rationale:
+      DS-1090, DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the
+      viewer's own code in a viewer-js job of its own. driftspec keeps the design-wide check under its draft
+      REQ-01504-1.
+    verification VER-01539-1 {
+      status: draft
+      title: Integration tests confirm the trunk over hand-placed boxes: drawn with nothing in its way, refused with a box on any of its legs, kept beside a box it only touches
+      method: test
+      tests:
+        tests/integration/viewer/trunks.test.ts::with nothing between them, the line is the trunk: up, across at most half the gap, up into the base
+        tests/integration/viewer/trunks.test.ts::a box in its way, on any of its three legs, leaves no trunk: the line is routed round the boxes
+        tests/integration/viewer/trunks.test.ts::a box beside the trunk, or one it only touches, leaves it a trunk
+    }
+  }
+
   module scene {
     dataclass Node {
       @requirement REQ-01315-1
@@ -239,6 +367,11 @@ package driftcore@drift {
     // the viewer's files, compiled in from viewer/
     class Assets {
       @requirement REQ-01315-1
+      @requirement REQ-01530-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01532-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01534-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01536-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01538-1   // the viewer's own code, tested by viewer-js (DS-1097)
       + static page() -> std::string
       + static walk() -> std::string
       + static drawings() -> std::string
