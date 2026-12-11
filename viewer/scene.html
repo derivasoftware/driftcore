@@ -438,9 +438,22 @@ function arrow(x,y,a,col){const s=8*TIP; ctx.fillStyle=col; ctx.beginPath(); ctx
 function openArrow(x,y,a,col){const s=9*TIP; ctx.strokeStyle=col; ctx.beginPath(); ctx.moveTo(x-s*Math.cos(a-.45),y-s*Math.sin(a-.45)); ctx.lineTo(x,y); ctx.lineTo(x-s*Math.cos(a+.45),y-s*Math.sin(a+.45)); ctx.stroke();}
 function triangle(x,y,a,col){const s=12*TIP; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-s*Math.cos(a-.45),y-s*Math.sin(a-.45)); ctx.lineTo(x-s*Math.cos(a+.45),y-s*Math.sin(a+.45)); ctx.closePath(); ctx.fillStyle=K.panel; ctx.fill(); ctx.strokeStyle=col; ctx.stroke();}
 function diamond(x,y,a,col,hollow){ctx.save(); ctx.translate(x,y); ctx.rotate(a); ctx.scale(TIP,TIP); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(7,-4.5); ctx.lineTo(14,0); ctx.lineTo(7,4.5); ctx.closePath(); ctx.fillStyle=hollow?K.panel:col; ctx.fill(); ctx.strokeStyle=col; ctx.stroke(); ctx.restore();}
-// a base above what inherits from it: a trunk in right angles, one triangle on the base
+// ---- a trunk, decided (tests/integration/viewer runs this part as it is: keep it free of the page) ----
+// a base above what inherits from it: a trunk in right angles, up from the child, across, up into the base, in world
+// units; a trunk that would run through a box in between is none, and the line goes round the boxes instead (DS-1090)
+function trunkPath(A,B,boxes){const x1=A.x+A.w/2, y1=A.y, x2=B.x+B.w/2, y2=B.y+B.h, ym=y2+Math.min((y1-y2)/2,22);
+  const pts=[[x1,y1],[x1,ym],[x2,ym],[x2,y2]];
+  const through=(o,[ax,ay],[bx,by])=>ax===bx?o.x<ax&&ax<o.x+o.w&&Math.min(ay,by)<o.y+o.h&&o.y<Math.max(ay,by)
+    :o.y<ay&&ay<o.y+o.h&&Math.min(ax,bx)<o.x+o.w&&o.x<Math.max(ax,bx);
+  for(let i=0;i+1<pts.length;i++) if(boxes.some(o=>through(o,pts[i],pts[i+1]))) return null;
+  return pts;}
+// ---- a trunk, decided: end ----
+// the trunk on screen, one triangle on the base; decided once per layout, as routes are
 function trunk(g,emph,st){const a=scr(g.A), b=scr(g.B); if(b.y+b.h>a.y-4) return null;
-  const x1=a.x+a.w/2, y1=a.y, x2=b.x+b.w/2, y2=b.y+b.h, ym=y2+Math.min((y1-y2)/2,22*cam.s);
+  const A=g.A, B=g.B, key='trunk>'+A.id+'>'+B.id+'>'+[A.x,A.y,A.w,A.h,B.x,B.y,B.w,B.h].map(Math.round).join(',')+(showPriv?'':'L');
+  if(!ROUTES.has(key)) ROUTES.set(key,trunkPath(A,B,obstaclesFor(A,B)));
+  const P=ROUTES.get(key); if(!P) return null;
+  const x1=sx(P[0][0]), y1=sy(P[0][1]), x2=sx(P[3][0]), y2=sy(P[3][1]), ym=sy(P[1][1]);
   if(Math.max(x1,x2)<-300||Math.min(x1,x2)>W+300||y1<-300||y2>H+300) return {pts:[]};
   const col=st.muted?K.muted:K.rule; ctx.globalAlpha=emph?1:.75; ctx.strokeStyle=col; ctx.lineWidth=emph?1.5:1; ctx.setLineDash(st.dash);
   const tri=12; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1,ym); ctx.lineTo(x2,ym); ctx.lineTo(x2,y2+tri); ctx.stroke(); ctx.setLineDash([]);
