@@ -11,6 +11,7 @@
 
 #include "drift/core/delta/Between.hpp"
 #include "drift/core/delta/History.hpp"
+#include "drift/core/delta/Lives.hpp"
 #include "drift/core/delta/Ladder.hpp"
 #include "drift/core/delta/Rule.hpp"
 #include "drift/core/delta/Patch.hpp"
@@ -52,6 +53,10 @@ class Timeline {
   /// through the pairs to the key's first one and on under every later one (Matched). A key freed and written again
   /// later is read as the same entity: the history of an older key paired into it comes along.
   History history(std::string_view key) const;
+  /// When each box lived (DS-1082): a box is an entity of one of the kinds given, followed across the ladder's pairs as
+  /// its history is; and, step by step, the boxes the step touched, a member's change lighting its box. One walk of
+  /// the steps it holds; no version is written out.
+  Lives lives(const std::vector<std::string>& boxKinds) const;
   /// What it holds, in bytes: its names, its patches, its revisions and the last version, kept as ids to take the next
   /// patch from.
   std::size_t bytes() const noexcept;

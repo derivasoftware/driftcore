@@ -70,6 +70,9 @@ class Patch {
   std::uint32_t writtenOf(std::uint32_t key) const noexcept;
   /// Whether the later version holds the key no more.
   bool isRemoved(std::uint32_t key) const noexcept;
+  /// The keys only the earlier version holds, as ids in ascending order.
+  std::uint32_t removedKeys() const noexcept { return removed_.size(); }
+  std::uint32_t removedKey(std::uint32_t i) const { return removed_[i]; }
 
  private:
   using Record = std::vector<std::uint32_t>;  // a relation's or a finding's texts as ids, to count and order them

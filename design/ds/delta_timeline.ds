@@ -132,6 +132,33 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-01317-1 {
+      tags: delta, timeline, viewer
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall give when each box of a model lived over a timeline and which boxes each step touched, in one walk of the steps it holds
+      text:
+        Given the kinds a tool calls boxes, a timeline gives the union of every version's boxes, one per lineage: a box
+        the ladder paired across a rename or a revision stays one box, under its last key. Each box carries its kind,
+        the box it was last inside, its weight (the most members it held at any step, plus one) and the steps it
+        lived as [from, to) spans; a box removed and written again has two spans. Each step names the boxes it
+        touched with the strongest of what happened to the box or to a member that is no box: removed, added,
+        matched, changed, moved. It is taken in one walk of the patches the timeline holds, no version written out,
+        and written as one JSON record (boxes, steps, touched). The core names no box kind.
+      rationale:
+        Owner via code-f3, 2026-12-11 (roadmap §3.3 and step 9): the replay sketch's global map walked every version a
+        second time to learn when each box lived; from the timeline it is an interval query. The sketch's two lineage
+        heuristics (a same-name successor, a dead container following its children) are not carried: the ladder pairs.
+      verification VER-01317-1 {
+        status: draft
+        @requirement REQ-01317-1
+        title: An integration test confirms a generated timeline's box lives match every version written whole, step by step, and a box renamed under the ladder is one box
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.ABoxesLivesMatchEveryVersionWrittenWhole
+      }
+    }
+
     constraint CST-01313-1 {
       tags: delta, timeline, performance
       status: draft
@@ -203,6 +230,8 @@ package driftcore@drift {
       + valuesOf(i: std::uint32_t, earlier: std::vector<std::pair<std::uint32_t, std::uint32_t>>) -> std::vector<std::pair<std::uint32_t, std::uint32_t>> fails InvalidArgument
       + writtenOf(key: std::uint32_t) -> std::uint32_t        // a walk of what it writes
       + isRemoved(key: std::uint32_t) -> bool
+      + removedKeys() -> std::uint32_t                          // the keys only the earlier holds, ascending
+      + removedKey(i: std::uint32_t) -> std::uint32_t
       - static words(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings, out_patch: Patch) -> void
       - static entities(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings, out_patch: Patch) -> void
       - static relations(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, out_names: driftcore@drift@core::memory::Strings, out_patch: Patch) -> void
@@ -294,12 +323,42 @@ package driftcore@drift {
     }
 
     // The versions of a model as patches from nothing, every text once.
+    class Lives {
+      @requirement REQ-01317-1
+      - key_: std::vector<std::string>                 // a box's key at its last step
+      - kind_: std::vector<std::string>
+      - parent_: std::vector<std::uint32_t>            // the box it was last inside; none() at the top
+      - weight_: std::vector<std::uint32_t>            // the most members it held, plus one
+      - spanEnd_: std::vector<std::uint32_t>           // box b's [from, to) spans end here
+      - spanFrom_: std::vector<std::uint32_t>
+      - spanTo_: std::vector<std::uint32_t>
+      - revision_: std::vector<std::string>            // each step's first revision
+      - touchEnd_: std::vector<std::uint32_t>          // step s's touched boxes end here
+      - touchBox_: std::vector<std::uint32_t>
+      - touchHow_: std::vector<Happened>
+      + static none() -> std::uint32_t
+      + boxes() -> std::uint32_t
+      + key(box: std::uint32_t) -> std::string_view
+      + kind(box: std::uint32_t) -> std::string_view
+      + parent(box: std::uint32_t) -> std::uint32_t
+      + weight(box: std::uint32_t) -> std::uint32_t
+      + spans(box: std::uint32_t) -> std::vector<std::pair<std::uint32_t, std::uint32_t>>
+      + aliveAt(box: std::uint32_t, step: std::uint32_t) -> bool
+      + steps() -> std::uint32_t
+      + revision(step: std::uint32_t) -> std::string_view
+      + touched(step: std::uint32_t) -> std::vector<std::pair<std::uint32_t, Happened>>
+      + write(out_sink: driftcore@drift@core::emit::ISink) -> void   // boxes, steps, touched
+      + static strength(happened: Happened) -> int        // removed, added, matched, changed, moved
+      + static nameOf(happened: Happened) -> std::string_view
+    }
+
     class Timeline {
       @requirement REQ-01309-1
       @requirement REQ-01310-1
       @requirement REQ-01311-1
       @requirement REQ-01312-1
       @requirement REQ-01314-1
+      @requirement REQ-01317-1
       @constraint CST-01313-1
       - names_: driftcore@drift@core::memory::Strings
       - steps_: std::vector<Patch>                  // step 0 moves nothing to the first version
@@ -321,6 +380,7 @@ package driftcore@drift {
       + at(step: std::uint32_t) -> driftcore@drift@core::facts::FactBase fails InvalidArgument
       + between(earlier: std::uint32_t, later: std::uint32_t) -> Between fails InvalidArgument
       + history(key: std::string_view) -> History
+      + lives(boxKinds: std::vector<std::string>) -> Lives   // one walk of the steps; no version written out
       + bytes() -> std::size_t                      // names, patches, revisions and the last version
       - changed(words: std::vector<FieldWord>, kindBefore: std::uint32_t, parentBefore: std::uint32_t, before: Values, kindAfter: std::uint32_t, parentAfter: std::uint32_t, after: Values, out_moved: bool) -> std::vector<std::string>
       - static cosmetic(words: std::vector<FieldWord>, kind: std::uint32_t, field: std::uint32_t) -> bool

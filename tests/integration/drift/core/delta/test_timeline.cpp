@@ -371,4 +371,59 @@ TEST(TestTimeline, AKeysHistoryGoesOnUnderTheKeyTheLadderPairsItWith) {
   EXPECT_EQ(asWritten.history("shop::REQ-00004-1").events.back().happened, Happened::Removed);
 }
 
+/// Version n of a churning model: three packages; the classes 0 to 39 + n, but those with e % 7 == n % 7, so each step
+/// removes some classes and writes others again; each class with e % 3 methods, and the class's title naming n % 5.
+FactBase churning(std::uint32_t n) {
+  FactBase facts;
+  facts.kind("package", Perspective::Static, Containment::Keyed);
+  facts.kind("class", Perspective::Static, Containment::Keyed);
+  facts.kind("method", Perspective::Static, Containment::Keyed);
+  facts.field("class", "title", FieldClass::Prose);
+  for (std::uint32_t p = 0; p < 3; ++p) facts.entity("pkg" + std::to_string(p), "package", "");
+  for (std::uint32_t e = 0; e < 40 + n; ++e) {
+    if (e % 7 == n % 7) continue;
+    const std::string key = "pkg" + std::to_string(e % 3) + "::Class" + std::to_string(e);
+    facts.entity(key, "class", "pkg" + std::to_string(e % 3));
+    facts.value(key, "title", "class " + std::to_string(e) + (e % 5 == n % 5 ? ", touched" : ""));
+    for (std::uint32_t m = 0; m < e % 3; ++m) facts.entity(key + "::m" + std::to_string(m), "method", key);
+  }
+  facts.seal();
+  return facts;
+}
+
+TEST(TestTimeline, ABoxesLivesMatchEveryVersionWrittenWhole) {
+  Timeline timeline;
+  for (std::uint32_t n = 0; n < 30; ++n) timeline.append("r" + std::to_string(n), churning(n));
+  const auto lives = timeline.lives({"package", "class"});
+  ASSERT_EQ(lives.steps(), timeline.steps());
+  for (std::uint32_t step = 0; step < timeline.steps(); ++step) {
+    const FactBase version = timeline.at(step);
+    std::vector<std::string> held, alive;
+    for (std::uint32_t e = 0; e < version.entities(); ++e)
+      if (version.kindName(version.kindOf(e)) != "method") held.emplace_back(version.key(e));
+    for (std::uint32_t box = 0; box < lives.boxes(); ++box)
+      if (lives.aliveAt(box, step)) alive.emplace_back(lives.key(box));
+    std::sort(held.begin(), held.end());
+    std::sort(alive.begin(), alive.end());
+    EXPECT_EQ(alive, held) << "step " << step;
+  }
+  for (std::uint32_t box = 0; box < lives.boxes(); ++box)
+    if (lives.key(box) == "pkg2::Class5") {  // two methods, plus one
+      EXPECT_EQ(lives.weight(box), 3u);
+      EXPECT_EQ(lives.kind(box), "class");
+      EXPECT_EQ(lives.key(lives.parent(box)), "pkg2");
+    }
+
+  const LineageHints hints;
+  const auto executor = drift::core::exec::ExecutorFactory::of(1);
+  const Ladder ladder(*executor, hints);
+  Timeline renamed(ladder);
+  renamed.append("r0", revised("shop::REQ-00004-1", "The cart shall total", "draft", "shop::Cart"));
+  renamed.append("r1", revised("shop::REQ-00004-1", "The cart shall total", "draft", "shop::Basket"));
+  const auto boxes = renamed.lives({"package", "class"});
+  ASSERT_EQ(boxes.boxes(), 2u);  // shop, and Cart that became Basket
+  EXPECT_EQ(boxes.key(1), "shop::Basket");
+  EXPECT_TRUE(boxes.aliveAt(1, 0) && boxes.aliveAt(1, 1));
+}
+
 }  // namespace
