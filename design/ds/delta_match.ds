@@ -23,7 +23,8 @@ package driftcore@drift {
         the version after, each entity in one pair at most. Each pair names its level (1 identity, 2 anchors and
         propagation, 3 lineage), its rule (key, aligned, content, carried, neighbours or lineage), its evidence in words,
         and whether it is proposed: taken on evidence thin enough that a person confirms it. The keys of each side in no
-        pair are listed, sorted; the pairs are sorted by the key before, and each side's key finds its partner.
+        pair are listed, sorted; the pairs are sorted by the key before, and each side's key finds its partner. It is written through emit as one
+        document every tool prints the same: the pairs in order, each with what found it, then the unpaired keys of each side.
       rationale:
         Owner, 2026-12-11 (DS-1037, step 3 of driftcore-delta-roadmap.md): the delta of every drift tool starts from which
         element is which; a pair without its reason cannot be reviewed, and decision 8 keeps weak matches for a human.
@@ -190,6 +191,7 @@ package driftcore@drift {
       + afterOf(before: std::string_view) -> std::optional<std::string_view>
       + beforeOf(after: std::string_view) -> std::optional<std::string_view>
       + proposed() -> std::uint32_t
+      + emit(sink: driftcore@drift@core::emit::ISink) -> void
     }
 
     // what only the tool knows; pure, asked from any thread

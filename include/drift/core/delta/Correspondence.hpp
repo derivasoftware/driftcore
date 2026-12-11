@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "drift/core/delta/Pair.hpp"
+#include "drift/core/emit/Sink.hpp"
 
 namespace drift {
 namespace core {
@@ -26,6 +27,9 @@ class Correspondence {
   std::optional<std::string_view> afterOf(std::string_view before) const;   ///< none when unpaired
   std::optional<std::string_view> beforeOf(std::string_view after) const;   ///< none when unpaired
   std::uint32_t proposed() const noexcept;                                   ///< how many pairs wait for a person
+  /// Written as one record: the pairs in order, each with its after, before, evidence, level, proposed and rule, then
+  /// the unpaired keys of each side; fields by name, as ModelDelta writes its own.
+  void emit(drift::core::emit::ISink& sink) const;
 
  private:
   std::vector<Pair> pairs_;                    // sorted by before

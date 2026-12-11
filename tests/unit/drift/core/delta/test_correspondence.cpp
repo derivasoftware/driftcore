@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "drift/core/delta/Correspondence.hpp"
+#include "drift/core/emit/SinkFactory.hpp"
 
 namespace {
 
@@ -49,6 +50,16 @@ TEST(TestCorrespondence, FindsEachSidesPartnerAndNoneForAnUnpairedKey) {
 TEST(TestCorrespondence, CountsTheProposedPairs) {
   EXPECT_EQ(sample().proposed(), 1u);
   EXPECT_EQ(Correspondence({}, {}, {}).proposed(), 0u);
+}
+
+/// Written as one record: the pairs in order with what found each, then each side's unpaired keys, fields by name
+/// (REQ-01470-1).
+TEST(TestCorrespondence, WritesItselfAsOneDocument) {
+  const auto sink = drift::core::emit::SinkFactory::json(false);
+  Correspondence({Pair{"a", "z", 1, Rule::Key, "same key", false}}, {"p"}, {}).emit(*sink);
+  EXPECT_EQ(sink->result(),
+            R"({"pairs":[{"after":"z","before":"a","evidence":"same key","level":1,"proposed":false,"rule":"key"}],)"
+            R"("unpaired":{"after":[],"before":["p"]}})");
 }
 
 }  // namespace

@@ -11,6 +11,7 @@
 #include "drift/core/delta/Correspondence.hpp"
 #include "drift/core/delta/Ladder.hpp"
 #include "drift/core/delta/NoHints.hpp"
+#include "drift/core/emit/SinkFactory.hpp"
 #include "drift/core/exec/ExecutorFactory.hpp"
 #include "drift/core/facts/FactBase.hpp"
 
@@ -125,6 +126,13 @@ TEST(TestLadder, ACorrespondenceSaysWhatFoundEachPairAndListsTheUnpaired) {
   EXPECT_EQ(c.beforeOf("shop::Voucher"), std::nullopt);
   EXPECT_TRUE(std::is_sorted(c.pairs().begin(), c.pairs().end(),
                              [](const auto& x, const auto& y) { return x.before < y.before; }));
+  // the same, written: every tool prints this document
+  const auto sink = drift::core::emit::SinkFactory::json(false);
+  c.emit(*sink);
+  const std::string json = sink->result();
+  EXPECT_NE(json.find(R"({"after":"shop::Till","before":"shop::Till","evidence":"same key","level":1,"proposed":false,"rule":"key"})"),
+            std::string::npos);
+  EXPECT_NE(json.find(R"("unpaired":{"after":["shop::Voucher"],"before":["shop::Coupon"]})"), std::string::npos) << json;
 }
 
 /// Equal keys pair at the first level; a message inserted in a sequence shifts the positional keys after it, and the

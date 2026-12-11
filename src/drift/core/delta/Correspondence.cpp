@@ -36,6 +36,30 @@ std::optional<std::string_view> Correspondence::beforeOf(std::string_view after)
   return std::string_view(pairs_[*it].before);
 }
 
+void Correspondence::emit(drift::core::emit::ISink& sink) const {
+  sink.beginRecord();
+  sink.field("pairs").beginList();
+  for (const Pair& p : pairs_) {
+    sink.beginRecord();
+    sink.field("after").value(p.after);
+    sink.field("before").value(p.before);
+    sink.field("evidence").value(p.evidence);
+    sink.field("level").integer(p.level);
+    sink.field("proposed").boolean(p.proposed);
+    sink.field("rule").value(p.ruleName());
+    sink.endRecord();
+  }
+  sink.endList();
+  sink.field("unpaired").beginRecord();
+  for (const auto& [side, keys] : {std::pair{"after", &unpairedAfter_}, std::pair{"before", &unpairedBefore_}}) {
+    sink.field(side).beginList();
+    for (const std::string& key : *keys) sink.value(key);
+    sink.endList();
+  }
+  sink.endRecord();
+  sink.endRecord();
+}
+
 std::uint32_t Correspondence::proposed() const noexcept {
   return static_cast<std::uint32_t>(
       std::count_if(pairs_.begin(), pairs_.end(), [](const Pair& p) { return p.proposed; }));
