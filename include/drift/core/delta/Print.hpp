@@ -27,7 +27,7 @@ class Print {
   explicit Print(const drift::core::facts::FactBase& facts);
   /// What changed from `before` to `after`. Their texts are put into one id space (Strings::absorb), so the two compare
   /// by id in one pass; the lists come out in byte order of their keys. A finding is its code, subject and bound keys
-  /// (REQ-01481-1): the same one in other words or at another severity is changed; each has its cause (REQ-01480-1).
+  /// (REQ-01481-1): the same one in other words or at another severity is changed; each has its cause (REQ-01480-2).
   static ModelDelta diff(const Print& before, const Print& after);
   /// The same, with the findings of `before` read through the ladder's pairs (DS-1040): a finding whose subject or
   /// bound keys were renamed or carried, with the same code, follows them, neither gone nor new.

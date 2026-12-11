@@ -78,4 +78,19 @@ TEST(TestCorrespondence, SortsTheMergesByTheKeyAfterAndEachOnesKeysBefore) {
   EXPECT_TRUE(Correspondence({}, {}, {}).merges().empty());
 }
 
+/// A key before is followed to its pair's key after, or else to the one key after of the merge it is in; a key in no
+/// pair and no merge, or in a merge into several keys, is followed nowhere (REQ-01480-2, DS-1077).
+TEST(TestCorrespondence, FollowsAKeyThroughItsPairOrItsMerge) {
+  const Correspondence c({Pair{"a", "x", 1}}, {"u"}, {},
+                         {Merge{{"q", "p"}, {"z"}, Rule::Lifted, "", false}, Merge{{"m"}, {"s", "t"}, Rule::Lifted, "", false}});
+  EXPECT_EQ(c.followed("a"), std::optional<std::string_view>("x"));
+  EXPECT_EQ(c.followed("p"), std::optional<std::string_view>("z"));
+  EXPECT_EQ(c.followed("q"), std::optional<std::string_view>("z"));
+  EXPECT_EQ(c.followed("m"), std::nullopt);
+  EXPECT_EQ(c.followed("u"), std::nullopt);
+  EXPECT_EQ(c.afterOf("p"), std::nullopt);  // a merged key is in no pair
+  const Correspondence copy = c;           // the index holds rows, not views: a copy follows on its own
+  EXPECT_EQ(copy.followed("q"), std::optional<std::string_view>("z"));
+}
+
 }  // namespace

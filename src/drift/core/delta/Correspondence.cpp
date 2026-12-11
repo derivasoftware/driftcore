@@ -23,6 +23,11 @@ Correspondence::Correspondence(std::vector<Pair> pairs, std::vector<std::string>
   std::iota(byAfter_.begin(), byAfter_.end(), 0u);
   std::sort(byAfter_.begin(), byAfter_.end(),
             [this](std::uint32_t x, std::uint32_t y) { return pairs_[x].after < pairs_[y].after; });
+  for (std::uint32_t m = 0; m < merges_.size(); ++m)
+    for (std::uint32_t k = 0; k < merges_[m].before.size(); ++k) mergedBefore_.emplace_back(m, k);
+  std::sort(mergedBefore_.begin(), mergedBefore_.end(), [this](const auto& x, const auto& y) {
+    return merges_[x.first].before[x.second] < merges_[y.first].before[y.second];
+  });
 }
 
 std::optional<std::string_view> Correspondence::afterOf(std::string_view before) const {
@@ -37,6 +42,16 @@ std::optional<std::string_view> Correspondence::beforeOf(std::string_view after)
                              [this](std::uint32_t row, std::string_view k) { return pairs_[row].after < k; });
   if (it == byAfter_.end() || pairs_[*it].after != after) return std::nullopt;
   return std::string_view(pairs_[*it].before);
+}
+
+std::optional<std::string_view> Correspondence::followed(std::string_view before) const {
+  if (const auto paired = afterOf(before)) return paired;
+  auto it = std::lower_bound(mergedBefore_.begin(), mergedBefore_.end(), before,
+                             [this](const auto& row, std::string_view k) { return merges_[row.first].before[row.second] < k; });
+  if (it == mergedBefore_.end() || merges_[it->first].before[it->second] != before) return std::nullopt;
+  const Merge& merge = merges_[it->first];
+  if (merge.after.size() != 1) return std::nullopt;  // one entity become several: no single key to follow
+  return std::string_view(merge.after.front());
 }
 
 void Correspondence::emit(drift::core::emit::ISink& sink) const {

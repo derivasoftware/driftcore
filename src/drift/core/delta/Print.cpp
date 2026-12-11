@@ -169,7 +169,7 @@ ModelDelta Print::between(const Print& before, const Print& after, const Corresp
   if (correspondence != nullptr) {
     const auto carried = [&](NameId id) {
       if (id == none) return id;
-      const auto after = correspondence->afterOf(joint.view(id));
+      const auto after = correspondence->followed(joint.view(id));
       return after ? joint.intern(std::string(*after)) : id;
     };
     for (Finding& f : wasF) {
@@ -177,7 +177,7 @@ ModelDelta Print::between(const Print& before, const Print& after, const Corresp
       if (f[4] == none) continue;
       std::string bound;
       for (const std::string& key : split(joint.view(f[4]))) {
-        const auto after = correspondence->afterOf(key);
+        const auto after = correspondence->followed(key);
         append(bound, after ? std::string_view(*after) : std::string_view(key));
       }
       f[4] = joint.intern(bound);

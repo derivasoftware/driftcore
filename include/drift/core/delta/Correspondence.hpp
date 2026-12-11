@@ -5,6 +5,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "drift/core/delta/Merge.hpp"
@@ -30,6 +31,9 @@ class Correspondence {
   const std::vector<Merge>& merges() const noexcept { return merges_; }
   std::optional<std::string_view> afterOf(std::string_view before) const;   ///< none when unpaired
   std::optional<std::string_view> beforeOf(std::string_view after) const;   ///< none when unpaired
+  /// The key after that `before` became: its pair's, or else the merge's it is in when that merge's after holds one
+  /// key (DS-1077); none when it is in neither.
+  std::optional<std::string_view> followed(std::string_view before) const;
   std::uint32_t proposed() const noexcept;                                   ///< how many pairs wait for a person
   /// Written as one record: the pairs in order, each with its after, before, evidence, level, proposed and rule, then
   /// the unpaired keys of each side; fields by name, as ModelDelta writes its own.
@@ -41,6 +45,7 @@ class Correspondence {
   std::vector<std::string> unpairedBefore_;
   std::vector<std::string> unpairedAfter_;
   std::vector<Merge> merges_;                  // sorted by after
+  std::vector<std::pair<std::uint32_t, std::uint32_t>> mergedBefore_;  // (merge, key) rows sorted by the key before
 };
 
 }  // namespace delta

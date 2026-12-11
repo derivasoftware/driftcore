@@ -237,6 +237,7 @@ package driftcore@drift {
       - unpairedBefore_: std::vector<std::string>
       - unpairedAfter_: std::vector<std::string>
       - owns many merges_: std::vector<Merge>                   // sorted by after (REQ-01496-1)
+      - owns many mergedBefore_: std::vector<std::pair<std::uint32_t, std::uint32_t>>   // (merge, key) rows by the key before
       + Correspondence(pairs: std::vector<Pair>, unpairedBefore: std::vector<std::string>, unpairedAfter: std::vector<std::string>, merges: std::vector<Merge>)
       + pairs() -> std::vector<Pair>
       + unpairedBefore() -> std::vector<std::string>
@@ -244,6 +245,9 @@ package driftcore@drift {
       + merges() -> std::vector<Merge>
       + afterOf(before: std::string_view) -> std::optional<std::string_view>
       + beforeOf(after: std::string_view) -> std::optional<std::string_view>
+      + followed(before: std::string_view) -> std::optional<std::string_view> {   // its pair's, or its merge's one key after (DS-1077)
+        @requirement REQ-01480-2
+      }
       + proposed() -> std::uint32_t
       + emit(sink: driftcore@drift@core::emit::ISink) -> void
     }
