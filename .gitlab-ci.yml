@@ -113,6 +113,19 @@ wasm-syntax:
       emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DDRIFTCORE_BUILD_TESTS=OFF > /dev/null
       python3 tools/wasm_syntax.py build-wasm --jobs 2
 
+# The live session's Python (DS-1071), run with a tool of the tests' own: standard library only, so the runner's python3
+# is all it needs. ds's own live tests run it again through ds, in driftspec's pipeline.
+python-live:
+  stage: test
+  rules:
+    - if: $ARGOS_ON_DEMAND
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - python3 -m unittest discover -s tests/unit/drift_core/live -v
+    - python3 -m unittest discover -s tests/integration/drift_core/live -v
+
 # The evidence build (ci-templates' cpp-evidence): instrumented from outside by argos-test-gtest's helper, at
 # -O2 with a fixed profile path (DDEV-1564 and DDEV-1565, since 0.0.29), every test run once on its own, the
 # reach record handed to the gate. The plugin is asked for by name alone, as the fleet's packages are
