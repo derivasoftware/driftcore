@@ -176,8 +176,9 @@ package driftcore@drift {
       the change touched is marked added, changed (with its content fields), moved or removed; with the ladder, a
       key paired with another is renamed, or revised under the lineage rule, and keys merged into one are merged,
       each naming the keys it was, the rule and whether the pair waits for a person, instead of one gone and one
-      new. A renamed or revised entity whose content changed too carries those fields on the same mark, and each key
-      has one mark. A removed entity keeps its kind, parent and name from the version before. Relations added and removed,
+      new. A renamed or revised entity whose kind, parent or content changed too carries those on the same mark, read
+      from its own two versions, and each key has one mark; an entity that changed and moved is changed, its parent
+      among its fields. A removed entity keeps its kind, parent and name from the version before. Relations added and removed,
       findings added, changed and removed with their causes, and the histories of marked keys it is given come
       with it; the tick after counts the marks by mark and by perspective. It is written as one JSON document,
       keyed as the scene's nodes are, beside the scene and never inside it. The viewer's page given that document
@@ -201,6 +202,7 @@ package driftcore@drift {
         tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.EachEntityAChangeTouchedIsMarkedAndAPairIsOneEntity
         tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.ItIsWrittenAsOneDocumentWithTheHistoriesItIsGiven
         tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.ARenameThatAlsoChangedCarriesItsFieldsOnItsOneMark
+        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.APairsFieldsAreItsOwnAndAMoveThatAlsoChangedKeepsItsParent
         tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageGivenADeltaCarriesItsModeAndTheOverlay
     }
   }
@@ -432,7 +434,7 @@ package driftcore@drift {
       + emit(sink: driftcore@drift@core::emit::ISink) -> void
       + static perspectiveName(perspective: driftcore@drift@core::facts::Perspective) -> std::string
       - static entity(facts: driftcore@drift@core::facts::FactBase, key: std::string, mark: std::string) -> Mark
-      - static fieldsChanged(before: driftcore@drift@core::facts::FactBase, beforeKey: std::string, after: driftcore@drift@core::facts::FactBase, afterKey: std::string) -> std::vector<std::string>
+      - static fieldsChanged(before: driftcore@drift@core::facts::FactBase, beforeKey: std::string, after: driftcore@drift@core::facts::FactBase, afterKey: std::string, pairs: driftcore@drift@core::delta::Correspondence) -> std::vector<std::string>
       - static tick(sink: driftcore@drift@core::emit::ISink, tick: driftcore@drift@core::delta::Tick) -> void
       - static findings(sink: driftcore@drift@core::emit::ISink, findings: std::vector<driftcore@drift@core::delta::FindingChange>) -> void
       - static words(sink: driftcore@drift@core::emit::ISink, words: std::vector<std::string>) -> void

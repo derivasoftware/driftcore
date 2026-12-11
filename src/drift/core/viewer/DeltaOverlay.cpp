@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -38,7 +40,7 @@ DeltaOverlay DeltaOverlay::of(const FactBase& before, const FactBase& after, con
     for (const Pair& p : pairs->pairs()) {
       if (p.before == p.after) continue;
       Mark m = entity(after, p.after, p.rule == Rule::Lineage ? "revised" : "renamed");
-      m.fields = fieldsChanged(before, p.before, after, p.after);  // renamed and changed: both on its one mark
+      m.fields = fieldsChanged(before, p.before, after, p.after, *pairs);  // renamed and changed: both on its one mark
       m.was = {p.before};
       m.rule = std::string(p.ruleName());
       m.proposed = p.proposed;
@@ -58,10 +60,12 @@ DeltaOverlay DeltaOverlay::of(const FactBase& before, const FactBase& after, con
       for (const std::string& key : merge.before) removed.erase(key);
     }
   }
-  // one mark per key: a key the ladder paired or merged into that the delta also says changed or moved, as when two
-  // keys swap, keeps its pair's mark and gains the fields
+  // one mark per key. A key the ladder paired or merged into keeps its pair's mark and fields: what Print says of that
+  // key compares whatever held it before (two keys swapping), not the entity it now is. A key that changed and moved
+  // is changed, its parent one of its fields
   std::map<std::string, std::size_t> marked;
   for (std::size_t i = 0; i < out.marks_.size(); ++i) marked.emplace(out.marks_[i].key, i);
+  const std::size_t paired = out.marks_.size();
   const auto mark = [&](Mark m) {
     const auto at = marked.find(m.key);
     if (at == marked.end()) {
@@ -69,6 +73,7 @@ DeltaOverlay DeltaOverlay::of(const FactBase& before, const FactBase& after, con
       out.marks_.push_back(std::move(m));
       return;
     }
+    if (at->second < paired) return;
     std::vector<std::string>& fields = out.marks_[at->second].fields;
     for (std::string& f : m.fields)
       if (std::find(fields.begin(), fields.end(), f) == fields.end()) fields.push_back(std::move(f));
@@ -80,7 +85,11 @@ DeltaOverlay DeltaOverlay::of(const FactBase& before, const FactBase& after, con
     m.fields = change.fields;
     mark(std::move(m));
   }
-  for (const std::string& key : delta.moved) mark(entity(after, key, "moved"));
+  for (const std::string& key : delta.moved) {
+    Mark m = entity(after, key, "moved");
+    if (marked.count(key)) m.fields = {"parent"};  // changed and moved: changed, and its parent changed too
+    mark(std::move(m));
+  }
   for (const std::string& key : removed) mark(entity(before, key, "removed"));
   std::sort(out.marks_.begin(), out.marks_.end(), [](const Mark& a, const Mark& b) { return a.key < b.key; });
   for (const auto& [list, word] : {std::pair{&delta.relationsAdded, "added"}, std::pair{&delta.relationsRemoved, "removed"}})
@@ -116,13 +125,19 @@ Mark DeltaOverlay::entity(const FactBase& facts, const std::string& key, const s
   return m;
 }
 
-// the content fields whose text differs between a key in the version before and its pair in the version after, as
-// Print reads content (every field but the cosmetic ones); its name is the rename itself, so it is not one of them
+// what differs between a key in the version before and its pair in the version after, as Print reads an entity: its
+// kind, its parent (followed through the pairs, so a parent renamed with it is the same parent) and its content
+// fields (every field but the cosmetic ones); its name is the rename itself, so it is not one of them
 std::vector<std::string> DeltaOverlay::fieldsChanged(const FactBase& before, const std::string& beforeKey, const FactBase& after,
-                                                     const std::string& afterKey) {
+                                                     const std::string& afterKey, const drift::core::delta::Correspondence& pairs) {
   const std::uint32_t was = before.entityOf(beforeKey);
   const std::uint32_t is = after.entityOf(afterKey);
   if (was == FactBase::none() || is == FactBase::none()) return {};
+  std::vector<std::string> out;
+  if (before.kindName(before.kindOf(was)) != after.kindName(after.kindOf(is))) out.push_back("kind");
+  const std::string_view parentWas = before.parentKey(was);
+  const auto parentNow = parentWas.empty() ? std::optional<std::string_view>{} : pairs.followed(parentWas);
+  if (after.parentKey(is) != parentNow.value_or(parentWas)) out.push_back("parent");
   const auto content = [](const FactBase& facts, std::uint32_t row) {
     std::map<std::string, std::string> out;
     for (const auto& [field, text] : facts.values(row))
@@ -135,12 +150,12 @@ std::vector<std::string> DeltaOverlay::fieldsChanged(const FactBase& before, con
   std::set<std::string> names;
   for (const auto& [name, text] : a) names.insert(name);
   for (const auto& [name, text] : b) names.insert(name);
-  std::vector<std::string> out;
   for (const std::string& name : names) {
     const auto x = a.find(name);
     const auto y = b.find(name);
     if (x == a.end() || y == b.end() || x->second != y->second) out.push_back(name);
   }
+  std::sort(out.begin(), out.end());
   return out;
 }
 

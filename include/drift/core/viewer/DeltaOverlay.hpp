@@ -46,7 +46,8 @@ class DeltaOverlay {
  private:
   static Mark entity(const drift::core::facts::FactBase& facts, const std::string& key, const std::string& mark);
   static std::vector<std::string> fieldsChanged(const drift::core::facts::FactBase& before, const std::string& beforeKey,
-                                                const drift::core::facts::FactBase& after, const std::string& afterKey);
+                                                const drift::core::facts::FactBase& after, const std::string& afterKey,
+                                                const drift::core::delta::Correspondence& pairs);
   static void tick(drift::core::emit::ISink& sink, const drift::core::delta::Tick& tick);
   static void findings(drift::core::emit::ISink& sink, const std::vector<drift::core::delta::FindingChange>& findings);
   static void words(drift::core::emit::ISink& sink, const std::vector<std::string>& words);

@@ -171,7 +171,6 @@ TEST(TestDeltaOverlay, ItIsWrittenAsOneDocumentWithTheHistoriesItIsGiven) {
   EXPECT_TRUE(none.to().counts.empty());
 }
 
-
 /// A renamed entity whose content changed too carries both on its one mark, and every key is marked once: here A is
 /// renamed B with a new title and B renamed C as it was, so B is also a key the delta says changed (DS-1081, review
 /// of !133).
@@ -202,6 +201,52 @@ TEST(TestDeltaOverlay, ARenameThatAlsoChangedCarriesItsFieldsOnItsOneMark) {
   ASSERT_NE(c, nullptr);
   EXPECT_EQ(c->mark, "renamed");
   EXPECT_TRUE(c->fields.empty());
+}
+
+/// A pair's fields are what differs between its own two versions, never what Print says of its key, which compares
+/// whatever held that key before: a clean rename into a key another entity left carries none. A key that changed and
+/// moved is changed, with its parent among its fields; a pair whose kind or parent changed says so, a parent renamed
+/// with it being the same parent (DS-1081, review of !136).
+TEST(TestDeltaOverlay, APairsFieldsAreItsOwnAndAMoveThatAlsoChangedKeepsItsParent) {
+  const FactBase before = version({{"shop", "package", "", "shop", ""},
+                                   {"shop::A", "class", "shop", "A", "holds x"},
+                                   {"shop::B", "class", "shop", "B", "holds y"},
+                                   {"shop::Old", "class", "shop", "Old", ""},
+                                   {"shop::Old::f", "member", "shop::Old", "f", ""},
+                                   {"shop::P", "class", "shop", "P", ""},
+                                   {"shop::P::g", "member", "shop::P", "g", "one"},
+                                   {"shop::K", "class", "shop", "K", ""}},
+                                  {});
+  const FactBase after = version({{"shop", "package", "", "shop", ""},
+                                  {"shop::B", "class", "shop", "B", "holds x"},
+                                  {"shop::C", "class", "shop", "C", "holds y"},
+                                  {"shop::New", "class", "shop", "New", ""},
+                                  {"shop::New::f", "member", "shop::New", "f", ""},
+                                  {"shop::P", "class", "shop", "P", ""},
+                                  {"shop::Q", "class", "shop", "Q", ""},
+                                  {"shop::P::g", "member", "shop::Q", "g", "two"},
+                                  {"shop::L", "member", "shop", "L", ""}},
+                                 {});
+  const Correspondence pairs({Pair{"shop", "shop", 1}, Pair{"shop::A", "shop::B", 2, Rule::Content, "", false},
+                              Pair{"shop::B", "shop::C", 3, Rule::Content, "", false},
+                              Pair{"shop::Old", "shop::New", 4, Rule::Content, "", false},
+                              Pair{"shop::Old::f", "shop::New::f", 5, Rule::Content, "", false},
+                              Pair{"shop::K", "shop::L", 6, Rule::Content, "", false}},
+                             {}, {}, {});
+  const auto delta = Print::diff(Print(before), Print(after), pairs);
+  const DeltaOverlay overlay = DeltaOverlay::of(before, after, delta, &pairs, Tick{"aaa", "", "", ""}, Tick{"bbb", "", "", ""});
+
+  const auto fieldsOf = [&](const std::string& key) {
+    const Mark* m = markOf(overlay, key);
+    return m == nullptr ? std::vector<std::string>{"<none>"} : m->fields;
+  };
+  EXPECT_EQ(markOf(overlay, "shop::B")->mark, "renamed");
+  EXPECT_TRUE(fieldsOf("shop::B").empty());  // A as it was, under the key B left
+  EXPECT_TRUE(fieldsOf("shop::C").empty());
+  EXPECT_TRUE(fieldsOf("shop::New::f").empty());  // its parent renamed with it
+  EXPECT_EQ(fieldsOf("shop::L"), (std::vector<std::string>{"kind"}));
+  EXPECT_EQ(markOf(overlay, "shop::P::g")->mark, "changed");
+  EXPECT_EQ(fieldsOf("shop::P::g"), (std::vector<std::string>{"parent", "title"}));
 }
 
 }  // namespace
