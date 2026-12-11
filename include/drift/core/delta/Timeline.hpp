@@ -11,6 +11,8 @@
 
 #include "drift/core/delta/Between.hpp"
 #include "drift/core/delta/History.hpp"
+#include "drift/core/delta/Ladder.hpp"
+#include "drift/core/delta/Rule.hpp"
 #include "drift/core/delta/Patch.hpp"
 #include "drift/core/delta/Snapshot.hpp"
 #include "drift/core/facts/FactBase.hpp"
@@ -28,7 +30,11 @@ class Timeline {
  public:
   static constexpr std::uint32_t none() noexcept { return drift::core::memory::Strings::none(); }
 
+  /// A timeline that follows a key as written.
   Timeline();
+  /// A timeline that matches each version with the one before by the ladder, so a history follows a key across a
+  /// rename or a revision. The ladder outlives it.
+  explicit Timeline(const Ladder& ladder);
   /// The next version, sealed, as a step; false when it equals the last, which then answers for its revision too. A
   /// version not sealed is std::invalid_argument.
   bool append(std::string revision, drift::core::facts::FactBase next);
@@ -58,11 +64,22 @@ class Timeline {
                                    std::uint32_t parentBefore, const Values& before, std::uint32_t kindAfter,
                                    std::uint32_t parentAfter, const Values& after, bool& out_moved) const;
   static bool cosmetic(const std::vector<FieldWord>& words, std::uint32_t kind, std::uint32_t field);
+  /// The pairs a step keeps: those whose keys differ, from the ladder's correspondence, as ids.
+  void keepPairs(const Correspondence& correspondence);
+  /// The row of a step's pair from (to) a key; none() when it has none.
+  std::uint32_t pairFrom(std::uint32_t step, std::uint32_t key) const noexcept;
+  std::uint32_t pairTo(std::uint32_t step, std::uint32_t key) const noexcept;
 
   drift::core::memory::Strings names_;
   std::vector<Patch> steps_;                      // step 0 moves nothing to the first version
   std::vector<std::vector<std::string>> revisions_;
   Snapshot tip_;                                  // the last version, as ids
+  const Ladder* ladder_ = nullptr;                // none: keys as written
+  std::vector<std::uint32_t> pairEnd_;            // step s's pairs end here
+  std::vector<std::uint32_t> pairFrom_;           // a pair whose keys differ: the earlier key, the later, its rule
+  std::vector<std::uint32_t> pairTo_;
+  std::vector<Rule> pairRule_;
+  std::vector<std::uint8_t> pairProposed_;        // waits for a person
 };
 
 }  // namespace delta

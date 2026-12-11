@@ -10,7 +10,7 @@
 //
 // The versions come in the order the caller hands them: which revisions and in what order (first-parent on a git
 // line) is the caller's (Owner's decision 4: the caller hands file sets). Matching across renames and revisions (the
-// ladder, DS-1037) is the second MR; this one follows a key as written.
+// ladder, DS-1037) is REQ-01314-1: a timeline given the ladder keeps, per step, the pairs whose keys differ.
 
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
@@ -103,6 +103,32 @@ package driftcore@drift {
         method: test
         tests:
           tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AVersionEqualToTheLastAddsNoStep
+      }
+    }
+
+    requirement REQ-01314-1 {
+      tags: delta, timeline
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall follow a key's history across the pairs the matching ladder makes between consecutive versions, back to its first key and on under every later one, each pair an event with its rule
+      text:
+        A timeline given the ladder (DS-1037) matches each version with the one before and keeps the pairs whose keys
+        differ: a rename, a revision, a move to another parent. The history of a key goes back through those pairs to
+        the first key it had, then forward from there: a step where the ladder paired the key with another is an event
+        that names the new key, the ladder's rule and whether the pair waits for a person, with the content fields
+        that changed across it, and the history goes on under the new key. Asked by any of its keys, the history is
+        the same. A timeline with no ladder follows the key as written (REQ-01311-1).
+      rationale:
+        Owner, 2026-12-11 (roadmap §1.5 and step 5): history(key) is composed along the consecutive correspondences;
+        the POC gave SVER-00026-3's history as a text edit, an approval and a revision to -4, which reads as one
+        element revised, not a removal and an addition.
+      verification VER-01314-1 {
+        status: draft
+        @requirement REQ-01314-1
+        title: An integration test confirms a requirement edited, approved and revised to its next revision has one history asked by either key, the revision an event with the lineage rule and the fields that changed, a renamed class's history goes on under its new key, and a timeline with no ladder ends the old key
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AKeysHistoryGoesOnUnderTheKeyTheLadderPairsItWith
       }
     }
 
@@ -225,7 +251,8 @@ package driftcore@drift {
     // A step of a key's history.
     enum Happened {
       @requirement REQ-01311-1
-      Added, Changed, Moved, Removed
+      @requirement REQ-01314-1
+      Added, Changed, Moved, Removed, Matched
     }
 
     dataclass HistoryEvent {
@@ -234,6 +261,9 @@ package driftcore@drift {
       + revision: std::string
       + happened: Happened
       + fields: std::vector<std::string>                         // the content fields whose text changed, appeared or went
+      + key: std::string                                         // the key it holds after the step
+      + rule: std::string                                        // a match's: the ladder's rule
+      + proposed: bool                                           // a match's: waits for a person
     }
 
     dataclass History {
@@ -255,13 +285,21 @@ package driftcore@drift {
       @requirement REQ-01310-1
       @requirement REQ-01311-1
       @requirement REQ-01312-1
+      @requirement REQ-01314-1
       @constraint CST-01313-1
       - names_: driftcore@drift@core::memory::Strings
       - steps_: std::vector<Patch>                  // step 0 moves nothing to the first version
       - revisions_: std::vector<std::vector<std::string>>   // each step's revisions, its own first
       - tip_: Snapshot                              // the last version as ids, written out only to take the next patch
+      - ladder_: Ladder                             // none: keys as written; the ladder outlives the timeline
+      - pairEnd_: std::vector<std::uint32_t>        // step s's pairs end here
+      - pairFrom_: std::vector<std::uint32_t>       // a pair whose keys differ: the earlier key, the later, its rule
+      - pairTo_: std::vector<std::uint32_t>
+      - pairRule_: std::vector<Rule>
+      - pairProposed_: std::vector<std::uint8_t>
       + static none() -> std::uint32_t
       + Timeline()
+      + Timeline(ladder: Ladder)
       + append(revision: std::string, next: driftcore@drift@core::facts::FactBase) -> bool fails InvalidArgument   // false when equal to the last: no step
       + steps() -> std::uint32_t
       + revisions(step: std::uint32_t) -> std::vector<std::string> fails InvalidArgument
@@ -272,6 +310,9 @@ package driftcore@drift {
       + bytes() -> std::size_t                      // names, patches, revisions and the last version
       - changed(words: std::vector<FieldWord>, kindBefore: std::uint32_t, parentBefore: std::uint32_t, before: Values, kindAfter: std::uint32_t, parentAfter: std::uint32_t, after: Values, out_moved: bool) -> std::vector<std::string>
       - static cosmetic(words: std::vector<FieldWord>, kind: std::uint32_t, field: std::uint32_t) -> bool
+      - keepPairs(correspondence: Correspondence) -> void
+      - pairFrom(step: std::uint32_t, key: std::uint32_t) -> std::uint32_t
+      - pairTo(step: std::uint32_t, key: std::uint32_t) -> std::uint32_t
     }
 
     sequence Timeline::append {
@@ -281,6 +322,10 @@ package driftcore@drift {
         // its revision another name of the last step
       } else {
         -> tip_.advance(patch)
+        opt [a ladder] / none {
+          -> Ladder.match(last, next) -> correspondence
+          -> keepPairs(correspondence)
+        }
       }
     }
 

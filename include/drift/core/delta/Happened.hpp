@@ -13,6 +13,7 @@ enum class Happened : std::uint8_t {
   Changed,  ///< its kind, parent or a field of every class but cosmetic
   Moved,    ///< only where it is written
   Removed,  ///< the version holds the key no more
+  Matched,  ///< the ladder paired it with another key of the next version, under which its history goes on
 };
 
 }  // namespace delta

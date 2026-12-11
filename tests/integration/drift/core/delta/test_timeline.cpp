@@ -7,10 +7,13 @@
 
 #include "drift/core/delta/Happened.hpp"
 #include "drift/core/delta/History.hpp"
+#include "drift/core/delta/IMatchHints.hpp"
+#include "drift/core/delta/Ladder.hpp"
 #include "drift/core/delta/Patch.hpp"
 #include "drift/core/delta/Print.hpp"
 #include "drift/core/delta/Timeline.hpp"
 #include "drift/core/emit/JsonSink.hpp"
+#include "drift/core/exec/ExecutorFactory.hpp"
 #include "drift/core/facts/FactBase.hpp"
 #include "drift/core/memory/Strings.hpp"
 
@@ -18,6 +21,8 @@ namespace {
 
 using drift::core::delta::Happened;
 using drift::core::delta::History;
+using drift::core::delta::IMatchHints;
+using drift::core::delta::Ladder;
 using drift::core::delta::ModelDelta;
 using drift::core::delta::Patch;
 using drift::core::delta::Print;
@@ -288,6 +293,82 @@ TEST(TestTimeline, ATimelineOf333VersionsHoldsUnderTenMegabytes) {
   EXPECT_EQ(timeline.steps(), 333u);
   EXPECT_LT(timeline.bytes(), 10u * 1000u * 1000u);
   EXPECT_EQ(json(timeline.between(331, 332).delta), json(Print::diff(Print(generated(331)), Print(generated(332)))));
+}
+
+/// A language's hints: a key's name is its last "::" segment, and a requirement's lineage is its key without the
+/// revision, so REQ-00004-1 and REQ-00004-2 are one requirement revised.
+class LineageHints : public IMatchHints {
+ public:
+  std::string name(std::string_view key, std::string_view) const override {
+    const auto at = key.rfind("::");
+    return std::string(at == std::string_view::npos ? key : key.substr(at + 2));
+  }
+  std::string lineage(std::string_view key, std::string_view kind) const override {
+    return kind == "requirement" ? std::string(key.substr(0, key.rfind('-'))) : std::string();
+  }
+  bool related(std::string_view a, std::string_view b) const override { return a == b; }
+};
+
+/// A version of a requirement and a class with two methods, under the keys and texts given.
+FactBase revised(const std::string& requirement, const std::string& text, const std::string& status,
+                 const std::string& cart) {
+  FactBase facts;
+  facts.kind("package", Perspective::Static, Containment::Keyed);
+  facts.kind("class", Perspective::Static, Containment::Keyed);
+  facts.kind("method", Perspective::Static, Containment::Keyed);
+  facts.kind("requirement", Perspective::Logic, Containment::Keyed);
+  facts.field("requirement", "text", FieldClass::Semantic);
+  facts.field("requirement", "status", FieldClass::Semantic);
+  facts.field("method", "signature", FieldClass::Semantic);
+  facts.entity("shop", "package", "");
+  facts.entity(requirement, "requirement", "shop");
+  facts.value(requirement, "text", text);
+  facts.value(requirement, "status", status);
+  facts.entity(cart, "class", "shop");
+  for (const char* name : {"add", "total"}) {
+    facts.entity(cart + "::" + name, "method", cart);
+    facts.value(cart + "::" + name, "signature", std::string("(") + name + ")");
+  }
+  facts.seal();
+  return facts;
+}
+
+TEST(TestTimeline, AKeysHistoryGoesOnUnderTheKeyTheLadderPairsItWith) {
+  const LineageHints hints;
+  const auto executor = drift::core::exec::ExecutorFactory::of(1);
+  const Ladder ladder(*executor, hints);
+  Timeline timeline(ladder);
+  timeline.append("r0", revised("shop::REQ-00004-1", "The cart shall total", "draft", "shop::Cart"));
+  timeline.append("r1", revised("shop::REQ-00004-1", "The cart shall total its lines", "draft", "shop::Cart"));
+  timeline.append("r2", revised("shop::REQ-00004-1", "The cart shall total its lines", "approved", "shop::Cart"));
+  timeline.append("r3", revised("shop::REQ-00004-2", "The cart shall total its lines, taxed", "draft", "shop::Basket"));
+
+  for (const char* key : {"shop::REQ-00004-1", "shop::REQ-00004-2"}) {  // either key tells the one history
+    const History history = timeline.history(key);
+    ASSERT_EQ(history.events.size(), 4u) << key;
+    EXPECT_EQ(history.events[0].happened, Happened::Added);
+    EXPECT_EQ(history.events[1].fields, std::vector<std::string>{"text"});
+    EXPECT_EQ(history.events[2].fields, std::vector<std::string>{"status"});
+    const auto& revision = history.events[3];
+    EXPECT_EQ(revision.happened, Happened::Matched);
+    EXPECT_EQ(revision.revision, "r3");
+    EXPECT_EQ(revision.key, "shop::REQ-00004-2");
+    EXPECT_EQ(revision.rule, "lineage");
+    EXPECT_EQ(revision.fields, (std::vector<std::string>{"status", "text"}));
+    EXPECT_EQ(history.events[1].key, "shop::REQ-00004-1");
+  }
+
+  const History cart = timeline.history("shop::Basket");
+  ASSERT_EQ(cart.events.size(), 2u);
+  EXPECT_EQ(cart.events[1].happened, Happened::Matched);
+  EXPECT_EQ(cart.events[1].rule, "content");
+  EXPECT_FALSE(cart.events[1].proposed);
+  EXPECT_TRUE(cart.events[1].fields.empty());
+
+  Timeline asWritten;  // with no ladder, the old key ends and the new one begins
+  asWritten.append("r2", revised("shop::REQ-00004-1", "t", "approved", "shop::Cart"));
+  asWritten.append("r3", revised("shop::REQ-00004-2", "t", "approved", "shop::Cart"));
+  EXPECT_EQ(asWritten.history("shop::REQ-00004-1").events.back().happened, Happened::Removed);
 }
 
 }  // namespace
