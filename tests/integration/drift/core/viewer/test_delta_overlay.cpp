@@ -249,4 +249,36 @@ TEST(TestDeltaOverlay, APairsFieldsAreItsOwnAndAMoveThatAlsoChangedKeepsItsParen
   EXPECT_EQ(fieldsOf("shop::P::g"), (std::vector<std::string>{"parent", "title"}));
 }
 
+/// The field a tool names its entities in is the overlay's to be told: a rename does not list it among its fields,
+/// and a removed entity's ghost is named from it (DS-1081; driftspec writes '@name', w2:p2N on !695).
+TEST(TestDeltaOverlay, TheNameFieldIsTheOneTheToolNamesItsEntitiesIn) {
+  const auto named = [](const std::vector<std::vector<std::string>>& entities) {
+    FactBase facts;
+    facts.kind("class", Perspective::Static, Containment::Keyed);
+    facts.field("class", "@name", FieldClass::Semantic);
+    facts.field("class", "@flags", FieldClass::Semantic);
+    for (const auto& e : entities) {
+      facts.entity(e[0], "class", "");
+      facts.value(e[0], "@name", e[1]);
+      facts.value(e[0], "@flags", e[2]);
+    }
+    facts.frame(Frame{"tool", "1.0", "", {"shop"}});
+    facts.seal();
+    return facts;
+  };
+  const FactBase before = named({{"Cart", "Cart", ""}, {"Old", "Old", ""}});
+  const FactBase after = named({{"Basket", "Basket", "abstract"}});
+  const Correspondence pairs({Pair{"Cart", "Basket", 1, Rule::Content, "", false}}, {}, {}, {});
+  const auto delta = Print::diff(Print(before), Print(after), pairs);
+  const DeltaOverlay overlay = DeltaOverlay::of(before, after, delta, &pairs, Tick{"aaa"}, Tick{"bbb"}, "@name");
+  const Mark* basket = markOf(overlay, "Basket");
+  ASSERT_NE(basket, nullptr);
+  EXPECT_EQ(basket->name, "Basket");
+  EXPECT_EQ(basket->fields, (std::vector<std::string>{"@flags"}));
+  const Mark* old = markOf(overlay, "Old");
+  ASSERT_NE(old, nullptr);
+  EXPECT_EQ(old->mark, "removed");
+  EXPECT_EQ(old->name, "Old");
+}
+
 }  // namespace

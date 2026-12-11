@@ -28,9 +28,10 @@ class DeltaOverlay {
  public:
   /// The overlay of `delta`, taken between `before` and `after`. With `pairs`, a key the ladder paired with another is
   /// renamed (revised under the lineage rule) and the keys merged into one are merged, instead of removed and added.
+  /// `nameField` is the field the tool writes an entity's name in: the mark's name, and never one of a rename's fields.
   static DeltaOverlay of(const drift::core::facts::FactBase& before, const drift::core::facts::FactBase& after,
                          const drift::core::delta::ModelDelta& delta, const drift::core::delta::Correspondence* pairs,
-                         drift::core::delta::Tick from, drift::core::delta::Tick to);
+                         drift::core::delta::Tick from, drift::core::delta::Tick to, const std::string& nameField = "name");
   /// Keeps a key's history, for the card of that key.
   void history(drift::core::delta::History history);
   const std::vector<Mark>& marks() const noexcept { return marks_; }
@@ -44,10 +45,11 @@ class DeltaOverlay {
   static std::string perspectiveName(drift::core::facts::Perspective perspective);
 
  private:
-  static Mark entity(const drift::core::facts::FactBase& facts, const std::string& key, const std::string& mark);
+  static Mark entity(const drift::core::facts::FactBase& facts, const std::string& key, const std::string& mark,
+                     const std::string& nameField);
   static std::vector<std::string> fieldsChanged(const drift::core::facts::FactBase& before, const std::string& beforeKey,
                                                 const drift::core::facts::FactBase& after, const std::string& afterKey,
-                                                const drift::core::delta::Correspondence& pairs);
+                                                const drift::core::delta::Correspondence& pairs, const std::string& nameField);
   static void tick(drift::core::emit::ISink& sink, const drift::core::delta::Tick& tick);
   static void findings(drift::core::emit::ISink& sink, const std::vector<drift::core::delta::FindingChange>& findings);
   static void words(drift::core::emit::ISink& sink, const std::vector<std::string>& words);
