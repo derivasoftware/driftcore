@@ -48,7 +48,9 @@ class Timeline {
   /// What changed between two steps, taken directly from the two versions. A step past the last is
   /// std::invalid_argument.
   Between between(std::uint32_t earlier, std::uint32_t later) const;
-  /// The steps that added, changed, moved or removed the key as written, in order; composed.
+  /// The steps that added, changed, moved or removed the key, in order; composed. Given the ladder, it goes back
+  /// through the pairs to the key's first one and on under every later one (Matched). A key freed and written again
+  /// later is read as the same entity: the history of an older key paired into it comes along.
   History history(std::string_view key) const;
   /// What it holds, in bytes: its names, its patches, its revisions and the last version, kept as ids to take the next
   /// patch from.

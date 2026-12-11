@@ -142,7 +142,8 @@ package driftcore@drift {
         Owner, 2026-12-11 (roadmap §1.5 and step 5): 333 whole versions are ~1.7 GB in the POC's Python and not
         viable in C++; one base plus patches, every text held once, is under 10 MB. A generated history of the same
         size stands for it in the test; driftspec's own history is measured on the MR (DS-1039: 339 readable
-        versions, 9.2 MB with the last version held).
+        versions, 9.2 MB with the last version held; DS-1066: 8.5 MB with places held as path and line:column, 8.6 MB
+        with the ladder's pairs).
     }
 
     verification VER-01313-1 {
@@ -246,6 +247,19 @@ package driftcore@drift {
       - advanceEntities(patch: Patch) -> void
       - advanceRelations(patch: Patch) -> void
       - advanceFindings(patch: Patch) -> void
+    }
+
+    // How a timeline holds a place: a text in the core's place format, file:line:column, as its path once and its
+    // "line:column" (DS-1066); any other text as it is; joined back byte for byte.
+    class PlaceText {
+      @requirement REQ-01309-1
+      @constraint CST-01313-1
+      + static intern(out_names: driftcore@drift@core::memory::Strings, text: std::string_view, place: bool) -> std::uint32_t
+      + static text(names: driftcore@drift@core::memory::Strings, id: std::uint32_t, out_buffer: std::string) -> std::string_view
+      - static split(text: std::string_view, out_path: std::string_view, out_rest: std::string_view) -> bool
+      - static digits(text: std::string_view) -> bool
+      - kEscaped: char = 1                            // a text that began with a mark, held after one more
+      - kPlace: char = 2                              // the path's id, 4 bytes little-endian, then "line:column"
     }
 
     // A step of a key's history.

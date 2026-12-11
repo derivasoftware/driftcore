@@ -90,4 +90,34 @@ TEST(TestSnapshot, ABaseNotSealedOrAVersionWrittenToIsRefused) {
   EXPECT_EQ(out.entities(), 0u);
 }
 
+TEST(TestSnapshot, PlacesHeldSplitAreWrittenBackAsGiven) {
+  Strings names;
+  FactBase before;
+  before.kind("class", Perspective::Static, Containment::Keyed);
+  before.field("class", "at", FieldClass::Cosmetic);
+  before.field("class", "title", FieldClass::Prose);
+  before.entity("A", "class", "");
+  before.value("A", "at", "design/a.ds:3:5");
+  before.value("A", "title", "design/a.ds:3:5");  // not cosmetic: held whole
+  before.finding("W-X", "warning", "A", {"A"}, "m", "design/a.ds:3:1");
+  before.seal();
+  FactBase after;
+  after.kind("class", Perspective::Static, Containment::Keyed);
+  after.field("class", "at", FieldClass::Cosmetic);
+  after.field("class", "title", FieldClass::Prose);
+  after.entity("A", "class", "");
+  after.value("A", "at", "design/a.ds:4:5");
+  after.value("A", "title", "design/a.ds:3:5");
+  after.finding("W-X", "warning", "A", {"A"}, "m", "design/a.ds:4:1");
+  after.seal();
+  Snapshot snapshot = Snapshot::of(before, names);
+  snapshot.advance(Patch::of(before, after, names));
+  FactBase out;
+  snapshot.write(names, out);
+  EXPECT_EQ(out.valueOf(0, "at"), "design/a.ds:4:5");
+  EXPECT_EQ(out.valueOf(0, "title"), "design/a.ds:3:5");
+  EXPECT_EQ(out.place(0), "design/a.ds:4:1");
+  EXPECT_EQ(names.find("design/a.ds:4:5"), Strings::none());
+}
+
 }  // namespace
