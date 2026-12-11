@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "drift/core/delta/IMatchHints.hpp"
+#include "drift/core/delta/Side.hpp"
 #include "drift/core/delta/Neighbour.hpp"
 #include "drift/core/facts/FactBase.hpp"
 #include "drift/core/facts/Perspective.hpp"
@@ -21,7 +22,8 @@ namespace delta {
 /// ordered children in the order written, neighbours sorted by (relation, direction, key).
 class LadderSide {
  public:
-  LadderSide(const drift::core::facts::FactBase& facts, const IMatchHints& hints);
+  /// `side` says which version it is, so the tool names each key as that version does.
+  LadderSide(const drift::core::facts::FactBase& facts, const IMatchHints& hints, Side side);
 
   const drift::core::facts::FactBase& facts() const noexcept { return facts_; }
   const std::vector<std::uint32_t>& entities() const noexcept { return byKey_; }   ///< rows, sorted by key

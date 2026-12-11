@@ -54,16 +54,16 @@ class ADerivesFromBase : public LastSegment {
 };
 
 Correspondence run(const FactBase& a, const FactBase& b, const drift::core::delta::IMatchHints& hints) {
-  const LadderSide sa(a, hints);
-  const LadderSide sb(b, hints);
+  const LadderSide sa(a, hints, drift::core::delta::Side::Before);
+  const LadderSide sb(b, hints, drift::core::delta::Side::After);
   const auto executor = ExecutorFactory::of(1);
   return LadderRun(sa, sb, hints, *executor).run();
 }
 
 Correspondence run(const FactBase& a, const FactBase& b) {
   const LastSegment hints;
-  const LadderSide sa(a, hints);
-  const LadderSide sb(b, hints);
+  const LadderSide sa(a, hints, drift::core::delta::Side::Before);
+  const LadderSide sb(b, hints, drift::core::delta::Side::After);
   const auto executor = ExecutorFactory::of(1);
   return LadderRun(sa, sb, hints, *executor).run();
 }

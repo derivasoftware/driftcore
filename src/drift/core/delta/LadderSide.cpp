@@ -12,7 +12,7 @@ namespace drift {
 namespace core {
 namespace delta {
 
-LadderSide::LadderSide(const facts::FactBase& facts, const IMatchHints& hints) : facts_(facts) {
+LadderSide::LadderSide(const facts::FactBase& facts, const IMatchHints& hints, Side side) : facts_(facts) {
   const std::uint32_t n = facts_.entities();
   byKey_.resize(n);
   for (std::uint32_t row = 0; row < n; ++row) byKey_[row] = row;
@@ -26,8 +26,8 @@ LadderSide::LadderSide(const facts::FactBase& facts, const IMatchHints& hints) :
   content_.assign(n, 0);
   weight_.assign(n, 0);
   for (std::uint32_t row = 0; row < n; ++row) {
-    name_[row] = hints.name(key(row), kind(row));
-    lineage_[row] = hints.lineage(key(row), kind(row));
+    name_[row] = hints.name(side, key(row), kind(row));  // as this version names it (DS-1089)
+    lineage_[row] = hints.lineage(side, key(row), kind(row));
     const std::uint32_t parent = facts_.parentOf(row);
     if (parent != facts::FactBase::none()) {
       ordered_[row] = facts_.childrenOf(facts_.kindOf(parent)) == facts::Containment::Ordered ? 1 : 0;

@@ -10,8 +10,8 @@ namespace delta {
 Ladder::Ladder(const exec::IExecutor& executor, const IMatchHints& hints) : executor_(executor), hints_(hints) {}
 
 Correspondence Ladder::match(const facts::FactBase& before, const facts::FactBase& after) const {
-  const LadderSide a(before, hints_);
-  const LadderSide b(after, hints_);
+  const LadderSide a(before, hints_, Side::Before);
+  const LadderSide b(after, hints_, Side::After);
   return LadderRun(a, b, hints_, executor_).run();
 }
 

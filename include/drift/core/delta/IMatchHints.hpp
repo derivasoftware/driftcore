@@ -4,6 +4,8 @@
 #include <string>
 #include <string_view>
 
+#include "drift/core/delta/Side.hpp"
+
 namespace drift {
 namespace core {
 namespace delta {
@@ -18,6 +20,11 @@ class IMatchHints {
   virtual std::string name(std::string_view key, std::string_view kind) const = 0;
   virtual std::string lineage(std::string_view key, std::string_view kind) const = 0;
   virtual bool related(std::string_view kindBefore, std::string_view kindAfter) const = 0;
+  /// A key's name and lineage as the version `side` names it: what the ladder asks, each side of its own keys. One key
+  /// may be in both versions and named otherwise in each (a step keyed by its place). A tool that does not tell the
+  /// sides apart answers as the two-argument ones do.
+  virtual std::string name(Side side, std::string_view key, std::string_view kind) const;
+  virtual std::string lineage(Side side, std::string_view key, std::string_view kind) const;
   /// Whether `child` derives from `ancestor`, two keys of the version after (REQ-01496-1): what lets a member moved
   /// up to the ancestor pair with the one it was. A tool that does not say gives false, and nothing is lifted.
   virtual bool inheritsFrom(std::string_view child, std::string_view ancestor) const;
