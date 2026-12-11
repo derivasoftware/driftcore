@@ -21,7 +21,7 @@ gmStyle.textContent=`#gmap{position:absolute;inset:0;z-index:2;background:var(--
 #gmap text{font-size:11px;fill:var(--fg);pointer-events:none}#gmap g{cursor:pointer}
 #gmap .bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);font-size:13px}
 #gmap.film{display:flex;top:auto;background:transparent;pointer-events:none}#gmap.film svg{display:none}
-#gmap.film .bar{pointer-events:auto;background:var(--panel)}#gmap .bar input{flex:1}#gmap .bar button{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);
+#gmap.film .bar{pointer-events:auto;background:var(--panel)}body.filming .mini{bottom:58px}#gmap .bar input{flex:1}#gmap .bar button{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);
 background:var(--panel);color:var(--fg);font:inherit;cursor:pointer}#gmap .what{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}`;
 document.head.appendChild(gmStyle);
 const gm=document.createElement('div'); gm.id='gmap';
@@ -100,9 +100,9 @@ gPlayBtn.onclick=()=>{if(gTimer){gStop();return;} if(+gRange.value>=LV.steps.len
 gRange.oninput=()=>{gStop();gPaint(+gRange.value);};
 const gBtn=document.createElement('button'); gBtn.id='gmapbtn'; gBtn.textContent='map'; gBtn.setAttribute('aria-pressed','false');
 gBtn.title='every box the design ever held, over its history';
-function gOpen(on){gm.classList.remove('film'); gm.classList.toggle('open',on); gBtn.setAttribute('aria-pressed',String(on)); if(on) gLayout(); else gStop();}
+function gOpen(on){gm.classList.remove('film'); document.body.classList.remove('filming'); gm.classList.toggle('open',on); gBtn.setAttribute('aria-pressed',String(on)); if(on) gLayout(); else gStop();}
 // the bar alone, over the scene: another mode walks the steps on it (the replay)
-function gFilm(on){gOpen(false); gm.classList.toggle('film',on); gm.classList.toggle('open',on); if(on) gPaint(+gRange.value);}
+function gFilm(on){gOpen(false); document.body.classList.toggle('filming',on); gm.classList.toggle('film',on); gm.classList.toggle('open',on); if(on) gPaint(+gRange.value);}
 gBtn.onclick=()=>gOpen(!gm.classList.contains('open'));
 const gIso=document.getElementById('iso'); if(gIso) gIso.after(gBtn); else document.body.appendChild(gBtn);
 window.addEventListener('resize',()=>{if(gm.classList.contains('open')) gLayout();});

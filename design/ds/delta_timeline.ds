@@ -161,6 +161,29 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-01511-1 {
+      status: draft
+      @refines REQ-01317-2
+      title: The core shall give, for each box of a timeline's lives, the keys it had before each step that renamed it, with that step
+      text:
+        Where the ladder pairs a box's key with another at a step, the box goes on under the later key (REQ-01317-2) and
+        keeps the earlier one with the step: Lives::was(box) lists them in order. The record writes them as the box's
+        was, [step, key before] pairs, between parent and weight; a box never renamed writes none, so a lives record of
+        a history without renames is written byte for byte as before.
+      rationale:
+        DS-1082, the review of the replay (driftcore !135): a box the replay marks renamed says what it was, as the
+        delta's card does for a pair; only the timeline knows the earlier key, as Lives holds the last one.
+      tags: delta, timeline
+      verification VER-01511-1 {
+        status: draft
+        @requirement REQ-01511-1
+        title: An integration test renames a class twice under the ladder and reads both earlier keys with their steps, written as was in the record, and no was on the box never renamed
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.ARenamedBoxSaysWhatItWasAndWhen
+      }
+    }
+
     constraint CST-01313-1 {
       tags: delta, timeline, performance
       status: draft
@@ -339,6 +362,7 @@ package driftcore@drift {
     // The versions of a model as patches from nothing, every text once.
     class Lives {
       @requirement REQ-01317-2
+      @requirement REQ-01511-1
       - key_: std::vector<std::string>                 // a box's key at its last step
       - kind_: std::vector<std::string>
       - parent_: std::vector<std::uint32_t>            // the box it was last inside; none() at the top
@@ -346,6 +370,9 @@ package driftcore@drift {
       - spanEnd_: std::vector<std::uint32_t>           // box b's [from, to) spans end here
       - spanFrom_: std::vector<std::uint32_t>
       - spanTo_: std::vector<std::uint32_t>
+      - wasEnd_: std::vector<std::uint32_t>            // box b's renames end here (REQ-01511-1)
+      - wasStep_: std::vector<std::uint32_t>
+      - wasKey_: std::vector<std::string>              // the key before each rename
       - revision_: std::vector<std::string>            // each step's first revision
       - touchEnd_: std::vector<std::uint32_t>          // step s's touched boxes end here
       - touchBox_: std::vector<std::uint32_t>
@@ -358,6 +385,7 @@ package driftcore@drift {
       + weight(box: std::uint32_t) -> std::uint32_t
       + spans(box: std::uint32_t) -> std::vector<std::pair<std::uint32_t, std::uint32_t>>
       + aliveAt(box: std::uint32_t, step: std::uint32_t) -> bool
+      + was(box: std::uint32_t) -> std::vector<std::pair<std::uint32_t, std::string_view>>   // (step, key before) per rename
       + steps() -> std::uint32_t
       + revision(step: std::uint32_t) -> std::string_view
       + touched(step: std::uint32_t) -> std::vector<std::pair<std::uint32_t, Happened>>
