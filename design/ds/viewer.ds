@@ -1,0 +1,248 @@
+// LLD of the viewer in the core (drift::core::scene, drift::core::viewer; DS-1071): the scene's document a tool fills,
+// and the viewer's page written from it, with the page's files compiled in. Moved from ds without a change of
+// behaviour (Owner's decision 2026-12-11, step 7 of the delta roadmap): ds's goldens and live-session tests pass
+// unchanged through the core. The core knows no grammar of identities: the one thing of a tool the scene asks is
+// where a behaviour's identity splits into subject and scenario (IIdentities), which the tool lends.
+
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
+  requirement REQ-01315-1 {
+    tags: viewer, scene
+    status: draft
+    @refines SREQ-00021-1
+    title: The core shall write a tool's scene as the viewer's one self-contained page, the scene described inside it and the viewer's files compiled in, naming behaviours by the identities the tool lends
+    text:
+      A tool fills the scene's document (nodes with their boxes, links, diagrams, behaviours, tours, requirements,
+      verifications, rules and walkthroughs) and lends how its identities name a behaviour's subject and scenario.
+      The core describes the document as the scene's JSON, every record an array whose columns "fields" names,
+      and writes the viewer's page with that scene, the title, the reader's stylesheet and the identities it opens
+      framed on inside, the viewer's code and styles packed; a scene with a walkthrough and its drawings carries the
+      walkthroughs' mode and the drawings. Embedded, the page is one iframe that carries it whole. The page's files
+      (scene.html, walkplayer.js, walk.js, drawings.js) are compiled into the core byte for byte as viewer/ holds
+      them, and viewer/ is where a tool that serves them as files reads them.
+    rationale:
+      Owner, 2026-12-11 (via code-f3): the generic viewer goes into driftcore, so ds and dd draw through one copy;
+      ds's copy is removed once ds runs on it (DS-1072). Moved without a change of behaviour: ds's goldens are the
+      proof (REQ-00070-1, REQ-00071-2, REQ-00077-1, REQ-00092-3, REQ-00106-4, REQ-00069-2 on ds's side).
+    verification VER-01315-1 {
+      status: draft
+      @requirement REQ-01315-1
+      title: Integration tests confirm a tool's hand-made scene, named by a grammar of the tests' own, is written as one page carrying its description and the packed viewer, with the walkthroughs' mode and drawings when given, embedded as one frame, and the compiled-in files equal to viewer/'s
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.AToolsSceneIsWrittenAsOnePageThatCarriesIt
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithAWalkthroughCarriesItsModeAndDrawings
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.AnEmbeddedPageIsOneFrame
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheCompiledInFilesAreTheViewersFiles
+    }
+  }
+
+  module scene {
+    dataclass Node {
+      @requirement REQ-01315-1
+      + id: std::string                                      // the model identity; a function's signature row is the function's id + "#sig"
+      + kind: std::string                                    // package, module, interface, unit or row
+      + parent: std::string                                  // the node it is drawn inside; empty at the top
+      + label: std::string                                   // what is written in it
+      + stereotype: std::string                              // the model kind it stands for: class, dataclass, function, enum, method, attribute, operation...
+      + visibility: std::string                              // + or -
+      + requirements: std::vector<std::string>               // the requirements and constraints it is linked to
+      + full: driftcore@drift@core::layout::Box              // its place with every member drawn
+      + lean: bool = false                                   // whether it keeps a place when private members are hidden
+      + leanBox: driftcore@drift@core::layout::Box           // its place with private members hidden
+    }
+
+    dataclass Link {
+      @requirement REQ-01315-1
+      + from: std::string                                    // a node: the member row or the unit the relation starts at
+      + to: std::string                                      // a node: the member row, unit or interface it reaches
+      + kind: std::string                                    // inherits, realises, owns, shares, refs, uses or calls
+      + count: int = 0                                       // how many times the model states it
+      + multiplicity: std::string                            // owns, shares, refs: 1, 0..1 or *
+      + sequences: std::vector<std::string>                  // calls: the sequences that write the call
+    }
+
+    dataclass DiagramView {
+      @requirement REQ-01315-1
+      + name: std::string
+      + kind: std::string
+      + nodes: std::vector<std::string>
+    }
+
+    dataclass WalkStepView {
+      @requirement REQ-01315-1
+      + title: std::string
+      + diagram: std::string                                 // the shown diagram's name, as DiagramView names it
+      + behaviour: std::string                               // the behaviour a sequence step replays, X::sequence[/scenario]; "" for none
+      + focus: std::vector<std::string>                      // the identities it focuses, as its drawing names them (DS-470)
+      + highlight: std::vector<std::string>                  // the identities it highlights
+      + at: std::string                                      // the identity its callout points at; "" for none
+      + text: std::string
+    }
+
+    dataclass WalkView {
+      @requirement REQ-01315-1
+      + name: std::string
+      + title: std::string
+      + steps: std::vector<WalkStepView>
+    }
+
+    dataclass Call {
+      @requirement REQ-01315-1
+      + to: std::string                                      // the node it calls
+      + label: std::string                                   // the call as written, op(args)
+      + expands: int = -1                                    // the behaviour of the callee it goes on into, or -1
+      + result: std::string                                  // what comes back, when the sequence names it
+    }
+
+    dataclass Behaviour {
+      @requirement REQ-01315-1
+      + id: std::string                                      // the subject's node, and / scenario for a named one
+      + subject: std::string                                 // the node whose behaviour it is
+      + scenario: std::string                                // empty for the default path
+      + calls: std::vector<Call>
+    }
+
+    dataclass Tour {
+      @requirement REQ-01315-1
+      + behaviour: int = -1
+      + group: std::string                                   // interface or method
+    }
+
+    dataclass Outcome {
+      @requirement REQ-01315-1
+      + name: std::string
+      + returns: std::string                                 // what it gives back when not what the use case returns
+      + text: std::string
+    }
+
+    dataclass Requirement {
+      @requirement REQ-01315-1
+      + id: std::string
+      + kind: std::string                                    // requirement, constraint or usecase
+      + title: std::string
+      + status: std::string                                  // draft, approved, obsolete, or empty when not written
+      + text: std::string
+      + parent: std::string                                  // the requirement it refines; empty at the top
+      + scope: std::string                                   // the node it is written in; empty at the top of the workspace
+      + nodes: std::vector<std::string>                      // the nodes whose entities answer to it
+      + signature: std::string                               // a use case: its contract, name(params) -> returns
+      + outcomes: std::vector<Outcome>                       // a use case: its own outcomes
+      + binds: std::vector<std::string>                      // a use case: the requirements it is bound by
+    }
+
+    dataclass Verification {
+      @requirement REQ-01315-1
+      + id: std::string
+      + title: std::string
+      + status: std::string
+      + method: std::string                                  // test, review, analysis or inspection
+      + tests: std::vector<std::string>
+      + requirements: std::vector<std::string>
+    }
+
+    dataclass BreachView {
+      @requirement REQ-01315-1
+      + node: std::string                                    // the node of what breaks it, the first thing the rule ranges over
+      + to: std::string                                      // the node of the answer that breaks a never; empty when none is drawn
+      + bindings: std::vector<std::pair<std::string, std::string>>
+      + witness: std::vector<std::pair<std::string, std::string>>
+      + file: std::string
+      + line: int = 0
+    }
+
+    dataclass RuleView {
+      @requirement REQ-01315-1
+      + id: std::string
+      + kind: std::string                                    // rule or definition
+      + name: std::string
+      + title: std::string
+      + scope: std::string                                   // the node it is written in
+      + lines: std::vector<std::pair<std::string, std::string>> // each clause: its keyword and its text, as written
+      + requirements: std::vector<std::string>
+      + breaches: std::vector<BreachView>
+      + file: std::string
+      + line: int = 0
+      + covers: std::vector<std::string>                     // the nodes what its ranges cover lands on, each once (DS-271)
+    }
+
+    dataclass SceneDocument {
+      @requirement REQ-01315-1
+      + categories: std::vector<std::pair<std::string, std::string>> // each kind's category, for the viewer to group by (DS-427)
+      + nodes: std::vector<Node>
+      + world: driftcore@drift@core::layout::Box
+      + leanWorld: driftcore@drift@core::layout::Box
+      + links: std::vector<Link>
+      + diagrams: std::vector<DiagramView>
+      + titles: std::map<std::string, std::string>           // the title of every requirement and constraint a node links
+      + behaviours: std::vector<Behaviour>
+      + tours: std::vector<Tour>
+      + requirements: std::vector<Requirement>               // every requirement and constraint, by id
+      + verifications: std::vector<Verification>
+      + rules: std::vector<RuleView>                         // every rule and definition, with what breaks each
+      + walkthroughs: std::vector<WalkView>                  // every walkthrough, its steps in order (DS-471)
+    }
+
+    // how a tool spells a behaviour's identity: the one thing of the tool the scene asks
+    class IIdentities {
+      @requirement REQ-01315-1
+      + ~IIdentities()
+      + abstract subject(identity: std::string) -> std::string
+      + abstract scenario(identity: std::string) -> std::string
+    }
+
+    // the boxes placed and where each identity of the model lands among them
+    class Map {
+      @requirement REQ-01315-1
+      + Map(nodes: std::vector<Node>, identities: IIdentities)
+      + land(id: std::string) -> std::string
+      + has(id: std::string) -> bool
+      + parentOf(id: std::string) -> std::string
+      - refs identities_: IIdentities
+      - ids_: std::set<std::string>
+      - parent_: std::map<std::string, std::string>
+    }
+  }
+
+  module viewer {
+    // the scene, for the viewer: every record an array whose columns "fields" names
+    class SceneDescription : driftcore@drift@core::format::ADescription {
+      @requirement REQ-01315-1
+      + SceneDescription(document: driftcore@drift@core::scene::SceneDocument, identities: driftcore@drift@core::scene::IIdentities)
+      + name() -> std::string
+      - say(out_sink: driftcore@drift@core::emit::ISink) -> void
+      - node(id: std::string) -> int
+      - requirement(id: std::string) -> int
+      - behaviourOf(sequence: std::string) -> int
+      - static box(b: driftcore@drift@core::layout::Box, out_sink: driftcore@drift@core::emit::ISink) -> void
+      - static texts(texts: std::vector<std::string>, out_sink: driftcore@drift@core::emit::ISink) -> void
+      - static pairs(pairs: std::vector<std::pair<std::string, std::string>>, out_sink: driftcore@drift@core::emit::ISink) -> void
+      - refs document_: driftcore@drift@core::scene::SceneDocument
+      - refs identities_: driftcore@drift@core::scene::IIdentities
+      - nodeAt_: std::map<std::string, int>
+      - behaviourAt_: std::map<std::string, int>
+      - requirementAt_: std::map<std::string, int>
+      - landing_: driftcore@drift@core::scene::Map
+    }
+
+    // the viewer as one self-contained page with the scene inside, or that page as an iframe
+    class ViewerPage : driftcore@drift@core::format::IFormat<driftcore@drift@core::scene::SceneDocument> {
+      @requirement REQ-01315-1
+      + ViewerPage(identities: driftcore@drift@core::scene::IIdentities)
+      + name() -> std::string
+      + write(document: driftcore@drift@core::scene::SceneDocument, options: driftcore@drift@core::format::FormatOptions, out_sink: driftcore@drift@core::emit::ISink) -> std::string
+      - page(document: driftcore@drift@core::scene::SceneDocument, title: std::string, css: std::string, focus: std::vector<std::string>, drawings: std::map<std::string, std::string>, out_sink: driftcore@drift@core::emit::ISink) -> std::string
+      - static frame(page: std::string, title: std::string, height: int) -> std::string
+      - refs identities_: driftcore@drift@core::scene::IIdentities
+    }
+
+    // the viewer's files, compiled in from viewer/
+    class Assets {
+      @requirement REQ-01315-1
+      + static page() -> std::string
+      + static walk() -> std::string
+      + static drawings() -> std::string
+    }
+  }
+  }
+}

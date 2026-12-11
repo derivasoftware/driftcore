@@ -96,7 +96,18 @@ endif()
 # ---- the core ----------------------------------------------------------------
 file(GLOB_RECURSE driftcore_SOURCES CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/*.cpp)
-add_library(driftcore STATIC ${driftcore_SOURCES})
+# the viewer's files ship inside the core (DS-1071): one binary and its wasm build write a page with nothing beside
+# them; a tool that serves them as files reads them from DRIFTCORE_VIEWER_DIR
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedText.cmake)
+driftcore_embed_viewer(driftcore_VIEWER_ASSETS)
+set(DRIFTCORE_VIEWER_DIR
+    ${CMAKE_CURRENT_SOURCE_DIR}/viewer
+    CACHE INTERNAL "driftcore's viewer files: scene.html, walkplayer.js, walk.js, drawings.js, themes/")
+# the live session's Python (DS-1071): a tool built on driftcore ships drift_core beside its own package
+set(DRIFTCORE_PYTHON_DIR
+    ${CMAKE_CURRENT_SOURCE_DIR}/python
+    CACHE INTERNAL "driftcore's Python: drift_core/live, the live session a tool vendors into its wheel")
+add_library(driftcore STATIC ${driftcore_SOURCES} ${driftcore_VIEWER_ASSETS})
 add_library(driftcore::driftcore ALIAS driftcore)
 target_include_directories(driftcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(driftcore PUBLIC cxx_std_17)
@@ -172,6 +183,18 @@ if(DRIFTCORE_BUILD_TESTS)
   target_link_libraries(driftcore_fixture_outline PUBLIC driftcore)
 
   enable_testing()
+  # the live session's Python (DS-1071), with a tool of the tests' own: standard library only
+  find_program(DRIFTCORE_PYTHON3 python3)
+  if(DRIFTCORE_PYTHON3)
+    add_test(
+      NAME python_live
+      COMMAND ${DRIFTCORE_PYTHON3} -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/drift_core/live
+    )
+    add_test(
+      NAME python_live_integration
+      COMMAND ${DRIFTCORE_PYTHON3} -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/drift_core/live
+      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+  endif()
   file(GLOB_RECURSE driftcore_TESTS CONFIGURE_DEPENDS
        ${CMAKE_CURRENT_SOURCE_DIR}/tests/*/test_*.cpp)
   # one test program per folder of tests (tests/<unit|integration>/drift/core/<module>), not one per file: the
@@ -221,6 +244,8 @@ if(DRIFTCORE_BUILD_TESTS)
     add_executable(${test_name} ${driftcore_TESTS_${group}})
     # what the tests ask of the system, said for POSIX and for Windows (tests/support/Platform.hpp, DS-913)
     target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/support)
+    # the viewer's files as the tests compare them with what is compiled in (DS-1071)
+    target_compile_definitions(${test_name} PRIVATE DRIFTCORE_VIEWER_DIR="${DRIFTCORE_VIEWER_DIR}")
     if(PRUEBA_INCLUDE_DIR) # prueba's instruction counter, for the costs counted, not timed (DDEV-1655)
       target_include_directories(${test_name} SYSTEM PRIVATE ${PRUEBA_INCLUDE_DIR})
     endif()
