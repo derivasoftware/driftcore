@@ -158,11 +158,27 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
       const Point top = downwards ? a : b;
       const Point bottom = downwards ? b : a;
       pts.push_back(top);
+      int jogTop = top.y, jogBottom = std::min(bottom.y, top.y + 2 * S.gapY);
       if (band != routing.bands.end() && band->second.bottom <= bottom.y) {
-        jog(top.x, bottom.x, band->second.top, band->second.bottom);
-      } else {
-        jog(top.x, bottom.x, top.y, std::min(bottom.y, top.y + 2 * S.gapY));
+        jogTop = band->second.top;
+        jogBottom = band->second.bottom;
+        // DS-1086: of the gaps between its ends, the one where its two legs and its jog pass the fewest boxes; the
+        // gap under the upper end when none passes fewer. An edge across containers no longer drops through the
+        // boxes above its lower end
+        int least = crossed(routing, pairs[i].first, pairs[i].second, top, bottom, jogTop, jogBottom);
+        for (const auto& other : routing.bands) {
+          const Band& g = other.second;
+          if (least == 0) break;
+          if (g.top < band->second.top || g.bottom > bottom.y || (g.top == jogTop && g.bottom == jogBottom)) continue;
+          const int n = crossed(routing, pairs[i].first, pairs[i].second, top, bottom, g.top, g.bottom);
+          if (n < least) {
+            least = n;
+            jogTop = g.top;
+            jogBottom = g.bottom;
+          }
+        }
       }
+      jog(top.x, bottom.x, jogTop, jogBottom);
       pts.push_back(bottom);
       if (!downwards) {
         std::reverse(pts.begin(), pts.end());
@@ -212,6 +228,22 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     for (const Point& p : r.second) to.points.push_back({static_cast<double>(p.x), static_cast<double>(p.y)});
   }
   return routes;
+}
+
+int OrthogonalRouter::crossed(const Routing& routing, int f, int t, Point top, Point bottom, int jogTop, int jogBottom) {
+  const auto encloses = [](const Rect& r, Point p) { return r.x <= p.x && p.x <= r.x + r.w && r.y <= p.y && p.y <= r.y + r.h; };
+  // a box an upright at x crosses between y0 and y1, or a band [y0, y1] from x0 to x1 overlaps
+  const auto across = [](const Rect& r, int x0, int x1, int y0, int y1) {
+    return r.x < std::max(x0, x1) + (x0 == x1) && std::min(x0, x1) < r.x + r.w && r.y < y1 && y0 < r.y + r.h;
+  };
+  int n = 0;
+  for (int k = 0; k < static_cast<int>(routing.boxes.size()); ++k) {
+    const Rect& r = routing.boxes[k];
+    if (k == f || k == t || encloses(r, top) || encloses(r, bottom)) continue;  // its ends, and a frame round one
+    n += across(r, top.x, top.x, top.y, jogTop) + across(r, bottom.x, bottom.x, jogBottom, bottom.y) +
+         (top.x != bottom.x && across(r, top.x, bottom.x, jogTop, jogBottom));
+  }
+  return n;
 }
 
 bool OrthogonalRouter::blocked(const std::vector<Rect>& boxes, int f, int t) {
