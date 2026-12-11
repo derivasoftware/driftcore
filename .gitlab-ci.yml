@@ -80,6 +80,38 @@ cpp-test:
     - !reference [.ccache, before_script]
     - !reference [.prueba, script]
 
+# driftcore built for the browser, as driftspec builds it (DS-1069): Emscripten's standard library is libc++, which
+# does not pull in by the way what libstdc++ does (<iterator> for std::back_inserter broke driftspec's wasm build twice
+# on 2026-12-11, !121 and !122). Every source of driftcore's own is compiled for syntax only with em++, at the
+# version driftspec's wasm job pins: about 10 s to configure and 30 s to compile at two processes. The SDK (1.8 GB) is
+# kept per runner in $HOME, fetched once, as ccache is, not in GitLab's cache, which would pack it on every job.
+wasm-syntax:
+  stage: test
+  rules:
+    - if: $ARGOS_ON_DEMAND
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    EMSDK_VERSION: "7.0.0"
+  script:
+    - |
+      set -euo pipefail
+      EMSDK_HOME="$HOME/.cache/emsdk-$EMSDK_VERSION"
+      (
+        flock -x 202
+        if [ ! -f "$EMSDK_HOME/.installed" ]; then
+          rm -rf "$EMSDK_HOME"
+          git clone -q --depth 1 https://github.com/emscripten-core/emsdk.git "$EMSDK_HOME"
+          "$EMSDK_HOME/emsdk" install "$EMSDK_VERSION" && "$EMSDK_HOME/emsdk" activate "$EMSDK_VERSION"
+          touch "$EMSDK_HOME/.installed"
+        fi
+      ) 202>"/tmp/emsdk-$EMSDK_VERSION.install.lock"
+      . "$EMSDK_HOME/emsdk_env.sh" > /dev/null
+      em++ --version | head -1
+      emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DDRIFTCORE_BUILD_TESTS=OFF > /dev/null
+      python3 tools/wasm_syntax.py build-wasm --jobs 2
+
 # The evidence build (ci-templates' cpp-evidence): instrumented from outside by argos-test-gtest's helper, at
 # -O2 with a fixed profile path (DDEV-1564 and DDEV-1565, since 0.0.29), every test run once on its own, the
 # reach record handed to the gate. The plugin is asked for by name alone, as the fleet's packages are
