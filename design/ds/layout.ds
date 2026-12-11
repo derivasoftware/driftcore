@@ -33,19 +33,23 @@ package driftcore@drift {
       tags: layout, render
       status: draft
       @refines REQ-00210-2
-      title: The layered engine shall put the jog of an edge between containers in the gap between its ends where its legs and its jog pass the fewest boxes
+      title: The layered engine shall put the jog of an edge between containers in the gap between its ends where its legs and its jog pass the fewest boxes, without laying a leg along another edge's
       text:
         An edge between two containers, or between adjacent layers, with no waypoints turns once: down from its upper
         end to a row of a gap, across, and down to its lower end. Of the gaps between its two ends, it turns in the
         one where its two legs and its jog pass the fewest boxes, its own ends and the frames round them aside; in the
-        gap under its upper end when none passes fewer. An edge into a container no longer drops through the boxes
-        above its lower end when a gap below them leaves its legs clear.
+        gap under its upper end when none passes fewer. A gap whose legs would run closer than a lane (and at least
+        two units) beside more of other edges' legs than the gap under its upper end does is not taken: two lines
+        so close read as one. An edge into a container no longer drops through the boxes above its lower end when a
+        gap below them leaves its legs clear.
       rationale:
         DS-1086 (code-f3, 2026-12-11), a follow-up of DS-352. On main, 147 of the 167 boxes an edge is drawn through in
         driftspec's drawings were crossed by an edge's last leg: it turned in the gap between the containers and
         dropped through what lay above its target. With this, driftspec's drawings go from 169 to 139 boxes crossed
-        (19 drawings change, none taller) and the 200-graph sweep from 740 to 612. The rest need a second jog, down a
-        free column: a single jog crosses a box in every gap there.
+        (19 drawings change, none taller) and the 200-graph sweep from 740 to 617. Without the guard on legs beside
+        other edges' it was 612, and CL_Python laid two legs 3 and 4 units along others' (w2:p23); with it, the
+        golden drawings have no such pair B does not have. The rest need a second jog, down a free column: a single
+        jog crosses a box in every gap there.
       verification VER-01503-1 {
         status: draft
         title: An integration test confirms an edge from one container into another jogs below the box above its end instead of dropping through it
