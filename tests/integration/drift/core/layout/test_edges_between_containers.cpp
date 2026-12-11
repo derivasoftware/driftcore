@@ -75,4 +75,28 @@ TEST_F(TestEdgesBetweenContainers, AnEdgeIntoAContainerJogsBelowTheBoxAboveItsEn
   EXPECT_FALSE(through(placed.routes.at(1), over));
 }
 
+TEST_F(TestEdgesBetweenContainers, AnEdgeWhoseEveryGapPassesABoxGoesRoundItByASecondJog) {
+  // root 0; upper 1 holding source 2; lower 3 holding over 4 above target 5, over as wide as the row: whichever gap
+  // the edge from source to target turns in, one of its legs crosses over. It goes round over by a second jog down a
+  // column beside it (DS-1101, REQ-01545-1)
+  Frame root;
+  root.kids = {container("upper", {leaf("source", 60, 30)}), container("lower", {leaf("over", 400, 30), leaf("target", 40, 30)})};
+  Graph g;
+  g.root = &root;
+  g.edges = {{4, 5, false}, {2, 5, false}};
+  Spacing s;
+  const Placement placed = EngineFactory::layered(s, RouterFactory::orthogonal(s))->place(g);
+  ASSERT_EQ(placed.routes.count(1), 1u);
+  const Box& over = placed.boxes[4];
+  const Box& source = placed.boxes[2];
+  const Box& target = placed.boxes[5];
+  ASSERT_LT(over.x, source.x + source.w / 2);  // over spans both ends' columns: one jog would cross it
+  ASSERT_GT(over.x + over.w, source.x + source.w / 2);
+  ASSERT_LT(over.x, target.x + target.w / 2);
+  ASSERT_GT(over.x + over.w, target.x + target.w / 2);
+  ASSERT_LT(over.y + over.h, target.y);
+  EXPECT_FALSE(through(placed.routes.at(1), over));
+  EXPECT_EQ(placed.routes.at(1).points.size(), 6u);  // down, across, down beside over, across, down
+}
+
 }  // namespace

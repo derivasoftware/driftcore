@@ -163,8 +163,9 @@ TEST(TestLayoutSweep, TheEdgesDrawnThroughABoxAreCountedAndDoNotRiseAboveTodays)
   // of 2,941 edges in the 200 graphs, drawn through a box: 738 as of driftcore 0.2.4; 740 since jogs share rows
   // (DS-352): two cross-container edges whose shorter gap now runs past a box (739 with fewest rows), accepted; 617
   // since an edge between containers jogs in the gap where it passes the fewest boxes, unless that lays a leg along
-  // another edge's (DS-1086)
-  constexpr int kToday = 617;
+  // another edge's (DS-1086); 142 since an edge whose one jog passes a box goes round it by a second, when that adds
+  // at most two crossings (DS-1101)
+  constexpr int kToday = 142;
   std::cout << "edges drawn through a box: " << sweep().through << " of " << sweep().edges << " (ceiling " << kToday
             << "); first: " << sweep().firstThrough << "\n";
   RecordProperty("edges_through_a_box", sweep().through);

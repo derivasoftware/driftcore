@@ -2,6 +2,9 @@
 
 
 #include <algorithm>
+#include <cstdlib>
+#include <set>
+#include <tuple>
 #include <utility>
 
 #include "drift/core/layout/JogRows.hpp"
@@ -10,6 +13,17 @@
 namespace drift {
 namespace core {
 namespace layout {
+
+namespace {
+
+/// DS-1101: the most crossings with other edges a second jog may add to an edge it takes round a box, counted with
+/// every row set; one that adds more keeps its single jog. On driftspec's 175 drawings with boxes (sequences aside),
+/// from DS-1086's 482 crossings and 138 edges through boxes, crossings / through boxes by cap:
+///   0: 454 / 83     1: 474 / 60     2: 496 / 44     3: 514 / 33     none: 605 / 6
+/// 2 clears two thirds of them for +2.9% crossings; 3 buys 11 more for 18 crossings. No drawing gets taller at any.
+constexpr int kSecondJogCap = 2;
+
+}  // namespace
 
 OrthogonalRouter::OrthogonalRouter(const Spacing& spacing) : spacing_(spacing) {}
 
@@ -248,10 +262,140 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     legsOf(d.first, d.second, its);
   }
   draftAll(true);
+  // DS-1101: an edge whose draft still passes a box takes two jogs instead: across in the gap under its upper end to a
+  // column no box covers down to the gap above its lower end, down that column, and across into the lower end. Of the
+  // free columns, the one whose path crosses the fewest other edges, then the shortest run
+  const auto single = drafts;  // the one-jog routes, for an edge whose second jog adds more crossings than the cap
+  const auto singleJogs = jogs;
+  std::set<size_t> rerouted;
+  {
+    std::vector<bool> leaf(routing.boxes.size(), true);  // a frame round other boxes is no box a line must avoid
+    for (size_t k = 0; k < routing.boxes.size(); ++k)
+      for (size_t m = 0; m < routing.boxes.size() && leaf[k]; ++m) {
+        const Rect& o = routing.boxes[k];
+        const Rect& r = routing.boxes[m];
+        if (m != k && r.w * r.h < o.w * o.h && o.x <= r.x && o.y <= r.y && r.x + r.w <= o.x + o.w && r.y + r.h <= o.y + o.h)
+          leaf[k] = false;
+      }
+    int minX = 0, maxX = 0;
+    for (const Rect& r : routing.boxes) {
+      minX = std::min(minX, r.x);
+      maxX = std::max(maxX, r.x + r.w);
+    }
+    // whether a box other than f and t, and other than a frame, overlaps x0..x1 over y0..y1 with `pad` of air round it
+    const auto blocks = [&](int f, int t, int x0, int x1, int y0, int y1, int pad) {
+      if (x0 > x1) std::swap(x0, x1);
+      for (int k = 0; k < static_cast<int>(routing.boxes.size()); ++k) {
+        const Rect& r = routing.boxes[k];
+        if (k == f || k == t || !leaf[k] || r.w == 0) continue;
+        if (r.x - pad <= x1 && x0 <= r.x + r.w + pad && r.y < y1 && y0 < r.y + r.h) return true;
+      }
+      return false;
+    };
+    for (auto& d : drafts) {
+      const size_t i = d.first;
+      if (!verticalEdge[i] || under[i] || pairs[i].first < 0) continue;
+      std::vector<Point>& pts = d.second;
+      std::map<size_t, std::pair<int, int>> bandAt;  // a jog's point: its band
+      for (const Jog& j : jogs)
+        if (j.edge == i) bandAt[j.index] = bandAt[j.index + 1] = {j.bandTop, j.bandBottom};
+      // does its draft pass a box? a jog's rows are not set yet: a leg to it runs to its band's near side
+      bool passes = false;
+      for (size_t k = 0; k + 1 < pts.size() && !passes; ++k) {
+        const Point p = pts[k], q = pts[k + 1];
+        const auto at = [&](size_t n) { return pts[n].y >= 0 ? std::make_pair(pts[n].y, pts[n].y) : bandAt[n]; };
+        const auto ps = at(k), qs = at(k + 1);
+        if (p.x == q.x) {
+          const int lo = ps.second <= qs.first ? ps.second : qs.second, hi = ps.second <= qs.first ? qs.first : ps.first;
+          passes = lo < hi && blocks(pairs[i].first, pairs[i].second, p.x, p.x, lo, hi, -1);
+        } else {
+          passes = blocks(pairs[i].first, pairs[i].second, std::min(p.x, q.x) + 1, std::max(p.x, q.x) - 1, ps.first, ps.second, -1);
+        }
+      }
+      if (!passes) continue;
+      const Point a = anchors[{i, true}];
+      const Point b = anchors[{i, false}];
+      const bool downwards = a.y <= b.y;
+      const Point top = downwards ? a : b;
+      const Point bottom = downwards ? b : a;
+      const int f = pairs[i].first, t = pairs[i].second;
+      const auto first = routing.bands.find(downwards ? f : t);
+      if (first == routing.bands.end() || first->second.bottom > bottom.y) continue;
+      const Band upper = first->second;
+      const Band* lower = nullptr;  // the gap closest above the lower end
+      for (const auto& g : routing.bands)
+        if (g.second.top >= upper.top && g.second.bottom <= bottom.y && (!lower || g.second.bottom > lower->bottom)) lower = &g.second;
+      if (!lower || blocks(f, t, top.x, top.x, top.y, upper.top, -1) || blocks(f, t, bottom.x, bottom.x, lower->bottom, bottom.y, -1))
+        continue;
+      // the other edges' jogs and legs a path crosses, as far as the draft knows them: a flat piece runs in a band, an
+      // upright one over a span of y
+      struct Piece {
+        bool flat;
+        int x0, x1, y0, y1;  // flat: x0..x1 in the band y0..y1; upright: at x0 over y0..y1
+      };
+      const auto cost = [&](const std::vector<Piece>& path) {
+        int n = 0;
+        for (const Piece& p : path) {
+          if (p.flat) {
+            const int lo = std::min(p.x0, p.x1), hi = std::max(p.x0, p.x1);
+            for (auto it = legs.upper_bound(lo); it != legs.end() && it->first < hi; ++it)
+              n += it->second.edge != i && it->second.y0 < p.y0 && p.y1 < it->second.y1;
+          } else {
+            for (const Jog& j : jogs)
+              n += j.edge != i && p.y0 <= j.bandTop && j.bandBottom <= p.y1 && std::min(j.fromX, j.toX) < p.x0 &&
+                   p.x0 < std::max(j.fromX, j.toX);
+          }
+        }
+        return n;
+      };
+      const auto crossings = [&](int x) {
+        return cost({{false, top.x, top.x, top.y, upper.top}, {true, top.x, x, upper.top, upper.bottom},
+                     {false, x, x, upper.bottom, lower->top}, {true, x, bottom.x, lower->top, lower->bottom},
+                     {false, bottom.x, bottom.x, lower->bottom, bottom.y}});
+      };
+      int bestX = 0, bestCross = 0, bestRun = 0;
+      bool found = false;
+      for (int x = minX - 2; x <= maxX + 2; ++x) {
+        if (blocks(f, t, x, x, upper.top, lower->bottom, 1) || beside(i, x, upper.top, lower->bottom) > 0) continue;
+        if (blocks(f, t, top.x, x, upper.top, upper.bottom, -1) || blocks(f, t, x, bottom.x, lower->top, lower->bottom, -1)) continue;
+        const int c = crossings(x), run = std::abs(x - top.x) + std::abs(x - bottom.x);
+        if (!found || c < bestCross || (c == bestCross && run < bestRun)) {
+          found = true;
+          bestX = x;
+          bestCross = c;
+          bestRun = run;
+        }
+      }
+      if (!found) continue;
+      rerouted.insert(i);
+      jogs.erase(std::remove_if(jogs.begin(), jogs.end(), [&](const Jog& j) { return j.edge == i; }), jogs.end());
+      pts.clear();
+      pts.push_back(top);
+      const auto jog = [&](int fromX, int toX, const Band& g) {
+        if (fromX == toX) return;
+        jogs.push_back({i, pts.size(), fromX, toX, g.top, g.bottom});
+        pts.push_back({fromX, -1});
+        pts.push_back({toX, -1});
+      };
+      jog(top.x, bestX, upper);
+      jog(bestX, bottom.x, *lower);
+      pts.push_back(bottom);
+      if (!downwards) {
+        std::reverse(pts.begin(), pts.end());
+        for (Jog& j : jogs)
+          if (j.edge == i) j.index = pts.size() - 2 - j.index;
+      }
+      for (auto it = legs.begin(); it != legs.end();) it = it->second.edge == i ? legs.erase(it) : std::next(it);
+      for (const auto& [x, y0, y1] : {std::make_tuple(top.x, top.y, upper.top), std::make_tuple(bestX, upper.bottom, lower->top),
+                                      std::make_tuple(bottom.x, lower->bottom, bottom.y)})
+        if (y0 < y1) legs.insert({x, {i, y0, y1}});
+    }
+  }
   // lanes: group the jogs by band; jogs that do not overlap share a row, as the spacing's JogPacking says (DS-352,
   // REQ-01500-1), the rows spread over the band, the first at its top
+  const auto placeRows = [&](std::map<size_t, std::vector<Point>>& lines, std::vector<Jog>& its) {
   std::map<std::pair<int, int>, std::vector<Jog*>> bands;
-  for (Jog& j : jogs) bands[{j.bandTop, j.bandBottom}].push_back(&j);
+  for (Jog& j : its) bands[{j.bandTop, j.bandBottom}].push_back(&j);
   for (auto& band : bands) {
     const std::vector<Jog*>& list = band.second;
     std::vector<JogRun> runs;  // from the upper end to the lower: a polyline is drafted top to bottom
@@ -268,11 +412,44 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     const int top = band.first.first, bottom = band.first.second;
     for (size_t k = 0; k < list.size(); ++k) {
       const int y = top + (bottom - top) * (row[k] + 1) / (n + 1);
-      std::vector<Point>& pts = drafts[list[k]->edge];
+      std::vector<Point>& pts = lines[list[k]->edge];
       pts[list[k]->index].y = y;
       pts[list[k]->index + 1].y = y;
     }
   }
+  };
+  // DS-1101: a rerouted edge keeps its second jog only if, with every jog's row set, it adds at most kSecondJogCap
+  // crossings with the other edges; one that adds more goes back to its one-jog route
+  if (!rerouted.empty()) {
+    const auto crossings = [](const std::vector<Point>& a, const std::vector<Point>& b) {
+      int n = 0;
+      for (size_t p = 0; p + 1 < a.size(); ++p)
+        for (size_t q = 0; q + 1 < b.size(); ++q)
+          for (const auto& [h0, h1, v0, v1] : {std::make_tuple(a[p], a[p + 1], b[q], b[q + 1]), std::make_tuple(b[q], b[q + 1], a[p], a[p + 1])})
+            n += h0.y == h1.y && v0.x == v1.x && std::min(h0.x, h1.x) < v0.x && v0.x < std::max(h0.x, h1.x) &&
+                 std::min(v0.y, v1.y) < h0.y && h0.y < std::max(v0.y, v1.y);
+      return n;
+    };
+    const auto withRows = [&](std::map<size_t, std::vector<Point>> d, std::vector<Jog> j) {
+      placeRows(d, j);
+      return d;
+    };
+    const auto before = withRows(single, singleJogs), after = withRows(drafts, jogs);
+    const auto of = [&](const std::map<size_t, std::vector<Point>>& d, size_t e) {
+      int n = 0;
+      for (const auto& [k, other] : d)
+        if (k != e) n += crossings(d.at(e), other);
+      return n;
+    };
+    for (const size_t e : rerouted) {
+      if (of(after, e) - of(before, e) <= kSecondJogCap) continue;
+      drafts[e] = single.at(e);
+      jogs.erase(std::remove_if(jogs.begin(), jogs.end(), [&](const Jog& j) { return j.edge == e; }), jogs.end());
+      for (const Jog& j : singleJogs)
+        if (j.edge == e) jogs.push_back(j);
+    }
+  }
+  placeRows(drafts, jogs);
   for (auto& d : drafts) out[d.first] = d.second;
   std::map<std::size_t, Route> routes;  // the corners in whole units, carried exactly by doubles
   for (const auto& r : out) {

@@ -29,6 +29,35 @@ package driftcore@drift {
     @requirement REQ-00346-1                 // the kids of a frame's lanes layered as one graph, a column a lane (DS-664)
     @requirement REQ-01500-1                 // jogs that do not overlap share a row of the gap they turn in (DS-352)
     @requirement REQ-01502-1                 // an edge between containers jogs where it passes the fewest boxes (DS-1086)
+    @requirement REQ-01545-1                 // an edge every one-jog route of which passes a box goes round by a second jog (DS-1101)
+    requirement REQ-01545-1 {
+      tags: layout, render
+      status: draft
+      @refines REQ-00210-2
+      title: The layered engine shall route an edge whose one-jog route passes a box round it with a second jog down a column clear of boxes, when that adds at most two crossings with other edges
+      text:
+        An edge with no waypoints whose one jog passes a box in every gap between its ends turns twice instead:
+        across in the gap under its upper end to a column no box covers (with a unit of air) down to the gap above
+        its lower end, down that column, and across into its lower end. Of the free columns it takes the one whose
+        path crosses the fewest other edges, then the one with the shortest run, never one within air of another
+        edge's leg. With every jog's row set, an edge whose second jog adds more than two crossings with the other
+        edges keeps its one-jog route. The gaps keep the height the positioner gave them.
+      rationale:
+        DS-1101 (code-f3, 2026-12-11), after DS-1086 and the DS-152 bake-off, where ELK Layered drew no edge through a
+        box on driftspec's 175 drawings with boxes (sequences aside) and DS-1086 drew 138. Every one of those edges
+        has a free column. Taken always, the second jog leaves 6 through boxes but adds 25.5% crossings (482 to 605);
+        only where the boxes crossed lie outside the ends' containers, 125 and +0.6%. Capped per edge on the real
+        crossings with every row set: 0 gives 454 / 83, 1 474 / 60, 2 496 / 44, 3 514 / 33 (crossings / through
+        boxes). 2 clears two thirds for +2.9%; no drawing gets taller at any cap, and no two lines come to lie on
+        one another that did not before.
+      verification VER-01546-1 {
+        status: draft
+        title: An integration test confirms an edge whose every one-jog route passes a box goes round it by a second jog
+        method: test
+        tests:
+          tests/integration/drift/core/layout/test_edges_between_containers.cpp::TestEdgesBetweenContainers.AnEdgeWhoseEveryGapPassesABoxGoesRoundItByASecondJog
+      }
+    }
     requirement REQ-01502-1 {
       tags: layout, render
       status: draft
@@ -597,12 +626,13 @@ package driftcore@drift {
     }
 
     // routes orthogonal through the layers: anchors spread along the sides, long edges down their channels, every jog
-    // a lane of its own in the gap it turns in
+    // a lane of its own in the gap it turns in; an edge whose one jog passes a box goes round it by a second (DS-1101)
     class OrthogonalRouter : IRouter {
       @requirement REQ-00210-2
       @requirement REQ-00321-1
       @requirement REQ-01500-1
       @requirement REQ-01502-1
+      @requirement REQ-01545-1
       - owns spacing_: Spacing
       + OrthogonalRouter(spacing: Spacing)
       + route(routing: Routing) -> std::map<std::size_t, Route>
