@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "drift/core/delta/Patch.hpp"
+#include "drift/core/delta/PlaceText.hpp"
 #include "drift/core/facts/Containment.hpp"
 #include "drift/core/facts/FieldClass.hpp"
 #include "drift/core/facts/Frame.hpp"
@@ -51,7 +52,7 @@ Snapshot Snapshot::of(const FactBase& facts, Strings& out_names) {
     out.parent_.push_back(idOf(out_names, facts.parentKey(e), true));
     for (const auto& [field, text] : facts.values(e)) {
       out.valueField_.push_back(idOf(out_names, facts.fieldName(field), false));
-      out.valueText_.push_back(idOf(out_names, text, false));
+      out.valueText_.push_back(PlaceText::intern(out_names, text, facts.classOf(field) == FieldClass::Cosmetic));
     }
     out.valueEnd_.push_back(static_cast<std::uint32_t>(out.valueText_.size()));
   }
@@ -62,7 +63,7 @@ Snapshot Snapshot::of(const FactBase& facts, Strings& out_names) {
   for (std::uint32_t f = 0; f < facts.findings(); ++f) {
     Finding finding{idOf(out_names, facts.code(f), true), idOf(out_names, facts.severity(f), true),
                     idOf(out_names, facts.subject(f), true), idOf(out_names, facts.message(f), true),
-                    idOf(out_names, facts.place(f), true)};
+                    facts.place(f).empty() ? kNone : PlaceText::intern(out_names, facts.place(f), true)};
     for (const std::string_view key : facts.boundKeys(f)) finding.push_back(idOf(out_names, key, false));
     out.finding_.push_back(std::move(finding));
   }
@@ -239,11 +240,12 @@ void Snapshot::write(const Strings& names, FactBase& out_facts) const {
     out_facts.relationKind(names.view(relationWord_[r]), relationDerived_[r] != 0);
   for (std::size_t f = 0; f < fieldWord_.size(); ++f)
     out_facts.field(names.view(fieldKind_[f]), names.view(fieldWord_[f]), static_cast<FieldClass>(fieldClass_[f]));
+  std::string joined;  // a place joined back, or a text unescaped
   for (std::size_t e = 0; e < key_.size(); ++e) {
     const std::uint32_t row = out_facts.entity(names.view(key_[e]), names.view(kind_[e]), textOf(names, parent_[e]));
     const std::uint32_t kind = out_facts.kindOf(row);
     for (std::uint32_t v = e == 0 ? 0 : valueEnd_[e - 1]; v < valueEnd_[e]; ++v)
-      out_facts.value(row, out_facts.fieldOf(kind, names.view(valueField_[v])), names.view(valueText_[v]));
+      out_facts.value(row, out_facts.fieldOf(kind, names.view(valueField_[v])), PlaceText::text(names, valueText_[v], joined));
   }
   for (const Relation& relation : relation_)
     out_facts.relation(names.view(relation[0]), names.view(relation[1]), names.view(relation[2]),
@@ -252,7 +254,8 @@ void Snapshot::write(const Strings& names, FactBase& out_facts) const {
     std::vector<std::string_view> bound;
     for (std::size_t i = 5; i < finding.size(); ++i) bound.push_back(names.view(finding[i]));
     out_facts.finding(textOf(names, finding[0]), textOf(names, finding[1]), textOf(names, finding[2]), bound,
-                      textOf(names, finding[3]), textOf(names, finding[4]));
+                      textOf(names, finding[3]),
+                      finding[4] == kNone ? std::string_view() : PlaceText::text(names, finding[4], joined));
   }
   if (!frame_.empty()) {
     Frame frame{std::string(textOf(names, frame_[0])), std::string(textOf(names, frame_[1])),

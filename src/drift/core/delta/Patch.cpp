@@ -1,5 +1,6 @@
 #include "drift/core/delta/Patch.hpp"
 
+#include "drift/core/delta/PlaceText.hpp"
 #include "drift/core/delta/Snapshot.hpp"
 
 #include <algorithm>
@@ -20,6 +21,7 @@ namespace delta {
 using drift::core::facts::FactBase;
 using drift::core::memory::Strings;
 
+using drift::core::facts::FieldClass;
 using drift::core::facts::Frame;
 
 Patch Patch::of(const FactBase& before, const FactBase& after, Strings& out_names) {
@@ -162,7 +164,8 @@ void Patch::entities(const FactBase& before, const FactBase& after, Strings& out
       for (std::size_t j = 0; !whole && j < afterValues.size(); ++j)
         if (beforeValues[j].second != afterValues[j].second) {
           out_patch.valueField_.push(static_cast<std::uint32_t>(j));  // by position: the names are the earlier's
-          out_patch.valueText_.push(out_names.intern(afterValues[j].second));
+          out_patch.valueText_.push(PlaceText::intern(out_names, afterValues[j].second,
+                                                      after.classOf(afterValues[j].first) == FieldClass::Cosmetic));
         }
     }
     if (whole) {
@@ -172,7 +175,8 @@ void Patch::entities(const FactBase& before, const FactBase& after, Strings& out
     }
     for (std::size_t j = 0; whole && j < afterValues.size(); ++j) {
       out_patch.valueField_.push(out_names.intern(after.fieldName(afterValues[j].first)));
-      out_patch.valueText_.push(out_names.intern(afterValues[j].second));
+      out_patch.valueText_.push(PlaceText::intern(out_names, afterValues[j].second,
+                                                  after.classOf(afterValues[j].first) == FieldClass::Cosmetic));
     }
     out_patch.valueEnd_.push(out_patch.valueText_.size());
   }
@@ -247,7 +251,7 @@ std::vector<Patch::Record> Patch::findingRecords(const FactBase& facts, Strings&
   out.reserve(facts.findings());
   for (std::uint32_t f = 0; f < facts.findings(); ++f) {
     Record record{idOf(out_names, facts.code(f)), idOf(out_names, facts.severity(f)), idOf(out_names, facts.subject(f)),
-                  idOf(out_names, facts.message(f)), idOf(out_names, facts.place(f))};
+                  idOf(out_names, facts.message(f)), facts.place(f).empty() ? none() : PlaceText::intern(out_names, facts.place(f), true)};
     for (const std::string_view key : facts.boundKeys(f)) record.push_back(out_names.intern(key));
     out.push_back(std::move(record));
   }

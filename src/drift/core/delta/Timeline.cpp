@@ -98,7 +98,7 @@ History Timeline::history(std::string_view key) const {
       const std::uint32_t to = pairTo_[row];
       const std::uint32_t i = patch.writtenOf(to);
       HistoryEvent event{step, revision, Happened::Matched, {}, std::string(names_.view(to)),
-                         std::string(Pair{"", "", 1, pairRule_[row], "", false}.ruleName()), pairProposed_[row] != 0};
+                         std::string(Pair::nameOf(pairRule_[row])), pairProposed_[row] != 0};
       if (i != none()) {  // the later key is written here: what changed across the pair
         bool moved = false;
         const Values written = patch.valuesOf(i, values);
