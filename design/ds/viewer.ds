@@ -93,19 +93,19 @@ package driftcore@drift {
     tags: viewer
     status: draft
     @refines SREQ-00021-1
-    title: The viewer's map shall draw at rest only inheritance, every other relation kind turned on by the reader and kept for the reader
+    title: The core viewer's code shall decide that its map draws at rest only inheritance, every other relation kind turned on by the reader and kept for the reader
     text:
-      At rest the map draws what inherits and what realises and no other relation. The reader turns any relation kind
+      The part of the core viewer that decides the relations at rest draws, at rest, what inherits and what realises and no other relation. The reader turns any relation kind
       on or off from a list of every kind, each with a stroke of its own; the choice is kept, and a choice that
       cannot be read is no choice. Across two boxes in structure a relation that does not inherit is drawn as the
       boxes' dependency.
     rationale:
       DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
-      code in a viewer-js job of its own. The same behaviour stays approved in driftspec as REQ-00335-1, verified
-      there end to end on the page ds writes.
+      code in a viewer-js job of its own. This is the core viewer's code that keeps the promise; driftspec's approved
+      REQ-00335-1 is the tool's promise on the page it writes, verified there end to end only.
     verification VER-01535-1 {
       status: draft
-      title: Integration tests confirm the map draws inheritance alone until a kind is turned on, keeps the reader's choice, lists every kind with a stroke of its own, and draws a relation across two boxes in structure as their dependency
+      title: Integration tests confirm the core viewer's code draws inheritance alone until a kind is turned on, keeps the reader's choice, lists every kind with a stroke of its own, and draws a relation across two boxes in structure as their dependency
       method: test
       tests:
         tests/integration/viewer/relations.test.ts::inheritance alone until the reader turns a kind on
@@ -152,8 +152,8 @@ package driftcore@drift {
       touches, leaves it a trunk.
     rationale:
       DS-1090, DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the
-      viewer's own code in a viewer-js job of its own. driftspec keeps the design-wide check under its draft
-      REQ-01504-1.
+      viewer's own code in a viewer-js job of its own. driftspec's draft REQ-01504-1, which stated the same rule, was
+      dropped for this one.
     verification VER-01539-1 {
       status: draft
       title: Integration tests confirm the trunk over hand-placed boxes: drawn with nothing in its way, refused with a box on any of its legs, kept beside a box it only touches
