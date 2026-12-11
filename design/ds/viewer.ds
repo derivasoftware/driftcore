@@ -208,6 +208,34 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01318-1 {
+    tags: viewer, delta, timeline
+    status: draft
+    @refines SREQ-00021-1
+    title: The core shall write a page given a timeline's box lives with the global map, every box the model ever held as one stable treemap a step shows alive, gone or touched
+    text:
+      Given a timeline's box lives (REQ-01317-2) as JSON, the viewer's page carries them packed beside the scene and
+      the global map inside the viewer's code; a page given none is written as it was. The map lays every box out
+      once, as a squarified treemap over the union of the versions, each box sized by its weight and its members' and
+      placed inside the box it was last in, so no box moves as the steps go. A step shows the boxes alive then, the
+      ones gone faded and the ones not yet written hidden, and colours each box the step touched by what happened to
+      it. A slider and a play button walk the steps; touching a box the scene still holds frames it there, and any
+      other box names its life. The map opens from its own button, or with ?map in the page's address.
+    rationale:
+      Owner via code-f3, 2026-12-11 (roadmap §3.3 and step 9): the replay sketch's global map in the product, fed by
+      the timeline instead of a second walk of the versions. The strip of step 8 (DS-1081) drives it through
+      window.dsMap once it lands.
+    verification VER-01318-1 {
+      status: draft
+      @requirement REQ-01318-1
+      title: Integration tests confirm a page given box lives carries them packed and the global map in its code, a page given none is written byte for byte as before, and the compiled-in map is viewer/globalmap.js
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageGivenBoxLivesCarriesTheGlobalMap
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheCompiledInFilesAreTheViewersFiles
+    }
+  }
+
   module scene {
     dataclass Node {
       @requirement REQ-01315-1
@@ -402,7 +430,7 @@ package driftcore@drift {
       + ViewerPage(identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       + write(document: driftcore@drift@core::scene::SceneDocument, options: driftcore@drift@core::format::FormatOptions, out_sink: driftcore@drift@core::emit::ISink) -> std::string
-      - page(document: driftcore@drift@core::scene::SceneDocument, title: std::string, css: std::string, focus: std::vector<std::string>, drawings: std::map<std::string, std::string>, delta: std::string, out_sink: driftcore@drift@core::emit::ISink) -> std::string
+      - page(document: driftcore@drift@core::scene::SceneDocument, title: std::string, css: std::string, focus: std::vector<std::string>, drawings: std::map<std::string, std::string>, lives: std::string, delta: std::string, out_sink: driftcore@drift@core::emit::ISink) -> std::string
       - static frame(page: std::string, title: std::string, height: int) -> std::string
       - refs identities_: driftcore@drift@core::scene::IIdentities
     }
@@ -415,9 +443,11 @@ package driftcore@drift {
       @requirement REQ-01534-1   // the viewer's own code, tested by viewer-js (DS-1097)
       @requirement REQ-01536-1   // the viewer's own code, tested by viewer-js (DS-1097)
       @requirement REQ-01538-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01318-1
       + static page() -> std::string
       + static walk() -> std::string
       + static drawings() -> std::string
+      + static globalmap() -> std::string                // viewer/globalmap.js (DS-1082)
       + static delta() -> std::string {        // viewer/delta.js: the delta's mode (DS-1081)
         @requirement REQ-01483-2
       }
