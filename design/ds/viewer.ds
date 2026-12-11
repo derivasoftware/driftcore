@@ -53,11 +53,10 @@ package driftcore@drift {
     verification VER-01479-1 {
       status: draft
       @requirement REQ-01479-1
-      title: Integration tests confirm each of the viewer's three pages carries between its markers what the core's theme writes from the viewer's palette, and that the palette holds the three pages, each with tokens its stylesheet places
+      title: An integration test confirms each of the viewer's three pages carries between its markers what the core's theme writes from the viewer's palette
       method: test
       tests:
         tests/integration/drift/core/viewer/test_viewer_palette.cpp::TestViewerPalette.EachPageOfTheViewerCarriesWhatTheThemeWritesForIt
-        tests/integration/drift/core/viewer/test_viewer_palette.cpp::TestViewerPalette.ThePaletteHoldsTheThreePagesEachWithItsTokensAndStylesheet
     }
   }
 

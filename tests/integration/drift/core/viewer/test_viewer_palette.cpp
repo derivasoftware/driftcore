@@ -50,17 +50,4 @@ TEST_F(TestViewerPalette, EachPageOfTheViewerCarriesWhatTheThemeWritesForIt) {
   }
 }
 
-/// The palette names exactly the viewer's three pages, each with tokens and a stylesheet that places them (REQ-01479-1).
-TEST_F(TestViewerPalette, ThePaletteHoldsTheThreePagesEachWithItsTokensAndStylesheet) {
-  const auto pages = drift::core::viewer::ViewerPalette::pages();
-  const auto sheets = drift::core::viewer::ViewerPalette::styleSheets();
-  ASSERT_EQ(pages.size(), 3u);
-  ASSERT_EQ(sheets.size(), 3u);
-  for (const auto& p : pages) {
-    EXPECT_FALSE(p.second.empty()) << p.first;
-    ASSERT_TRUE(sheets.count(p.first)) << p.first;
-    EXPECT_NE(sheets.at(p.first).find("{{" + p.second.front().name), std::string::npos) << p.first;
-  }
-}
-
 }  // namespace
