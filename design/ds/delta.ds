@@ -128,13 +128,14 @@ package driftcore@drift {
       verification VER-01480-2 {
         status: draft
         @requirement REQ-01480-2
-        title: Integration tests confirm a finding is put down to the facts it binds, to the engine, to both, or named unexplained when neither or when its entity only moved, and follows its entity through the ladder's pairs and merges
+        title: Integration tests confirm a finding is put down to the facts it binds, to the engine, to both, or named unexplained when neither or when its entity only moved, and follows its entity through the ladder's pairs and merges, its bound keys a set whatever order a rename sorts them in
         method: test
         tests:
           tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingThatAppearsIsPutDownToTheFactsItBindsOrToTheEngine
           tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingWithNoChangedFactAndTheSameEngineIsUnexplained
           tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingFollowsItsEntityThroughTheLaddersMerges
           tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingFollowsItsEntityThroughTheLaddersPairs
+          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingBindingTwoKeysFollowsOneRenamedThatSortsOtherwise
       }
     }
 
@@ -219,7 +220,8 @@ package driftcore@drift {
       + findings() -> std::size_t
       - static fieldsChanged(before: Print, b: std::size_t, after: Print, a: std::size_t) -> std::vector<std::string>
       - static append(out_joined: std::string, key: std::string_view) -> void   // a bound key after its length
-      - static split(joined: std::string_view) -> std::vector<std::string>
+      - static split(text: std::string_view) -> std::vector<std::string>
+      - static joined(keys: std::vector<std::string_view>) -> std::string   // sorted, each once: a finding's bound keys as a set (DS-1068)
       - static between(before: Print, after: Print, correspondence: const Correspondence*) -> ModelDelta
       - static findingsBetween(was: std::vector<Finding>, is: std::vector<Finding>, joint: driftcore@drift@core::memory::Strings, out_delta: ModelDelta) -> void {
         @requirement REQ-01481-1               // by code, subject and bound keys; what it says is changed

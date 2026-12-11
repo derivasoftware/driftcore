@@ -98,7 +98,7 @@ TEST(TestModelDeltas, TwoVersionsGiveWhatChangedBetweenThem) {
   EXPECT_EQ(delta.relationsRemoved[1].count, 1u);  // two uses before, one after
   ASSERT_EQ(delta.findingsAdded.size(), 1u);
   EXPECT_EQ(delta.findingsAdded[0].subject, "p::D");
-  EXPECT_EQ(delta.findingsAdded[0].bound, (Keys{"p::D", "p::A"}));
+  EXPECT_EQ(delta.findingsAdded[0].bound, (Keys{"p::A", "p::D"}));  // a set: sorted, whatever order written (DS-1068)
   ASSERT_EQ(delta.findingsRemoved.size(), 1u);
   EXPECT_EQ(delta.findingsRemoved[0].message, "C is alone");
   EXPECT_FALSE(delta.unchanged());
