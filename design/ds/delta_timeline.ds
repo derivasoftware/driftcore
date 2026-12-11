@@ -50,7 +50,7 @@ package driftcore@drift {
       title: The core shall give what changed between any two versions of a timeline directly, from the two versions' facts, and say it was taken directly
       text:
         Between two versions, the earlier and the later by their place in the timeline, the core rebuilds each from
-        the timeline's patches and gives the delta of the two (ModelDelta, REQ-01406-1) as two whole versions would
+        the timeline's patches and gives the delta of the two (ModelDelta, REQ-01406-2) as two whole versions would
         give it, whatever versions lie between them. The answer says it was taken directly, not composed.
       rationale: Owner, 2026-12-11 (roadmap §1.5): between(v1, v2) is the reviewer's question and is computed directly.
       verification VER-01310-1 {

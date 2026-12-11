@@ -41,7 +41,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-01406-1 {
+    requirement REQ-01406-2 {
       tags: delta
       status: draft
       @refines SREQ-00021-1
@@ -52,9 +52,10 @@ package driftcore@drift {
         the later version is added, one only in the earlier removed. One whose content changed, its fields of every
         class but cosmetic, its kind or its parent, is changed, with the names of the fields whose text changed,
         appeared or went, and kind or parent named when those changed. One whose content is the same and whose
-        cosmetic fields, where it is written, changed is moved. Relations are compared as counted multisets of their
-        kind, ends and qualifier, each kept with its derived mark; findings as counted multisets of their code,
-        severity, subject, message and bound keys, without their place. Every list is in byte order of its keys, so
+        cosmetic fields, where it is written, changed is moved; one whose content and place both changed is listed
+        as changed only. Relations are compared as counted multisets of their kind, ends and qualifier, each kept
+        with its derived mark; findings as REQ-01481-1 says, by what they are, without their place, each with its
+        cause (REQ-01480-1). Every list is in byte order of its keys, so
         two versions give one delta whatever order their facts were written in. The delta tells whether anything
         changed but where things are written.
       rationale:
@@ -62,9 +63,12 @@ package driftcore@drift {
         same delta exactly on all 331 MR deltas of driftspec's design/ from a print of ds's export; the core takes it
         from the facts every tool fills, so any tool that fills a fact base gets a delta at reload with no delta code
         of its own. Moved is kept apart because most of a reload's changed ids are lines shifting in an edited file.
-      verification VER-01406-1 {
+        DS-1040 revises REQ-01406-1, where a finding was compared with its severity and message: a finding is what
+        it is (REQ-01481-1); and says, as w2:pC asked in !114's review, that an entity changed and moved is listed
+        as changed only.
+      verification VER-01406-2 {
         status: draft
-        @requirement REQ-01406-1
+        @requirement REQ-01406-2
         title: Integration tests confirm two versions written in different orders give their entities added, removed, changed with their fields and kind and moved, relations counted with their derived mark and findings without place, and a version compared with itself gives no change
         method: test
         tests:
@@ -73,27 +77,86 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-01407-1 {
+    requirement REQ-01407-2 {
       tags: delta
       status: draft
       @refines SREQ-00021-1
       title: The core shall write a model's delta through a sink as one record, its fields in byte order and every list in the order of its keys
       text:
         The delta is written into any sink of emit as one record: entities, with their lists added, changed,
-        moved and removed; findings and relations, each with their lists added and removed. A changed entity carries
-        its key, kind and fields; a relation its kind, ends, qualifier, derived mark and count; a finding its code,
-        severity, subject, message, bound keys and count. Every record's fields are in byte order, as a sink asks,
+        moved and removed; findings, with their lists added, changed and removed; relations, with their lists added
+        and removed. A changed entity carries its key, kind and fields; a relation its kind, ends, qualifier, derived
+        mark and count; a finding its code, severity, subject, message, bound keys, count, cause and keys, and a
+        changed finding also what it said before (wasMessage, wasSeverity). Every record's fields are in byte order,
+        as a sink asks,
         and an empty list is written empty, so a reader finds every field in every delta.
       rationale:
         Owner, 2026-12-11 (delta roadmap step 2): the delta has a JSON form through emit, which ds's reload hands to
-        Python and the viewer reads.
-      verification VER-01407-1 {
+        Python and the viewer reads. DS-1040 revises REQ-01407-1: findings gain their changed list, their cause and
+        keys (REQ-01480-1, REQ-01481-1).
+      verification VER-01407-2 {
         status: draft
-        @requirement REQ-01407-1
+        @requirement REQ-01407-2
         title: An integration test confirms a delta is written as JSON through a sink with its fields in byte order and its lists in key order
         method: test
         tests:
           tests/integration/drift/core/delta/test_model_deltas.cpp::TestModelDeltas.TheDeltaIsWrittenAsJsonThroughASink
+      }
+    }
+
+    requirement REQ-01480-1 {
+      tags: delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall give each finding that appears, goes or changes between two versions its cause, the written facts it binds or the engine that checked them, and name it unexplained when neither
+      text:
+        A finding's cause is the written facts when its subject or a key it binds is in the fact delta: an entity
+        added, removed or changed in content, or an end of a relation added or removed. A move alone is no cause, a
+        finding having no place. Those keys are given with it, sorted. Its cause is the engine when the frames of the
+        two versions name another tool or another engine version; both when both hold; unexplained when neither, which
+        is named and counted, never put down to one of the two. With the ladder's pairs, a finding whose subject or
+        bound keys were renamed or carried follows them: with the same code it is neither gone nor new. No rule is read:
+        a tool's finer causes stay in the tool.
+      rationale:
+        Owner, 2026-12-11 (delta roadmap step 6, DS-1040, §1.6): a finding appears or goes either because what was
+        written changed or because the engine did; the bound keys and the frame are in the fact base for that (§1.1).
+        No incremental rule engine: a full check is fast and a second evaluator is not built. code-f3, 2026-12-11:
+        unexplained stays named and counted, target 0. driftdomain's MeaningCount puts dd's findings down to a check or
+        a schema change on their subject; the core's engine is dd's check at the coarse grain.
+      verification VER-01480-1 {
+        status: draft
+        @requirement REQ-01480-1
+        title: Integration tests confirm a finding is put down to the facts it binds, to the engine, to both, or named unexplained when neither or when its entity only moved, and follows its entity through the ladder's pairs
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingThatAppearsIsPutDownToTheFactsItBindsOrToTheEngine
+          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingWithNoChangedFactAndTheSameEngineIsUnexplained
+          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingFollowsItsEntityThroughTheLaddersPairs
+      }
+    }
+
+    requirement REQ-01481-1 {
+      tags: delta
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall know a finding by its code, subject and bound keys, so the same finding in other words or at another severity is changed, not gone and new
+      text:
+        Two versions' findings are compared as counted multisets of what they are: code, subject and bound keys,
+        without place. What a finding says, its message and severity, is prose: the same finding said otherwise is
+        changed, with what it said before. Bound keys are kept as they are written, whatever bytes a key holds.
+      rationale:
+        code-f3, 2026-12-11 (DS-1040): as driftdomain's MeaningCount counts, by code and subject, a reworded message
+        being how the tool tells it, not a finding more. Over driftspec's history this turns findings that were
+        removed and added into changed ones (counts in the MR). w2:pC, !114's review: a key may hold the byte that
+        joined the bound keys; they are now joined by length.
+      verification VER-01481-1 {
+        status: draft
+        @requirement REQ-01481-1
+        title: Integration tests confirm a finding reworded and regraded is changed with what it said before, and bound keys holding any byte come back as written
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingSaidOtherwiseIsChangedNotGoneAndNew
+          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.ABoundKeyComesBackWhateverBytesItHolds
       }
     }
 
@@ -127,7 +190,7 @@ package driftcore@drift {
 
     // A version reduced to what tells what changed, taken once from its sealed facts.
     class Print {
-      @requirement REQ-01406-1
+      @requirement REQ-01406-2
       - names_: driftcore@drift@core::memory::Strings
       - key_: std::vector<NameId>
       - kind_: std::vector<NameId>
@@ -139,19 +202,40 @@ package driftcore@drift {
       - fieldHash_: std::vector<std::uint64_t>
       - relation_: std::vector<Relation>                        // kind, from, to, qualifier, derived
       - finding_: std::vector<Finding>                          // code, severity, subject, message, bound keys
+      - tool_: std::string                                      // the tool and engine version of its base's frame (DS-1040)
+      - engine_: std::string
       + Print(facts: driftcore@drift@core::facts::FactBase) fails InvalidArgument   // a base not sealed
       + static diff(before: Print, after: Print) -> ModelDelta  // one id space by Strings::absorb, one pass
+      + static diff(before: Print, after: Print, correspondence: Correspondence) -> ModelDelta {   // findings follow the ladder's pairs
+        @requirement REQ-01480-1
+      }
+      + tool() -> std::string
+      + engine() -> std::string
       + entities() -> std::size_t
       + relations() -> std::size_t
       + findings() -> std::size_t
       - static fieldsChanged(before: Print, b: std::size_t, after: Print, a: std::size_t) -> std::vector<std::string>
+      - static append(out_joined: std::string, key: std::string_view) -> void   // a bound key after its length
       - static split(joined: std::string_view) -> std::vector<std::string>
+      - static between(before: Print, after: Print, correspondence: const Correspondence*) -> ModelDelta
+      - static findingsBetween(was: std::vector<Finding>, is: std::vector<Finding>, joint: driftcore@drift@core::memory::Strings, out_delta: ModelDelta) -> void {
+        @requirement REQ-01481-1               // by code, subject and bound keys; what it says is changed
+      }
+    }
+
+    // Why each finding of a delta appeared, went or changed: the facts it binds, the engine, both, or unexplained.
+    class FindingCauses {
+      @requirement REQ-01480-1
+      + static attribute(delta: ModelDelta, before: driftcore@drift@core::facts::Frame, after: driftcore@drift@core::facts::Frame) -> void
+      + static causeOf(facts: bool, engine: bool) -> std::string   // facts, engine, both or unexplained
+      - static changedKeys(delta: ModelDelta) -> std::vector<std::string>   // entities added, removed, changed; relation ends
+      - static explain(finding: FindingChange, changed: std::vector<std::string>, engine: bool) -> void
     }
 
     // What changed between two versions, keyed by identity key.
     class ModelDelta {
-      @requirement REQ-01406-1
-      @requirement REQ-01407-1
+      @requirement REQ-01406-2
+      @requirement REQ-01407-2
       + added: std::vector<std::string>
       + removed: std::vector<std::string>
       + changed: std::vector<EntityChange>
@@ -160,6 +244,7 @@ package driftcore@drift {
       + relationsRemoved: std::vector<RelationChange>
       + findingsAdded: std::vector<FindingChange>
       + findingsRemoved: std::vector<FindingChange>
+      + findingsChanged: std::vector<FindingChange>             // the same finding said otherwise (REQ-01481-1)
       + unchanged() -> bool                                     // nothing but moves
       + emit(sink: driftcore@drift@core::emit::ISink) -> void
       - static keys(sink: driftcore@drift@core::emit::ISink, keys: std::vector<std::string>) -> void
@@ -169,7 +254,7 @@ package driftcore@drift {
 
     // An entity whose content changed.
     dataclass EntityChange {
-      @requirement REQ-01406-1
+      @requirement REQ-01406-2
       + key: std::string
       + kind: std::string
       + fields: std::vector<std::string>
@@ -177,7 +262,7 @@ package driftcore@drift {
 
     // A relation added or removed, counted.
     dataclass RelationChange {
-      @requirement REQ-01406-1
+      @requirement REQ-01406-2
       + kind: std::string
       + from: std::string
       + to: std::string
@@ -186,15 +271,20 @@ package driftcore@drift {
       + count: std::uint32_t
     }
 
-    // A finding added or removed, counted, without its place.
+    // A finding added, removed or changed, counted, without its place, with its cause.
     dataclass FindingChange {
-      @requirement REQ-01406-1
+      @requirement REQ-01406-2
+      @requirement REQ-01480-1
       + code: std::string
       + severity: std::string
       + subject: std::string
       + message: std::string
       + bound: std::vector<std::string>
       + count: std::uint32_t
+      + wasSeverity: std::string                                // a changed finding's, before
+      + wasMessage: std::string
+      + cause: std::string                                      // facts, engine, both or unexplained
+      + keys: std::vector<std::string>                          // its keys in the fact delta
     }
   }
   }

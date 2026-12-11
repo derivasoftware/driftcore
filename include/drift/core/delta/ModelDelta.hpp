@@ -26,10 +26,11 @@ struct ModelDelta {
   std::vector<RelationChange> relationsRemoved;
   std::vector<FindingChange> findingsAdded;
   std::vector<FindingChange> findingsRemoved;
+  std::vector<FindingChange> findingsChanged;  ///< the same finding in other words or at another severity (DS-1040)
 
   /// Whether nothing changed but where things are written.
   bool unchanged() const noexcept;
-  /// Writes it into a sink as one record: entities {added, changed, moved, removed}, findings {added, removed} and
+  /// Writes it into a sink as one record: entities {added, changed, moved, removed}, findings {added, changed, removed} and
   /// relations {added, removed}, every record's fields in byte order, as a sink asks.
   void emit(drift::core::emit::ISink& sink) const;
 

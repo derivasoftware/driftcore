@@ -6,7 +6,7 @@ namespace delta {
 
 bool ModelDelta::unchanged() const noexcept {
   return added.empty() && removed.empty() && changed.empty() && relationsAdded.empty() && relationsRemoved.empty() &&
-         findingsAdded.empty() && findingsRemoved.empty();
+         findingsAdded.empty() && findingsRemoved.empty() && findingsChanged.empty();
 }
 
 void ModelDelta::keys(drift::core::emit::ISink& sink, const std::vector<std::string>& keys) {
@@ -36,11 +36,18 @@ void ModelDelta::findings(drift::core::emit::ISink& sink, const std::vector<Find
     sink.beginRecord();
     sink.field("bound");
     keys(sink, f.bound);
+    sink.field("cause").value(f.cause);
     sink.field("code").value(f.code);
     sink.field("count").integer(f.count);
+    sink.field("keys");
+    keys(sink, f.keys);
     sink.field("message").value(f.message);
     sink.field("severity").value(f.severity);
     sink.field("subject").value(f.subject);
+    if (!f.wasSeverity.empty() || !f.wasMessage.empty()) {  // a changed finding: what it said before
+      sink.field("wasMessage").value(f.wasMessage);
+      sink.field("wasSeverity").value(f.wasSeverity);
+    }
     sink.endRecord();
   }
   sink.endList();
@@ -69,6 +76,8 @@ void ModelDelta::emit(drift::core::emit::ISink& sink) const {
   sink.field("findings").beginRecord();
   sink.field("added");
   findings(sink, findingsAdded);
+  sink.field("changed");
+  findings(sink, findingsChanged);
   sink.field("removed");
   findings(sink, findingsRemoved);
   sink.endRecord();

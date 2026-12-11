@@ -72,7 +72,7 @@ void after(FactBase& facts) {
 
 /// Two versions give what changed between them: entities added, removed, changed with the fields that changed (a kind
 /// named when it changed) and moved when only where they are written changed; relations and findings added and removed,
-/// counted, a relation with its derived mark and a finding without its place (REQ-01406-1).
+/// counted, a relation with its derived mark and a finding without its place (REQ-01406-2).
 TEST(TestModelDeltas, TwoVersionsGiveWhatChangedBetweenThem) {
   FactBase was, is;
   before(was), after(is);
@@ -105,7 +105,7 @@ TEST(TestModelDeltas, TwoVersionsGiveWhatChangedBetweenThem) {
 }
 
 /// A version compared with itself, or with the same facts written in another order, holds no change; the earlier
-/// version's base may be gone once its print is taken (REQ-01406-1).
+/// version's base may be gone once its print is taken (REQ-01406-2).
 TEST(TestModelDeltas, AVersionComparedWithItselfHoldsNoChange) {
   FactBase is, again;
   after(is), after(again);
@@ -124,22 +124,26 @@ TEST(TestModelDeltas, AVersionComparedWithItselfHoldsNoChange) {
 }
 
 /// The delta written as JSON through a sink: one record, its fields in byte order, every list in the order of its keys
-/// (REQ-01407-1).
+/// (REQ-01407-2).
 TEST(TestModelDeltas, TheDeltaIsWrittenAsJsonThroughASink) {
   ModelDelta delta;
   delta.added = {"p::D"};
   delta.changed = {EntityChange{"p::B", "class", {"title"}}};
   delta.moved = {"p::A"};
   delta.relationsRemoved = {RelationChange{"uses", "p::A", "p::B", "", true, 2}};
-  delta.findingsAdded = {FindingChange{"W-X", "warning", "p::D", "D", {"p::D", "p::A"}, 1}};
+  delta.findingsAdded = {FindingChange{"W-X", "warning", "p::D", "D", {"p::D", "p::A"}, 1, "", "", "facts", {"p::D"}}};
+  delta.findingsChanged = {FindingChange{"W-Y", "error", "p::B", "B again", {"p::B"}, 1, "warning", "B", "engine", {}}};
   drift::core::emit::JsonSink sink(false);
   delta.emit(sink);
   sink.described("model delta");
   EXPECT_EQ(sink.result(),
             "{\"entities\":{\"added\":[\"p::D\"],\"changed\":[{\"fields\":[\"title\"],\"key\":\"p::B\",\"kind\":\"class\"}],"
             "\"moved\":[\"p::A\"],\"removed\":[]},"
-            "\"findings\":{\"added\":[{\"bound\":[\"p::D\",\"p::A\"],\"code\":\"W-X\",\"count\":1,\"message\":\"D\","
-            "\"severity\":\"warning\",\"subject\":\"p::D\"}],\"removed\":[]},"
+            "\"findings\":{\"added\":[{\"bound\":[\"p::D\",\"p::A\"],\"cause\":\"facts\",\"code\":\"W-X\",\"count\":1,"
+            "\"keys\":[\"p::D\"],\"message\":\"D\",\"severity\":\"warning\",\"subject\":\"p::D\"}],"
+            "\"changed\":[{\"bound\":[\"p::B\"],\"cause\":\"engine\",\"code\":\"W-Y\",\"count\":1,\"keys\":[],"
+            "\"message\":\"B again\",\"severity\":\"error\",\"subject\":\"p::B\",\"wasMessage\":\"B\",\"wasSeverity\":\"warning\"}],"
+            "\"removed\":[]},"
             "\"relations\":{\"added\":[],\"removed\":[{\"count\":2,\"derived\":true,\"from\":\"p::A\",\"kind\":\"uses\","
             "\"qualifier\":\"\",\"to\":\"p::B\"}]}}");
 }
