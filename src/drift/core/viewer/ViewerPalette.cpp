@@ -8,10 +8,8 @@ namespace viewer {
 
 using drift::core::theme::Token;
 
-namespace {
-
 // viewer/scene.html: where each value of the page goes; the values are the theme's.
-const char* const kViewer = R"CSS(:root{
+const char* const ViewerPalette::kViewer = R"CSS(:root{
   --bg:{{bg}};--panel:{{panel}};--fg:{{fg}};--muted:{{muted}};--line:{{line}};--soft:{{soft}};
   --accent:{{accent}};--accent-soft:{{accent-soft}};--req:{{req}};--req-soft:{{req-soft}};
   --priv:{{priv}};--pkg:{{pkg}};--mod:{{mod}};--ifc:{{ifc}};
@@ -41,7 +39,7 @@ const char* const kViewer = R"CSS(:root{
 )CSS";
 
 // viewer/themes/night.css: where each value of the page goes; the values are the theme's.
-const char* const kViewerNight = R"CSS(:root {
+const char* const ViewerPalette::kViewerNight = R"CSS(:root {
   --bg: {{bg}};          /* the canvas */
   --panel: {{panel}};       /* boxes, cards, buttons */
   --fg: {{fg}};          /* text and outlines */
@@ -88,14 +86,13 @@ const char* const kViewerNight = R"CSS(:root {
 )CSS";
 
 // python/drift_core/live/live_page.py: where each value of the page goes; the values are the theme's.
-const char* const kLivePage =
+const char* const ViewerPalette::kLivePage =
     R"CSS(:root{--bg:{{bg}};--panel:{{panel}};--fg:{{fg}};--muted:{{muted}};--line:{{line}};--accent:{{accent}};--ok:{{ok}};--err:{{err}};--warn:{{warn}};--info:{{info}};--sel:{{sel}};--on-sel:{{on-sel}};
  font-family:system-ui,"Segoe UI",sans-serif;font-size:13px;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:{{bg:dark}};--panel:{{panel:dark}};--fg:{{fg:dark}};--muted:{{muted:dark}};--line:{{line:dark}};--accent:{{accent:dark}};--ok:{{ok:dark}};--err:{{err:dark}};--warn:{{warn:dark}};--info:{{info:dark}};--sel:{{sel:dark}};color-scheme:dark}}
 :root[data-theme="dark"]{--bg:{{bg:dark}};--panel:{{panel:dark}};--fg:{{fg:dark}};--muted:{{muted:dark}};--line:{{line:dark}};--accent:{{accent:dark}};--ok:{{ok:dark}};--err:{{err:dark}};--warn:{{warn:dark}};--info:{{info:dark}};--sel:{{sel:dark}};color-scheme:dark}
 )CSS";
 
-}  // namespace
 
 // ---- the values: each page's tokens, light and dark ("" when the dark page takes the light value)
 std::map<std::string, std::vector<Token>> ViewerPalette::pages() {

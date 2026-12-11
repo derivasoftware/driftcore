@@ -265,6 +265,9 @@ package driftcore@drift {
       + static pages() -> std::map<std::string, std::vector<driftcore@drift@core::theme::Token>>
       + static styleSheets() -> std::map<std::string, std::string>
       + static palette() -> driftcore@drift@core::theme::Palette
+      - kViewer: const char*            // viewer/scene.html: where each value goes; the values are the palette's
+      - kViewerNight: const char*       // viewer/themes/night.css
+      - kLivePage: const char*          // python/drift_core/live/live_page.py
     }
 
     // the viewer's files, compiled in from viewer/

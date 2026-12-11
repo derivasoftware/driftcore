@@ -24,6 +24,11 @@ class ViewerPalette {
   static std::map<std::string, std::string> styleSheets();
   /// The palette the pages' regions are written from: the plain palette's drawing and these pages.
   static drift::core::theme::Palette palette();
+
+ private:
+  static const char* const kViewer;       ///< viewer/scene.html: where each value of the page goes
+  static const char* const kViewerNight;  ///< viewer/themes/night.css: where each value of the page goes
+  static const char* const kLivePage;     ///< python/drift_core/live/live_page.py: where each value of the page goes
 };
 
 }  // namespace viewer
