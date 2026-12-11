@@ -96,6 +96,10 @@ endif()
 # ---- the core ----------------------------------------------------------------
 file(GLOB_RECURSE driftcore_SOURCES CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/*.cpp)
+# the live session's Python (DS-1071): a tool built on driftcore ships drift_core beside its own package
+set(DRIFTCORE_PYTHON_DIR
+    ${CMAKE_CURRENT_SOURCE_DIR}/python
+    CACHE INTERNAL "driftcore's Python: drift_core/live, the live session a tool vendors into its wheel")
 add_library(driftcore STATIC ${driftcore_SOURCES})
 add_library(driftcore::driftcore ALIAS driftcore)
 target_include_directories(driftcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -172,6 +176,18 @@ if(DRIFTCORE_BUILD_TESTS)
   target_link_libraries(driftcore_fixture_outline PUBLIC driftcore)
 
   enable_testing()
+  # the live session's Python (DS-1071), with a tool of the tests' own: standard library only
+  find_program(DRIFTCORE_PYTHON3 python3)
+  if(DRIFTCORE_PYTHON3)
+    add_test(
+      NAME python_live
+      COMMAND ${DRIFTCORE_PYTHON3} -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/drift_core/live
+    )
+    add_test(
+      NAME python_live_integration
+      COMMAND ${DRIFTCORE_PYTHON3} -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/drift_core/live
+      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+  endif()
   file(GLOB_RECURSE driftcore_TESTS CONFIGURE_DEPENDS
        ${CMAKE_CURRENT_SOURCE_DIR}/tests/*/test_*.cpp)
   # one test program per folder of tests (tests/<unit|integration>/drift/core/<module>), not one per file: the
