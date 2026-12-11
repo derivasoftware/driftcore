@@ -65,6 +65,7 @@ struct IrRow {
   std::string label;
   std::string title;
   std::vector<IrCell> cells;
+  std::string id;  ///< what the row stands for, when it stands for one thing: its drawing carries it (DS-921); else empty
 };
 
 /// A drawing that is a table (DS-251): a corner, the headings of its columns, and its rows.
