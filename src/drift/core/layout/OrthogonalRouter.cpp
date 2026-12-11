@@ -1,8 +1,10 @@
 #include "drift/core/layout/OrthogonalRouter.hpp"
 
+
 #include <algorithm>
 #include <utility>
 
+#include "drift/core/layout/JogRows.hpp"
 #include "drift/core/layout/Point.hpp"
 
 namespace drift {
@@ -178,17 +180,26 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     }
     drafts[i] = pts;
   }
-  // lanes: group the jogs by band, order them by their x, spread them over the band
+  // lanes: group the jogs by band; jogs that do not overlap share a row, as the spacing's JogPacking says (DS-352,
+  // REQ-01500-1), the rows spread over the band, the first at its top
   std::map<std::pair<int, int>, std::vector<Jog*>> bands;
   for (Jog& j : jogs) bands[{j.bandTop, j.bandBottom}].push_back(&j);
   for (auto& band : bands) {
-    std::vector<Jog*>& list = band.second;
-    std::stable_sort(list.begin(), list.end(),
-                     [](const Jog* p, const Jog* q) { return std::min(p->fromX, p->toX) < std::min(q->fromX, q->toX); });
+    const std::vector<Jog*>& list = band.second;
+    std::vector<JogRun> runs;  // from the upper end to the lower: a polyline is drafted top to bottom
+    for (const Jog* j : list) runs.push_back({j->fromX, j->toX, std::min(j->fromX, j->toX), std::max(j->fromX, j->toX)});
+    std::vector<int> row;
+    if (S.jogPacking == JogPacking::PerDirection) {
+      row = JogRows::directed(runs, JogRows::air(S.lane));
+    } else {
+      std::vector<std::pair<int, int>> spans;
+      for (const JogRun& r : runs) spans.emplace_back(r.left, r.right);
+      row = JogRows::pack(spans, JogRows::air(S.lane));
+    }
+    const int n = row.empty() ? 0 : *std::max_element(row.begin(), row.end()) + 1;
     const int top = band.first.first, bottom = band.first.second;
-    const int n = static_cast<int>(list.size());
-    for (int k = 0; k < n; ++k) {
-      const int y = top + (bottom - top) * (k + 1) / (n + 1);
+    for (size_t k = 0; k < list.size(); ++k) {
+      const int y = top + (bottom - top) * (row[k] + 1) / (n + 1);
       std::vector<Point>& pts = drafts[list[k]->edge];
       pts[list[k]->index].y = y;
       pts[list[k]->index + 1].y = y;

@@ -1,8 +1,11 @@
 #include "drift/core/layout/Positioner.hpp"
 
+
 #include <algorithm>
 #include <limits>
 #include <utility>
+
+#include "drift/core/layout/JogRows.hpp"
 
 namespace drift {
 namespace core {
@@ -149,16 +152,27 @@ void Positioner::place(Layering& L, int available) const {
       for (int m = l + 1; m <= depth; ++m) rowY[m] += grown;
     }
   }
-  // DS-350 part 2: now that every node and channel has its x, a gap keeps a lane only for an edge that turns in it:
+  // DS-350 part 2: now that every node and channel has its x, a gap keeps lanes only for the edges that turn in it:
   // a segment that leaves or enters a real node (its ends are spread along the side), or joins two channels that
   // are not aligned. A long edge running straight down its channel takes no row, so the drawing is no longer as
-  // tall as the sum of its edges' lengths
+  // tall as the sum of its edges' lengths. DS-352: and turning edges that do not overlap share a row, as the spacing's
+  // JogPacking says. Each is taken as wide as the router may draw it, a real node's whole width at its end (the router
+  // spreads its ends along that side), a channel's centre at the other, and heading from the one's centre to the
+  // other's
   for (int l = 0; l < depth && lanes_; ++l) {  // a router without lanes keeps every gap at gapY (DS-443)
-    int turning = 0;
+    std::vector<std::pair<int, int>> spans;
+    std::vector<JogRun> runs;
     for (int v : rows[l])
-      for (int w : succA[v])
-        if (v < real || w < real || centre(v) != centre(w)) ++turning;
-    gapBelow[l] = std::max(S.gapY, S.lane * (turning + 1) + S.lanePad);
+      for (int w : succA[v]) {
+        if (v >= real && w >= real && centre(v) == centre(w)) continue;
+        const auto reach = [&](int n) { return n < real ? std::make_pair(x[n], x[n] + widths[n]) : std::make_pair(centre(n), centre(n)); };
+        const auto a = reach(v), b = reach(w);
+        spans.emplace_back(std::min(a.first, b.first), std::max(a.second, b.second));
+        runs.push_back({centre(v), centre(w), spans.back().first, spans.back().second});
+      }
+    const int air = JogRows::air(S.lane);
+    const int lanesNeeded = S.jogPacking == JogPacking::PerDirection ? JogRows::countDirected(runs, air) : JogRows::count(spans, air);
+    gapBelow[l] = std::max(S.gapY, S.lane * (lanesNeeded + 1) + S.lanePad);
   }
   for (int l = 1; l <= depth; ++l) rowY[l] = rowY[l - 1] + rowH[l - 1] + (rowH[l - 1] > 0 ? gapBelow[l - 1] : 0);
   L.rowY = std::move(rowY);
