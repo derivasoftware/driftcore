@@ -1,0 +1,54 @@
+#ifndef DRIFTCORE_VIEWER_SCENEDESCRIPTION_HPP
+#define DRIFTCORE_VIEWER_SCENEDESCRIPTION_HPP
+
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "drift/core/emit/Sink.hpp"
+#include "drift/core/format/Description.hpp"
+#include "drift/core/layout/Box.hpp"
+#include "drift/core/scene/IIdentities.hpp"
+#include "drift/core/scene/Map.hpp"
+#include "drift/core/scene/SceneDocument.hpp"
+
+namespace drift {
+namespace core {
+namespace viewer {
+
+/// The scene, for the viewer (ds render -f json, and the scene inside the viewer's page), moved from ds by DS-1071:
+/// every record an array whose columns "fields" names, and a node, a behaviour or a link named by its index, so the
+/// document says how to read itself. The keys of the one record with keys, the document itself, are written in byte
+/// order. It refers to the document and the identities it is given, which outlive it.
+class SceneDescription : public drift::core::format::ADescription {
+ public:
+  SceneDescription(const drift::core::scene::SceneDocument& document, const drift::core::scene::IIdentities& identities);
+  std::string name() const override;
+
+ private:
+  void say(drift::core::emit::ISink& out_sink) const override;
+  /// The index of a node, of a requirement; -1 when there is none.
+  int node(const std::string& id) const;
+  int requirement(const std::string& id) const;
+  /// The index of the behaviour a sequence is (X::sequence or X::sequence/scenario), landed where the map
+  /// says; -1 when none.
+  int behaviourOf(const std::string& sequence) const;
+  /// A box as its four whole numbers: x, y, w, h.
+  static void box(const drift::core::layout::Box& b, drift::core::emit::ISink& out_sink);
+  static void texts(const std::vector<std::string>& texts, drift::core::emit::ISink& out_sink);
+  static void pairs(const std::vector<std::pair<std::string, std::string>>& pairs, drift::core::emit::ISink& out_sink);
+
+  const drift::core::scene::SceneDocument& document_;
+  const drift::core::scene::IIdentities& identities_;
+  std::map<std::string, int> nodeAt_;         ///< each node's index
+  std::map<std::string, int> behaviourAt_;    ///< "subject / scenario" -> its index
+  std::map<std::string, int> requirementAt_;  ///< each requirement's index
+  drift::core::scene::Map landing_;                        ///< where a link's sequence lands: the behaviour it is
+};
+
+}  // namespace viewer
+}  // namespace core
+}  // namespace drift
+
+#endif  // DRIFTCORE_VIEWER_SCENEDESCRIPTION_HPP

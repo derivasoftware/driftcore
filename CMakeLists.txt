@@ -96,7 +96,14 @@ endif()
 # ---- the core ----------------------------------------------------------------
 file(GLOB_RECURSE driftcore_SOURCES CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/*.cpp)
-add_library(driftcore STATIC ${driftcore_SOURCES})
+# the viewer's files ship inside the core (DS-1071): one binary and its wasm build write a page with nothing beside
+# them; a tool that serves them as files reads them from DRIFTCORE_VIEWER_DIR
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedText.cmake)
+driftcore_embed_viewer(driftcore_VIEWER_ASSETS)
+set(DRIFTCORE_VIEWER_DIR
+    ${CMAKE_CURRENT_SOURCE_DIR}/viewer
+    CACHE INTERNAL "driftcore's viewer files: scene.html, walkplayer.js, walk.js, drawings.js, themes/")
+add_library(driftcore STATIC ${driftcore_SOURCES} ${driftcore_VIEWER_ASSETS})
 add_library(driftcore::driftcore ALIAS driftcore)
 target_include_directories(driftcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(driftcore PUBLIC cxx_std_17)
@@ -221,6 +228,8 @@ if(DRIFTCORE_BUILD_TESTS)
     add_executable(${test_name} ${driftcore_TESTS_${group}})
     # what the tests ask of the system, said for POSIX and for Windows (tests/support/Platform.hpp, DS-913)
     target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/support)
+    # the viewer's files as the tests compare them with what is compiled in (DS-1071)
+    target_compile_definitions(${test_name} PRIVATE DRIFTCORE_VIEWER_DIR="${DRIFTCORE_VIEWER_DIR}")
     if(PRUEBA_INCLUDE_DIR) # prueba's instruction counter, for the costs counted, not timed (DDEV-1655)
       target_include_directories(${test_name} SYSTEM PRIVATE ${PRUEBA_INCLUDE_DIR})
     endif()
