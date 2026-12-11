@@ -39,6 +39,11 @@ def syntax_only(entry: dict) -> list[str] | None:
     return out + ["-fsyntax-only"]
 
 
+def compile_one(item: tuple[str, list[str]]) -> subprocess.CompletedProcess:
+    """One (directory, command) compiled, its output kept."""
+    return subprocess.run(item[1], cwd=item[0], capture_output=True, text=True, check=False)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("build", type=Path)
@@ -49,9 +54,6 @@ def main(argv: list[str] | None = None) -> int:
     if not work:
         print(f"{args.build}: no source of driftcore's own in compile_commands.json", file=sys.stderr)
         return 1
-
-    def compile_one(item: tuple[str, list[str]]) -> subprocess.CompletedProcess:
-        return subprocess.run(item[1], cwd=item[0], capture_output=True, text=True, check=False)
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         done = list(pool.map(compile_one, work))

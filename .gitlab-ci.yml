@@ -93,6 +93,7 @@ wasm-syntax:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   variables:
+    # in step with driftspec's wasm job (its EMSDK_VERSION): the toolchain driftcore is built with there
     EMSDK_VERSION: "7.0.0"
   script:
     - |

@@ -276,5 +276,9 @@ if(DRIFTCORE_BUILD_TESTS)
     add_test(NAME test_check_core_surface
              COMMAND ${Python3_EXECUTABLE} -m unittest test_check_core_surface
              WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tools)
+    # the syntax pass CI's wasm-syntax runs (DS-1069): which files it compiles and the command, no compiler run
+    add_test(NAME test_wasm_syntax
+             COMMAND ${Python3_EXECUTABLE} -m unittest test_wasm_syntax
+             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tools)
   endif()
 endif()
