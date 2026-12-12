@@ -38,6 +38,13 @@ std::string fileText(const std::string& path) {
   return text.str();
 }
 
+/// A shop's history as a timeline's box lives write it: the package from the first step, Cart from the second.
+std::string shopLives() {
+  return R"({"boxes":[{"key":"shop","kind":"package","life":[[0,2]],"parent":-1,"weight":1},)"
+         R"({"key":"shop::Cart","kind":"class","life":[[1,2]],"parent":0,"weight":3}],)"
+         R"("steps":["r0","r1"],"touched":[[[0,"added"]],[[1,"added"]]]})";
+}
+
 /// A tool's scene, written by the core alone, is one page that carries that scene as its description says it and
 /// the viewer's code packed (DS-1071).
 TEST(TestViewerPage, AToolsSceneIsWrittenAsOnePageThatCarriesIt) {
@@ -101,6 +108,7 @@ TEST(TestViewerPage, TheCompiledInFilesAreTheViewersFiles) {
   EXPECT_EQ(Assets::walk(), fileText(dir + "/walkplayer.js") + fileText(dir + "/walk.js"));
   EXPECT_EQ(Assets::drawings(), fileText(dir + "/drawings.js"));
   EXPECT_EQ(Assets::globalmap(), fileText(dir + "/globalmap.js"));
+  EXPECT_EQ(Assets::film(), fileText(dir + "/film.js"));
   EXPECT_EQ(Assets::delta(), fileText(dir + "/delta.js"));
 }
 
@@ -121,21 +129,35 @@ TEST(TestViewerPage, TheViewerTestsSceneIsWhatTheCoreWrites) {
 /// the one it was (DS-1082).
 TEST(TestViewerPage, APageGivenBoxLivesCarriesTheGlobalMap) {
   const HashIdentities identities;
-  const std::string lives =
-      R"({"boxes":[{"key":"shop","kind":"package","life":[[0,2]],"parent":-1,"weight":1},)"
-      R"({"key":"shop::Cart","kind":"class","life":[[1,2]],"parent":0,"weight":3}],)"
-      R"("steps":["r0","r1"],"touched":[[[0,"added"]],[[1,"added"]]]})";
   auto plainSink = SinkFactory::json(false);
   FormatOptions plain{"shop"};
   const std::string before = ViewerPage(identities).write(ShopScene::make(), plain, *plainSink);
   auto sink = SinkFactory::json(false);
   FormatOptions options{"shop"};
-  options.lives = lives;
+  options.lives = shopLives();
   const std::string page = ViewerPage(identities).write(ShopScene::make(), options, *sink);
-  EXPECT_EQ(Packing::unpack(packAfter(page, "const LIVES='")), lives);
+  EXPECT_EQ(Packing::unpack(packAfter(page, "const LIVES='")), shopLives());
   EXPECT_NE(Packing::unpack(packAfter(page, "const VIEWER='")).find(Assets::globalmap()), std::string::npos);
   EXPECT_EQ(before.find("const LIVES='"), std::string::npos);
   EXPECT_EQ(Packing::unpack(packAfter(before, "const VIEWER='")).find("window.dsMap"), std::string::npos);
+}
+
+/// The same page carries the replay after the map and the delta's mode it draws through after the replay, with no
+/// overlay of its own (DS-1082).
+TEST(TestViewerPage, APageGivenBoxLivesCarriesTheReplayBeforeTheDeltasMode) {
+  const HashIdentities identities;
+  auto sink = SinkFactory::json(false);
+  FormatOptions options{"shop"};
+  options.lives = shopLives();
+  const std::string page = ViewerPage(identities).write(ShopScene::make(), options, *sink);
+  const std::string code = Packing::unpack(packAfter(page, "const VIEWER='"));
+  const size_t map = code.find(Assets::globalmap()), film = code.find(Assets::film()), delta = code.find(Assets::delta());
+  ASSERT_NE(map, std::string::npos);
+  ASSERT_NE(film, std::string::npos);
+  ASSERT_NE(delta, std::string::npos);
+  EXPECT_LT(map, film);
+  EXPECT_LT(film, delta);
+  EXPECT_EQ(page.find("const DELTA='"), std::string::npos);
 }
 
 }  // namespace
