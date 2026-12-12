@@ -287,19 +287,26 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
   }
   };
   // DS-1101: a rerouted edge whose second jog adds more crossings than the cap, every row set, keeps its one jog
+  bool placed = false;
   if (!rerouted.empty()) {
     const auto withRows = [&](std::map<size_t, std::vector<Point>> d, std::vector<Jog> j) {
       placeRows(d, j);
       return d;
     };
-    for (const size_t e : SecondJog::costly(rerouted, withRows(single, singleJogs), withRows(drafts, jogs))) {
+    std::map<size_t, std::vector<Point>> twice = withRows(drafts, jogs);
+    const std::set<size_t> costly = SecondJog::costly(rerouted, withRows(single, singleJogs), twice);
+    for (const size_t e : costly) {
       drafts[e] = single.at(e);
       jogs.erase(std::remove_if(jogs.begin(), jogs.end(), [&](const Jog& j) { return j.edge == e; }), jogs.end());
       for (const Jog& j : singleJogs)
         if (j.edge == e) jogs.push_back(j);
     }
+    if (costly.empty()) {  // the rows just placed are the ones placing them again would give
+      drafts = std::move(twice);
+      placed = true;
+    }
   }
-  placeRows(drafts, jogs);
+  if (!placed) placeRows(drafts, jogs);
   for (auto& d : drafts) out[d.first] = d.second;
   std::map<std::size_t, Route> routes;  // the corners in whole units, carried exactly by doubles
   for (const auto& r : out) {
