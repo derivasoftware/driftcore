@@ -138,10 +138,11 @@ package driftcore@drift {
       verification VER-01474-1 {
         status: draft
         @requirement REQ-01474-1
-        title: An integration test pairs a revised requirement by its lineage and a function become a method through the hints, and neither with no hints
+        title: Integration tests pair a revised requirement by its lineage and a function become a method through the hints, and neither with no hints, and ask each key's name of the version it is in
         method: test
         tests:
           tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.LineageAndRelatedKindsComeFromTheToolsHints
+          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.TheToolIsAskedAKeysNameOfTheVersionItIsIn
       }
     }
 
@@ -260,6 +261,14 @@ package driftcore@drift {
       + abstract lineage(key: std::string_view, kind: std::string_view) -> std::string
       + abstract related(kindBefore: std::string_view, kindAfter: std::string_view) -> bool
       + inheritsFrom(child: std::string_view, ancestor: std::string_view) -> bool   // false unless the tool says (REQ-01496-1)
+      + name(side: Side, key: std::string_view, kind: std::string_view) -> std::string      // as that version names it; the two-argument one by default (DS-1089)
+      + lineage(side: Side, key: std::string_view, kind: std::string_view) -> std::string   // the same, for a lineage
+    }
+
+    // which of the two versions a ladder matches a key belongs to (DS-1089)
+    enum Side {
+      @requirement REQ-01474-1
+      Before, After
     }
 
     class NoHints : IMatchHints {
@@ -303,7 +312,7 @@ package driftcore@drift {
       - weight_: std::vector<std::uint32_t>
       - owns many nbs_: std::vector<Neighbour>
       - nbStart_: std::vector<std::uint32_t>
-      + LadderSide(facts: driftcore@drift@core::facts::FactBase, hints: IMatchHints)
+      + LadderSide(facts: driftcore@drift@core::facts::FactBase, hints: IMatchHints, side: Side)
       + facts() -> driftcore@drift@core::facts::FactBase
       + entities() -> std::vector<std::uint32_t>
       + rowOf(key: std::string_view) -> std::uint32_t

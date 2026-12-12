@@ -31,16 +31,16 @@ names: `parse::Lookahead`, `parse::SyntaxError`, `render::Cell`, `render::EdgeMa
 
 | Consumer | What it uses | Where it says so |
 |---|---|---|
-| DriftSpec | 129 of driftcore's 135 types and functions, of every module (774 entities with their members) | its design's `package driftcore`, held to driftcore's design by driftcore's `tools/check_core_surface.py` |
+| DriftSpec | 129 of driftcore's 135 types and functions, of every module (774 entities with their members) | its design names them as `driftcore@drift@core::…`, read with driftcore's design beside it (DS-949) |
 | driftcause | 24 types: `finding` (Catalogue, CodeRow, Finding, Location, SeverityId, SeverityTable), `parse` (Language, ParsedFile, Parser), `render` (BoxesSvgComposer, Figure, IrDocument, IrEdge, IrNode, Metrics, Notation, Rect, Svg, Text), `theme` (IThemeWriter, Palette, Sink, Theme, Token) | its code; its design's `package driftcore` names the four modules |
 
 Each module offers a tool one interface, named after it, `kind: library`, in driftcore's HLD
 (`driftcore@drift@core::parse::parse`, ...): a tool's design names it in `@consumes` where one of its modules takes
-that module (DS-658). A consumer declares in its own design, under `package driftcore`, the part of driftcore it uses, and holds it to
-driftcore's design with the check driftcore ships, run from the driftcore source its build took:
+that module (DS-658). A consumer names what it uses of driftcore in its own design as `driftcore@drift@core::…` and
+checks its design with driftcore's read beside it, from the driftcore source its build took (DS-947, DS-949):
 
 ```bash
-python3 <driftcore source>/tools/check_core_surface.py --design design   # exit 1, one line per difference
+ds check design --with <driftcore source>/design   # driftcore's own entities, no copy of them
 ```
 
 Every public type and function carries a doc comment, and so does every operation of an interface and every

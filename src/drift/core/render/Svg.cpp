@@ -653,6 +653,9 @@ std::string Svg::tableSvg(const Figure& figure) const {
   }
   int y = headH;
   for (std::size_t r = 0; r < t.rows.size(); ++r) {
+    // a row that stands for one thing carries its identity, as a box does: what lights the identity lights the row (DS-921)
+    const bool named = !t.rows[r].id.empty();
+    if (named) out << "<g class=\"pr-row\" data-id=\"" << text::escapeXml(t.rows[r].id) << "\">\n";
     cell(0, y, widths[0], heights[r], L.labels[r], "head", t.rows[r].title, false);
     x = widths[0];
     for (std::size_t c = 0; c < t.columns.size() && c < t.rows[r].cells.size(); ++c) {
@@ -660,6 +663,7 @@ std::string Svg::tableSvg(const Figure& figure) const {
       cell(x, y, widths[c + 1], heights[r], L.cells[r][c], it.kind, it.title, L.cells[r][c].size() == 1);
       x += widths[c + 1];
     }
+    if (named) out << "</g>\n";
     y += heights[r];
   }
   out << "</svg>\n";
