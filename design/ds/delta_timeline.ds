@@ -132,7 +132,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-01317-1 {
+    requirement REQ-01317-2 {
       tags: delta, timeline, viewer
       status: draft
       @refines SREQ-00021-1
@@ -140,18 +140,20 @@ package driftcore@drift {
       text:
         Given the kinds a tool calls boxes, a timeline gives the union of every version's boxes, one per lineage: a box
         the ladder paired across a rename or a revision stays one box, under its last key. Each box carries its kind,
-        the box it was last inside, its weight (the most members it held at any step, plus one) and the steps it
-        lived as [from, to) spans; a box removed and written again has two spans. Each step names the boxes it
-        touched with the strongest of what happened to the box or to a member that is no box: removed, added,
-        matched, changed, moved. It is taken in one walk of the patches the timeline holds, no version written out,
-        and written as one JSON record (boxes, steps, touched). The core names no box kind.
+        the box it was last inside, its weight (the most direct members that are no box it held at any step, plus
+        one) and the steps it lived as [from, to) spans; a box removed and written again has two spans. Each step
+        names the boxes it touched with the strongest of what happened to the box or to a member that is no box:
+        removed, added, matched, changed, moved; a member moving between boxes touches both. A key is a box or not by
+        the kind it is written with when it appears. It is taken in one walk of the patches the timeline holds, no
+        version written out, and written as one JSON record (boxes, steps, touched). The core names no box kind.
       rationale:
         Owner via code-f3, 2026-12-11 (roadmap §3.3 and step 9): the replay sketch's global map walked every version a
         second time to learn when each box lived; from the timeline it is an interval query. The sketch's two lineage
         heuristics (a same-name successor, a dead container following its children) are not carried: the ladder pairs.
-      verification VER-01317-1 {
+        -2 (review of driftcore !131): weight counts direct members, and a member moving between boxes touches both.
+      verification VER-01317-2 {
         status: draft
-        @requirement REQ-01317-1
+        @requirement REQ-01317-2
         title: An integration test confirms a generated timeline's box lives match every version written whole, step by step, and a box renamed under the ladder is one box
         method: test
         tests:
@@ -336,7 +338,7 @@ package driftcore@drift {
 
     // The versions of a model as patches from nothing, every text once.
     class Lives {
-      @requirement REQ-01317-1
+      @requirement REQ-01317-2
       - key_: std::vector<std::string>                 // a box's key at its last step
       - kind_: std::vector<std::string>
       - parent_: std::vector<std::uint32_t>            // the box it was last inside; none() at the top
@@ -370,7 +372,7 @@ package driftcore@drift {
       @requirement REQ-01311-1
       @requirement REQ-01312-1
       @requirement REQ-01314-1
-      @requirement REQ-01317-1
+      @requirement REQ-01317-2
       @constraint CST-01313-1
       - names_: driftcore@drift@core::memory::Strings
       - steps_: std::vector<Patch>                  // step 0 moves nothing to the first version

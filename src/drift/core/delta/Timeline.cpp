@@ -259,9 +259,10 @@ Lives Timeline::lives(const std::vector<std::string>& boxKinds) const {
           !this->changed(words, entity.kind, entity.parent, entity.values, kind, parent, written, moved).empty();
       const bool isBox = isBoxKind.count(entity.kind) != 0;
       const std::uint32_t box = isBox ? boxAt(key) : boxAt(parent);
-      if (!isBox && parent != entity.parent) {
+      if (!isBox && parent != entity.parent) {  // a member moving between boxes touches the one it left too
         if (members[entity.parent] > 0) --members[entity.parent];
         ++members[parent];
+        if (const std::uint32_t left = boxAt(entity.parent); left != none()) touch(left, Happened::Changed);
       }
       if (box != none() && (changed || moved)) touch(box, changed ? Happened::Changed : Happened::Moved);
       if (isBox && box != none()) {
