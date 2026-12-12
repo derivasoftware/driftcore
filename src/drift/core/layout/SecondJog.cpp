@@ -1,8 +1,10 @@
 #include "drift/core/layout/SecondJog.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <tuple>
+#include <vector>
 #include <utility>
 
 namespace drift {
@@ -57,8 +59,42 @@ bool SecondJog::passes(int f, int t, const std::vector<Point>& pts, const std::v
   return false;
 }
 
+std::vector<int> SecondJog::columns(const std::multimap<int, LegSpan>& legs, const std::vector<JogDraft>& jogs, int aX,
+                                     int bX) const {
+  // where each term of reroute's weighing turns true or false, as x grows (the first column of the new value):
+  //   blocks(x, x, .., pad 1)        r.x - 1 <= x <= r.x + r.w + 1        r.x - 1, r.x + r.w + 2
+  //   blocks(aX..x or x..bX, .., -1)  r.x + 1 <= max, min <= r.x + r.w - 1  r.x + 1, r.x + r.w, and aX, aX + 1, bX, bX + 1
+  //   beside(x)                       key in [x - air + 1, x + air - 1]     key - air + 1, key + air
+  //   cost, a flat piece aX..x        key in (min, max)                     key, key + 1
+  //   cost, the upright piece at x    min(fromX, toX) < x < max             min + 1, max
+  //   the run |x - aX| + |x - bX|     bends at aX and bX
+  // A box's or a leg's terms not met over y only add columns, and the range's ends bound it all.
+  std::vector<int> bounds{minX_ - 2, maxX_ + 3, aX, aX + 1, bX, bX + 1};
+  for (const Rect& r : routing_.boxes)
+    for (const int b : {r.x - 1, r.x + 1, r.x + r.w, r.x + r.w + 2}) bounds.push_back(b);
+  for (const auto& leg : legs)
+    for (const int b : {leg.first - air_ + 1, leg.first, leg.first + 1, leg.first + air_}) bounds.push_back(b);
+  for (const JogDraft& j : jogs) {
+    bounds.push_back(std::min(j.fromX, j.toX) + 1);
+    bounds.push_back(std::max(j.fromX, j.toX));
+  }
+  std::vector<int> out;
+  out.reserve(2 * bounds.size());
+  for (const int b : bounds)
+    for (const int x : {b - 1, b})  // a piece's last column, the next piece's first
+      if (minX_ - 2 <= x && x <= maxX_ + 2) out.push_back(x);
+  std::sort(out.begin(), out.end());
+  out.erase(std::unique(out.begin(), out.end()), out.end());
+  return out;
+}
+
 bool SecondJog::reroute(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
                         std::multimap<int, LegSpan>& legs) const {
+  return reroute(edge, f, t, a, b, pts, jogs, legs, columns(legs, jogs, a.x, b.x));
+}
+
+bool SecondJog::reroute(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
+                        std::multimap<int, LegSpan>& legs, const std::vector<int>& xs) const {
   const bool downwards = a.y <= b.y;
   const Point top = downwards ? a : b;
   const Point bottom = downwards ? b : a;
@@ -93,7 +129,7 @@ bool SecondJog::reroute(std::size_t edge, int f, int t, Point a, Point b, std::v
   };
   int bestX = 0, bestCross = 0, bestRun = 0;
   bool found = false;
-  for (int x = minX_ - 2; x <= maxX_ + 2; ++x) {
+  for (const int x : xs) {
     if (blocks(f, t, x, x, upper.top, lower->bottom, 1) || beside(legs, edge, x, upper.top, lower->bottom) > 0) continue;
     if (blocks(f, t, top.x, x, upper.top, upper.bottom, -1) || blocks(f, t, x, bottom.x, lower->top, lower->bottom, -1)) continue;
     const int c = cost({{false, top.x, top.x, top.y, upper.top}, {true, top.x, x, upper.top, upper.bottom},
@@ -132,27 +168,61 @@ bool SecondJog::reroute(std::size_t edge, int f, int t, Point a, Point b, std::v
   return true;
 }
 
-int SecondJog::crossings(const std::vector<Point>& a, const std::vector<Point>& b) {
+namespace {
+
+/// A route as crossings count it: its flat segments (y, x0 < x1), its upright ones (x, y0 < y1), and the box round it. A
+/// segment of no length or aslant crosses nothing, so it is left out.
+struct Lines {
+  std::vector<std::array<int, 3>> flat, upright;
+  int x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+};
+
+Lines linesOf(const std::vector<Point>& pts) {
+  Lines l;
+  for (std::size_t k = 0; k < pts.size(); ++k) {
+    const Point p = pts[k];
+    l.x0 = k ? std::min(l.x0, p.x) : p.x, l.x1 = k ? std::max(l.x1, p.x) : p.x;
+    l.y0 = k ? std::min(l.y0, p.y) : p.y, l.y1 = k ? std::max(l.y1, p.y) : p.y;
+    if (k + 1 == pts.size()) break;
+    const Point q = pts[k + 1];
+    if (p.y == q.y && p.x != q.x) l.flat.push_back({p.y, std::min(p.x, q.x), std::max(p.x, q.x)});
+    if (p.x == q.x && p.y != q.y) l.upright.push_back({p.x, std::min(p.y, q.y), std::max(p.y, q.y)});
+  }
+  return l;
+}
+
+/// How many times a flat segment of one crosses an upright of the other, strictly inside both. Two routes whose boxes
+/// are apart cross none: a crossing lies inside both boxes. Boxes that only touch are still counted, to be safe.
+int crossings(const Lines& a, const Lines& b) {
+  if (a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0) return 0;
   int n = 0;
-  for (std::size_t p = 0; p + 1 < a.size(); ++p)
-    for (std::size_t q = 0; q + 1 < b.size(); ++q)
-      for (const auto& [h0, h1, v0, v1] : {std::make_tuple(a[p], a[p + 1], b[q], b[q + 1]), std::make_tuple(b[q], b[q + 1], a[p], a[p + 1])})
-        n += h0.y == h1.y && v0.x == v1.x && std::min(h0.x, h1.x) < v0.x && v0.x < std::max(h0.x, h1.x) &&
-             std::min(v0.y, v1.y) < h0.y && h0.y < std::max(v0.y, v1.y);
+  for (const Lines* h : {&a, &b})
+    for (const auto& [y, x0, x1] : h->flat)
+      for (const auto& [x, y0, y1] : (h == &a ? b : a).upright) n += x0 < x && x < x1 && y0 < y && y < y1;
   return n;
 }
 
+}  // namespace
+
 std::set<std::size_t> SecondJog::costly(const std::set<std::size_t>& rerouted, const std::map<std::size_t, std::vector<Point>>& single,
                                         const std::map<std::size_t, std::vector<Point>>& twice) {
-  const auto of = [](const std::map<std::size_t, std::vector<Point>>& d, std::size_t e) {
+  // every route's segments once, not once per pair (DS-1101: per pair, costly took 78M instructions on a hundred classes)
+  const auto lines = [](const std::map<std::size_t, std::vector<Point>>& d) {
+    std::map<std::size_t, Lines> out;
+    for (const auto& [k, pts] : d) out.emplace(k, linesOf(pts));
+    return out;
+  };
+  const std::map<std::size_t, Lines> one = lines(single), two = lines(twice);
+  const auto of = [](const std::map<std::size_t, Lines>& d, std::size_t e) {
     int n = 0;
+    const Lines& mine = d.at(e);
     for (const auto& [k, other] : d)
-      if (k != e) n += crossings(d.at(e), other);
+      if (k != e) n += crossings(mine, other);
     return n;
   };
   std::set<std::size_t> out;
   for (const std::size_t e : rerouted)
-    if (of(twice, e) - of(single, e) > kCap) out.insert(e);
+    if (of(two, e) - of(one, e) > kCap) out.insert(e);
   return out;
 }
 

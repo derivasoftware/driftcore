@@ -32,6 +32,15 @@ class SecondJog {
   /// jogs and its legs are rewritten. False, and nothing changed, when no gap or free column serves.
   bool reroute(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
                std::multimap<int, LegSpan>& legs) const;
+  /// The same, weighing only the columns `xs`, in increasing order: reroute weighs columns(), a test every column.
+  bool reroute(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
+               std::multimap<int, LegSpan>& legs, const std::vector<int>& xs) const;
+
+  /// The columns reroute weighs for an edge from column aX to column bX, in increasing order: on either side of every
+  /// column where a box, another edge's leg or jog, or the run's bend can change a column's weight. Between two of them
+  /// a column is free or not and crosses the same legs and jogs; only its run changes, |x - aX| + |x - bX|, which is
+  /// least at a piece's end or at aX or bX. So these hold the column a scan of every column picks (DS-1101).
+  std::vector<int> columns(const std::multimap<int, LegSpan>& legs, const std::vector<JogDraft>& jogs, int aX, int bX) const;
 
   /// Of the rerouted edges, those whose second jog adds more than kCap crossings with the other edges: `single` are
   /// all the routes with the one jog, `twice` with the second, both with their rows set.
@@ -49,8 +58,6 @@ class SecondJog {
   bool blocks(int f, int t, int x0, int x1, int y0, int y1, int pad) const;
   /// How many legs of edges other than `edge` run within air of x over (y0, y1).
   int beside(const std::multimap<int, LegSpan>& legs, std::size_t edge, int x, int y0, int y1) const;
-  /// How many times two polylines cross, a flat segment of one across an upright of the other.
-  static int crossings(const std::vector<Point>& a, const std::vector<Point>& b);
 
   const Routing& routing_;
   int air_;
