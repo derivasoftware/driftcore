@@ -5,6 +5,7 @@
 #include <map>
 #include <random>
 #include <set>
+#include <utility>
 #include <tuple>
 #include <vector>
 
@@ -208,6 +209,78 @@ TEST(TestSecondJog, CostlyPicksTheEdgesItPickedCountingEveryPairOfSegments) {
     picked += !before.empty();
   }
   EXPECT_GT(picked, 50) << "too few layouts with a costly edge to say much";
+}
+
+/// What passes said before DS-1101 indexed the boxes by x, kept here as it was: every box asked of every segment.
+bool passesAsBefore(const Routing& routing, int f, int t, const std::vector<Point>& pts, const std::vector<JogDraft>& its) {
+  const auto& boxes = routing.boxes;
+  std::vector<bool> leaf(boxes.size(), true);
+  for (std::size_t k = 0; k < boxes.size(); ++k)
+    for (std::size_t m = 0; m < boxes.size() && leaf[k]; ++m) {
+      const auto& o = boxes[k];
+      const auto& r = boxes[m];
+      if (m != k && r.w * r.h < o.w * o.h && o.x <= r.x && o.y <= r.y && r.x + r.w <= o.x + o.w && r.y + r.h <= o.y + o.h) leaf[k] = false;
+    }
+  const auto blocks = [&](int x0, int x1, int y0, int y1, int pad) {
+    if (x0 > x1) std::swap(x0, x1);
+    for (int k = 0; k < static_cast<int>(boxes.size()); ++k) {
+      const auto& r = boxes[k];
+      if (k == f || k == t || !leaf[k] || r.w == 0) continue;
+      if (r.x - pad <= x1 && x0 <= r.x + r.w + pad && r.y < y1 && y0 < r.y + r.h) return true;
+    }
+    return false;
+  };
+  std::map<std::size_t, std::pair<int, int>> bandAt;
+  for (const JogDraft& j : its) bandAt[j.index] = bandAt[j.index + 1] = {j.bandTop, j.bandBottom};
+  const auto at = [&](std::size_t n) { return pts[n].y >= 0 ? std::make_pair(pts[n].y, pts[n].y) : bandAt[n]; };
+  for (std::size_t k = 0; k + 1 < pts.size(); ++k) {
+    const Point p = pts[k], q = pts[k + 1];
+    const auto ps = at(k), qs = at(k + 1);
+    if (p.x == q.x) {
+      const int lo = ps.second <= qs.first ? ps.second : qs.second, hi = ps.second <= qs.first ? qs.first : ps.first;
+      if (lo < hi && blocks(p.x, p.x, lo, hi, -1)) return true;
+    } else if (blocks(std::min(p.x, q.x) + 1, std::max(p.x, q.x) - 1, ps.first, ps.second, -1)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// passes says what it said asking every box (DS-1101): generated rows of boxes, some of no width, some frames, and
+/// drafts straight down or with a jog in a gap; the oracle is passesAsBefore.
+TEST(TestSecondJog, PassesSaysWhatAskingEveryBoxSaid) {
+  std::mt19937 rng(1103);
+  const auto any = [&rng](int lo, int hi) { return std::uniform_int_distribution<int>(lo, hi)(rng); };
+  int passed = 0, asked = 0;
+  for (int layout = 0; layout < 200; ++layout) {
+    Routing r;
+    for (int row = 0; row < 4; ++row)
+      for (int x = any(-60, 0); x < 600; x += any(1, 120)) {
+        const int w = any(0, 6) == 0 ? 0 : any(1, 90);
+        r.bands[static_cast<int>(r.boxes.size())] = {row * 120 + 40, row * 120 + 100};
+        r.boxes.push_back({x, row * 120, w, 40});
+        x += w;
+        if (any(0, 9) == 0) r.boxes.push_back({x - any(0, 200), row * 120 - 10, any(50, 300), 60});  // maybe a frame
+      }
+    const SecondJog second(r, 2);
+    for (int draft = 0; draft < 20; ++draft) {
+      const int f = any(0, static_cast<int>(r.boxes.size()) - 1), t = any(0, static_cast<int>(r.boxes.size()) - 1);
+      const Point a{any(-80, 680), any(0, 200)}, b{any(-80, 680), any(220, 480)};
+      std::vector<Point> pts = {a, b};
+      std::vector<JogDraft> its;
+      if (any(0, 1) == 1) {
+        const int band = 40 + 120 * any(0, 2);
+        pts = {a, {a.x, -1}, {b.x, -1}, b};
+        its = {{0, 1, a.x, b.x, band, band + 60}};
+      }
+      const bool before = passesAsBefore(r, f, t, pts, its);
+      ASSERT_EQ(second.passes(f, t, pts, its), before) << "layout " << layout << " draft " << draft;
+      passed += before;
+      ++asked;
+    }
+  }
+  EXPECT_GT(passed, asked / 10) << "too few drafts pass a box to say much";
+  EXPECT_LT(passed, asked - asked / 10) << "too few drafts pass none to say much";
 }
 
 }  // namespace

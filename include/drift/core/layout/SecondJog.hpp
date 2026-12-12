@@ -63,6 +63,8 @@ class SecondJog {
   static std::vector<int> columnsIn(const std::vector<std::pair<int, int>>& pieces, const std::vector<int>& turns);
   /// Whether a box other than f, t and the frames overlaps x0..x1 over y0..y1, with `pad` of air round it.
   bool blocks(int f, int t, int x0, int x1, int y0, int y1, int pad) const;
+  /// The same, asking every box: what blocks did before DS-1101 indexed the boxes by x, for reroute given columns.
+  bool blocksEvery(int f, int t, int x0, int x1, int y0, int y1, int pad) const;
   /// How many legs of edges other than `edge` run within air of x over (y0, y1).
   int beside(const std::multimap<int, LegSpan>& legs, std::size_t edge, int x, int y0, int y1) const;
 
@@ -71,6 +73,8 @@ class SecondJog {
   std::vector<bool> leaf_;  ///< by box: whether no other box lies inside it
   int minX_ = 0;
   int maxX_ = 0;
+  std::vector<int> byX_;  ///< the boxes blocks looks at (no frame, some width), by x
+  int widest_ = 0;        ///< the widest of them
 };
 
 }  // namespace layout
