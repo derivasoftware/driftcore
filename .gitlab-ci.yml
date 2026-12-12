@@ -76,6 +76,13 @@ variables:
 
 cpp-test:
   extends: [.on-mr, .ccache]
+  # after the written order, each test binary in 50 fresh processes, each in a shuffled order of its own (ci-templates'
+  # .cpp-shuffle-tests, DS-1116): an order-dependent defect like driftdomain's DS-1113 passes the written order; 50
+  # seeds caught that one in 20 of 20 runs. A failure prints the command that repeats its order.
+  # test_benchmarks_runs counts what the benchmarks take: it runs in the written order only.
+  variables:
+    SHUFFLE_SEEDS: "50"
+    SHUFFLE_SKIP: "^test_benchmarks_runs$"
   # the build reads PRUEBA_INCLUDE_DIR from the environment: before_script runs in the script's shell
   before_script:
     - !reference [.ccache, before_script]
