@@ -835,14 +835,10 @@ package driftcore@drift {
       + SecondJog(routing: Routing, air: int)
       + passes(f: int, t: int, pts: std::vector<Point>, its: std::vector<JogDraft>) -> bool
       + reroute(edge: std::size_t, f: int, t: int, a: Point, b: Point, pts: std::vector<Point>, jogs: std::vector<JogDraft>, legs: std::multimap<int, LegSpan>) -> bool
-      + reroute(edge: std::size_t, f: int, t: int, a: Point, b: Point, pts: std::vector<Point>, jogs: std::vector<JogDraft>, legs: std::multimap<int, LegSpan>, xs: std::vector<int>) -> bool   // weighing the columns xs one by one, each asked of blocksEvery: the oracle a test holds reroute to
       + static costly(rerouted: std::set<std::size_t>, single: std::map<std::size_t, std::vector<Point>>, twice: std::map<std::size_t, std::vector<Point>>) -> std::set<std::size_t>
-      - weigh(edge: std::size_t, f: int, t: int, a: Point, b: Point, pts: std::vector<Point>, jogs: std::vector<JogDraft>, legs: std::multimap<int, LegSpan>, xs: const std::vector<int>*) -> bool   // reroute's work: the columns given, or with none the free columns where a weight can change
       - freeRuns(f: int, t: int, top: Point, bottom: Point, upper: Band, lower: Band) -> std::vector<std::pair<int, int>>   // the runs of columns no box shuts, in one pass over the boxes
       - static columnsIn(pieces: std::vector<std::pair<int, int>>, turns: std::vector<int>) -> std::vector<int>   // the runs' ends and either side of each turn inside them
       - blocks(f: int, t: int, x0: int, x1: int, y0: int, y1: int, pad: int) -> bool
-      - blocksEvery(f: int, t: int, x0: int, x1: int, y0: int, y1: int, pad: int) -> bool   // the same asking every box, as blocks did before it looked by x
-      - beside(legs: std::multimap<int, LegSpan>, edge: std::size_t, x: int, y0: int, y1: int) -> int
     }
 
     // the routes of one set as SecondJog::costly counts their crossings: every flat segment sorted by y and every

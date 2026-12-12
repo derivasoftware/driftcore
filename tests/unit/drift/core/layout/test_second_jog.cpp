@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdlib>
 #include <map>
 #include <random>
 #include <set>
@@ -98,7 +99,112 @@ Outcome outcome(bool took, const std::vector<Point>& pts, const std::vector<JogD
   return o;
 }
 
-/// The free columns reroute weighs hold the one a scan of every column, each asked of blocks, picks (DS-1101: that
+/// reroute as it was before DS-1101 sped it up, kept here as it was: every column of the drawing's width, each asked of
+/// every box and every leg and jog. The routing's frames and width are worked out as SecondJog's constructor did.
+bool rerouteAsBefore(const Routing& routing, int air, std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts,
+                     std::vector<JogDraft>& jogs, std::multimap<int, LegSpan>& legs) {
+  const auto& boxes = routing.boxes;
+  std::vector<bool> leaf(boxes.size(), true);
+  int minX = 0, maxX = 0;
+  for (std::size_t k = 0; k < boxes.size(); ++k) {
+    for (std::size_t m = 0; m < boxes.size() && leaf[k]; ++m) {
+      const auto& o = boxes[k];
+      const auto& r = boxes[m];
+      if (m != k && r.w * r.h < o.w * o.h && o.x <= r.x && o.y <= r.y && r.x + r.w <= o.x + o.w && r.y + r.h <= o.y + o.h)
+        leaf[k] = false;
+    }
+    minX = std::min(minX, boxes[k].x);
+    maxX = std::max(maxX, boxes[k].x + boxes[k].w);
+  }
+  const auto blocks = [&](int ff, int tt, int x0, int x1, int y0, int y1, int pad) {
+    if (x0 > x1) std::swap(x0, x1);
+    for (int k = 0; k < static_cast<int>(boxes.size()); ++k) {
+      const auto& r = boxes[k];
+      if (k == ff || k == tt || !leaf[k] || r.w == 0) continue;
+      if (r.x - pad <= x1 && x0 <= r.x + r.w + pad && r.y < y1 && y0 < r.y + r.h) return true;
+    }
+    return false;
+  };
+  const auto beside = [&](const std::multimap<int, LegSpan>& ls, std::size_t e, int x, int y0, int y1) {
+    int n = 0;
+    for (auto it = ls.lower_bound(x - air + 1); it != ls.end() && it->first < x + air; ++it)
+      n += it->second.edge != e && it->second.y0 < y1 && y0 < it->second.y1;
+    return n;
+  };
+  const bool downwards = a.y <= b.y;
+  const Point top = downwards ? a : b;
+  const Point bottom = downwards ? b : a;
+  const auto first = routing.bands.find(downwards ? f : t);
+  if (first == routing.bands.end() || first->second.bottom > bottom.y) return false;
+  const Band upper = first->second;
+  const Band* lower = nullptr;  // the gap closest above the lower end
+  for (const auto& g : routing.bands)
+    if (g.second.top >= upper.top && g.second.bottom <= bottom.y && (!lower || g.second.bottom > lower->bottom)) lower = &g.second;
+  if (!lower || blocks(f, t, top.x, top.x, top.y, upper.top, -1) || blocks(f, t, bottom.x, bottom.x, lower->bottom, bottom.y, -1))
+    return false;
+  // the other edges' jogs and legs a path crosses, as far as the draft knows them: a flat piece runs in a band, an
+  // upright one over a span of y
+  struct Piece {
+    bool flat;
+    int x0, x1, y0, y1;  // flat: x0..x1 in the band y0..y1; upright: at x0 over y0..y1
+  };
+  const auto cost = [&](const std::vector<Piece>& path) {
+    int n = 0;
+    for (const Piece& p : path) {
+      if (p.flat) {
+        const int lo = std::min(p.x0, p.x1), hi = std::max(p.x0, p.x1);
+        for (auto it = legs.upper_bound(lo); it != legs.end() && it->first < hi; ++it)
+          n += it->second.edge != edge && it->second.y0 < p.y0 && p.y1 < it->second.y1;
+      } else {
+        for (const JogDraft& j : jogs)
+          n += j.edge != edge && p.y0 <= j.bandTop && j.bandBottom <= p.y1 && std::min(j.fromX, j.toX) < p.x0 &&
+               p.x0 < std::max(j.fromX, j.toX);
+      }
+    }
+    return n;
+  };
+  int bestX = 0, bestCross = 0, bestRun = 0;
+  bool found = false;
+  for (int x = minX - 2; x <= maxX + 2; ++x) {
+    if (blocks(f, t, x, x, upper.top, lower->bottom, 1) || beside(legs, edge, x, upper.top, lower->bottom) > 0) continue;
+    if (blocks(f, t, top.x, x, upper.top, upper.bottom, -1) || blocks(f, t, x, bottom.x, lower->top, lower->bottom, -1)) continue;
+    const int c = cost({{false, top.x, top.x, top.y, upper.top}, {true, top.x, x, upper.top, upper.bottom},
+                        {false, x, x, upper.bottom, lower->top}, {true, x, bottom.x, lower->top, lower->bottom},
+                        {false, bottom.x, bottom.x, lower->bottom, bottom.y}});
+    const int run = std::abs(x - top.x) + std::abs(x - bottom.x);
+    if (!found || c < bestCross || (c == bestCross && run < bestRun)) {
+      found = true;
+      bestX = x;
+      bestCross = c;
+      bestRun = run;
+    }
+  }
+  if (!found) return false;
+  jogs.erase(std::remove_if(jogs.begin(), jogs.end(), [&](const JogDraft& j) { return j.edge == edge; }), jogs.end());
+  pts.clear();
+  pts.push_back(top);
+  const auto jog = [&](int fromX, int toX, const Band& g) {
+    if (fromX == toX) return;
+    jogs.push_back({edge, pts.size(), fromX, toX, g.top, g.bottom});
+    pts.push_back({fromX, -1});
+    pts.push_back({toX, -1});
+  };
+  jog(top.x, bestX, upper);
+  jog(bestX, bottom.x, *lower);
+  pts.push_back(bottom);
+  if (!downwards) {
+    std::reverse(pts.begin(), pts.end());
+    for (JogDraft& j : jogs)
+      if (j.edge == edge) j.index = pts.size() - 2 - j.index;
+  }
+  for (auto it = legs.begin(); it != legs.end();) it = it->second.edge == edge ? legs.erase(it) : std::next(it);
+  for (const auto& [x, y0, y1] : {std::make_tuple(top.x, top.y, upper.top), std::make_tuple(bestX, upper.bottom, lower->top),
+                                  std::make_tuple(bottom.x, lower->bottom, bottom.y)})
+    if (y0 < y1) legs.insert({x, {edge, y0, y1}});
+  return true;
+}
+
+/// reroute picks the column rerouteAsBefore picks, weighing every column (DS-1101: that
 /// scan cost a drawing of a hundred classes 8 times its instruction budget). Generated layouts: rows of boxes, now and then a frame, an
 /// edge down or up between two rows, other edges' legs and jogs about it; the oracle is reroute given every column.
 TEST(TestSecondJog, TheFreeColumnsItWeighsPickTheColumnAScanOfEveryColumnPicks) {
@@ -140,16 +246,12 @@ TEST(TestSecondJog, TheFreeColumnsItWeighsPickTheColumnAScanOfEveryColumnPicks) 
     }
     const int air = any(2, 12);
     const SecondJog second(r, air);
-    int minX = r.boxes[0].x, maxX = r.boxes[0].x + r.boxes[0].w;
-    for (const auto& b : r.boxes) minX = std::min(minX, b.x), maxX = std::max(maxX, b.x + b.w);
-    std::vector<int> all;
-    for (int x = minX - 2; x <= maxX + 2; ++x) all.push_back(x);
     const Point a = down ? top : bottom, b = down ? bottom : top;
     std::vector<Point> pts1 = {a, b}, pts2 = {a, b};
     std::vector<JogDraft> jogs1 = jogs, jogs2 = jogs;
     std::multimap<int, LegSpan> legs1 = legs, legs2 = legs;
     const bool t1 = second.reroute(0, f, t, a, b, pts1, jogs1, legs1);
-    const bool t2 = second.reroute(0, f, t, a, b, pts2, jogs2, legs2, all);
+    const bool t2 = rerouteAsBefore(r, air, 0, f, t, a, b, pts2, jogs2, legs2);
     ASSERT_EQ(outcome(t1, pts1, jogs1, legs1), outcome(t2, pts2, jogs2, legs2)) << "layout " << layout;
     took += t1;
   }

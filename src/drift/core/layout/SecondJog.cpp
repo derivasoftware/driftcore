@@ -48,23 +48,6 @@ bool SecondJog::blocks(int f, int t, int x0, int x1, int y0, int y1, int pad) co
   return false;
 }
 
-bool SecondJog::blocksEvery(int f, int t, int x0, int x1, int y0, int y1, int pad) const {
-  if (x0 > x1) std::swap(x0, x1);
-  for (int k = 0; k < static_cast<int>(routing_.boxes.size()); ++k) {
-    const Rect& r = routing_.boxes[k];
-    if (k == f || k == t || !leaf_[k] || r.w == 0) continue;
-    if (r.x - pad <= x1 && x0 <= r.x + r.w + pad && r.y < y1 && y0 < r.y + r.h) return true;
-  }
-  return false;
-}
-
-int SecondJog::beside(const std::multimap<int, LegSpan>& legs, std::size_t edge, int x, int y0, int y1) const {
-  int n = 0;
-  for (auto it = legs.lower_bound(x - air_ + 1); it != legs.end() && it->first < x + air_; ++it)
-    n += it->second.edge != edge && it->second.y0 < y1 && y0 < it->second.y1;
-  return n;
-}
-
 bool SecondJog::passes(int f, int t, const std::vector<Point>& pts, const std::vector<JogDraft>& its) const {
   std::map<std::size_t, std::pair<int, int>> bandAt;  // a jog's point: its band
   for (const JogDraft& j : its) bandAt[j.index] = bandAt[j.index + 1] = {j.bandTop, j.bandBottom};
@@ -115,7 +98,7 @@ std::vector<std::pair<int, int>> SecondJog::freeRuns(int f, int t, Point top, Po
 
 std::vector<int> SecondJog::columnsIn(const std::vector<std::pair<int, int>>& pieces, const std::vector<int>& turns) {
   // where the rest of the weighing turns, as x grows (the first column of the new value):
-  //   beside(x)                     key in [x - air + 1, x + air - 1]   key - air + 1, key + air
+  //   beside a leg, within air of x   key in [x - air + 1, x + air - 1]   key - air + 1, key + air
   //   cost, a flat piece at..x      key in (min, max)                   key, key + 1
   //   cost, the upright piece at x  min(fromX, toX) < x < max           min + 1, max
   //   the run |x - top.x| + |x - bottom.x| bends at top.x and bottom.x
@@ -140,16 +123,6 @@ std::vector<int> SecondJog::columnsIn(const std::vector<std::pair<int, int>>& pi
 
 bool SecondJog::reroute(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
                         std::multimap<int, LegSpan>& legs) const {
-  return weigh(edge, f, t, a, b, pts, jogs, legs, nullptr);
-}
-
-bool SecondJog::reroute(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
-                        std::multimap<int, LegSpan>& legs, const std::vector<int>& xs) const {
-  return weigh(edge, f, t, a, b, pts, jogs, legs, &xs);
-}
-
-bool SecondJog::weigh(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
-                      std::multimap<int, LegSpan>& legs, const std::vector<int>* xs) const {
   const bool downwards = a.y <= b.y;
   const Point top = downwards ? a : b;
   const Point bottom = downwards ? b : a;
@@ -161,27 +134,6 @@ bool SecondJog::weigh(std::size_t edge, int f, int t, Point a, Point b, std::vec
     if (g.second.top >= upper.top && g.second.bottom <= bottom.y && (!lower || g.second.bottom > lower->bottom)) lower = &g.second;
   if (!lower || blocks(f, t, top.x, top.x, top.y, upper.top, -1) || blocks(f, t, bottom.x, bottom.x, lower->bottom, bottom.y, -1))
     return false;
-  // the other edges' jogs and legs a path crosses, as far as the draft knows them: a flat piece runs in a band, an
-  // upright one over a span of y
-  struct Piece {
-    bool flat;
-    int x0, x1, y0, y1;  // flat: x0..x1 in the band y0..y1; upright: at x0 over y0..y1
-  };
-  const auto cost = [&](const std::vector<Piece>& path) {
-    int n = 0;
-    for (const Piece& p : path) {
-      if (p.flat) {
-        const int lo = std::min(p.x0, p.x1), hi = std::max(p.x0, p.x1);
-        for (auto it = legs.upper_bound(lo); it != legs.end() && it->first < hi; ++it)
-          n += it->second.edge != edge && it->second.y0 < p.y0 && p.y1 < it->second.y1;
-      } else {
-        for (const JogDraft& j : jogs)
-          n += j.edge != edge && p.y0 <= j.bandTop && j.bandBottom <= p.y1 && std::min(j.fromX, j.toX) < p.x0 &&
-               p.x0 < std::max(j.fromX, j.toX);
-      }
-    }
-    return n;
-  };
   int bestX = 0, bestCross = 0, bestRun = 0;
   bool found = false;
   const auto consider = [&](int x, int c) {
@@ -193,78 +145,67 @@ bool SecondJog::weigh(std::size_t edge, int f, int t, Point a, Point b, std::vec
       bestRun = run;
     }
   };
-  if (xs) {  // the given columns, one by one, each asked of blocks, beside and cost: the oracle a test holds reroute to
-    for (const int x : *xs) {
-      if (blocksEvery(f, t, x, x, upper.top, lower->bottom, 1) || beside(legs, edge, x, upper.top, lower->bottom) > 0) continue;
-      if (blocksEvery(f, t, top.x, x, upper.top, upper.bottom, -1) || blocksEvery(f, t, x, bottom.x, lower->top, lower->bottom, -1))
-        continue;
-      consider(x, cost({{false, top.x, top.x, top.y, upper.top}, {true, top.x, x, upper.top, upper.bottom},
-                        {false, x, x, upper.bottom, lower->top}, {true, x, bottom.x, lower->top, lower->bottom},
-                        {false, bottom.x, bottom.x, lower->bottom, bottom.y}}));
+  // each term's legs and jogs picked once by their rows (DS-1101: walking every leg and jog for
+  // every column took a drawing of a hundred classes twice its instruction budget). Keys come sorted from legs.
+  const std::vector<std::pair<int, int>> unshut = freeRuns(f, t, top, bottom, upper, *lower);
+  if (unshut.empty()) return false;
+  std::vector<int> near;    // beside: legs of other edges over (upper.top, lower.bottom)
+  std::vector<int> overUp;  // cost, the flat piece in upper: legs that run over the whole band
+  std::vector<int> overLo;  // cost, the flat piece in lower
+  // only legs within air of a free column, or between it and an end's column, can count: their keys bound the walk
+  const int from = std::min({unshut.front().first, top.x, bottom.x}) - air_;
+  const int to = std::max({unshut.back().second, top.x, bottom.x}) + air_;
+  for (auto it = legs.lower_bound(from); it != legs.end() && it->first <= to; ++it) {
+    const auto& [k, l] = *it;
+    if (l.edge == edge) continue;
+    if (l.y0 < lower->bottom && upper.top < l.y1) near.push_back(k);
+    if (l.y0 < upper.top && upper.bottom < l.y1) overUp.push_back(k);
+    if (l.y0 < lower->top && lower->bottom < l.y1) overLo.push_back(k);
+  }
+  int ends = 0;                       // cost, the upright pieces at the ends: the same for every column
+  std::vector<int> acrossLo, acrossHi;  // cost, the upright piece at x: jogs in a band between the two gaps, lo < x < hi
+  for (const JogDraft& j : jogs) {
+    if (j.edge == edge) continue;
+    const int lo = std::min(j.fromX, j.toX), hi = std::max(j.fromX, j.toX);
+    ends += top.y <= j.bandTop && j.bandBottom <= upper.top && lo < top.x && top.x < hi;
+    ends += lower->bottom <= j.bandTop && j.bandBottom <= bottom.y && lo < bottom.x && bottom.x < hi;
+    if (upper.bottom <= j.bandTop && j.bandBottom <= lower->top && lo < hi) acrossLo.push_back(lo), acrossHi.push_back(hi);
+  }
+  std::sort(acrossLo.begin(), acrossLo.end());
+  std::sort(acrossHi.begin(), acrossHi.end());
+  // beside: a column within air of a leg in `near` is never weighed, so each such leg shuts [k - air + 1, k + air - 1]
+  // of the free runs; `near` is sorted, so one merge takes them out
+  std::vector<std::pair<int, int>> runs;
+  std::size_t n = 0;
+  for (const auto& [p0, p1] : unshut) {
+    while (n < near.size() && near[n] + air_ - 1 < p0) ++n;
+    int x = p0;
+    for (std::size_t m = n; m < near.size() && near[m] - air_ + 1 <= p1 && x <= p1; ++m) {
+      const int s0 = near[m] - air_ + 1, s1 = near[m] + air_ - 1;
+      if (s0 > s1) continue;  // no air: no leg is beside a column
+      if (s0 > x) runs.push_back({x, s0 - 1});
+      x = std::max(x, s1 + 1);
     }
-  } else {
-    // the same weighing, each term's legs and jogs picked once by their rows (DS-1101: walking every leg and jog for
-    // every column took a drawing of a hundred classes twice its instruction budget). Keys come sorted from legs.
-    const std::vector<std::pair<int, int>> unshut = freeRuns(f, t, top, bottom, upper, *lower);
-    if (unshut.empty()) return false;
-    std::vector<int> near;    // beside: legs of other edges over (upper.top, lower.bottom)
-    std::vector<int> overUp;  // cost, the flat piece in upper: legs that run over the whole band
-    std::vector<int> overLo;  // cost, the flat piece in lower
-    // only legs within air of a free column, or between it and an end's column, can count: their keys bound the walk
-    const int from = std::min({unshut.front().first, top.x, bottom.x}) - air_;
-    const int to = std::max({unshut.back().second, top.x, bottom.x}) + air_;
-    for (auto it = legs.lower_bound(from); it != legs.end() && it->first <= to; ++it) {
-      const auto& [k, l] = *it;
-      if (l.edge == edge) continue;
-      if (l.y0 < lower->bottom && upper.top < l.y1) near.push_back(k);
-      if (l.y0 < upper.top && upper.bottom < l.y1) overUp.push_back(k);
-      if (l.y0 < lower->top && lower->bottom < l.y1) overLo.push_back(k);
-    }
-    int ends = 0;                       // cost, the upright pieces at the ends: the same for every column
-    std::vector<int> acrossLo, acrossHi;  // cost, the upright piece at x: jogs in a band between the two gaps, lo < x < hi
-    for (const JogDraft& j : jogs) {
-      if (j.edge == edge) continue;
-      const int lo = std::min(j.fromX, j.toX), hi = std::max(j.fromX, j.toX);
-      ends += top.y <= j.bandTop && j.bandBottom <= upper.top && lo < top.x && top.x < hi;
-      ends += lower->bottom <= j.bandTop && j.bandBottom <= bottom.y && lo < bottom.x && bottom.x < hi;
-      if (upper.bottom <= j.bandTop && j.bandBottom <= lower->top && lo < hi) acrossLo.push_back(lo), acrossHi.push_back(hi);
-    }
-    std::sort(acrossLo.begin(), acrossLo.end());
-    std::sort(acrossHi.begin(), acrossHi.end());
-    // beside: a column within air of a leg in `near` is never weighed, so each such leg shuts [k - air + 1, k + air - 1]
-    // of the free runs; `near` is sorted, so one merge takes them out
-    std::vector<std::pair<int, int>> runs;
-    std::size_t n = 0;
-    for (const auto& [p0, p1] : unshut) {
-      while (n < near.size() && near[n] + air_ - 1 < p0) ++n;
-      int x = p0;
-      for (std::size_t m = n; m < near.size() && near[m] - air_ + 1 <= p1 && x <= p1; ++m) {
-        const int s0 = near[m] - air_ + 1, s1 = near[m] + air_ - 1;
-        if (s0 > s1) continue;  // no air: no leg is beside a column
-        if (s0 > x) runs.push_back({x, s0 - 1});
-        x = std::max(x, s1 + 1);
-      }
-      if (x <= p1) runs.push_back({x, p1});
-    }
-    if (runs.empty()) return false;
-    const auto inside = [](const std::vector<int>& keys, int lo, int hi) {  // keys in (lo, hi)
-      if (lo >= hi) return 0;
-      return static_cast<int>(std::lower_bound(keys.begin(), keys.end(), hi) - std::upper_bound(keys.begin(), keys.end(), lo));
-    };
-    const auto below = [](const std::vector<int>& keys, int x) {  // keys < x
-      return static_cast<int>(std::lower_bound(keys.begin(), keys.end(), x) - keys.begin());
-    };
-    std::vector<int> turns = {top.x, top.x + 1, bottom.x, bottom.x + 1};  // where a term turns, as columnsIn says
-    for (const int k : overUp) turns.insert(turns.end(), {k, k + 1});
-    for (const int k : overLo) turns.insert(turns.end(), {k, k + 1});
-    for (const int lo : acrossLo) turns.push_back(lo + 1);
-    for (const int hi : acrossHi) turns.push_back(hi);
-    for (const int x : columnsIn(runs, turns)) {
-      // the jogs with lo < x < hi: those with lo < x, less those with hi <= x (each of which has lo < hi <= x)
-      const int across = below(acrossLo, x) - below(acrossHi, x + 1);
-      consider(x, ends + inside(overUp, std::min(top.x, x), std::max(top.x, x)) +
-                      inside(overLo, std::min(x, bottom.x), std::max(x, bottom.x)) + across);
-    }
+    if (x <= p1) runs.push_back({x, p1});
+  }
+  if (runs.empty()) return false;
+  const auto inside = [](const std::vector<int>& keys, int lo, int hi) {  // keys in (lo, hi)
+    if (lo >= hi) return 0;
+    return static_cast<int>(std::lower_bound(keys.begin(), keys.end(), hi) - std::upper_bound(keys.begin(), keys.end(), lo));
+  };
+  const auto below = [](const std::vector<int>& keys, int x) {  // keys < x
+    return static_cast<int>(std::lower_bound(keys.begin(), keys.end(), x) - keys.begin());
+  };
+  std::vector<int> turns = {top.x, top.x + 1, bottom.x, bottom.x + 1};  // where a term turns, as columnsIn says
+  for (const int k : overUp) turns.insert(turns.end(), {k, k + 1});
+  for (const int k : overLo) turns.insert(turns.end(), {k, k + 1});
+  for (const int lo : acrossLo) turns.push_back(lo + 1);
+  for (const int hi : acrossHi) turns.push_back(hi);
+  for (const int x : columnsIn(runs, turns)) {
+    // the jogs with lo < x < hi: those with lo < x, less those with hi <= x (each of which has lo < hi <= x)
+    const int across = below(acrossLo, x) - below(acrossHi, x + 1);
+    consider(x, ends + inside(overUp, std::min(top.x, x), std::max(top.x, x)) +
+                    inside(overLo, std::min(x, bottom.x), std::max(x, bottom.x)) + across);
   }
   if (!found) return false;
   jogs.erase(std::remove_if(jogs.begin(), jogs.end(), [&](const JogDraft& j) { return j.edge == edge; }), jogs.end());
