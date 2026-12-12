@@ -23,6 +23,57 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# A count llvm-cov derives by subtraction goes below 0 when a death test's child writes its profile inside a function
+# (Misuse::stop, then abort) and the counters it left disagree: the 64-bit count wraps, and llvm-cov shows it near
+# 2^63..2^64, '18.4E'. Such a side ran; the report names it (DS-1136). 2^63 = 9.22e18, which llvm-cov shows as 9.2E,
+# read back as a little less: the bar sits below it, where no count of a run ever comes.
+WRAPPED = 9e18
+SCALE = {"k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15, "E": 1e18}  # every suffix llvm-cov prints
+COUNT = r"[\d.kKMGTPE]+"
+
+
+def number(c: str) -> float:
+    """A count as llvm-cov shows it: 12, 55.3k, 18.4E."""
+    return float(c.rstrip("".join(SCALE))) * SCALE.get(c[-1], 1)
+
+
+def taken(c: str) -> tuple[float, bool]:
+    """A count to add up, and whether it was a wrapped negative: a wrapped one counts as one run, never as 0."""
+    n = number(c)
+    return (1.0, True) if n >= WRAPPED else (n, False)
+
+
+def read_shown(shown: str, unrun: dict, counts: dict, branches: dict, text: dict, wrapped: set) -> None:
+    """What `llvm-cov show -show-branches=count` says of one binary, added to the counts of every line and branch
+    side; a line of a function this binary never ran (unrun: file -> line ranges) counts only if it ran elsewhere."""
+    current = None
+    for line in shown.splitlines():
+        if line.startswith("/") and line.endswith(":"):
+            current = os.path.relpath(line[:-1], ROOT)
+            continue
+        m = re.match(rf"\s*(\d+)\|\s*({COUNT})?\|(.*)", line)
+        if m and current:
+            key = (current, int(m.group(1)))
+            text[key] = m.group(3).strip()
+            dead = any(s <= key[1] <= e for s, e in unrun[current])
+            if m.group(2):
+                n, wrap = taken(m.group(2))
+                if wrap:
+                    wrapped.add((current, key[1], 0, "line"))
+                if not (dead and n == 0):
+                    counts[key] = max(counts[key], n)
+                elif key not in counts:
+                    counts.setdefault(key, -1)
+            elif key not in counts:
+                counts.setdefault(key, -1)
+        br = re.search(rf"Branch \((\d+):(\d+)\): \[True: ({COUNT}), False: ({COUNT})\]", line)
+        if br and current:
+            k = (current, int(br.group(1)), int(br.group(2)))
+            for side, c in ((0, br.group(3)), (1, br.group(4))):
+                n, wrap = taken(c)
+                if wrap:
+                    wrapped.add((*k, "true" if side == 0 else "false"))
+                branches[k][side] += n
 SOURCES = [*sorted((ROOT / "src/drift/core/memory").glob("*.cpp")), *sorted((ROOT / "include/drift/core/memory").glob("*.hpp"))]
 
 
@@ -55,10 +106,7 @@ def main() -> int:
     counts = defaultdict(float)
     branches = defaultdict(lambda: [0.0, 0.0])
     text = {}
-    current = None
-
-    def number(c: str) -> float:
-        return float(c.rstrip("kKMG")) * {"k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9}.get(c[-1], 1)
+    wrapped = set()
 
     # every function of the sources: (file, first line, last line) -> runs over all binaries. A binary that does not
     # use a header's inline function still maps it, every line 0 (a discarded if constexpr branch and a preprocessed
@@ -83,24 +131,7 @@ def main() -> int:
         shown = subprocess.run([f"llvm-cov{a.llvm_suffix}", "show", str(b), f"-instr-profile={data}",
                                 "-show-branches=count", *map(str, SOURCES)], capture_output=True, text=True,
                                check=True).stdout
-        for line in shown.splitlines():
-            if line.startswith("/") and line.endswith(":"):
-                current = os.path.relpath(line[:-1], ROOT)
-                continue
-            m = re.match(r"\s*(\d+)\|\s*([\d.kKMG]+)?\|(.*)", line)
-            if m and current:
-                key = (current, int(m.group(1)))
-                text[key] = m.group(3).strip()
-                dead = any(s <= key[1] <= e for s, e in unrun[current])
-                if m.group(2) and not (dead and number(m.group(2)) == 0):
-                    counts[key] = max(counts[key], number(m.group(2)))
-                elif key not in counts:
-                    counts.setdefault(key, -1)
-            br = re.search(r"Branch \((\d+):(\d+)\): \[True: ([\d.kKMG]+), False: ([\d.kKMG]+)\]", line)
-            if br and current:
-                k = (current, int(br.group(1)), int(br.group(2)))
-                branches[k][0] += number(br.group(3))
-                branches[k][1] += number(br.group(4))
+        read_shown(shown, unrun, counts, branches, text, wrapped)
     never = sorted(k for k, n in runs.items() if n == 0)
     lines = [k for k, v in counts.items() if v == 0]
     oneway = [k for k, (t, f) in branches.items() if t == 0 or f == 0]
@@ -114,6 +145,9 @@ def main() -> int:
         print(f"  one-way branch {k[0]}:{k[1]}:{k[2]} true {int(t)} false {int(f)}  {text.get((k[0], k[1]), '')[:90]}")
     for f, s, e in never:
         print(f"  function no test ran {f}:{s}-{e}  {text.get((f, s), '')[:90]}")
+    for f, line, col, side in sorted(wrapped):  # taken, and named: a count llvm-cov could not keep (DS-1136)
+        where = f"{f}:{line}" if side == "line" else f"{f}:{line}:{col} {side}"
+        print(f"  wrapped count, read as run {where}  {text.get((f, line), '')[:90]}")
     return 1 if lines or oneway or never else 0
 
 

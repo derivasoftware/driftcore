@@ -37,6 +37,231 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01530-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: The viewer shall read a tool's compact scene back as named records, and replay each tour by following the behaviour each call goes on into as the tool says
+    text:
+      The scene's records come as arrays whose columns the scene's fields name, nodes and behaviours named by their
+      index; the viewer reads them back as records with every index replaced by the identity it names, and reads a
+      scene of another version as it comes. A tour is a behaviour expanded: each call is a step one level below the
+      behaviour that makes it, goes on into the behaviour the tool names for it, and its answer comes back from
+      there; a call that goes on into nothing stops at its step. A named path is a tour of its own.
+    rationale:
+      DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
+      code in a viewer-js job of its own. The decoding and the tours were tested only through ds; here they are
+      tested over a scene the core writes itself, the shop, kept as a fixture equal to what SceneDescription writes.
+    verification VER-01531-1 {
+      status: draft
+      title: Integration tests confirm the viewer reads the shop the core describes back as named records and replays its checkout into the card's charge and back, and its declined path alone; the fixture equals what the core writes
+      method: test
+      tests:
+        tests/integration/viewer/scene.test.ts::its records come back named by their columns, and what an index named by its identity
+        tests/integration/viewer/scene.test.ts::a scene of another version is read as it comes
+        tests/integration/viewer/scene.test.ts::a call goes on into the behaviour the tool says, one level deeper, and its answer comes back
+        tests/integration/viewer/scene.test.ts::a call that goes on into nothing stops there, and a named path is a tour of its own
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheViewerTestsSceneIsWhatTheCoreWrites
+    }
+  }
+
+  requirement REQ-01532-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: The walkthroughs' mode shall read each walkthrough as its steps in the order written, each with its diagram by name, what it lights by identity and the behaviour it replays
+    text:
+      A scene's walkthroughs come as records like the rest; the walkthroughs' mode reads each one with its name, its
+      title and its steps in the order written, and each step with its title, its diagram by name, what it focuses,
+      lights and stands at by identity, its text, and the behaviour it replays named as the tours name it, none when
+      it replays none. A scene with no walkthrough has none to play.
+    rationale:
+      DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
+      code in a viewer-js job of its own.
+    verification VER-01533-1 {
+      status: draft
+      title: Integration tests confirm the walkthroughs' mode reads the shop's walkthrough step by step, names the behaviour a step replays as the tours do, and finds none in a scene without one
+      method: test
+      tests:
+        tests/integration/viewer/walkthroughs.test.ts::each step comes with its diagram by name and what it lights by identity, in the order written
+        tests/integration/viewer/walkthroughs.test.ts::a step that replays a behaviour names it as the tours do; one that replays none names none
+        tests/integration/viewer/walkthroughs.test.ts::a scene with no walkthrough has none to play
+    }
+  }
+
+  requirement REQ-01534-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: The core viewer's code shall decide that its map draws at rest only inheritance, every other relation kind turned on by the reader and kept for the reader
+    text:
+      The part of the core viewer that decides the relations at rest draws, at rest, what inherits and what realises and no other relation. The reader turns any relation kind
+      on or off from a list of every kind, each with a stroke of its own; the choice is kept, and a choice that
+      cannot be read is no choice. Across two boxes in structure a relation that does not inherit is drawn as the
+      boxes' dependency.
+    rationale:
+      DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
+      code in a viewer-js job of its own. This is the core viewer's code that keeps the promise; driftspec's approved
+      REQ-00335-1 is the tool's promise on the page it writes, verified there end to end only.
+    verification VER-01535-1 {
+      status: draft
+      title: Integration tests confirm the core viewer's code draws inheritance alone until a kind is turned on, keeps the reader's choice, lists every kind with a stroke of its own, and draws a relation across two boxes in structure as their dependency
+      method: test
+      tests:
+        tests/integration/viewer/relations.test.ts::inheritance alone until the reader turns a kind on
+        tests/integration/viewer/relations.test.ts::a choice is kept as the list of the kinds on, inheritance included
+        tests/integration/viewer/relations.test.ts::every relation the map can draw is in the list, each drawn in a style of its own
+        tests/integration/viewer/relations.test.ts::across two boxes in structure a relation is drawn as their dependency, unless it inherits; elsewhere as itself
+    }
+  }
+
+  requirement REQ-01536-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: A drawing shall rest the same on every page that shows it: each relation by its kind, quiet when it touches a class unless it inherits, its tips in the colour of the card they touch at three quarters of their size
+    text:
+      The script every page shows a drawing with decides from an edge's classes and the classes of the boxes at its
+      ends what kind the relation is and whether it waits to be asked: one that touches a class or a closed box does,
+      unless it inherits; one between interfaces, or with ends the drawing does not hold, stays. A tip wears the
+      colour of the kind of card it touches, a package keeping it as drawn, and is drawn at three quarters of the
+      width written, a width not written taken as 12.
+    rationale:
+      DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
+      code in a viewer-js job of its own. driftspec keeps its tests of the same over the drawings ds writes
+      (REQ-00320-1).
+    verification VER-01537-1 {
+      status: draft
+      title: Integration tests confirm the script decides each relation's kind and rest, and each tip's colour and size, from the classes a drawing carries
+      method: test
+      tests:
+        tests/integration/viewer/drawings.test.ts::each relation says its kind, and one that touches a class waits to be asked unless it inherits
+        tests/integration/viewer/drawings.test.ts::a tip wears the colour of the kind of card it touches and is drawn at three quarters of its size
+    }
+  }
+
+  requirement REQ-01538-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: The viewer's map shall join a class to a base above it with a trunk only when no box lies in its way, and route the line round the boxes otherwise
+    text:
+      A class whose base sits above it is joined to the base by a trunk: up from the class, across at most half the
+      gap, up into the base, one triangle on the base. When a leg of that trunk would run through a box between them,
+      the line is routed round the boxes, as the map's other lines are; a box beside the trunk, or one it only
+      touches, leaves it a trunk.
+    rationale:
+      DS-1090, DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the
+      viewer's own code in a viewer-js job of its own. driftspec's draft REQ-01504-1, which stated the same rule, was
+      dropped for this one.
+    verification VER-01539-1 {
+      status: draft
+      title: Integration tests confirm the trunk over hand-placed boxes: drawn with nothing in its way, refused with a box on any of its legs, kept beside a box it only touches
+      method: test
+      tests:
+        tests/integration/viewer/trunks.test.ts::with nothing between them, the line is the trunk: up, across at most half the gap, up into the base
+        tests/integration/viewer/trunks.test.ts::a box in its way, on any of its three legs, leaves no trunk: the line is routed round the boxes
+        tests/integration/viewer/trunks.test.ts::a box beside the trunk, or one it only touches, leaves it a trunk
+    }
+  }
+
+  requirement REQ-01483-2 {
+    tags: viewer, delta
+    status: draft
+    @refines REQ-01315-1
+    title: The core shall lay what changed between two versions over the later one's scene, marking each entity and relation the change touched, and a page given it shall show those marks, what went as ghosts and what the change did
+    text:
+      A viewer::DeltaOverlay is taken from the two versions' fact bases and the delta between them (driftcore's
+      ModelDelta), with the ladder's correspondence when there is one, and a tick naming each version. Each entity
+      the change touched is marked added, changed (with its content fields), moved or removed; with the ladder, a
+      key paired with another is renamed, or revised under the lineage rule, and keys merged into one are merged,
+      each naming the keys it was, the rule and whether the pair waits for a person, instead of one gone and one
+      new. A renamed or revised entity whose kind, parent or content changed too carries those on the same mark, read
+      from its own two versions, and each key has one mark; an entity that changed and moved is changed, its parent
+      among its fields. The tool says which field holds an entity's name. A removed entity keeps its kind, parent and name from the version before. Relations added and removed,
+      findings added, changed and removed with their causes, and the histories of marked keys it is given come
+      with it; the tick after counts the marks by mark and by perspective. It is written as one JSON document,
+      keyed as the scene's nodes are, beside the scene and never inside it. The viewer's page given that document
+      (FormatOptions::delta) carries it packed and the delta's mode (viewer/delta.js) after every other mode: the
+      marked boxes and rows tinted, a box too small to read showing what changed inside, what went drawn dashed
+      under the box that held it without a place of its own, a header naming the change and its counts, and a card
+      saying what the change did and, on touching an element, its change and history. Other modes drive it through
+      window.DS_DELTA (set, clear, history.open, summary). A page given no delta is written as it was.
+    rationale:
+      Delta roadmap step 8 (DS-1081, code-f3's GO 2026-12-11). -2: a rename that also changed showed renamed only
+      (w2:p23's review of !133), and one mark per key is pinned (w2:pC's): the replay sketch's frame answered in the product, built
+      once in the core viewer. Marks are an overlay, not render IR, so drawing and delta stay apart (roadmap §3.3).
+      Ghosts dashed and without layout, a list when their parent went (code-f3). w2:p3's replay and map (DS-1082)
+      drive this mode instead of drawing a second one.
+    verification VER-01483-2 {
+      status: draft
+      @requirement REQ-01483-2
+      title: Integration tests confirm a change's overlay marks each touched entity, folds the ladder's pairs into renames, revisions and merges, keeps a removed one's kind, parent and name, counts by mark and perspective and is written as one document, and that a page carries the overlay and the delta's mode only when given one
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.EachEntityAChangeTouchedIsMarkedAndAPairIsOneEntity
+        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.ItIsWrittenAsOneDocumentWithTheHistoriesItIsGiven
+        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.ARenameThatAlsoChangedCarriesItsFieldsOnItsOneMark
+        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.APairsFieldsAreItsOwnAndAMoveThatAlsoChangedKeepsItsParent
+        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.TheNameFieldIsTheOneTheToolNamesItsEntitiesIn
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageGivenADeltaCarriesItsModeAndTheOverlay
+    }
+  }
+
+  requirement REQ-01318-1 {
+    tags: viewer, delta, timeline
+    status: draft
+    @refines SREQ-00021-1
+    title: The core shall write a page given a timeline's box lives with the global map, every box the model ever held as one stable treemap a step shows alive, gone or touched
+    text:
+      Given a timeline's box lives (REQ-01317-2) as JSON, the viewer's page carries them packed beside the scene and
+      the global map inside the viewer's code; a page given none is written as it was. The map lays every box out
+      once, as a squarified treemap over the union of the versions, each box sized by its weight and its members' and
+      placed inside the box it was last in, so no box moves as the steps go. A step shows the boxes alive then, the
+      ones gone faded and the ones not yet written hidden, and colours each box the step touched by what happened to
+      it. A slider and a play button walk the steps; touching a box the scene still holds frames it there, and any
+      other box names its life. The map opens from its own button, or with ?map in the page's address.
+    rationale:
+      Owner via code-f3, 2026-12-11 (roadmap §3.3 and step 9): the replay sketch's global map in the product, fed by
+      the timeline instead of a second walk of the versions. The strip of step 8 (DS-1081) drives it through
+      window.dsMap once it lands.
+    verification VER-01318-1 {
+      status: draft
+      @requirement REQ-01318-1
+      title: Integration tests confirm a page given box lives carries them packed and the global map in its code, a page given none is written byte for byte as before, and the compiled-in map and replay are viewer/globalmap.js and viewer/film.js
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageGivenBoxLivesCarriesTheGlobalMap
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheCompiledInFilesAreTheViewersFiles
+    }
+  }
+
+  requirement REQ-01319-1 {
+    tags: viewer, delta, timeline
+    status: draft
+    @refines SREQ-00021-1
+    title: The core shall write a page given a timeline's box lives with the replay, each step's touched boxes marked over the scene through the delta's mode, the camera still
+    text:
+      A page given box lives (REQ-01318-1) also carries the replay and the delta's mode it draws through (REQ-01483-2),
+      in that order inside the viewer's code, without an overlay of its own. Turned on, the replay walks the steps on
+      the global map's bar laid over the scene: each step's touched boxes become the delta's overlay, added, changed,
+      moved, matched as renamed, and removed as a ghost under the box that held it while the scene still holds that
+      box; a box removed long ago is on the map and in the step's card only. The camera does not move. It opens from
+      its own button or with ?replay in the page's address.
+    rationale:
+      Owner via code-f3, 2026-12-11 (roadmap §3.3 and step 9): the replay sketch's film over the product's scene,
+      played on the last version's scene with the map and the card for what it no longer holds (decided with the
+      plan of DS-1082: no scene per step).
+    verification VER-01319-1 {
+      status: draft
+      @requirement REQ-01319-1
+      title: An integration test confirms a page given box lives carries the replay between the global map and the delta's mode, with no overlay of its own
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageGivenBoxLivesCarriesTheReplayBeforeTheDeltasMode
+    }
+  }
+
   requirement REQ-01479-1 {
     tags: viewer, theme
     status: draft
@@ -254,7 +479,7 @@ package driftcore@drift {
       + ViewerPage(identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       + write(document: driftcore@drift@core::scene::SceneDocument, options: driftcore@drift@core::format::FormatOptions, out_sink: driftcore@drift@core::emit::ISink) -> std::string
-      - page(document: driftcore@drift@core::scene::SceneDocument, title: std::string, css: std::string, focus: std::vector<std::string>, drawings: std::map<std::string, std::string>, out_sink: driftcore@drift@core::emit::ISink) -> std::string
+      - page(document: driftcore@drift@core::scene::SceneDocument, title: std::string, css: std::string, focus: std::vector<std::string>, drawings: std::map<std::string, std::string>, lives: std::string, delta: std::string, out_sink: driftcore@drift@core::emit::ISink) -> std::string
       - static frame(page: std::string, title: std::string, height: int) -> std::string
       - refs identities_: driftcore@drift@core::scene::IIdentities
     }
@@ -273,9 +498,74 @@ package driftcore@drift {
     // the viewer's files, compiled in from viewer/
     class Assets {
       @requirement REQ-01315-1
+      @requirement REQ-01530-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01532-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01534-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01536-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01538-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01318-1
       + static page() -> std::string
       + static walk() -> std::string
       + static drawings() -> std::string
+      + static globalmap() -> std::string                // viewer/globalmap.js (DS-1082)
+      + static film() -> std::string {                   // viewer/film.js: the replay (DS-1082)
+        @requirement REQ-01319-1
+      }
+      + static delta() -> std::string {        // viewer/delta.js: the delta's mode (DS-1081)
+        @requirement REQ-01483-2
+      }
+    }
+
+    // what changed, laid over the later version's scene (DS-1081)
+    class DeltaOverlay {
+      @requirement REQ-01483-2
+      + static of(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, delta: driftcore@drift@core::delta::ModelDelta, pairs: driftcore@drift@core::delta::Correspondence, from: driftcore@drift@core::delta::Tick, to: driftcore@drift@core::delta::Tick, nameField: std::string) -> DeltaOverlay
+      + history(history: driftcore@drift@core::delta::History) -> void
+      + marks() -> std::vector<Mark>
+      + links() -> std::vector<LinkMark>
+      + from() -> driftcore@drift@core::delta::Tick
+      + to() -> driftcore@drift@core::delta::Tick
+      + emit(sink: driftcore@drift@core::emit::ISink) -> void
+      + static perspectiveName(perspective: driftcore@drift@core::facts::Perspective) -> std::string
+      - static entity(facts: driftcore@drift@core::facts::FactBase, key: std::string, mark: std::string, nameField: std::string) -> Mark
+      - static fieldsChanged(before: driftcore@drift@core::facts::FactBase, beforeKey: std::string, after: driftcore@drift@core::facts::FactBase, afterKey: std::string, pairs: driftcore@drift@core::delta::Correspondence, nameField: std::string) -> std::vector<std::string>
+      - static tick(sink: driftcore@drift@core::emit::ISink, tick: driftcore@drift@core::delta::Tick) -> void
+      - static findings(sink: driftcore@drift@core::emit::ISink, findings: std::vector<driftcore@drift@core::delta::FindingChange>) -> void
+      - static words(sink: driftcore@drift@core::emit::ISink, words: std::vector<std::string>) -> void
+      - static happenedName(happened: driftcore@drift@core::delta::Happened) -> std::string
+      - count() -> void
+      - owns from_: driftcore@drift@core::delta::Tick
+      - owns to_: driftcore@drift@core::delta::Tick
+      - owns many marks_: std::vector<Mark>
+      - owns many links_: std::vector<LinkMark>
+      - owns many findingsAdded_: std::vector<driftcore@drift@core::delta::FindingChange>
+      - owns many findingsChanged_: std::vector<driftcore@drift@core::delta::FindingChange>
+      - owns many findingsRemoved_: std::vector<driftcore@drift@core::delta::FindingChange>
+      - owns many histories_: std::map<std::string, driftcore@drift@core::delta::History>
+    }
+
+    // what a change did to one entity
+    dataclass Mark {
+      @requirement REQ-01483-2
+      + key: std::string
+      + mark: std::string                      // added, changed, moved, renamed, revised, merged, removed
+      + kind: std::string
+      + perspective: std::string
+      + parent: std::string
+      + name: std::string
+      + fields: std::vector<std::string>
+      + was: std::vector<std::string>
+      + rule: std::string
+      + proposed: bool
+    }
+
+    // a relation a change added or removed
+    dataclass LinkMark {
+      @requirement REQ-01483-2
+      + from: std::string
+      + kind: std::string
+      + to: std::string
+      + mark: std::string
     }
   }
   }

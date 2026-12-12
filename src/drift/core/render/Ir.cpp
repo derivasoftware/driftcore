@@ -51,7 +51,7 @@ IrDocument IrDocument::parse(const std::string& json) {
       doc.table->corner = text(t, "corner");
       for (const auto& column : t.value("columns", nlohmann::json::array())) doc.table->columns.push_back(column.get<std::string>());
       for (const auto& r : t.value("rows", nlohmann::json::array())) {
-        IrRow row{text(r, "label"), text(r, "title"), {}};
+        IrRow row{text(r, "label"), text(r, "title"), {}, text(r, "id")};
         for (const auto& c : r.value("cells", nlohmann::json::array()))
           row.cells.push_back({text(c, "text"), text(c, "kind"), text(c, "title")});
         doc.table->rows.push_back(row);

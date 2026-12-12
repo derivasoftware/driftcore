@@ -26,8 +26,8 @@ class HashIdentities : public drift::core::scene::IIdentities {
 };
 
 /// A small shop laid out by hand, as a tool would hand it to the viewer: a package with a cart, its lines, money and a
-/// payment interface; who owns whom, who calls whom along a checkout and its declined path; one requirement and its
-/// verification; a walkthrough of two steps.
+/// payment interface; who owns whom, who calls whom along a checkout, into the card's charge, and its declined path;
+/// one requirement and its verification; a walkthrough of two steps.
 class ShopScene {
  public:
   static drift::core::scene::SceneDocument make() {
@@ -61,9 +61,11 @@ class ShopScene {
                {"shop::Cart::total", "shop::Line::price", "calls", 1, "", {"shop::Cart::checkout#seq"}}};
     d.diagrams = {{"overview", "class", {"shop::Cart", "shop::Line", "shop::Money", "shop::IPayment", "shop::Card"}}};
     d.titles = {{"REQ-1", "The cart shall charge its total once"}};
-    d.behaviours = {{"shop::Cart::checkout", "shop::Cart::checkout", "", {{"shop::Line::price", "price()", -1, "Money"}, {"shop::IPayment::charge", "charge(total)", -1, "true"}}},
-                    {"shop::Cart::checkout / declined", "shop::Cart::checkout", "declined", {{"shop::IPayment::charge", "charge(total)", -1, "false"}}}};
-    d.tours = {{0, "method"}};
+    // the checkout's charge goes on into the card's own (behaviour 2); the declined path stops at the interface
+    d.behaviours = {{"shop::Cart::checkout", "shop::Cart::checkout", "", {{"shop::Line::price", "price()", -1, "Money"}, {"shop::IPayment::charge", "charge(total)", 2, "true"}}},
+                    {"shop::Cart::checkout / declined", "shop::Cart::checkout", "declined", {{"shop::IPayment::charge", "charge(total)", -1, "false"}}},
+                    {"shop::Card::charge", "shop::Card::charge", "", {{"shop::Money::plus", "plus(fee)", -1, "Money"}}}};
+    d.tours = {{0, "method"}, {1, "method"}};
     d.requirements = {{"REQ-1", "requirement", "The cart shall charge its total once", "draft", "A checkout charges the payment the cart's total, once.", "", "", {"shop::Cart::checkout"}, "", {}, {}}};
     d.verifications = {{"VER-1", "Checkout charges once", "draft", "test", {"TestCart.ChargesOnce"}, {"REQ-1"}}};
     d.walkthroughs = {{"tour", "The checkout", {{"The cart", "overview", "", {"shop::Cart"}, {"shop::Cart::checkout"}, "shop::Cart", "A cart holds lines and charges once."},

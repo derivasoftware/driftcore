@@ -173,6 +173,7 @@ TEST(TestTimeline, LivesKeepOneBoxAcrossTheLaddersRename) {
   EXPECT_EQ(lives.key(0), "Basket");
   EXPECT_EQ(lives.spans(0), (std::vector<std::pair<std::uint32_t, std::uint32_t>>{{0, 2}}));
   EXPECT_EQ(lives.touched(1), (std::vector<std::pair<std::uint32_t, Happened>>{{0, Happened::Matched}}));
+  EXPECT_EQ(lives.was(0), (std::vector<std::pair<std::uint32_t, std::string_view>>{{1, "Cart"}}));
 }
 
 TEST(TestTimeline, LivesOfAKindNoVersionHoldsAreEmpty) {
@@ -182,6 +183,31 @@ TEST(TestTimeline, LivesOfAKindNoVersionHoldsAreEmpty) {
   EXPECT_EQ(lives.boxes(), 0u);
   EXPECT_EQ(lives.steps(), 1u);
   EXPECT_TRUE(lives.touched(0).empty());
+}
+
+TEST(TestTimeline, LivesLightBothBoxesAMemberMovesBetween) {
+  FactBase before = shop({{"Cart", {"add"}}, {"Line", {}}});
+  FactBase after;
+  after.kind("package", Perspective::Static, Containment::Keyed);
+  after.kind("class", Perspective::Static, Containment::Keyed);
+  after.kind("enum", Perspective::Static, Containment::Keyed);
+  after.field("class", "title", FieldClass::Prose);
+  after.field("class", "at", FieldClass::Cosmetic);
+  after.entity("P", "package", "");
+  for (const char* box : {"Cart", "Line"}) {
+    after.entity(std::string("P::") + box, "class", "P");
+    after.value(std::string("P::") + box, "title", std::string("the ") + box);
+    after.value(std::string("P::") + box, "at", "p.ds:1");
+  }
+  after.entity("P::Cart::add", "enum", "P::Line");  // the same key, now inside Line
+  after.seal();
+  Timeline timeline;
+  timeline.append("r0", std::move(before));
+  timeline.append("r1", std::move(after));
+  const auto lives = timeline.lives({"package", "class"});
+  EXPECT_EQ(lives.touched(1),
+            (std::vector<std::pair<std::uint32_t, Happened>>{{1, Happened::Changed}, {2, Happened::Changed}}));
+  EXPECT_EQ(lives.weight(2), 2u);  // Line held one direct member, plus one
 }
 
 }  // namespace

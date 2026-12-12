@@ -132,7 +132,7 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-01317-1 {
+    requirement REQ-01317-2 {
       tags: delta, timeline, viewer
       status: draft
       @refines SREQ-00021-1
@@ -140,22 +140,47 @@ package driftcore@drift {
       text:
         Given the kinds a tool calls boxes, a timeline gives the union of every version's boxes, one per lineage: a box
         the ladder paired across a rename or a revision stays one box, under its last key. Each box carries its kind,
-        the box it was last inside, its weight (the most members it held at any step, plus one) and the steps it
-        lived as [from, to) spans; a box removed and written again has two spans. Each step names the boxes it
-        touched with the strongest of what happened to the box or to a member that is no box: removed, added,
-        matched, changed, moved. It is taken in one walk of the patches the timeline holds, no version written out,
-        and written as one JSON record (boxes, steps, touched). The core names no box kind.
+        the box it was last inside, its weight (the most direct members that are no box it held at any step, plus
+        one) and the steps it lived as [from, to) spans; a box removed and written again has two spans. Each step
+        names the boxes it touched with the strongest of what happened to the box or to a member that is no box:
+        removed, added, matched, changed, moved; a member moving between boxes touches both. A key is a box or not by
+        the kind it is written with when it appears. It is taken in one walk of the patches the timeline holds, no
+        version written out, and written as one JSON record (boxes, steps, touched). The core names no box kind.
       rationale:
         Owner via code-f3, 2026-12-11 (roadmap §3.3 and step 9): the replay sketch's global map walked every version a
         second time to learn when each box lived; from the timeline it is an interval query. The sketch's two lineage
         heuristics (a same-name successor, a dead container following its children) are not carried: the ladder pairs.
-      verification VER-01317-1 {
+        -2 (review of driftcore !131): weight counts direct members, and a member moving between boxes touches both.
+      verification VER-01317-2 {
         status: draft
-        @requirement REQ-01317-1
+        @requirement REQ-01317-2
         title: An integration test confirms a generated timeline's box lives match every version written whole, step by step, and a box renamed under the ladder is one box
         method: test
         tests:
           tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.ABoxesLivesMatchEveryVersionWrittenWhole
+      }
+    }
+
+    requirement REQ-01511-1 {
+      status: draft
+      @refines REQ-01317-2
+      title: The core shall give, for each box of a timeline's lives, the keys it had before each step that renamed it, with that step
+      text:
+        Where the ladder pairs a box's key with another at a step, the box goes on under the later key (REQ-01317-2) and
+        keeps the earlier one with the step: Lives::was(box) lists them in order. The record writes them as the box's
+        was, [step, key before] pairs, between parent and weight; a box never renamed writes none, so a lives record of
+        a history without renames is written byte for byte as before.
+      rationale:
+        DS-1082, the review of the replay (driftcore !135): a box the replay marks renamed says what it was, as the
+        delta's card does for a pair; only the timeline knows the earlier key, as Lives holds the last one.
+      tags: delta, timeline
+      verification VER-01511-1 {
+        status: draft
+        @requirement REQ-01511-1
+        title: An integration test renames a class twice under the ladder and reads both earlier keys with their steps, written as was in the record, and no was on the box never renamed
+        method: test
+        tests:
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.ARenamedBoxSaysWhatItWasAndWhen
       }
     }
 
@@ -309,6 +334,18 @@ package driftcore@drift {
       + proposed: bool                                           // a match's: waits for a person
     }
 
+    // one version as a viewer names it: the before and after of an overlay, a tick of a timeline's strip (DS-1081)
+    dataclass Tick {
+      @requirement REQ-01483-2
+      + revision: std::string
+      + title: std::string
+      + author: std::string
+      + date: std::string
+      + counts: std::vector<std::pair<std::string, std::uint32_t>>         // by mark, in byte order
+      + perspectives: std::vector<std::pair<std::string, std::uint32_t>>   // marks by perspective
+      + breaking: bool
+    }
+
     dataclass History {
       @requirement REQ-01311-1
       + key: std::string
@@ -324,7 +361,8 @@ package driftcore@drift {
 
     // The versions of a model as patches from nothing, every text once.
     class Lives {
-      @requirement REQ-01317-1
+      @requirement REQ-01317-2
+      @requirement REQ-01511-1
       - key_: std::vector<std::string>                 // a box's key at its last step
       - kind_: std::vector<std::string>
       - parent_: std::vector<std::uint32_t>            // the box it was last inside; none() at the top
@@ -332,6 +370,9 @@ package driftcore@drift {
       - spanEnd_: std::vector<std::uint32_t>           // box b's [from, to) spans end here
       - spanFrom_: std::vector<std::uint32_t>
       - spanTo_: std::vector<std::uint32_t>
+      - wasEnd_: std::vector<std::uint32_t>            // box b's renames end here (REQ-01511-1)
+      - wasStep_: std::vector<std::uint32_t>
+      - wasKey_: std::vector<std::string>              // the key before each rename
       - revision_: std::vector<std::string>            // each step's first revision
       - touchEnd_: std::vector<std::uint32_t>          // step s's touched boxes end here
       - touchBox_: std::vector<std::uint32_t>
@@ -344,6 +385,7 @@ package driftcore@drift {
       + weight(box: std::uint32_t) -> std::uint32_t
       + spans(box: std::uint32_t) -> std::vector<std::pair<std::uint32_t, std::uint32_t>>
       + aliveAt(box: std::uint32_t, step: std::uint32_t) -> bool
+      + was(box: std::uint32_t) -> std::vector<std::pair<std::uint32_t, std::string_view>>   // (step, key before) per rename
       + steps() -> std::uint32_t
       + revision(step: std::uint32_t) -> std::string_view
       + touched(step: std::uint32_t) -> std::vector<std::pair<std::uint32_t, Happened>>
@@ -358,7 +400,7 @@ package driftcore@drift {
       @requirement REQ-01311-1
       @requirement REQ-01312-1
       @requirement REQ-01314-1
-      @requirement REQ-01317-1
+      @requirement REQ-01317-2
       @constraint CST-01313-1
       - names_: driftcore@drift@core::memory::Strings
       - steps_: std::vector<Patch>                  // step 0 moves nothing to the first version

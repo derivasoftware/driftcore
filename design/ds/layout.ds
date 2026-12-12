@@ -27,6 +27,96 @@ package driftcore@drift {
     @requirement REQ-00213-2                 // whoever places reaches the engines through their interfaces (DS-392)
     @requirement REQ-00321-1                 // an edge that orders no layer is placed and routed anyway (DS-525)
     @requirement REQ-00346-1                 // the kids of a frame's lanes layered as one graph, a column a lane (DS-664)
+    @requirement REQ-01500-1                 // jogs that do not overlap share a row of the gap they turn in (DS-352)
+    @requirement REQ-01502-1                 // an edge between containers jogs where it passes the fewest boxes (DS-1086)
+    @requirement REQ-01545-1                 // an edge every one-jog route of which passes a box goes round by a second jog (DS-1101)
+    requirement REQ-01545-1 {
+      tags: layout, render
+      status: draft
+      @refines REQ-00210-2
+      title: The layered engine shall route an edge whose one-jog route passes a box round it with a second jog down a column clear of boxes, when that adds at most two crossings with other edges
+      text:
+        An edge with no waypoints whose one jog passes a box in every gap between its ends turns twice instead:
+        across in the gap under its upper end to a column no box covers (with a unit of air) down to the gap above
+        its lower end, down that column, and across into its lower end. Of the free columns it takes the one whose
+        path crosses the fewest other edges, then the one with the shortest run, never one within air of another
+        edge's leg. With every jog's row set, an edge whose second jog adds more than two crossings with the other
+        edges keeps its one-jog route. The gaps keep the height the positioner gave them.
+      rationale:
+        DS-1101 (code-f3, 2026-12-11), after DS-1086 and the DS-152 bake-off, where ELK Layered drew no edge through a
+        box on driftspec's 175 drawings with boxes (sequences aside) and DS-1086 drew 138. Every one of those edges
+        has a free column. Taken always, the second jog leaves 6 through boxes but adds 25.5% crossings (482 to 605);
+        only where the boxes crossed lie outside the ends' containers, 125 and +0.6%. Capped per edge on the real
+        crossings with every row set: 0 gives 454 / 83, 1 474 / 60, 2 496 / 44, 3 514 / 33 (crossings / through
+        boxes). 2 clears two thirds for +2.9%; no drawing gets taller at any cap, and no two lines come to lie on
+        one another that did not before.
+        A requirement of its own because none of the layered engine's said its lines avoid boxes: REQ-00210-2 routes
+        them, its VER-00848-1 only keeps the count from rising (the sweep calls the promise DIA-04, the Owner's), and
+        REQ-01502-1 claims the gap one jog turns in; REQ-00099-1's lines round boxes are the viewer's (code-f3).
+      verification VER-01546-1 {
+        status: draft
+        title: An integration test confirms an edge whose every one-jog route passes a box goes round it by a second jog
+        method: test
+        tests:
+          tests/integration/drift/core/layout/test_edges_between_containers.cpp::TestEdgesBetweenContainers.AnEdgeWhoseEveryGapPassesABoxGoesRoundItByASecondJog
+      }
+    }
+    requirement REQ-01502-1 {
+      tags: layout, render
+      status: draft
+      @refines REQ-00210-2
+      title: The layered engine shall put the jog of an edge between containers in the gap between its ends where its legs and its jog pass the fewest boxes, without laying a leg along another edge's
+      text:
+        An edge between two containers, or between adjacent layers, with no waypoints turns once: down from its upper
+        end to a row of a gap, across, and down to its lower end. Of the gaps between its two ends, it turns in the
+        one where its two legs and its jog pass the fewest boxes, its own ends and the frames round them aside; in the
+        gap under its upper end when none passes fewer. A gap whose legs would run closer than a lane (and at least
+        two units) beside more of other edges' legs than the gap under its upper end does is not taken: two lines
+        so close read as one. An edge into a container no longer drops through the boxes above its lower end when a
+        gap below them leaves its legs clear.
+      rationale:
+        DS-1086 (code-f3, 2026-12-11), a follow-up of DS-352. On main, 147 of the 167 boxes an edge is drawn through in
+        driftspec's drawings were crossed by an edge's last leg: it turned in the gap between the containers and
+        dropped through what lay above its target. With this, driftspec's drawings go from 169 to 139 boxes crossed
+        (19 drawings change, none taller) and the 200-graph sweep from 740 to 617. Without the guard on legs beside
+        other edges' it was 612, and CL_Python laid two legs 3 and 4 units along others' (w2:p23); with it, the
+        golden drawings have no such pair B does not have. The rest need a second jog, down a free column: a single
+        jog crosses a box in every gap there.
+      verification VER-01503-1 {
+        status: draft
+        title: An integration test confirms an edge from one container into another jogs below the box above its end instead of dropping through it
+        method: test
+        tests:
+          tests/integration/drift/core/layout/test_edges_between_containers.cpp::TestEdgesBetweenContainers.AnEdgeIntoAContainerJogsBelowTheBoxAboveItsEndInsteadOfDroppingThroughIt
+      }
+    }
+    requirement REQ-01500-1 {
+      tags: layout, render
+      status: draft
+      @refines REQ-00210-2
+      title: The layered engine shall put the jogs of one gap that do not overlap on a shared row, in the packing its spacing names
+      text:
+        An edge that turns between two layers runs across the gap on a row of its own jogs. Jogs whose spans keep at
+        least a lane (and at least two units) between them share a row, and the gap grows by the rows they take.
+        The spacing names the packing: per direction, the default, keeps the jogs heading left above those heading
+        right, each in the order in which their legs do not cross; fewest rows packs them left edge first into the
+        fewest rows. The positioner sizes a gap with the same packing over spans as wide as the router may draw
+        them, so the router never finds it short of rows. A layout without lanes, and a jog that goes under a row or
+        across a container, keeps its route.
+      rationale:
+        DS-352 (Owner, 2026-12-11): a row per turning edge made dense drawings tall. On driftspec's 285 drawings,
+        per direction makes 83 shorter (15,844 to 15,727 cells) and takes crossings in the gaps from 2,457 to 474;
+        fewest rows makes 101 shorter (to 15,558) and raises them to 2,661. On the 400-node synthetic, fewest rows
+        takes the height from 21,874 to 7,852, per direction to 20,916. Both stay selectable while the Owner picks.
+      verification VER-01501-1 {
+        status: draft
+        title: Integration tests confirm the layered engine draws jogs on shared rows and no two jogs of a row over each other in either packing, and fewest rows is never taller
+        method: test
+        tests:
+          tests/integration/drift/core/layout/test_shared_jog_rows.cpp::TestSharedJogRows.NoTwoJogsOnOneRowOverlapInEitherPacking
+          tests/integration/drift/core/layout/test_shared_jog_rows.cpp::TestSharedJogRows.JogsShareRowsAndTheFewestRowsAreNeverTaller
+      }
+    }
     requirement REQ-00882-1 {
       status: approved
       @refines SREQ-00021-1
@@ -521,6 +611,7 @@ package driftcore@drift {
     class Positioner {
       @requirement REQ-00210-2
       @requirement REQ-00346-1
+      @requirement REQ-01500-1
       - owns spacing_: Spacing
       - lanes_: bool
       + Positioner(spacing: Spacing, lanes: bool)
@@ -538,14 +629,18 @@ package driftcore@drift {
     }
 
     // routes orthogonal through the layers: anchors spread along the sides, long edges down their channels, every jog
-    // a lane of its own in the gap it turns in
+    // a lane of its own in the gap it turns in; an edge whose one jog passes a box goes round it by a second (DS-1101)
     class OrthogonalRouter : IRouter {
       @requirement REQ-00210-2
       @requirement REQ-00321-1
+      @requirement REQ-01500-1
+      @requirement REQ-01502-1
+      @requirement REQ-01545-1
       - owns spacing_: Spacing
       + OrthogonalRouter(spacing: Spacing)
       + route(routing: Routing) -> std::map<std::size_t, Route>
       + lanes() -> bool
+      - static crossed(routing: Routing, f: int, t: int, top: Point, bottom: Point, jogTop: int, jogBottom: int) -> int   // the boxes an edge passes jogging in a band (DS-1086)
       - static blocked(boxes: std::vector<Rect>, f: int, t: int) -> bool   // another box between two of one row (DS-525)
     }
 
@@ -676,11 +771,86 @@ package driftcore@drift {
       + channel: int                          // the width a long edge runs down; a container is never narrower than eight
       + gapX: int
       + gapY: int
-      + lane: int                             // one row per edge that turns between two layers
+      + lane: int                             // one row of jogs between two layers; jogs that do not overlap share one
       + lanePad: int
       + containerPad: int
       + containerLabelH: int
       + aspect: double
+      + jogPacking: JogPacking                // how the jogs of a gap share rows (DS-352)
+    }
+
+    // how the jogs of one gap share rows (DS-352): per direction, those heading left above those heading right with
+    // their legs uncrossed (the default); or left edge first, into the fewest rows
+    enum JogPacking {
+      @requirement REQ-01500-1
+      PerDirection, FewestRows
+    }
+
+    dataclass JogRun {                       // a jog from its upper end's x to its lower end's, and its span
+      @requirement REQ-01500-1
+      + upper: int
+      + lower: int
+      + left: int
+      + right: int
+    }
+
+    class JogRows {                          // the rows the jogs of one gap take: those that do not overlap share one
+      @requirement REQ-01500-1
+      + static pack(spans: std::vector<std::pair<int, int>>, air: int) -> std::vector<int>
+      + static count(spans: std::vector<std::pair<int, int>>, air: int) -> int
+      + static directed(runs: std::vector<JogRun>, air: int) -> std::vector<int>
+      + static countDirected(runs: std::vector<JogRun>, air: int) -> int
+      + static air(lane: int) -> int
+    }
+
+    dataclass JogDraft {                     // a jog of an edge's draft, its row not yet set (DS-1101)
+      @requirement REQ-01545-1
+      + edge: std::size_t
+      + index: std::size_t
+      + fromX: int
+      + toX: int
+      + bandTop: int
+      + bandBottom: int
+    }
+
+    dataclass LegSpan {                      // a vertical leg of an edge, as far as it surely runs, kept by its x
+      @requirement REQ-01545-1
+      + edge: std::size_t
+      + y0: int
+      + y1: int
+    }
+
+    // an edge whose one jog passes a box, taken round it by a second down a free column, unless that adds more than
+    // kCap crossings with the other edges, every row set (DS-1101)
+    class SecondJog {
+      @requirement REQ-01545-1
+      - routing_: Routing
+      - air_: int
+      - leaf_: std::vector<bool>
+      - minX_: int
+      - maxX_: int
+      - byX_: std::vector<int>               // the boxes blocks looks at (no frame, some width), by x
+      - widest_: int                         // the widest of them: how far left of a span a box can start and still reach it
+      - kCap: int = 2                        // the most crossings a second jog may add (constant): two thirds of the boxes cleared for +2.9%
+      + SecondJog(routing: Routing, air: int)
+      + passes(f: int, t: int, pts: std::vector<Point>, its: std::vector<JogDraft>) -> bool
+      + reroute(edge: std::size_t, f: int, t: int, a: Point, b: Point, pts: std::vector<Point>, jogs: std::vector<JogDraft>, legs: std::multimap<int, LegSpan>) -> bool
+      + static costly(rerouted: std::set<std::size_t>, single: std::map<std::size_t, std::vector<Point>>, twice: std::map<std::size_t, std::vector<Point>>) -> std::set<std::size_t>
+      - freeRuns(f: int, t: int, top: Point, bottom: Point, upper: Band, lower: Band) -> std::vector<std::pair<int, int>>   // the runs of columns no box shuts, in one pass over the boxes
+      - static columnsIn(pieces: std::vector<std::pair<int, int>>, turns: std::vector<int>) -> std::vector<int>   // the runs' ends and either side of each turn inside them
+      - blocks(f: int, t: int, x0: int, x1: int, y0: int, y1: int, pad: int) -> bool
+    }
+
+    // the routes of one set as SecondJog::costly counts their crossings: every flat segment sorted by y and every
+    // upright one by x, each with its edge, so an edge's crossings are found by search, not route by route (DS-1101)
+    class Crossings {
+      @requirement REQ-01545-1
+      - flat_: std::vector<std::tuple<int, int, int, std::size_t>>      // every flat segment: its y, its span, its edge; by y
+      - upright_: std::vector<std::tuple<int, int, int, std::size_t>>   // every upright segment: its x, its span, its edge; by x
+      - flatOf_: std::map<std::size_t, std::vector<std::tuple<int, int, int, std::size_t>>>      // by edge, its flat segments
+      - uprightOf_: std::map<std::size_t, std::vector<std::tuple<int, int, int, std::size_t>>>   // by edge, its upright segments
+      + Crossings(routes: std::map<std::size_t, std::vector<Point>>)
+      + of(e: std::size_t) -> int
     }
 
     // the scene's engine (DS-389): a frame is fixed, fills shelves or is a tree, and a graph can hold its shelves to
