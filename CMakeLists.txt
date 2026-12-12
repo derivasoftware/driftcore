@@ -311,6 +311,10 @@ if(DRIFTCORE_BUILD_TESTS)
       endif()
     endforeach()
   endif()
+  # what the core's theme writes for one of the viewer's pages (DS-1095): tools/theme.py --write rewrites the pages with
+  # it; never installed
+  add_executable(viewer_theme app/viewer_theme/main.cpp)
+  target_link_libraries(viewer_theme PRIVATE driftcore)
   find_package(Python3 COMPONENTS Interpreter)
   if(Python3_Interpreter_FOUND)
     # the syntax pass CI's wasm-syntax runs (DS-1069): which files it compiles and the command, no compiler run

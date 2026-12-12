@@ -262,6 +262,29 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01479-1 {
+    tags: viewer, theme
+    status: draft
+    @refines SREQ-00021-1
+    title: The core shall carry the colours of the viewer's pages, the viewer, its night theme and the live page, and write each page's theme region from them
+    text:
+      Each page's tokens, light and dark, and its stylesheet (where each value goes) are the core's. The viewer's
+      pages carry, between their theme markers, what the core's theme writes for them from these colours; a tool
+      that draws pages of its own adds them to the viewer's, and may take its colours from the viewer's by role.
+    rationale:
+      Owner, 2026-12-11 (via code-f3, DS-1095): the viewer lives in the core, so the core owns its colours and a
+      colour of the viewer changes in one repository; ds's playground follows the viewer. Moved with today's values:
+      the three regions are byte for byte what ds wrote.
+    verification VER-01479-1 {
+      status: draft
+      @requirement REQ-01479-1
+      title: An integration test confirms each of the viewer's three pages carries between its markers what the core's theme writes from the viewer's palette
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_palette.cpp::TestViewerPalette.EachPageOfTheViewerCarriesWhatTheThemeWritesForIt
+    }
+  }
+
   module scene {
     dataclass Node {
       @requirement REQ-01315-1
@@ -459,6 +482,17 @@ package driftcore@drift {
       - page(document: driftcore@drift@core::scene::SceneDocument, title: std::string, css: std::string, focus: std::vector<std::string>, drawings: std::map<std::string, std::string>, lives: std::string, delta: std::string, out_sink: driftcore@drift@core::emit::ISink) -> std::string
       - static frame(page: std::string, title: std::string, height: int) -> std::string
       - refs identities_: driftcore@drift@core::scene::IIdentities
+    }
+
+    // the colours of the viewer's pages: each page's tokens and stylesheet, and the palette their regions are written from
+    class ViewerPalette {
+      @requirement REQ-01479-1
+      + static pages() -> std::map<std::string, std::vector<driftcore@drift@core::theme::Token>>
+      + static styleSheets() -> std::map<std::string, std::string>
+      + static palette() -> driftcore@drift@core::theme::Palette
+      - kViewer: const char*            // viewer/scene.html: where each value goes; the values are the palette's
+      - kViewerNight: const char*       // viewer/themes/night.css
+      - kLivePage: const char*          // python/drift_core/live/live_page.py
     }
 
     // the viewer's files, compiled in from viewer/
