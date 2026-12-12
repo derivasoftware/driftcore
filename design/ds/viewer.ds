@@ -228,11 +228,37 @@ package driftcore@drift {
     verification VER-01318-1 {
       status: draft
       @requirement REQ-01318-1
-      title: Integration tests confirm a page given box lives carries them packed and the global map in its code, a page given none is written byte for byte as before, and the compiled-in map is viewer/globalmap.js
+      title: Integration tests confirm a page given box lives carries them packed and the global map in its code, a page given none is written byte for byte as before, and the compiled-in map and replay are viewer/globalmap.js and viewer/film.js
       method: test
       tests:
         tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageGivenBoxLivesCarriesTheGlobalMap
         tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheCompiledInFilesAreTheViewersFiles
+    }
+  }
+
+  requirement REQ-01319-1 {
+    tags: viewer, delta, timeline
+    status: draft
+    @refines SREQ-00021-1
+    title: The core shall write a page given a timeline's box lives with the replay, each step's touched boxes marked over the scene through the delta's mode, the camera still
+    text:
+      A page given box lives (REQ-01318-1) also carries the replay and the delta's mode it draws through (REQ-01483-2),
+      in that order inside the viewer's code, without an overlay of its own. Turned on, the replay walks the steps on
+      the global map's bar laid over the scene: each step's touched boxes become the delta's overlay, added, changed,
+      moved, matched as renamed, and removed as a ghost under the box that held it while the scene still holds that
+      box; a box removed long ago is on the map and in the step's card only. The camera does not move. It opens from
+      its own button or with ?replay in the page's address.
+    rationale:
+      Owner via code-f3, 2026-12-11 (roadmap §3.3 and step 9): the replay sketch's film over the product's scene,
+      played on the last version's scene with the map and the card for what it no longer holds (decided with the
+      plan of DS-1082: no scene per step).
+    verification VER-01319-1 {
+      status: draft
+      @requirement REQ-01319-1
+      title: An integration test confirms a page given box lives carries the replay between the global map and the delta's mode, with no overlay of its own
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageGivenBoxLivesCarriesTheReplayBeforeTheDeltasMode
     }
   }
 
@@ -448,6 +474,9 @@ package driftcore@drift {
       + static walk() -> std::string
       + static drawings() -> std::string
       + static globalmap() -> std::string                // viewer/globalmap.js (DS-1082)
+      + static film() -> std::string {                   // viewer/film.js: the replay (DS-1082)
+        @requirement REQ-01319-1
+      }
       + static delta() -> std::string {        // viewer/delta.js: the delta's mode (DS-1081)
         @requirement REQ-01483-2
       }
