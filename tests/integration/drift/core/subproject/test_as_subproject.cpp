@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <sstream>
 #include <string>
 #include <system_error>
@@ -14,19 +15,23 @@ namespace {
 TEST(TestAsSubproject, ItLeavesTheConsumersOwnOptionsAsTheConsumerSaidThem) {
   const std::filesystem::path source(DRIFTCORE_SOURCE_DIR);
   const std::filesystem::path deps = std::filesystem::path(DRIFTCORE_BINARY_DIR) / "_deps";
-  const std::filesystem::path out = std::filesystem::temp_directory_path() / "driftcore-as-subproject";
-  std::filesystem::remove_all(out);
+  // a folder of its own per run, its log inside: no other job on the runner, nor one another user left, shares it
+  // (DS-1158)
+  const std::filesystem::path out =
+      std::filesystem::temp_directory_path() / ("driftcore-as-subproject-" + std::to_string(std::random_device{}()));
+  std::filesystem::create_directories(out);
+  const std::filesystem::path build = out / "build";
   std::string command = "cmake -S \"" + (source / "tests/integration/drift/core/subproject/consumer").string() + "\" -B \"" +
-                        out.string() + "\" -DDRIFTCORE_DIR=\"" + source.string() + "\"";
+                        build.string() + "\" -DDRIFTCORE_DIR=\"" + source.string() + "\"";
   for (const char* name : {"tree_sitter", "nlohmann_json", "miniz"}) {
     std::string upper(name);
     for (char& c : upper) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
     command += " -DFETCHCONTENT_SOURCE_DIR_" + upper + "=\"" + (deps / (std::string(name) + "-src")).string() + "\"";
   }
-  ASSERT_EQ(std::system((command + " > \"" + out.string() + ".log\" 2>&1").c_str()), 0) << command;
+  ASSERT_EQ(std::system((command + " > \"" + (out / "configure.log").string() + "\" 2>&1").c_str()), 0) << command;
   std::stringstream cache;
   {
-    std::ifstream in(out / "CMakeCache.txt");  // closed before the folder is removed: Windows keeps an open file
+    std::ifstream in(build / "CMakeCache.txt");  // closed before the folder is removed: Windows keeps an open file
     cache << in.rdbuf();
   }
   EXPECT_NE(cache.str().find("BUILD_TESTS:BOOL=ON"), std::string::npos);
