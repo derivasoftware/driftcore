@@ -2,10 +2,14 @@
 
 
 #include <algorithm>
+#include <set>
 #include <utility>
 
+#include "drift/core/layout/JogDraft.hpp"
 #include "drift/core/layout/JogRows.hpp"
+#include "drift/core/layout/LegSpan.hpp"
 #include "drift/core/layout/Point.hpp"
+#include "drift/core/layout/SecondJog.hpp"
 
 namespace drift {
 namespace core {
@@ -101,20 +105,12 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
   // every horizontal jog is a lane request in a band (the gap between two layers): the
   // band is keyed by its bottom edge (the top of the lower node), and the jogs of one band
   // get distinct rows, ordered by where they come from, so they neither pile up nor cross
-  struct Jog {
-    size_t edge;
-    size_t index;  // which jog of the edge's polyline
-    int fromX, toX;
-    int bandTop, bandBottom;
-  };
+  using Jog = JogDraft;
   std::vector<Jog> jogs;
   std::map<size_t, std::vector<Point>> drafts;  // polylines with the jog rows still unset (y = -1 marks a jog)
   // DS-1086: every edge's vertical legs, by x, as far as they surely run before their jog rows are placed (a leg
   // that ends at a jog is taken to the near side of its band), for a moved jog not to lay a leg along another edge's
-  struct Leg {
-    size_t edge;
-    int y0, y1;
-  };
+  using Leg = LegSpan;
   std::multimap<int, Leg> legs;
   const int air = JogRows::air(S.lane);
   const auto legsOf = [&](size_t e, const std::vector<Point>& pts, const std::vector<Jog>& its) {
@@ -248,10 +244,26 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     legsOf(d.first, d.second, its);
   }
   draftAll(true);
+  // DS-1101: an edge whose draft still passes a box goes round it by a second jog (SecondJog)
+  const auto single = drafts;  // the one-jog routes, for an edge whose second jog adds more crossings than the cap
+  const auto singleJogs = jogs;
+  std::set<size_t> rerouted;
+  const SecondJog second(routing, air);
+  for (auto& d : drafts) {
+    const size_t i = d.first;
+    if (!verticalEdge[i] || under[i] || pairs[i].first < 0) continue;
+    std::vector<Jog> its;
+    for (const Jog& j : jogs)
+      if (j.edge == i) its.push_back(j);
+    if (!second.passes(pairs[i].first, pairs[i].second, d.second, its)) continue;
+    if (second.reroute(i, pairs[i].first, pairs[i].second, anchors[{i, true}], anchors[{i, false}], d.second, jogs, legs))
+      rerouted.insert(i);
+  }
   // lanes: group the jogs by band; jogs that do not overlap share a row, as the spacing's JogPacking says (DS-352,
   // REQ-01500-1), the rows spread over the band, the first at its top
+  const auto placeRows = [&](std::map<size_t, std::vector<Point>>& lines, std::vector<Jog>& its) {
   std::map<std::pair<int, int>, std::vector<Jog*>> bands;
-  for (Jog& j : jogs) bands[{j.bandTop, j.bandBottom}].push_back(&j);
+  for (Jog& j : its) bands[{j.bandTop, j.bandBottom}].push_back(&j);
   for (auto& band : bands) {
     const std::vector<Jog*>& list = band.second;
     std::vector<JogRun> runs;  // from the upper end to the lower: a polyline is drafted top to bottom
@@ -268,11 +280,33 @@ std::map<std::size_t, Route> OrthogonalRouter::route(const Routing& routing) con
     const int top = band.first.first, bottom = band.first.second;
     for (size_t k = 0; k < list.size(); ++k) {
       const int y = top + (bottom - top) * (row[k] + 1) / (n + 1);
-      std::vector<Point>& pts = drafts[list[k]->edge];
+      std::vector<Point>& pts = lines[list[k]->edge];
       pts[list[k]->index].y = y;
       pts[list[k]->index + 1].y = y;
     }
   }
+  };
+  // DS-1101: a rerouted edge whose second jog adds more crossings than the cap, every row set, keeps its one jog
+  bool placed = false;
+  if (!rerouted.empty()) {
+    const auto withRows = [&](std::map<size_t, std::vector<Point>> d, std::vector<Jog> j) {
+      placeRows(d, j);
+      return d;
+    };
+    std::map<size_t, std::vector<Point>> twice = withRows(drafts, jogs);
+    const std::set<size_t> costly = SecondJog::costly(rerouted, withRows(single, singleJogs), twice);
+    for (const size_t e : costly) {
+      drafts[e] = single.at(e);
+      jogs.erase(std::remove_if(jogs.begin(), jogs.end(), [&](const Jog& j) { return j.edge == e; }), jogs.end());
+      for (const Jog& j : singleJogs)
+        if (j.edge == e) jogs.push_back(j);
+    }
+    if (costly.empty()) {  // the rows just placed are the ones placing them again would give
+      drafts = std::move(twice);
+      placed = true;
+    }
+  }
+  if (!placed) placeRows(drafts, jogs);
   for (auto& d : drafts) out[d.first] = d.second;
   std::map<std::size_t, Route> routes;  // the corners in whole units, carried exactly by doubles
   for (const auto& r : out) {

@@ -93,7 +93,46 @@ TEST(TestOrthogonalRouter, AnEdgeKeepsItsGapRatherThanRunAlongsideAnotherEdgesLe
   ASSERT_EQ(routes.count(0), 1u);
   for (const auto& p : routes.at(0).points)
     if (p.first == 330) EXPECT_LE(p.second, 100) << "the upper leg ends in the gap under the source";
-  EXPECT_TRUE(through(routes.at(0), r.boxes[1]));  // a box crossed, as before, rather than a doubled line
+  // not along the other's leg in the gap under over; round over by a second jog instead (DS-1101)
+  EXPECT_FALSE(through(routes.at(0), r.boxes[1]));
+}
+
+/// An edge straight down from source 0 to target 2 through box 1, which fills a row between them, with `legs` other
+/// edges on each side of it, each straight down from the source's row to a box beside 1: every column clear of boxes
+/// lies past them, and the second jog that reaches it crosses them all. Boxes 3 and 4, far left and right, leave free
+/// columns (DS-1101).
+drift::core::layout::Routing fenced(int legs) {
+  drift::core::layout::Routing r;
+  r.boxes = {{0, 0, 60, 40}, {0, 120, 60, 40}, {0, 240, 60, 40}, {-200, 0, 20, 40}, {300, 0, 20, 40}};
+  r.ends = {{0, 2}};
+  r.bands = {{0, {40, 100}}, {1, {160, 200}}, {2, {280, 320}}, {3, {40, 100}}, {4, {40, 100}}};
+  for (int k = 0; k < legs; ++k)
+    for (const int x : {-10 - 20 * k, 66 + 20 * k}) {  // a leg at x + 2, 20 apart: no column between two
+      const int from = static_cast<int>(r.boxes.size());
+      r.boxes.push_back({x, 0, 4, 40});
+      r.boxes.push_back({x, 120, 4, 40});
+      r.ends.push_back({from, from + 1});
+      r.bands[from] = {40, 100};
+      r.bands[from + 1] = {160, 200};
+    }
+  return r;
+}
+
+TEST(TestOrthogonalRouter, AnEdgeWhoseEveryGapPassesABoxGoesRoundItByASecondJog) {
+  const drift::core::layout::Routing r = fenced(0);
+  const auto routes = drift::core::layout::OrthogonalRouter(drift::core::layout::Spacing{}).route(r);
+  ASSERT_EQ(routes.count(0), 1u);
+  EXPECT_FALSE(through(routes.at(0), r.boxes[1]));
+  EXPECT_EQ(routes.at(0).points.size(), 6u);  // down, across, down a free column, across, down
+}
+
+TEST(TestOrthogonalRouter, ASecondJogIsTakenWhenItAddsTwoCrossingsAndNotThree) {
+  const drift::core::layout::Routing two = fenced(2), three = fenced(3);
+  const auto routed = drift::core::layout::OrthogonalRouter(drift::core::layout::Spacing{}).route(two);
+  EXPECT_FALSE(through(routed.at(0), two.boxes[1]));  // round box 1, across the two legs on one side
+  const auto kept = drift::core::layout::OrthogonalRouter(drift::core::layout::Spacing{}).route(three);
+  EXPECT_TRUE(through(kept.at(0), three.boxes[1]));  // three crossings: straight down through it, as before
+  EXPECT_EQ(kept.at(0).points.size(), 2u);
 }
 
 }  // namespace
