@@ -60,7 +60,7 @@ class Print {
   std::vector<NameId> kind_;
   std::vector<NameId> parent_;
   std::vector<std::uint64_t> content_;   // every class but Cosmetic, with kind and parent
-  std::vector<std::uint64_t> cosmetic_;  // where it is written
+  std::vector<std::uint64_t> cosmetic_;  // where it is written, a place by its file (DS-1157)
   std::vector<std::uint32_t> fieldBegin_;  // entity e's content fields are [fieldBegin_[e], fieldBegin_[e + 1])
   std::vector<NameId> fieldName_;          // by name, in byte order
   std::vector<std::uint64_t> fieldHash_;

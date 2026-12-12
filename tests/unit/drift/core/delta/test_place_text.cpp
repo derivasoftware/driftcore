@@ -41,4 +41,22 @@ TEST(TestPlaceText, ATextBeginningWithAMarkComesBackAsGiven) {
     EXPECT_EQ(roundTrip(names, text, true), text);
 }
 
+TEST(TestPlaceText, APlacesFileIsItsPathAndAnyOtherTextIsWhole) {
+  EXPECT_EQ(PlaceText::file("design/ds/delta.ds:120:7"), "design/ds/delta.ds");
+  EXPECT_EQ(PlaceText::file("a.ds:3"), "a.ds:3");
+  EXPECT_EQ(PlaceText::file("plain"), "plain");
+}
+
+TEST(TestPlaceText, TwoHeldPlacesNameTheSameFileByTheirPaths) {
+  Strings names;
+  const std::uint32_t here = PlaceText::intern(names, "a.ds:3:1", true);
+  const std::uint32_t below = PlaceText::intern(names, "a.ds:9:4", true);
+  const std::uint32_t there = PlaceText::intern(names, "b.ds:3:1", true);
+  const std::uint32_t plain = PlaceText::intern(names, "a.ds", true);
+  EXPECT_TRUE(PlaceText::sameFile(names, here, below));
+  EXPECT_FALSE(PlaceText::sameFile(names, here, there));
+  EXPECT_FALSE(PlaceText::sameFile(names, here, plain));  // a place and a text that is none
+  EXPECT_TRUE(PlaceText::sameFile(names, plain, plain));
+}
+
 }  // namespace

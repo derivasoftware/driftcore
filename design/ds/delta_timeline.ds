@@ -312,6 +312,12 @@ package driftcore@drift {
       @constraint CST-01313-1
       + static intern(out_names: driftcore@drift@core::memory::Strings, text: std::string_view, place: bool) -> std::uint32_t
       + static text(names: driftcore@drift@core::memory::Strings, id: std::uint32_t, out_buffer: std::string) -> std::string_view
+      + static file(text: std::string_view) -> std::string_view {   // a place's path, any other text whole (DS-1157)
+        @requirement REQ-01406-2
+      }
+      + static sameFile(names: driftcore@drift@core::memory::Strings, a: std::uint32_t, b: std::uint32_t) -> bool {   // two held places by their paths (DS-1157)
+        @requirement REQ-01311-1
+      }
       - static split(text: std::string_view, out_path: std::string_view, out_rest: std::string_view) -> bool
       - static digits(text: std::string_view) -> bool
       - kEscaped: char = 1                            // a text that began with a mark, held after one more

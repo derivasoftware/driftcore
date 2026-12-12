@@ -22,6 +22,11 @@ class PlaceText {
   static std::uint32_t intern(drift::core::memory::Strings& out_names, std::string_view text, bool place);
   /// The text an id holds, joined back; out_buffer holds it when it had to be joined or unescaped.
   static std::string_view text(const drift::core::memory::Strings& names, std::uint32_t id, std::string& out_buffer);
+  /// The file a text in the place format names, its path; any other text whole (DS-1157: a place that only shifts
+  /// line or column is where it was).
+  static std::string_view file(std::string_view text);
+  /// Whether two ids held in `names` name the same file: two places by their paths, anything else by its text.
+  static bool sameFile(const drift::core::memory::Strings& names, std::uint32_t a, std::uint32_t b);
 
  private:
   /// Whether the text is file:line:column with a path and two runs of digits; its path and "line:column".

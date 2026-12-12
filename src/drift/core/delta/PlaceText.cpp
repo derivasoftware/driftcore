@@ -27,6 +27,18 @@ std::string_view PlaceText::text(const drift::core::memory::Strings& names, std:
   return out_buffer;
 }
 
+std::string_view PlaceText::file(std::string_view text) {
+  std::string_view path, rest;
+  return split(text, path, rest) ? path : text;
+}
+
+bool PlaceText::sameFile(const drift::core::memory::Strings& names, std::uint32_t a, std::uint32_t b) {
+  if (a == b) return true;
+  const std::string_view x = names.view(a), y = names.view(b);
+  if (x.size() < 5 || y.size() < 5 || x[0] != kPlace || y[0] != kPlace) return false;
+  return x.substr(1, 4) == y.substr(1, 4);  // the path's id, held in the same names
+}
+
 bool PlaceText::split(std::string_view text, std::string_view& out_path, std::string_view& out_rest) {
   const std::size_t second = text.rfind(':');
   if (second == std::string_view::npos || second == 0) return false;

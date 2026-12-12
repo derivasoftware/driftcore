@@ -8,6 +8,7 @@
 
 #include "drift/core/delta/Correspondence.hpp"
 #include "drift/core/delta/Pair.hpp"
+#include "drift/core/delta/PlaceText.hpp"
 #include "drift/core/delta/Print.hpp"
 #include "drift/core/delta/Snapshot.hpp"
 #include "drift/core/facts/FieldClass.hpp"
@@ -364,7 +365,9 @@ std::vector<std::string> Timeline::changed(const std::vector<FieldWord>& words, 
     } else if (b == was.size() || is[a].first < was[b].first) {
       note(kindAfter, is[a++].first);  // appeared
     } else {
-      if (was[b].second != is[a].second) note(kindAfter, is[a].first);
+      if (was[b].second != is[a].second &&  // a place that only shifts line or column is where it was (DS-1157)
+          !(cosmetic(words, kindAfter, is[a].first) && PlaceText::sameFile(names_, was[b].second, is[a].second)))
+        note(kindAfter, is[a].first);
       ++b;
       ++a;
     }
