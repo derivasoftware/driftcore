@@ -60,7 +60,7 @@ bool SecondJog::passes(int f, int t, const std::vector<Point>& pts, const std::v
 }
 
 std::vector<int> SecondJog::freeColumns(int f, int t, Point top, Point bottom, const Band& upper, const Band& lower,
-                                         const std::multimap<int, LegSpan>& legs, const std::vector<JogDraft>& jogs) const {
+                                         const std::vector<int>& turns) const {
   // the columns no box shuts, from one pass over the boxes; per column, blocks says the same (DS-1101: asking blocks of
   // every column took a drawing of a hundred classes 4 times its instruction budget)
   int lo = minX_ - 2, hi = maxX_ + 2;
@@ -94,18 +94,9 @@ std::vector<int> SecondJog::freeColumns(int f, int t, Point top, Point bottom, c
   //   the run |x - top.x| + |x - bottom.x| bends at top.x and bottom.x
   // Between two of these, in a free run, a column's weight is the same but for its run, least at an end of the stretch
   // or at a bend; so these, either side, and the runs' ends hold the column a scan of every column picks.
-  std::vector<int> marks;
-  const auto mark = [&marks](int b) {
-    marks.push_back(b - 1);
-    marks.push_back(b);
-  };
-  for (const int b : {top.x, top.x + 1, bottom.x, bottom.x + 1}) mark(b);
-  for (auto it = legs.lower_bound(lo - air_); it != legs.end() && it->first <= hi + air_ + 1; ++it)
-    for (const int b : {it->first - air_ + 1, it->first, it->first + 1, it->first + air_}) mark(b);
-  for (const JogDraft& j : jogs) {
-    mark(std::min(j.fromX, j.toX) + 1);
-    mark(std::max(j.fromX, j.toX));
-  }
+  std::vector<int> marks;  // either side of every turn: a stretch's last column and the next one's first
+  marks.reserve(2 * turns.size());
+  for (const int b : turns) marks.insert(marks.end(), {b - 1, b});
   std::sort(marks.begin(), marks.end());
   std::vector<int> out;
   for (const auto& [p0, p1] : pieces) {
@@ -163,22 +154,58 @@ bool SecondJog::weigh(std::size_t edge, int f, int t, Point a, Point b, std::vec
   };
   int bestX = 0, bestCross = 0, bestRun = 0;
   bool found = false;
-  // given columns are weighed one by one, each asked of blocks; else only the free columns where a weight can change
-  const std::vector<int> mine = xs ? std::vector<int>{} : freeColumns(f, t, top, bottom, upper, *lower, legs, jogs);
-  for (const int x : xs ? *xs : mine) {
-    if (xs && (blocks(f, t, x, x, upper.top, lower->bottom, 1) || blocks(f, t, top.x, x, upper.top, upper.bottom, -1) ||
-               blocks(f, t, x, bottom.x, lower->top, lower->bottom, -1)))
-      continue;
-    if (beside(legs, edge, x, upper.top, lower->bottom) > 0) continue;
-    const int c = cost({{false, top.x, top.x, top.y, upper.top}, {true, top.x, x, upper.top, upper.bottom},
-                        {false, x, x, upper.bottom, lower->top}, {true, x, bottom.x, lower->top, lower->bottom},
-                        {false, bottom.x, bottom.x, lower->bottom, bottom.y}});
+  const auto consider = [&](int x, int c) {
     const int run = std::abs(x - top.x) + std::abs(x - bottom.x);
     if (!found || c < bestCross || (c == bestCross && run < bestRun)) {
       found = true;
       bestX = x;
       bestCross = c;
       bestRun = run;
+    }
+  };
+  if (xs) {  // the given columns, one by one, each asked of blocks, beside and cost: the oracle a test holds reroute to
+    for (const int x : *xs) {
+      if (blocks(f, t, x, x, upper.top, lower->bottom, 1) || beside(legs, edge, x, upper.top, lower->bottom) > 0) continue;
+      if (blocks(f, t, top.x, x, upper.top, upper.bottom, -1) || blocks(f, t, x, bottom.x, lower->top, lower->bottom, -1)) continue;
+      consider(x, cost({{false, top.x, top.x, top.y, upper.top}, {true, top.x, x, upper.top, upper.bottom},
+                        {false, x, x, upper.bottom, lower->top}, {true, x, bottom.x, lower->top, lower->bottom},
+                        {false, bottom.x, bottom.x, lower->bottom, bottom.y}}));
+    }
+  } else {
+    // the same weighing, each term's legs and jogs picked once by their rows (DS-1101: walking every leg and jog for
+    // every column took a drawing of a hundred classes twice its instruction budget). Keys come sorted from legs.
+    std::vector<int> near;   // beside: legs of other edges over (upper.top, lower.bottom)
+    std::vector<int> overUp; // cost, the flat piece in upper: legs that run over the whole band
+    std::vector<int> overLo; // cost, the flat piece in lower
+    for (const auto& [k, l] : legs) {
+      if (l.edge == edge) continue;
+      if (l.y0 < lower->bottom && upper.top < l.y1) near.push_back(k);
+      if (l.y0 < upper.top && upper.bottom < l.y1) overUp.push_back(k);
+      if (l.y0 < lower->top && lower->bottom < l.y1) overLo.push_back(k);
+    }
+    int ends = 0;                              // cost, the upright pieces at the ends: the same for every column
+    std::vector<std::pair<int, int>> across;   // cost, the upright piece at x: jogs in a band between the two gaps
+    for (const JogDraft& j : jogs) {
+      if (j.edge == edge) continue;
+      const int lo = std::min(j.fromX, j.toX), hi = std::max(j.fromX, j.toX);
+      ends += top.y <= j.bandTop && j.bandBottom <= upper.top && lo < top.x && top.x < hi;
+      ends += lower->bottom <= j.bandTop && j.bandBottom <= bottom.y && lo < bottom.x && bottom.x < hi;
+      if (upper.bottom <= j.bandTop && j.bandBottom <= lower->top) across.push_back({lo, hi});
+    }
+    const auto inside = [](const std::vector<int>& keys, int lo, int hi) {  // keys in (lo, hi)
+      if (lo >= hi) return 0;
+      return static_cast<int>(std::lower_bound(keys.begin(), keys.end(), hi) - std::upper_bound(keys.begin(), keys.end(), lo));
+    };
+    std::vector<int> turns = {top.x, top.x + 1, bottom.x, bottom.x + 1};  // where a term turns, as freeColumns says
+    for (const int k : near) turns.insert(turns.end(), {k - air_ + 1, k + air_});
+    for (const int k : overUp) turns.insert(turns.end(), {k, k + 1});
+    for (const int k : overLo) turns.insert(turns.end(), {k, k + 1});
+    for (const auto& [lo, hi] : across) turns.insert(turns.end(), {lo + 1, hi});
+    for (const int x : freeColumns(f, t, top, bottom, upper, *lower, turns)) {
+      if (inside(near, x - air_, x + air_) > 0) continue;  // beside: a key in [x - air + 1, x + air - 1]
+      int c = ends + inside(overUp, std::min(top.x, x), std::max(top.x, x)) + inside(overLo, std::min(x, bottom.x), std::max(x, bottom.x));
+      for (const auto& [lo, hi] : across) c += lo < x && x < hi;
+      consider(x, c);
     }
   }
   if (!found) return false;

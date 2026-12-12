@@ -54,11 +54,11 @@ class SecondJog {
   bool weigh(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
              std::multimap<int, LegSpan>& legs, const std::vector<int>* xs) const;
   /// The columns reroute weighs for an edge from top down to bottom, round by the gaps upper and lower, in increasing
-  /// order: of the columns no box shuts, those on either side of where another edge's leg or jog, or the run's bend,
-  /// can change a column's weight, and the ends of every free run of them. They hold the column a scan of every column
-  /// picks (DS-1101).
+  /// order: of the columns no box shuts, the ends of every free run of them and either side of each of `turns`, the
+  /// columns where a term of the weighing (another edge's leg or jog, or the run's bend) turns. They hold the column a
+  /// scan of every column picks (DS-1101).
   std::vector<int> freeColumns(int f, int t, Point top, Point bottom, const Band& upper, const Band& lower,
-                               const std::multimap<int, LegSpan>& legs, const std::vector<JogDraft>& jogs) const;
+                               const std::vector<int>& turns) const;
   /// Whether a box other than f, t and the frames overlaps x0..x1 over y0..y1, with `pad` of air round it.
   bool blocks(int f, int t, int x0, int x1, int y0, int y1, int pad) const;
   /// How many legs of edges other than `edge` run within air of x over (y0, y1).
