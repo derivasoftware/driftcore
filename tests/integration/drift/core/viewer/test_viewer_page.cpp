@@ -100,6 +100,7 @@ TEST(TestViewerPage, TheCompiledInFilesAreTheViewersFiles) {
   EXPECT_EQ(Assets::page(), fileText(dir + "/scene.html"));
   EXPECT_EQ(Assets::walk(), fileText(dir + "/walkplayer.js") + fileText(dir + "/walk.js"));
   EXPECT_EQ(Assets::drawings(), fileText(dir + "/drawings.js"));
+  EXPECT_EQ(Assets::globalmap(), fileText(dir + "/globalmap.js"));
   EXPECT_EQ(Assets::delta(), fileText(dir + "/delta.js"));
 }
 
@@ -114,6 +115,27 @@ TEST(TestViewerPage, TheViewerTestsSceneIsWhatTheCoreWrites) {
   const char* write = std::getenv("DRIFTCORE_WRITE_FIXTURES");
   if (write != nullptr && std::string(write) == "1") std::ofstream(path, std::ios::binary) << described->result() << "\n";
   EXPECT_EQ(fileText(path), described->result() + "\n");
+}
+
+/// A page given a timeline's box lives carries them packed and the global map in its code; given none, the page is
+/// the one it was (DS-1082).
+TEST(TestViewerPage, APageGivenBoxLivesCarriesTheGlobalMap) {
+  const HashIdentities identities;
+  const std::string lives =
+      R"({"boxes":[{"key":"shop","kind":"package","life":[[0,2]],"parent":-1,"weight":1},)"
+      R"({"key":"shop::Cart","kind":"class","life":[[1,2]],"parent":0,"weight":3}],)"
+      R"("steps":["r0","r1"],"touched":[[[0,"added"]],[[1,"added"]]]})";
+  auto plainSink = SinkFactory::json(false);
+  FormatOptions plain{"shop"};
+  const std::string before = ViewerPage(identities).write(ShopScene::make(), plain, *plainSink);
+  auto sink = SinkFactory::json(false);
+  FormatOptions options{"shop"};
+  options.lives = lives;
+  const std::string page = ViewerPage(identities).write(ShopScene::make(), options, *sink);
+  EXPECT_EQ(Packing::unpack(packAfter(page, "const LIVES='")), lives);
+  EXPECT_NE(Packing::unpack(packAfter(page, "const VIEWER='")).find(Assets::globalmap()), std::string::npos);
+  EXPECT_EQ(before.find("const LIVES='"), std::string::npos);
+  EXPECT_EQ(Packing::unpack(packAfter(before, "const VIEWER='")).find("window.dsMap"), std::string::npos);
 }
 
 }  // namespace

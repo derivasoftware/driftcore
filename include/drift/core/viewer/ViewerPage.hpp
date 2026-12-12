@@ -29,7 +29,7 @@ class ViewerPage : public drift::core::format::IFormat<drift::core::scene::Scene
   /// The viewer as one self-contained page with the scene inside, titled after the workspace.
   std::string page(const drift::core::scene::SceneDocument& document, const std::string& title, const std::string& css,
                    const std::vector<std::string>& focus, const std::map<std::string, std::string>& drawings,
-                   const std::string& delta, drift::core::emit::ISink& out_sink) const;
+                   const std::string& lives, const std::string& delta, drift::core::emit::ISink& out_sink) const;
   /// A page as an iframe that carries it whole (srcdoc), to paste into any HTML document.
   static std::string frame(const std::string& page, const std::string& title, int height);
 
