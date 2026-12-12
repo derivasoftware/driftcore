@@ -13,7 +13,7 @@ namespace viewer {
 // the viewer as one self-contained page with the scene inside, titled after the workspace
 std::string ViewerPage::page(const drift::core::scene::SceneDocument& document, const std::string& title, const std::string& css,
                              const std::vector<std::string>& focus, const std::map<std::string, std::string>& drawings,
-                             drift::core::emit::ISink& out_sink) const {
+                             const std::string& delta, drift::core::emit::ISink& out_sink) const {
   SceneDescription(document, identities_).describe(out_sink);
   const std::string json = drift::core::format::common::Packing::pack(
       out_sink.result());  // base64 holds no quote and no tag: nothing closes the script, nothing to escape
@@ -67,6 +67,13 @@ std::string ViewerPage::page(const drift::core::scene::SceneDocument& document, 
     out_sink.endRecord();
     drawn = "const DRAWINGS='" + drift::core::format::common::Packing::pack(out_sink.result()) + "';\n";
   }
+  // a page given what changed carries the delta's mode, after every other mode, and the overlay packed beside the
+  // scene (DS-1081); a page given none is written as it was
+  if (!delta.empty()) {
+    const size_t end = code.rfind("})();");
+    if (end != std::string::npos) code.insert(end, Assets::delta() + "\n");
+    drawn += "const DELTA='" + drift::core::format::common::Packing::pack(delta) + "';\n";
+  }
   const size_t codeFrom = out.find(open, out.find("<body>")), codeTo = out.rfind(close);
   const std::string inflate =
       "const inflate=async p=>new Response(new Blob([Uint8Array.from(atob(p),c=>c.charCodeAt(0))]).stream()"
@@ -107,7 +114,8 @@ std::string ViewerPage::name() const { return "html"; }
 
 std::string ViewerPage::write(const drift::core::scene::SceneDocument& document, const drift::core::format::FormatOptions& options,
                               drift::core::emit::ISink& out_sink) const {
-  const std::string written = page(document, options.title, options.css, options.focus, options.drawings, out_sink);
+  const std::string written =
+      page(document, options.title, options.css, options.focus, options.drawings, options.delta, out_sink);
   return options.embed ? frame(written, options.title, options.height) : written;
 }
 

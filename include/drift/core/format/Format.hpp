@@ -21,6 +21,9 @@ struct FormatOptions {
   /// The diagrams a page's walkthroughs open, by name, each as render draws it in svg (DS-470); empty for a page
   /// with no walkthrough, which is written as it was.
   std::map<std::string, std::string> drawings = {};
+  /// What changed, laid over the scene: a viewer::DeltaOverlay as JSON (DS-1081); empty for a page with no delta,
+  /// which is written as it was.
+  std::string delta = {};
 };
 
 /// A writer of one kind of document that is no description yet (DS-126, DS-398): the viewer's page, which is the
