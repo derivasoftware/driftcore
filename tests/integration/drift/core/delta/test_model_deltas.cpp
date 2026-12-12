@@ -148,4 +148,28 @@ TEST(TestModelDeltas, TheDeltaIsWrittenAsJsonThroughASink) {
             "\"qualifier\":\"\",\"to\":\"p::B\"}]}}");
 }
 
+/// One class written at `at`, as a tool writes where it is.
+FactBase writtenAt(const std::string& at) {
+  FactBase facts;
+  declare(facts);
+  facts.entity("p", "package", "");
+  facts.entity("p::A", "class", "p");
+  facts.value("p::A", "title", "A"), facts.value("p::A", "at", at);
+  facts.seal();
+  return facts;
+}
+
+/// A place in the place format counts by its file: one that only shifts line or column, as every member below an
+/// edit does, is no change at all; one in another file is moved; any other cosmetic text counts whole (DS-1157,
+/// REQ-01406-2).
+TEST(TestModelDeltas, APlaceCountsByItsFileNotItsLineOrColumn) {
+  const ModelDelta shifted = Print::diff(Print(writtenAt("a.ds:3:1")), Print(writtenAt("a.ds:9:4")));
+  EXPECT_TRUE(shifted.moved.empty());
+  EXPECT_TRUE(shifted.changed.empty());
+  const ModelDelta elsewhere = Print::diff(Print(writtenAt("a.ds:3:1")), Print(writtenAt("b.ds:3:1")));
+  EXPECT_EQ(elsewhere.moved, (Keys{"p::A"}));
+  const ModelDelta other = Print::diff(Print(writtenAt("left")), Print(writtenAt("right")));
+  EXPECT_EQ(other.moved, (Keys{"p::A"}));
+}
+
 }  // namespace

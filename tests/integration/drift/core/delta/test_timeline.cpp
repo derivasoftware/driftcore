@@ -450,4 +450,28 @@ TEST(TestTimeline, ARenamedBoxSaysWhatItWasAndWhen) {
   EXPECT_NE(json.find(R"({"key":"shop","kind":"package","life":[[0,3]],"parent":-1,"weight")"), std::string::npos) << json;
 }
 
+/// A key's history counts a place by its file: a step where it only shifts line or column does not touch it, one where
+/// it is written in another file moves it (DS-1157, REQ-01311-1).
+TEST(TestTimeline, AKeysHistoryCountsAPlaceByItsFile) {
+  const auto at = [](const std::string& place) {
+    FactBase facts;
+    declare(facts);
+    facts.entity("p", "package", "");
+    facts.entity("p::A", "class", "p");
+    facts.value("p::A", "title", "A");
+    facts.value("p::A", "at", place);
+    facts.seal();
+    return facts;
+  };
+  Timeline timeline;
+  timeline.append("r0", at("a.ds:3:1"));
+  timeline.append("r1", at("a.ds:9:4"));  // shifted below an edit
+  timeline.append("r2", at("b.ds:9:4"));  // written in another file
+  const History a = timeline.history("p::A");
+  ASSERT_EQ(a.events.size(), 2u);
+  EXPECT_EQ(a.events[0].happened, Happened::Added);
+  EXPECT_EQ(a.events[1].happened, Happened::Moved);
+  EXPECT_EQ(a.events[1].revision, "r2");
+}
+
 }  // namespace

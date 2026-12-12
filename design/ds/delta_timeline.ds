@@ -71,7 +71,8 @@ package driftcore@drift {
       text:
         The history of a key is the timeline's steps in order, each where the entity of that key was added, changed
         (its kind, its parent or the fields of every class but cosmetic, naming the fields whose text changed,
-        appeared or went), moved (only where it is written) or removed, with the step's revision. A step that does
+        appeared or went), moved (only where it is written, a place counted by its file: a shift of line or column
+        alone is no step, DS-1157) or removed, with the step's revision. A step that does
         not touch the key is not in it. It follows the key as written; across a rename or a revision it ends and
         the new key begins; following it across them is the ladder's (DS-1037), the next change. The answer says it
         was composed.
@@ -83,6 +84,7 @@ package driftcore@drift {
         method: test
         tests:
           tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AKeysHistoryNamesEachStepThatTouchedIt
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AKeysHistoryCountsAPlaceByItsFile
       }
     }
 
