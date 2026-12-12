@@ -408,6 +408,30 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-01570-1 {
+      status: draft
+      @refines SREQ-00021-1
+      title: The SVG drawing shall draw a table row that names what it stands for with that identity, as it draws a box with its own
+      text:
+        A row of a table document may name the one thing it stands for, by its id: a requirement in a table of
+        requirements, an operation in a state machine's table. The SVG draws that row, its heading and its cells, in one
+        group that carries the id as a box carries its own, so a page that lights an identity in a drawing, a
+        walkthrough's step, lights the row. A row that names nothing is drawn as before, and a document that never
+        names a row draws byte for byte as before.
+      rationale:
+        DS-921: a walkthrough step points at a row of a table and comments it. The player lights what a drawing tags
+        with an identity, and a table tagged nothing, so a step on a table could light nothing.
+      tags: render, driftcore, table, walkthrough
+      verification VER-01571-1 {
+        status: draft
+        title: An integration test draws a table whose rows name what they stand for and finds each row's heading and cells in one group carrying its id, and a row that names nothing drawn as before, outside any group
+        method: test
+        tests:
+          tests/integration/drift/core/render/test_table_row_identity.cpp::TestTableRowIdentity.ARowThatNamesWhatItStandsForIsDrawnInAGroupCarryingItsId
+          tests/integration/drift/core/render/test_table_row_identity.cpp::TestTableRowIdentity.ARowThatNamesNothingIsDrawnAsBefore
+      }
+    }
+
     requirement REQ-00849-1 {
       status: draft
       @refines SREQ-00021-1
@@ -625,9 +649,11 @@ package driftcore@drift {
 
     dataclass IrRow {
       @requirement REQ-00007-2
+      @requirement REQ-01570-1
       + label: std::string
       + title: std::string
       + owns many cells: std::vector<IrCell>
+      + id: std::string                      // what the row stands for, when it stands for one thing (DS-921)
     }
 
     dataclass IrTable {
@@ -1241,6 +1267,7 @@ package driftcore@drift {
     }
 
     class Svg {                              // the SVG drawing, with its links, tooltips and script
+      @requirement REQ-01570-1                // a table row is drawn with what it stands for (DS-921)
       @requirement REQ-00877-1
       @requirement REQ-00884-1
       @requirement REQ-00890-1                // a temporary notation or document is refused (DS-864)

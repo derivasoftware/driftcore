@@ -31,8 +31,8 @@ void declare(FactBase& f) {
 // The vote of "p::Old" against the after side, with every entity of the same key paired as anchors.
 Vote voteOf(const FactBase& before, const FactBase& after, const std::string& voter) {
   const NoHints hints;
-  const LadderSide a(before, hints);
-  const LadderSide b(after, hints);
+  const LadderSide a(before, hints, drift::core::delta::Side::Before);
+  const LadderSide b(after, hints, drift::core::delta::Side::After);
   std::vector<std::uint32_t> pairBefore(before.entities(), FactBase::none());
   std::vector<std::uint8_t> pairedAfter(after.entities(), 0);
   for (auto x : a.entities()) {

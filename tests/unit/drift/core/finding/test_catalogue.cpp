@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 #include "drift/core/finding/Catalogue.hpp"
@@ -38,6 +39,17 @@ TEST(TestCatalogue, FindingIsMadeFromTheRowOfItsCode) {
   EXPECT_EQ(a.severity, SeverityId{1});
   EXPECT_EQ(a.subject, "");
   EXPECT_EQ(catalogue.finding(Code::A, "m", Location{}, "s").subject, "s");
+}
+
+/// A finding is made binding nothing beyond its subject; the tool that reads other entities names them after
+/// (DS-1068), and the subject is not among them.
+TEST(TestCatalogue, AFindingBindsNothingBeyondItsSubjectUntilTheToolSaysWhatElseItReads) {
+  const Catalogue catalogue(rows(), sketch::severities());
+  drift::core::finding::Finding a = catalogue.finding(Code::A, "m", Location{}, "s");
+  EXPECT_TRUE(a.bound.empty());
+  a.bound = {"p::One", "q::One"};
+  EXPECT_EQ(a.subject, "s");
+  EXPECT_EQ(a.bound, (std::vector<std::string>{"p::One", "q::One"}));
 }
 
 /// The table is the catalogue's own copy: the one it was made from may go.

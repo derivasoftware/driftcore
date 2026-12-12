@@ -1,0 +1,119 @@
+#include <gtest/gtest.h>
+
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+#include <string>
+
+#include "drift/core/emit/SinkFactory.hpp"
+#include "drift/core/format/Format.hpp"
+#include "drift/core/viewer/Assets.hpp"
+#include "drift/core/viewer/SceneDescription.hpp"
+#include "drift/core/viewer/ViewerPage.hpp"
+#include "viewer/ShopScene.hpp"
+
+namespace {
+
+using drift::core::emit::SinkFactory;
+using drift::core::format::FormatOptions;
+using drift::core::format::common::Packing;
+using drift::core::testing::HashIdentities;
+using drift::core::testing::ShopScene;
+using drift::core::viewer::Assets;
+using drift::core::viewer::SceneDescription;
+using drift::core::viewer::ViewerPage;
+
+/// The text between a mark and the next quote: a pack the page carries.
+std::string packAfter(const std::string& page, const std::string& mark) {
+  const auto from = page.find(mark);
+  if (from == std::string::npos) return "";
+  const auto start = from + mark.size();
+  return page.substr(start, page.find('\'', start) - start);
+}
+
+std::string fileText(const std::string& path) {
+  std::ifstream in(path, std::ios::binary);
+  std::stringstream text;
+  text << in.rdbuf();
+  return text.str();
+}
+
+/// A tool's scene, written by the core alone, is one page that carries that scene as its description says it and
+/// the viewer's code packed (DS-1071).
+TEST(TestViewerPage, AToolsSceneIsWrittenAsOnePageThatCarriesIt) {
+  const HashIdentities identities;
+  const auto document = ShopScene::make();
+  auto sink = SinkFactory::json(false);
+  FormatOptions options{"shop <1>"};
+  const std::string page = ViewerPage(identities).write(document, options, *sink);
+  auto described = SinkFactory::json(false);
+  SceneDescription(document, identities).describe(*described);
+  EXPECT_EQ(Packing::unpack(packAfter(page, "const PACKED='")), described->result());
+  EXPECT_NE(page.find("<title>shop &lt;1&gt;"), std::string::npos);
+  EXPECT_EQ(page.find("/*SCENE*/"), std::string::npos);
+  EXPECT_NE(Packing::unpack(packAfter(page, "const VIEWER='")).find("function"), std::string::npos);
+  EXPECT_EQ(page.find("const DRAWINGS='"), std::string::npos);  // no drawings given: no walkthroughs' mode
+}
+
+/// A scene with a walkthrough, given its drawings, carries the walkthroughs' mode and the drawings packed (DS-470).
+TEST(TestViewerPage, ASceneWithAWalkthroughCarriesItsModeAndDrawings) {
+  const HashIdentities identities;
+  auto sink = SinkFactory::json(false);
+  FormatOptions options{"shop"};
+  options.drawings = {{"overview", "<svg/>"}};
+  const std::string page = ViewerPage(identities).write(ShopScene::make(), options, *sink);
+  EXPECT_EQ(Packing::unpack(packAfter(page, "const DRAWINGS='")), "{\"overview\":\"<svg/>\"}");
+  EXPECT_NE(Packing::unpack(packAfter(page, "const VIEWER='")).find(Assets::walk()), std::string::npos);
+}
+
+/// A page given what changed carries the delta's mode after every other and the overlay packed beside the scene; a
+/// page given none carries neither, and is written as it was (DS-1081).
+TEST(TestViewerPage, APageGivenADeltaCarriesItsModeAndTheOverlay) {
+  const HashIdentities identities;
+  auto plain = SinkFactory::json(false);
+  FormatOptions options{"shop"};
+  const std::string without = ViewerPage(identities).write(ShopScene::make(), options, *plain);
+  EXPECT_EQ(without.find("const DELTA='"), std::string::npos);
+  EXPECT_EQ(Packing::unpack(packAfter(without, "const VIEWER='")).find(Assets::delta()), std::string::npos);
+  auto sink = SinkFactory::json(false);
+  options.delta = "{\"marks\":[]}";
+  const std::string page = ViewerPage(identities).write(ShopScene::make(), options, *sink);
+  EXPECT_EQ(Packing::unpack(packAfter(page, "const DELTA='")), "{\"marks\":[]}");
+  const std::string code = Packing::unpack(packAfter(page, "const VIEWER='"));
+  EXPECT_NE(code.find(Assets::delta()), std::string::npos);
+  EXPECT_LT(code.find("window.DS_VIEW="), code.find(Assets::delta()));
+}
+
+/// Embedded, the page is one iframe that carries it whole.
+TEST(TestViewerPage, AnEmbeddedPageIsOneFrame) {
+  const HashIdentities identities;
+  auto sink = SinkFactory::json(false);
+  FormatOptions options{"shop", "", {}, true, 300};
+  const std::string frame = ViewerPage(identities).write(ShopScene::make(), options, *sink);
+  EXPECT_EQ(frame.rfind("<iframe title=\"shop · DriftSpec\" style=\"width:100%;height:300px", 0), 0u);
+  EXPECT_NE(frame.find("srcdoc=\"&lt;!doctype html&gt;"), std::string::npos);
+}
+
+/// The files compiled in are viewer/'s, byte for byte.
+TEST(TestViewerPage, TheCompiledInFilesAreTheViewersFiles) {
+  const std::string dir = DRIFTCORE_VIEWER_DIR;
+  EXPECT_EQ(Assets::page(), fileText(dir + "/scene.html"));
+  EXPECT_EQ(Assets::walk(), fileText(dir + "/walkplayer.js") + fileText(dir + "/walk.js"));
+  EXPECT_EQ(Assets::drawings(), fileText(dir + "/drawings.js"));
+  EXPECT_EQ(Assets::delta(), fileText(dir + "/delta.js"));
+}
+
+/// The scene the viewer's own tests read (tests/integration/viewer, DS-1097) is the shop as the core describes it,
+/// kept in the repository so they need no build: equal to what SceneDescription writes now. DRIFTCORE_WRITE_FIXTURES=1
+/// writes it anew.
+TEST(TestViewerPage, TheViewerTestsSceneIsWhatTheCoreWrites) {
+  const HashIdentities identities;
+  auto described = SinkFactory::json(false);
+  SceneDescription(ShopScene::make(), identities).describe(*described);
+  const std::string path = std::string(DRIFTCORE_SOURCE_DIR) + "/tests/fixtures/viewer/shop.scene.json";
+  const char* write = std::getenv("DRIFTCORE_WRITE_FIXTURES");
+  if (write != nullptr && std::string(write) == "1") std::ofstream(path, std::ios::binary) << described->result() << "\n";
+  EXPECT_EQ(fileText(path), described->result() + "\n");
+}
+
+}  // namespace

@@ -309,6 +309,18 @@ package driftcore@drift {
       + proposed: bool                                           // a match's: waits for a person
     }
 
+    // one version as a viewer names it: the before and after of an overlay, a tick of a timeline's strip (DS-1081)
+    dataclass Tick {
+      @requirement REQ-01483-2
+      + revision: std::string
+      + title: std::string
+      + author: std::string
+      + date: std::string
+      + counts: std::vector<std::pair<std::string, std::uint32_t>>         // by mark, in byte order
+      + perspectives: std::vector<std::pair<std::string, std::uint32_t>>   // marks by perspective
+      + breaking: bool
+    }
+
     dataclass History {
       @requirement REQ-01311-1
       + key: std::string

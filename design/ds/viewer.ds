@@ -1,0 +1,479 @@
+// LLD of the viewer in the core (drift::core::scene, drift::core::viewer; DS-1071): the scene's document a tool fills,
+// and the viewer's page written from it, with the page's files compiled in. Moved from ds without a change of
+// behaviour (Owner's decision 2026-12-11, step 7 of the delta roadmap): ds's goldens and live-session tests pass
+// unchanged through the core. The core knows no grammar of identities: the one thing of a tool the scene asks is
+// where a behaviour's identity splits into subject and scenario (IIdentities), which the tool lends.
+
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
+  requirement REQ-01315-1 {
+    tags: viewer, scene
+    status: draft
+    @refines SREQ-00021-1
+    title: The core shall write a tool's scene as the viewer's one self-contained page, the scene described inside it and the viewer's files compiled in, naming behaviours by the identities the tool lends
+    text:
+      A tool fills the scene's document (nodes with their boxes, links, diagrams, behaviours, tours, requirements,
+      verifications, rules and walkthroughs) and lends how its identities name a behaviour's subject and scenario.
+      The core describes the document as the scene's JSON, every record an array whose columns "fields" names,
+      and writes the viewer's page with that scene, the title, the reader's stylesheet and the identities it opens
+      framed on inside, the viewer's code and styles packed; a scene with a walkthrough and its drawings carries the
+      walkthroughs' mode and the drawings. Embedded, the page is one iframe that carries it whole. The page's files
+      (scene.html, walkplayer.js, walk.js, drawings.js) are compiled into the core byte for byte as viewer/ holds
+      them, and viewer/ is where a tool that serves them as files reads them.
+    rationale:
+      Owner, 2026-12-11 (via code-f3): the generic viewer goes into driftcore, so ds and dd draw through one copy;
+      ds's copy is removed once ds runs on it (DS-1072). Moved without a change of behaviour: ds's goldens are the
+      proof (REQ-00070-1, REQ-00071-2, REQ-00077-1, REQ-00092-3, REQ-00106-4, REQ-00069-2 on ds's side).
+    verification VER-01315-1 {
+      status: draft
+      @requirement REQ-01315-1
+      title: Integration tests confirm a tool's hand-made scene, named by a grammar of the tests' own, is written as one page carrying its description and the packed viewer, with the walkthroughs' mode and drawings when given, embedded as one frame, and the compiled-in files equal to viewer/'s
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.AToolsSceneIsWrittenAsOnePageThatCarriesIt
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithAWalkthroughCarriesItsModeAndDrawings
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.AnEmbeddedPageIsOneFrame
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheCompiledInFilesAreTheViewersFiles
+    }
+  }
+
+  requirement REQ-01530-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: The viewer shall read a tool's compact scene back as named records, and replay each tour by following the behaviour each call goes on into as the tool says
+    text:
+      The scene's records come as arrays whose columns the scene's fields name, nodes and behaviours named by their
+      index; the viewer reads them back as records with every index replaced by the identity it names, and reads a
+      scene of another version as it comes. A tour is a behaviour expanded: each call is a step one level below the
+      behaviour that makes it, goes on into the behaviour the tool names for it, and its answer comes back from
+      there; a call that goes on into nothing stops at its step. A named path is a tour of its own.
+    rationale:
+      DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
+      code in a viewer-js job of its own. The decoding and the tours were tested only through ds; here they are
+      tested over a scene the core writes itself, the shop, kept as a fixture equal to what SceneDescription writes.
+    verification VER-01531-1 {
+      status: draft
+      title: Integration tests confirm the viewer reads the shop the core describes back as named records and replays its checkout into the card's charge and back, and its declined path alone; the fixture equals what the core writes
+      method: test
+      tests:
+        tests/integration/viewer/scene.test.ts::its records come back named by their columns, and what an index named by its identity
+        tests/integration/viewer/scene.test.ts::a scene of another version is read as it comes
+        tests/integration/viewer/scene.test.ts::a call goes on into the behaviour the tool says, one level deeper, and its answer comes back
+        tests/integration/viewer/scene.test.ts::a call that goes on into nothing stops there, and a named path is a tour of its own
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheViewerTestsSceneIsWhatTheCoreWrites
+    }
+  }
+
+  requirement REQ-01532-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: The walkthroughs' mode shall read each walkthrough as its steps in the order written, each with its diagram by name, what it lights by identity and the behaviour it replays
+    text:
+      A scene's walkthroughs come as records like the rest; the walkthroughs' mode reads each one with its name, its
+      title and its steps in the order written, and each step with its title, its diagram by name, what it focuses,
+      lights and stands at by identity, its text, and the behaviour it replays named as the tours name it, none when
+      it replays none. A scene with no walkthrough has none to play.
+    rationale:
+      DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
+      code in a viewer-js job of its own.
+    verification VER-01533-1 {
+      status: draft
+      title: Integration tests confirm the walkthroughs' mode reads the shop's walkthrough step by step, names the behaviour a step replays as the tours do, and finds none in a scene without one
+      method: test
+      tests:
+        tests/integration/viewer/walkthroughs.test.ts::each step comes with its diagram by name and what it lights by identity, in the order written
+        tests/integration/viewer/walkthroughs.test.ts::a step that replays a behaviour names it as the tours do; one that replays none names none
+        tests/integration/viewer/walkthroughs.test.ts::a scene with no walkthrough has none to play
+    }
+  }
+
+  requirement REQ-01534-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: The core viewer's code shall decide that its map draws at rest only inheritance, every other relation kind turned on by the reader and kept for the reader
+    text:
+      The part of the core viewer that decides the relations at rest draws, at rest, what inherits and what realises and no other relation. The reader turns any relation kind
+      on or off from a list of every kind, each with a stroke of its own; the choice is kept, and a choice that
+      cannot be read is no choice. Across two boxes in structure a relation that does not inherit is drawn as the
+      boxes' dependency.
+    rationale:
+      DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
+      code in a viewer-js job of its own. This is the core viewer's code that keeps the promise; driftspec's approved
+      REQ-00335-1 is the tool's promise on the page it writes, verified there end to end only.
+    verification VER-01535-1 {
+      status: draft
+      title: Integration tests confirm the core viewer's code draws inheritance alone until a kind is turned on, keeps the reader's choice, lists every kind with a stroke of its own, and draws a relation across two boxes in structure as their dependency
+      method: test
+      tests:
+        tests/integration/viewer/relations.test.ts::inheritance alone until the reader turns a kind on
+        tests/integration/viewer/relations.test.ts::a choice is kept as the list of the kinds on, inheritance included
+        tests/integration/viewer/relations.test.ts::every relation the map can draw is in the list, each drawn in a style of its own
+        tests/integration/viewer/relations.test.ts::across two boxes in structure a relation is drawn as their dependency, unless it inherits; elsewhere as itself
+    }
+  }
+
+  requirement REQ-01536-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: A drawing shall rest the same on every page that shows it: each relation by its kind, quiet when it touches a class unless it inherits, its tips in the colour of the card they touch at three quarters of their size
+    text:
+      The script every page shows a drawing with decides from an edge's classes and the classes of the boxes at its
+      ends what kind the relation is and whether it waits to be asked: one that touches a class or a closed box does,
+      unless it inherits; one between interfaces, or with ends the drawing does not hold, stays. A tip wears the
+      colour of the kind of card it touches, a package keeping it as drawn, and is drawn at three quarters of the
+      width written, a width not written taken as 12.
+    rationale:
+      DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
+      code in a viewer-js job of its own. driftspec keeps its tests of the same over the drawings ds writes
+      (REQ-00320-1).
+    verification VER-01537-1 {
+      status: draft
+      title: Integration tests confirm the script decides each relation's kind and rest, and each tip's colour and size, from the classes a drawing carries
+      method: test
+      tests:
+        tests/integration/viewer/drawings.test.ts::each relation says its kind, and one that touches a class waits to be asked unless it inherits
+        tests/integration/viewer/drawings.test.ts::a tip wears the colour of the kind of card it touches and is drawn at three quarters of its size
+    }
+  }
+
+  requirement REQ-01538-1 {
+    tags: viewer
+    status: draft
+    @refines SREQ-00021-1
+    title: The viewer's map shall join a class to a base above it with a trunk only when no box lies in its way, and route the line round the boxes otherwise
+    text:
+      A class whose base sits above it is joined to the base by a trunk: up from the class, across at most half the
+      gap, up into the base, one triangle on the base. When a leg of that trunk would run through a box between them,
+      the line is routed round the boxes, as the map's other lines are; a box beside the trunk, or one it only
+      touches, leaves it a trunk.
+    rationale:
+      DS-1090, DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the
+      viewer's own code in a viewer-js job of its own. driftspec's draft REQ-01504-1, which stated the same rule, was
+      dropped for this one.
+    verification VER-01539-1 {
+      status: draft
+      title: Integration tests confirm the trunk over hand-placed boxes: drawn with nothing in its way, refused with a box on any of its legs, kept beside a box it only touches
+      method: test
+      tests:
+        tests/integration/viewer/trunks.test.ts::with nothing between them, the line is the trunk: up, across at most half the gap, up into the base
+        tests/integration/viewer/trunks.test.ts::a box in its way, on any of its three legs, leaves no trunk: the line is routed round the boxes
+        tests/integration/viewer/trunks.test.ts::a box beside the trunk, or one it only touches, leaves it a trunk
+    }
+  }
+
+  requirement REQ-01483-2 {
+    tags: viewer, delta
+    status: draft
+    @refines REQ-01315-1
+    title: The core shall lay what changed between two versions over the later one's scene, marking each entity and relation the change touched, and a page given it shall show those marks, what went as ghosts and what the change did
+    text:
+      A viewer::DeltaOverlay is taken from the two versions' fact bases and the delta between them (driftcore's
+      ModelDelta), with the ladder's correspondence when there is one, and a tick naming each version. Each entity
+      the change touched is marked added, changed (with its content fields), moved or removed; with the ladder, a
+      key paired with another is renamed, or revised under the lineage rule, and keys merged into one are merged,
+      each naming the keys it was, the rule and whether the pair waits for a person, instead of one gone and one
+      new. A renamed or revised entity whose kind, parent or content changed too carries those on the same mark, read
+      from its own two versions, and each key has one mark; an entity that changed and moved is changed, its parent
+      among its fields. The tool says which field holds an entity's name. A removed entity keeps its kind, parent and name from the version before. Relations added and removed,
+      findings added, changed and removed with their causes, and the histories of marked keys it is given come
+      with it; the tick after counts the marks by mark and by perspective. It is written as one JSON document,
+      keyed as the scene's nodes are, beside the scene and never inside it. The viewer's page given that document
+      (FormatOptions::delta) carries it packed and the delta's mode (viewer/delta.js) after every other mode: the
+      marked boxes and rows tinted, a box too small to read showing what changed inside, what went drawn dashed
+      under the box that held it without a place of its own, a header naming the change and its counts, and a card
+      saying what the change did and, on touching an element, its change and history. Other modes drive it through
+      window.DS_DELTA (set, clear, history.open, summary). A page given no delta is written as it was.
+    rationale:
+      Delta roadmap step 8 (DS-1081, code-f3's GO 2026-12-11). -2: a rename that also changed showed renamed only
+      (w2:p23's review of !133), and one mark per key is pinned (w2:pC's): the replay sketch's frame answered in the product, built
+      once in the core viewer. Marks are an overlay, not render IR, so drawing and delta stay apart (roadmap §3.3).
+      Ghosts dashed and without layout, a list when their parent went (code-f3). w2:p3's replay and map (DS-1082)
+      drive this mode instead of drawing a second one.
+    verification VER-01483-2 {
+      status: draft
+      @requirement REQ-01483-2
+      title: Integration tests confirm a change's overlay marks each touched entity, folds the ladder's pairs into renames, revisions and merges, keeps a removed one's kind, parent and name, counts by mark and perspective and is written as one document, and that a page carries the overlay and the delta's mode only when given one
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.EachEntityAChangeTouchedIsMarkedAndAPairIsOneEntity
+        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.ItIsWrittenAsOneDocumentWithTheHistoriesItIsGiven
+        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.ARenameThatAlsoChangedCarriesItsFieldsOnItsOneMark
+        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.APairsFieldsAreItsOwnAndAMoveThatAlsoChangedKeepsItsParent
+        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.TheNameFieldIsTheOneTheToolNamesItsEntitiesIn
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageGivenADeltaCarriesItsModeAndTheOverlay
+    }
+  }
+
+  module scene {
+    dataclass Node {
+      @requirement REQ-01315-1
+      + id: std::string                                      // the model identity; a function's signature row is the function's id + "#sig"
+      + kind: std::string                                    // package, module, interface, unit or row
+      + parent: std::string                                  // the node it is drawn inside; empty at the top
+      + label: std::string                                   // what is written in it
+      + stereotype: std::string                              // the model kind it stands for: class, dataclass, function, enum, method, attribute, operation...
+      + visibility: std::string                              // + or -
+      + requirements: std::vector<std::string>               // the requirements and constraints it is linked to
+      + full: driftcore@drift@core::layout::Box              // its place with every member drawn
+      + lean: bool = false                                   // whether it keeps a place when private members are hidden
+      + leanBox: driftcore@drift@core::layout::Box           // its place with private members hidden
+    }
+
+    dataclass Link {
+      @requirement REQ-01315-1
+      + from: std::string                                    // a node: the member row or the unit the relation starts at
+      + to: std::string                                      // a node: the member row, unit or interface it reaches
+      + kind: std::string                                    // inherits, realises, owns, shares, refs, uses or calls
+      + count: int = 0                                       // how many times the model states it
+      + multiplicity: std::string                            // owns, shares, refs: 1, 0..1 or *
+      + sequences: std::vector<std::string>                  // calls: the sequences that write the call
+    }
+
+    dataclass DiagramView {
+      @requirement REQ-01315-1
+      + name: std::string
+      + kind: std::string
+      + nodes: std::vector<std::string>
+    }
+
+    dataclass WalkStepView {
+      @requirement REQ-01315-1
+      + title: std::string
+      + diagram: std::string                                 // the shown diagram's name, as DiagramView names it
+      + behaviour: std::string                               // the behaviour a sequence step replays, X::sequence[/scenario]; "" for none
+      + focus: std::vector<std::string>                      // the identities it focuses, as its drawing names them (DS-470)
+      + highlight: std::vector<std::string>                  // the identities it highlights
+      + at: std::string                                      // the identity its callout points at; "" for none
+      + text: std::string
+    }
+
+    dataclass WalkView {
+      @requirement REQ-01315-1
+      + name: std::string
+      + title: std::string
+      + steps: std::vector<WalkStepView>
+    }
+
+    dataclass Call {
+      @requirement REQ-01315-1
+      + to: std::string                                      // the node it calls
+      + label: std::string                                   // the call as written, op(args)
+      + expands: int = -1                                    // the behaviour of the callee it goes on into, or -1
+      + result: std::string                                  // what comes back, when the sequence names it
+    }
+
+    dataclass Behaviour {
+      @requirement REQ-01315-1
+      + id: std::string                                      // the subject's node, and / scenario for a named one
+      + subject: std::string                                 // the node whose behaviour it is
+      + scenario: std::string                                // empty for the default path
+      + calls: std::vector<Call>
+    }
+
+    dataclass Tour {
+      @requirement REQ-01315-1
+      + behaviour: int = -1
+      + group: std::string                                   // interface or method
+    }
+
+    dataclass Outcome {
+      @requirement REQ-01315-1
+      + name: std::string
+      + returns: std::string                                 // what it gives back when not what the use case returns
+      + text: std::string
+    }
+
+    dataclass Requirement {
+      @requirement REQ-01315-1
+      + id: std::string
+      + kind: std::string                                    // requirement, constraint or usecase
+      + title: std::string
+      + status: std::string                                  // draft, approved, obsolete, or empty when not written
+      + text: std::string
+      + parent: std::string                                  // the requirement it refines; empty at the top
+      + scope: std::string                                   // the node it is written in; empty at the top of the workspace
+      + nodes: std::vector<std::string>                      // the nodes whose entities answer to it
+      + signature: std::string                               // a use case: its contract, name(params) -> returns
+      + outcomes: std::vector<Outcome>                       // a use case: its own outcomes
+      + binds: std::vector<std::string>                      // a use case: the requirements it is bound by
+    }
+
+    dataclass Verification {
+      @requirement REQ-01315-1
+      + id: std::string
+      + title: std::string
+      + status: std::string
+      + method: std::string                                  // test, review, analysis or inspection
+      + tests: std::vector<std::string>
+      + requirements: std::vector<std::string>
+    }
+
+    dataclass BreachView {
+      @requirement REQ-01315-1
+      + node: std::string                                    // the node of what breaks it, the first thing the rule ranges over
+      + to: std::string                                      // the node of the answer that breaks a never; empty when none is drawn
+      + bindings: std::vector<std::pair<std::string, std::string>>
+      + witness: std::vector<std::pair<std::string, std::string>>
+      + file: std::string
+      + line: int = 0
+    }
+
+    dataclass RuleView {
+      @requirement REQ-01315-1
+      + id: std::string
+      + kind: std::string                                    // rule or definition
+      + name: std::string
+      + title: std::string
+      + scope: std::string                                   // the node it is written in
+      + lines: std::vector<std::pair<std::string, std::string>> // each clause: its keyword and its text, as written
+      + requirements: std::vector<std::string>
+      + breaches: std::vector<BreachView>
+      + file: std::string
+      + line: int = 0
+      + covers: std::vector<std::string>                     // the nodes what its ranges cover lands on, each once (DS-271)
+    }
+
+    dataclass SceneDocument {
+      @requirement REQ-01315-1
+      + categories: std::vector<std::pair<std::string, std::string>> // each kind's category, for the viewer to group by (DS-427)
+      + nodes: std::vector<Node>
+      + world: driftcore@drift@core::layout::Box
+      + leanWorld: driftcore@drift@core::layout::Box
+      + links: std::vector<Link>
+      + diagrams: std::vector<DiagramView>
+      + titles: std::map<std::string, std::string>           // the title of every requirement and constraint a node links
+      + behaviours: std::vector<Behaviour>
+      + tours: std::vector<Tour>
+      + requirements: std::vector<Requirement>               // every requirement and constraint, by id
+      + verifications: std::vector<Verification>
+      + rules: std::vector<RuleView>                         // every rule and definition, with what breaks each
+      + walkthroughs: std::vector<WalkView>                  // every walkthrough, its steps in order (DS-471)
+    }
+
+    // how a tool spells a behaviour's identity: the one thing of the tool the scene asks
+    class IIdentities {
+      @requirement REQ-01315-1
+      + ~IIdentities()
+      + abstract subject(identity: std::string) -> std::string
+      + abstract scenario(identity: std::string) -> std::string
+    }
+
+    // the boxes placed and where each identity of the model lands among them
+    class Map {
+      @requirement REQ-01315-1
+      + Map(nodes: std::vector<Node>, identities: IIdentities)
+      + land(id: std::string) -> std::string
+      + has(id: std::string) -> bool
+      + parentOf(id: std::string) -> std::string
+      - refs identities_: IIdentities
+      - ids_: std::set<std::string>
+      - parent_: std::map<std::string, std::string>
+    }
+  }
+
+  module viewer {
+    // the scene, for the viewer: every record an array whose columns "fields" names
+    class SceneDescription : driftcore@drift@core::format::ADescription {
+      @requirement REQ-01315-1
+      + SceneDescription(document: driftcore@drift@core::scene::SceneDocument, identities: driftcore@drift@core::scene::IIdentities)
+      + name() -> std::string
+      - say(out_sink: driftcore@drift@core::emit::ISink) -> void
+      - node(id: std::string) -> int
+      - requirement(id: std::string) -> int
+      - behaviourOf(sequence: std::string) -> int
+      - static box(b: driftcore@drift@core::layout::Box, out_sink: driftcore@drift@core::emit::ISink) -> void
+      - static texts(texts: std::vector<std::string>, out_sink: driftcore@drift@core::emit::ISink) -> void
+      - static pairs(pairs: std::vector<std::pair<std::string, std::string>>, out_sink: driftcore@drift@core::emit::ISink) -> void
+      - refs document_: driftcore@drift@core::scene::SceneDocument
+      - refs identities_: driftcore@drift@core::scene::IIdentities
+      - nodeAt_: std::map<std::string, int>
+      - behaviourAt_: std::map<std::string, int>
+      - requirementAt_: std::map<std::string, int>
+      - landing_: driftcore@drift@core::scene::Map
+    }
+
+    // the viewer as one self-contained page with the scene inside, or that page as an iframe
+    class ViewerPage : driftcore@drift@core::format::IFormat<driftcore@drift@core::scene::SceneDocument> {
+      @requirement REQ-01315-1
+      + ViewerPage(identities: driftcore@drift@core::scene::IIdentities)
+      + name() -> std::string
+      + write(document: driftcore@drift@core::scene::SceneDocument, options: driftcore@drift@core::format::FormatOptions, out_sink: driftcore@drift@core::emit::ISink) -> std::string
+      - page(document: driftcore@drift@core::scene::SceneDocument, title: std::string, css: std::string, focus: std::vector<std::string>, drawings: std::map<std::string, std::string>, delta: std::string, out_sink: driftcore@drift@core::emit::ISink) -> std::string
+      - static frame(page: std::string, title: std::string, height: int) -> std::string
+      - refs identities_: driftcore@drift@core::scene::IIdentities
+    }
+
+    // the viewer's files, compiled in from viewer/
+    class Assets {
+      @requirement REQ-01315-1
+      @requirement REQ-01530-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01532-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01534-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01536-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01538-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      + static page() -> std::string
+      + static walk() -> std::string
+      + static drawings() -> std::string
+      + static delta() -> std::string {        // viewer/delta.js: the delta's mode (DS-1081)
+        @requirement REQ-01483-2
+      }
+    }
+
+    // what changed, laid over the later version's scene (DS-1081)
+    class DeltaOverlay {
+      @requirement REQ-01483-2
+      + static of(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase, delta: driftcore@drift@core::delta::ModelDelta, pairs: driftcore@drift@core::delta::Correspondence, from: driftcore@drift@core::delta::Tick, to: driftcore@drift@core::delta::Tick, nameField: std::string) -> DeltaOverlay
+      + history(history: driftcore@drift@core::delta::History) -> void
+      + marks() -> std::vector<Mark>
+      + links() -> std::vector<LinkMark>
+      + from() -> driftcore@drift@core::delta::Tick
+      + to() -> driftcore@drift@core::delta::Tick
+      + emit(sink: driftcore@drift@core::emit::ISink) -> void
+      + static perspectiveName(perspective: driftcore@drift@core::facts::Perspective) -> std::string
+      - static entity(facts: driftcore@drift@core::facts::FactBase, key: std::string, mark: std::string, nameField: std::string) -> Mark
+      - static fieldsChanged(before: driftcore@drift@core::facts::FactBase, beforeKey: std::string, after: driftcore@drift@core::facts::FactBase, afterKey: std::string, pairs: driftcore@drift@core::delta::Correspondence, nameField: std::string) -> std::vector<std::string>
+      - static tick(sink: driftcore@drift@core::emit::ISink, tick: driftcore@drift@core::delta::Tick) -> void
+      - static findings(sink: driftcore@drift@core::emit::ISink, findings: std::vector<driftcore@drift@core::delta::FindingChange>) -> void
+      - static words(sink: driftcore@drift@core::emit::ISink, words: std::vector<std::string>) -> void
+      - static happenedName(happened: driftcore@drift@core::delta::Happened) -> std::string
+      - count() -> void
+      - owns from_: driftcore@drift@core::delta::Tick
+      - owns to_: driftcore@drift@core::delta::Tick
+      - owns many marks_: std::vector<Mark>
+      - owns many links_: std::vector<LinkMark>
+      - owns many findingsAdded_: std::vector<driftcore@drift@core::delta::FindingChange>
+      - owns many findingsChanged_: std::vector<driftcore@drift@core::delta::FindingChange>
+      - owns many findingsRemoved_: std::vector<driftcore@drift@core::delta::FindingChange>
+      - owns many histories_: std::map<std::string, driftcore@drift@core::delta::History>
+    }
+
+    // what a change did to one entity
+    dataclass Mark {
+      @requirement REQ-01483-2
+      + key: std::string
+      + mark: std::string                      // added, changed, moved, renamed, revised, merged, removed
+      + kind: std::string
+      + perspective: std::string
+      + parent: std::string
+      + name: std::string
+      + fields: std::vector<std::string>
+      + was: std::vector<std::string>
+      + rule: std::string
+      + proposed: bool
+    }
+
+    // a relation a change added or removed
+    dataclass LinkMark {
+      @requirement REQ-01483-2
+      + from: std::string
+      + kind: std::string
+      + to: std::string
+      + mark: std::string
+    }
+  }
+  }
+}

@@ -50,7 +50,7 @@ class TestLadderSide : public ::testing::Test {
 
 /// Entities and keyed children are walked by key, ordered children in the order written, never by row (REQ-01475-1).
 TEST_F(TestLadderSide, WalksEntitiesAndKeyedChildrenByKeyAndStepsAsWritten) {
-  const LadderSide side(facts, hints);
+  const LadderSide side(facts, hints, drift::core::delta::Side::Before);
   std::vector<std::string> keys;
   for (auto row : side.entities()) keys.emplace_back(side.key(row));
   EXPECT_EQ(keys, (std::vector<std::string>{"p", "p::A", "p::B", "p::s", "p::s::0", "p::s::1"}));
@@ -72,8 +72,8 @@ TEST_F(TestLadderSide, WalksEntitiesAndKeyedChildrenByKeyAndStepsAsWritten) {
 TEST_F(TestLadderSide, ContentLeavesOutTheKeyAndProseAndWeightCountsWhatStates) {
   FactBase renamed;
   write(renamed, "p::Z");
-  const LadderSide a(facts, hints);
-  const LadderSide b(renamed, hints);
+  const LadderSide a(facts, hints, drift::core::delta::Side::Before);
+  const LadderSide b(renamed, hints, drift::core::delta::Side::After);
   EXPECT_EQ(a.content(a.rowOf("p::A")), b.content(b.rowOf("p::Z")));
   EXPECT_NE(a.content(a.rowOf("p::A")), a.content(a.rowOf("p::B")));
   EXPECT_EQ(a.weight(a.rowOf("p::A")), 1u);                  // stereotype; doc is prose
@@ -92,13 +92,13 @@ TEST_F(TestLadderSide, AStepsSignatureLeavesOutItsPosition) {
   moved.entity("s::1", "message", "s");
   moved.value("s::1", "text", "same");
   moved.seal();
-  const LadderSide side(moved, hints);
+  const LadderSide side(moved, hints, drift::core::delta::Side::Before);
   EXPECT_EQ(side.signature(side.rowOf("s::0")), side.signature(side.rowOf("s::1")));
 }
 
 /// Neighbours are the relations both ways and containment, sorted, each once (REQ-01473-1).
 TEST_F(TestLadderSide, ListsRelationsBothWaysAndContainmentSorted) {
-  const LadderSide side(facts, hints);
+  const LadderSide side(facts, hints, drift::core::delta::Side::Before);
   const auto a = side.rowOf("p::A");
   std::vector<Neighbour> nbs(side.neighboursBegin(a), side.neighboursEnd(a));
   ASSERT_EQ(nbs.size(), 2u);

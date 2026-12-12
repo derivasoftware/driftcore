@@ -13,13 +13,15 @@ include:
       - /templates/argos-gate.yml
 
 variables:
-  # The runners share one host: a compile takes at most two processes unless a job says more.
+  # The runners share one host: a compile takes at most two processes unless a job says more, or the runner
+  # does: RUNNER_JOBS, set in a runner's config.toml where it has cores to spare, wins (DS-1114).
   CMAKE_BUILD_PARALLEL_LEVEL: "2"
   # driftcore's version ({"version": "x.y.z"}), which CMake reads too (DS-498). Branch mode, ci-templates'
   # default: each merge request bumps it once, and version-bump checks that it did.
   VERSION_MANIFEST: version.json
-  # prueba's version whose instruction counter the tests' costs use (.prueba below, DDEV-1655)
-  PRUEBA_VERSION: "0.0.58"
+  # prueba's version whose instruction counter the tests' costs use (.prueba below, DDEV-1655); from 0.0.62 it counts
+  # on a hybrid processor, one counter per kind of core, summed, and says why where the kernel opens none (DS-1123)
+  PRUEBA_VERSION: "0.0.62"
   # The execution evidence: cpp-evidence builds driftcore for evidence from outside, runs every test once and
   # hands the reach record to the gate, which requires it. With it argos counts driftcore's code as
   # driftcore's own, verified by driftcore's tests; DriftSpec, which takes driftcore as a library, no longer
@@ -75,10 +77,37 @@ variables:
 
 cpp-test:
   extends: [.on-mr, .ccache]
+  # after the written order, each test binary in 50 fresh processes, each in a shuffled order of its own (ci-templates'
+  # .cpp-shuffle-tests, DS-1116): an order-dependent defect like driftdomain's DS-1113 passes the written order; 50
+  # seeds caught that one in 20 of 20 runs. A failure prints the command that repeats its order.
+  # test_benchmarks_runs counts what the benchmarks take: it runs in the written order only.
+  variables:
+    # cpp.yml's list of test binaries, declared: a pattern that matches none fails the job, where the default only
+    # warns, so a renamed or unbuilt suite cannot pass green with no test run (DS-1128)
+    TEST_BINARIES: "test_*"
+    SHUFFLE_SEEDS: "50"
+    SHUFFLE_SKIP: "^test_benchmarks_runs$"
   # the build reads PRUEBA_INCLUDE_DIR from the environment: before_script runs in the script's shell
   before_script:
     - !reference [.ccache, before_script]
     - !reference [.prueba, script]
+
+# The viewer's own code (DS-1097): the parts of viewer/ that decide, run by vitest over scenes the core writes, kept as
+# fixtures the C++ tests hold equal to what SceneDescription writes. cpp-test runs each gtest binary, not ctest, so the
+# viewer's tests need a job of their own, as in driftspec; they need the checkout and node only, no build.
+viewer-js:
+  extends: [.on-mr]
+  stage: test
+  needs: []
+  script:
+    - node --version
+    - npm ci --no-audit --no-fund
+    - ROOT="$CI_PROJECT_DIR" npx vitest run tests/integration/viewer --reporter=default
+      --reporter=junit --outputFile.junit=viewer.junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: viewer.junit.xml
 
 # driftcore built for the browser, as driftspec builds it (DS-1069): Emscripten's standard library is libc++, which
 # does not pull in by the way what libstdc++ does (<iterator> for std::back_inserter broke driftspec's wasm build twice
@@ -112,6 +141,20 @@ wasm-syntax:
       em++ --version | head -1
       emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DDRIFTCORE_BUILD_TESTS=OFF > /dev/null
       python3 tools/wasm_syntax.py build-wasm --jobs 2
+
+# The live session's Python (DS-1071), run with a tool of the tests' own: standard library only, so the runner's python3
+# is all it needs. ds's own live tests run it again through ds, in driftspec's pipeline.
+python-live:
+  stage: test
+  rules:
+    - if: $ARGOS_ON_DEMAND
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - python3 -m unittest discover -s tests/unit/drift_core/live -v
+    - python3 -m unittest discover -s tests/integration/drift_core/live -v
+    - python3 -m unittest discover -s tools -p "test_*.py" -v  # the tools' own readings: memory_coverage, wasm_syntax (DS-1136)
 
 # The evidence build (ci-templates' cpp-evidence): instrumented from outside by argos-test-gtest's helper, at
 # -O2 with a fixed profile path (DDEV-1564 and DDEV-1565, since 0.0.29), every test run once on its own, the
@@ -260,8 +303,9 @@ memory-checked:
     - cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_MEMORY_TESTING=ON
       -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
       -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
-    - cmake --build build-memory
-    - ctest --test-dir build-memory -LE benchmark --output-on-failure --output-junit memory-checked-$COMPILER.junit.xml
+    - echo "compile processes = ${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}} (RUNNER_JOBS=${RUNNER_JOBS:-unset})"
+    - cmake --build build-memory --parallel "${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}}"
+    - ctest --test-dir build-memory -LE "^(benchmark|js)$" --output-on-failure --output-junit memory-checked-$COMPILER.junit.xml
 
 # every test under ThreadSanitizer: exec's thread pool and parseAll, which run units on threads, and memory's workers,
 # phases and many readers (no seam: its counters are for single-threaded tests)
@@ -270,8 +314,9 @@ memory-tsan:
   script:
     - cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=RelWithDebInfo -DDRIFTCORE_MEMORY_CHECKS=ON
       -DCMAKE_CXX_FLAGS="-fsanitize=thread" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
-    - cmake --build build-memory
-    - setarch "$(uname -m)" -R ctest --test-dir build-memory -LE benchmark --output-on-failure
+    - echo "compile processes = ${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}} (RUNNER_JOBS=${RUNNER_JOBS:-unset})"
+    - cmake --build build-memory --parallel "${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}}"
+    - setarch "$(uname -m)" -R ctest --test-dir build-memory -LE "^(benchmark|js)$" --output-on-failure
       --output-junit memory-tsan.junit.xml
 
 # valgrind memcheck over the same tests, the property drivers at a smaller count (memcheck is 20-50x slower)
@@ -297,7 +342,8 @@ memory-memcheck:
       fi
       valgrind --version
     - cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_MEMORY_TESTING=ON
-    - cmake --build build-memory
+    - echo "compile processes = ${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}} (RUNNER_JOBS=${RUNNER_JOBS:-unset})"
+    - cmake --build build-memory --parallel "${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}}"
     - |
       set -eu
       for t in $(ctest --test-dir build-memory -N -L memory -LE benchmark | sed -n 's/.*Test *#[0-9]*: //p'); do
@@ -313,7 +359,8 @@ memory-coverage:
     - CC=clang CXX=clang++ cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_MEMORY_TESTING=ON
       -DDRIFTCORE_MEMORY_COVERAGE=ON -DCMAKE_CXX_FLAGS="-fprofile-instr-generate -fcoverage-mapping"
       -DCMAKE_EXE_LINKER_FLAGS="-fprofile-instr-generate"
-    - cmake --build build-memory
+    - echo "compile processes = ${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}} (RUNNER_JOBS=${RUNNER_JOBS:-unset})"
+    - cmake --build build-memory --parallel "${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}}"
     - python3 tools/memory_coverage.py build-memory
 
 # the libFuzzer targets: each kept seed replayed once, then 60 s from the seeds (the memory module's property drivers,
@@ -325,7 +372,8 @@ memory-fuzz:
     - !reference [.memory-llvm, script]
     - CC=clang CXX=clang++ cmake -S . -B build-memory -DCMAKE_BUILD_TYPE=Debug -DDRIFTCORE_FUZZ=ON
       -DDRIFTCORE_BUILD_TESTS=ON
-    - cmake --build build-memory --target fuzz_region fuzz_arena fuzz_column fuzz_strings fuzz_csr fuzz_bitset
+    - echo "compile processes = ${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}} (RUNNER_JOBS=${RUNNER_JOBS:-unset})"
+    - cmake --build build-memory --parallel "${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}}" --target fuzz_region fuzz_arena fuzz_column fuzz_strings fuzz_csr fuzz_bitset
       fuzz_sketch fuzz_ir
     - ctest --test-dir build-memory -R '_corpus$' --no-tests=error --output-on-failure
     - |
