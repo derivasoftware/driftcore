@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdlib>
+#include <iterator>
 #include <map>
 #include <random>
 #include <set>
@@ -10,6 +11,7 @@
 #include <tuple>
 #include <vector>
 
+#include "drift/core/layout/Band.hpp"
 #include "drift/core/layout/JogDraft.hpp"
 #include "drift/core/layout/LegSpan.hpp"
 #include "drift/core/layout/Point.hpp"
@@ -18,6 +20,7 @@
 
 namespace {
 
+using drift::core::layout::Band;
 using drift::core::layout::JogDraft;
 using drift::core::layout::LegSpan;
 using drift::core::layout::Point;
