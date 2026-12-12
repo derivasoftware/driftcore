@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include "drift/core/delta/Happened.hpp"
@@ -424,6 +426,28 @@ TEST(TestTimeline, ABoxesLivesMatchEveryVersionWrittenWhole) {
   ASSERT_EQ(boxes.boxes(), 2u);  // shop, and Cart that became Basket
   EXPECT_EQ(boxes.key(1), "shop::Basket");
   EXPECT_TRUE(boxes.aliveAt(1, 0) && boxes.aliveAt(1, 1));
+}
+
+/// A box renamed twice under the ladder says what it was and at which step: each earlier key with the step that
+/// renamed it, written as `was` in the record, and a box never renamed writes no `was` (DS-1082).
+TEST(TestTimeline, ARenamedBoxSaysWhatItWasAndWhen) {
+  const LineageHints hints;
+  const auto executor = drift::core::exec::ExecutorFactory::of(1);
+  const Ladder ladder(*executor, hints);
+  Timeline timeline(ladder);
+  timeline.append("r0", revised("shop::REQ-00004-1", "The cart shall total", "draft", "shop::Cart"));
+  timeline.append("r1", revised("shop::REQ-00004-1", "The cart shall total", "draft", "shop::Basket"));
+  timeline.append("r2", revised("shop::REQ-00004-1", "The cart shall total", "draft", "shop::Trolley"));
+  const auto lives = timeline.lives({"package", "class"});
+  ASSERT_EQ(lives.boxes(), 2u);
+  EXPECT_EQ(lives.key(1), "shop::Trolley");
+  EXPECT_EQ(lives.was(1), (std::vector<std::pair<std::uint32_t, std::string_view>>{{1, "shop::Cart"}, {2, "shop::Basket"}}));
+  EXPECT_TRUE(lives.was(0).empty());
+  drift::core::emit::JsonSink sink(false);
+  lives.write(sink);
+  const std::string json = sink.result();
+  EXPECT_NE(json.find(R"("parent":0,"was":[[1,"shop::Cart"],[2,"shop::Basket"]],"weight")"), std::string::npos) << json;
+  EXPECT_NE(json.find(R"({"key":"shop","kind":"package","life":[[0,3]],"parent":-1,"weight")"), std::string::npos) << json;
 }
 
 }  // namespace

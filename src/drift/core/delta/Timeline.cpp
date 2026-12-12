@@ -161,6 +161,7 @@ Lives Timeline::lives(const std::vector<std::string>& boxKinds) const {
   Lives out;
   std::vector<std::uint32_t> keyOf, kindOf, parentKey;              // a box's last key, kind and parent's key, as ids
   std::vector<std::vector<std::pair<std::uint32_t, std::uint32_t>>> life;
+  std::vector<std::vector<std::pair<std::uint32_t, std::uint32_t>>> renamed;  // per box: (step, the key before), as ids
   std::vector<std::uint8_t> open;                                    // its last span runs on
   std::unordered_map<std::uint32_t, std::uint32_t> boxOf;           // a key, as an id, to its box, for good
   std::unordered_map<std::uint32_t, Entity> alive;                  // the version at the step walked
@@ -199,6 +200,7 @@ Lives Timeline::lives(const std::vector<std::string>& boxKinds) const {
       pairedTo.insert(to);
       if (const std::uint32_t box = boxAt(from); box != none()) {
         boxOf[to] = box;
+        if (keyOf[box] != to) renamed[box].emplace_back(step, keyOf[box]);
         keyOf[box] = to;
         touch(box, Happened::Matched);
       }
@@ -235,6 +237,7 @@ Lives Timeline::lives(const std::vector<std::string>& boxKinds) const {
             kindOf.push_back(entity.kind);
             parentKey.push_back(none());
             life.emplace_back();
+            renamed.emplace_back();
             open.push_back(0);
           }
           keyOf[box] = key;
@@ -296,6 +299,11 @@ Lives Timeline::lives(const std::vector<std::string>& boxKinds) const {
       out.spanTo_.push_back(span.second == none() ? steps() : span.second);
     }
     out.spanEnd_.push_back(static_cast<std::uint32_t>(out.spanFrom_.size()));
+    for (const auto& rename : renamed[box]) {
+      out.wasStep_.push_back(rename.first);
+      out.wasKey_.emplace_back(names_.view(rename.second));
+    }
+    out.wasEnd_.push_back(static_cast<std::uint32_t>(out.wasStep_.size()));
   }
   return out;
 }

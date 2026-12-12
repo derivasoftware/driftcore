@@ -173,6 +173,7 @@ TEST(TestTimeline, LivesKeepOneBoxAcrossTheLaddersRename) {
   EXPECT_EQ(lives.key(0), "Basket");
   EXPECT_EQ(lives.spans(0), (std::vector<std::pair<std::uint32_t, std::uint32_t>>{{0, 2}}));
   EXPECT_EQ(lives.touched(1), (std::vector<std::pair<std::uint32_t, Happened>>{{0, Happened::Matched}}));
+  EXPECT_EQ(lives.was(0), (std::vector<std::pair<std::uint32_t, std::string_view>>{{1, "Cart"}}));
 }
 
 TEST(TestTimeline, LivesOfAKindNoVersionHoldsAreEmpty) {

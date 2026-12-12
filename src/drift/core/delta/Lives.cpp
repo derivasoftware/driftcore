@@ -35,6 +35,11 @@ void Lives::write(drift::core::emit::ISink& out_sink) const {
     for (const auto& span : spans(box)) out_sink.beginList().integer(span.first).integer(span.second).endList();
     out_sink.endList();
     out_sink.field("parent").integer(parent_[box] == none() ? -1 : static_cast<std::int64_t>(parent_[box]));
+    if (const auto renamed = was(box); !renamed.empty()) {  // only a renamed box says what it was: [step, key before]
+      out_sink.field("was").beginList();
+      for (const auto& rename : renamed) out_sink.beginList().integer(rename.first).value(rename.second).endList();
+      out_sink.endList();
+    }
     out_sink.field("weight").integer(weight_[box]);
     out_sink.endRecord();
   }
@@ -51,6 +56,12 @@ void Lives::write(drift::core::emit::ISink& out_sink) const {
   }
   out_sink.endList();
   out_sink.endRecord();
+}
+
+std::vector<std::pair<std::uint32_t, std::string_view>> Lives::was(std::uint32_t box) const {
+  std::vector<std::pair<std::uint32_t, std::string_view>> out;
+  for (std::uint32_t at = box == 0 ? 0 : wasEnd_.at(box - 1); at < wasEnd_.at(box); ++at) out.emplace_back(wasStep_[at], wasKey_[at]);
+  return out;
 }
 
 int Lives::strength(Happened happened) noexcept {
