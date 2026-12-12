@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <map>
 #include <set>
+#include <utility>
 #include <vector>
 
 #include "drift/core/layout/Band.hpp"
@@ -50,15 +51,16 @@ class SecondJog {
   /// 2 clears two thirds of them for +2.9% crossings; 3 buys 11 more for 18 crossings. No drawing gets taller at any.
   static constexpr int kCap = 2;
 
-  /// reroute's work: of the columns `xs`, or with none given of freeColumns.
+  /// reroute's work: of the columns `xs`, or with none given of columnsIn over freeRuns.
   bool weigh(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
              std::multimap<int, LegSpan>& legs, const std::vector<int>* xs) const;
-  /// The columns reroute weighs for an edge from top down to bottom, round by the gaps upper and lower, in increasing
-  /// order: of the columns no box shuts, the ends of every free run of them and either side of each of `turns`, the
-  /// columns where a term of the weighing (another edge's leg or jog, or the run's bend) turns. They hold the column a
-  /// scan of every column picks (DS-1101).
-  std::vector<int> freeColumns(int f, int t, Point top, Point bottom, const Band& upper, const Band& lower,
-                               const std::vector<int>& turns) const;
+  /// The runs of columns no box shuts for an edge from top down to bottom, round by the gaps upper and lower, in
+  /// increasing order: per column, blocks says the same (DS-1101).
+  std::vector<std::pair<int, int>> freeRuns(int f, int t, Point top, Point bottom, const Band& upper, const Band& lower) const;
+  /// The columns reroute weighs, in increasing order: the ends of every free run and, inside them, either side of each
+  /// of `turns`, the columns where a term of the weighing (another edge's leg or jog, or the run's bend) turns. They
+  /// hold the column a scan of every column picks (DS-1101).
+  static std::vector<int> columnsIn(const std::vector<std::pair<int, int>>& pieces, const std::vector<int>& turns);
   /// Whether a box other than f, t and the frames overlaps x0..x1 over y0..y1, with `pad` of air round it.
   bool blocks(int f, int t, int x0, int x1, int y0, int y1, int pad) const;
   /// How many legs of edges other than `edge` run within air of x over (y0, y1).
