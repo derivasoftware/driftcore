@@ -59,42 +59,76 @@ bool SecondJog::passes(int f, int t, const std::vector<Point>& pts, const std::v
   return false;
 }
 
-std::vector<int> SecondJog::columns(const std::multimap<int, LegSpan>& legs, const std::vector<JogDraft>& jogs, int aX,
-                                     int bX) const {
-  // where each term of reroute's weighing turns true or false, as x grows (the first column of the new value):
-  //   blocks(x, x, .., pad 1)        r.x - 1 <= x <= r.x + r.w + 1        r.x - 1, r.x + r.w + 2
-  //   blocks(aX..x or x..bX, .., -1)  r.x + 1 <= max, min <= r.x + r.w - 1  r.x + 1, r.x + r.w, and aX, aX + 1, bX, bX + 1
-  //   beside(x)                       key in [x - air + 1, x + air - 1]     key - air + 1, key + air
-  //   cost, a flat piece aX..x        key in (min, max)                     key, key + 1
-  //   cost, the upright piece at x    min(fromX, toX) < x < max             min + 1, max
-  //   the run |x - aX| + |x - bX|     bends at aX and bX
-  // A box's or a leg's terms not met over y only add columns, and the range's ends bound it all.
-  std::vector<int> bounds{minX_ - 2, maxX_ + 3, aX, aX + 1, bX, bX + 1};
-  for (const Rect& r : routing_.boxes)
-    for (const int b : {r.x - 1, r.x + 1, r.x + r.w, r.x + r.w + 2}) bounds.push_back(b);
-  for (const auto& leg : legs)
-    for (const int b : {leg.first - air_ + 1, leg.first, leg.first + 1, leg.first + air_}) bounds.push_back(b);
-  for (const JogDraft& j : jogs) {
-    bounds.push_back(std::min(j.fromX, j.toX) + 1);
-    bounds.push_back(std::max(j.fromX, j.toX));
+std::vector<int> SecondJog::freeColumns(int f, int t, Point top, Point bottom, const Band& upper, const Band& lower,
+                                         const std::multimap<int, LegSpan>& legs, const std::vector<JogDraft>& jogs) const {
+  // the columns no box shuts, from one pass over the boxes; per column, blocks says the same (DS-1101: asking blocks of
+  // every column took a drawing of a hundred classes 4 times its instruction budget)
+  int lo = minX_ - 2, hi = maxX_ + 2;
+  std::vector<std::pair<int, int>> shut;  // what blocks(x, x, upper.top, lower.bottom, 1) says of a box: r.x - 1 <= x <= r.x + r.w + 1
+  for (int k = 0; k < static_cast<int>(routing_.boxes.size()); ++k) {
+    const Rect& r = routing_.boxes[k];
+    if (k == f || k == t || !leaf_[k] || r.w == 0) continue;
+    // blocks(at..x, g, -1), at the end's column: r.x + 1 <= max(at, x) && min(at, x) <= r.x + r.w - 1
+    for (const auto& [at, g] : {std::make_pair(top.x, upper), std::make_pair(bottom.x, lower)}) {
+      if (!(r.y < g.bottom && g.top < r.y + r.h)) continue;
+      const int from = r.x + 1, to = r.x + r.w - 1;
+      if (from <= at && at <= to) return {};  // the box stands over the end's column: every column is shut
+      if (at < from) hi = std::min(hi, from - 1);  // at <= to too: shut from `from` rightwards
+      if (at > to) lo = std::max(lo, to + 1);      // at >= from too: shut up to `to`
+    }
+    if (r.y < lower.bottom && upper.top < r.y + r.h) shut.push_back({r.x - 1, r.x + r.w + 1});
   }
+  std::sort(shut.begin(), shut.end());
+  std::vector<std::pair<int, int>> pieces;  // the free runs of columns in lo..hi
+  int x = lo;
+  for (const auto& [s0, s1] : shut) {
+    if (x > hi) break;
+    if (s0 > x) pieces.push_back({x, std::min(s0 - 1, hi)});
+    x = std::max(x, s1 + 1);
+  }
+  if (x <= hi) pieces.push_back({x, hi});
+  // where the rest of the weighing turns, as x grows (the first column of the new value):
+  //   beside(x)                     key in [x - air + 1, x + air - 1]   key - air + 1, key + air
+  //   cost, a flat piece at..x      key in (min, max)                   key, key + 1
+  //   cost, the upright piece at x  min(fromX, toX) < x < max           min + 1, max
+  //   the run |x - top.x| + |x - bottom.x| bends at top.x and bottom.x
+  // Between two of these, in a free run, a column's weight is the same but for its run, least at an end of the stretch
+  // or at a bend; so these, either side, and the runs' ends hold the column a scan of every column picks.
+  std::vector<int> marks;
+  const auto mark = [&marks](int b) {
+    marks.push_back(b - 1);
+    marks.push_back(b);
+  };
+  for (const int b : {top.x, top.x + 1, bottom.x, bottom.x + 1}) mark(b);
+  for (auto it = legs.lower_bound(lo - air_); it != legs.end() && it->first <= hi + air_ + 1; ++it)
+    for (const int b : {it->first - air_ + 1, it->first, it->first + 1, it->first + air_}) mark(b);
+  for (const JogDraft& j : jogs) {
+    mark(std::min(j.fromX, j.toX) + 1);
+    mark(std::max(j.fromX, j.toX));
+  }
+  std::sort(marks.begin(), marks.end());
   std::vector<int> out;
-  out.reserve(2 * bounds.size());
-  for (const int b : bounds)
-    for (const int x : {b - 1, b})  // a piece's last column, the next piece's first
-      if (minX_ - 2 <= x && x <= maxX_ + 2) out.push_back(x);
-  std::sort(out.begin(), out.end());
-  out.erase(std::unique(out.begin(), out.end()), out.end());
+  for (const auto& [p0, p1] : pieces) {
+    out.push_back(p0);
+    for (auto it = std::upper_bound(marks.begin(), marks.end(), p0); it != marks.end() && *it < p1; ++it)
+      if (out.back() != *it) out.push_back(*it);
+    if (p1 != p0) out.push_back(p1);
+  }
   return out;
 }
 
 bool SecondJog::reroute(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
                         std::multimap<int, LegSpan>& legs) const {
-  return reroute(edge, f, t, a, b, pts, jogs, legs, columns(legs, jogs, a.x, b.x));
+  return weigh(edge, f, t, a, b, pts, jogs, legs, nullptr);
 }
 
 bool SecondJog::reroute(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
                         std::multimap<int, LegSpan>& legs, const std::vector<int>& xs) const {
+  return weigh(edge, f, t, a, b, pts, jogs, legs, &xs);
+}
+
+bool SecondJog::weigh(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
+                      std::multimap<int, LegSpan>& legs, const std::vector<int>* xs) const {
   const bool downwards = a.y <= b.y;
   const Point top = downwards ? a : b;
   const Point bottom = downwards ? b : a;
@@ -129,9 +163,13 @@ bool SecondJog::reroute(std::size_t edge, int f, int t, Point a, Point b, std::v
   };
   int bestX = 0, bestCross = 0, bestRun = 0;
   bool found = false;
-  for (const int x : xs) {
-    if (blocks(f, t, x, x, upper.top, lower->bottom, 1) || beside(legs, edge, x, upper.top, lower->bottom) > 0) continue;
-    if (blocks(f, t, top.x, x, upper.top, upper.bottom, -1) || blocks(f, t, x, bottom.x, lower->top, lower->bottom, -1)) continue;
+  // given columns are weighed one by one, each asked of blocks; else only the free columns where a weight can change
+  const std::vector<int> mine = xs ? std::vector<int>{} : freeColumns(f, t, top, bottom, upper, *lower, legs, jogs);
+  for (const int x : xs ? *xs : mine) {
+    if (xs && (blocks(f, t, x, x, upper.top, lower->bottom, 1) || blocks(f, t, top.x, x, upper.top, upper.bottom, -1) ||
+               blocks(f, t, x, bottom.x, lower->top, lower->bottom, -1)))
+      continue;
+    if (beside(legs, edge, x, upper.top, lower->bottom) > 0) continue;
     const int c = cost({{false, top.x, top.x, top.y, upper.top}, {true, top.x, x, upper.top, upper.bottom},
                         {false, x, x, upper.bottom, lower->top}, {true, x, bottom.x, lower->top, lower->bottom},
                         {false, bottom.x, bottom.x, lower->bottom, bottom.y}});

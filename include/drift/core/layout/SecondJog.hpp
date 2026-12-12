@@ -6,6 +6,7 @@
 #include <set>
 #include <vector>
 
+#include "drift/core/layout/Band.hpp"
 #include "drift/core/layout/JogDraft.hpp"
 #include "drift/core/layout/LegSpan.hpp"
 #include "drift/core/layout/Point.hpp"
@@ -32,15 +33,10 @@ class SecondJog {
   /// jogs and its legs are rewritten. False, and nothing changed, when no gap or free column serves.
   bool reroute(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
                std::multimap<int, LegSpan>& legs) const;
-  /// The same, weighing only the columns `xs`, in increasing order: reroute weighs columns(), a test every column.
+  /// The same, weighing the columns `xs` in increasing order, each asked of blocks one by one: what reroute weighed
+  /// before DS-1101's free columns, kept for a test to check reroute picks what it picked.
   bool reroute(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
                std::multimap<int, LegSpan>& legs, const std::vector<int>& xs) const;
-
-  /// The columns reroute weighs for an edge from column aX to column bX, in increasing order: on either side of every
-  /// column where a box, another edge's leg or jog, or the run's bend can change a column's weight. Between two of them
-  /// a column is free or not and crosses the same legs and jogs; only its run changes, |x - aX| + |x - bX|, which is
-  /// least at a piece's end or at aX or bX. So these hold the column a scan of every column picks (DS-1101).
-  std::vector<int> columns(const std::multimap<int, LegSpan>& legs, const std::vector<JogDraft>& jogs, int aX, int bX) const;
 
   /// Of the rerouted edges, those whose second jog adds more than kCap crossings with the other edges: `single` are
   /// all the routes with the one jog, `twice` with the second, both with their rows set.
@@ -54,6 +50,15 @@ class SecondJog {
   /// 2 clears two thirds of them for +2.9% crossings; 3 buys 11 more for 18 crossings. No drawing gets taller at any.
   static constexpr int kCap = 2;
 
+  /// reroute's work: of the columns `xs`, or with none given of freeColumns.
+  bool weigh(std::size_t edge, int f, int t, Point a, Point b, std::vector<Point>& pts, std::vector<JogDraft>& jogs,
+             std::multimap<int, LegSpan>& legs, const std::vector<int>* xs) const;
+  /// The columns reroute weighs for an edge from top down to bottom, round by the gaps upper and lower, in increasing
+  /// order: of the columns no box shuts, those on either side of where another edge's leg or jog, or the run's bend,
+  /// can change a column's weight, and the ends of every free run of them. They hold the column a scan of every column
+  /// picks (DS-1101).
+  std::vector<int> freeColumns(int f, int t, Point top, Point bottom, const Band& upper, const Band& lower,
+                               const std::multimap<int, LegSpan>& legs, const std::vector<JogDraft>& jogs) const;
   /// Whether a box other than f, t and the frames overlaps x0..x1 over y0..y1, with `pad` of air round it.
   bool blocks(int f, int t, int x0, int x1, int y0, int y1, int pad) const;
   /// How many legs of edges other than `edge` run within air of x over (y0, y1).

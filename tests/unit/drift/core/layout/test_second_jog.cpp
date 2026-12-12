@@ -97,14 +97,13 @@ Outcome outcome(bool took, const std::vector<Point>& pts, const std::vector<JogD
   return o;
 }
 
-/// The columns reroute weighs hold the one a scan of every column picks (DS-1101: weighing every column cost a drawing
-/// of a hundred classes 8 times its instruction budget). Generated layouts: rows of boxes, now and then a frame, an
+/// The free columns reroute weighs hold the one a scan of every column, each asked of blocks, picks (DS-1101: that
+/// scan cost a drawing of a hundred classes 8 times its instruction budget). Generated layouts: rows of boxes, now and then a frame, an
 /// edge down or up between two rows, other edges' legs and jogs about it; the oracle is reroute given every column.
-TEST(TestSecondJog, TheColumnsItWeighsPickTheColumnAScanOfEveryColumnPicks) {
+TEST(TestSecondJog, TheFreeColumnsItWeighsPickTheColumnAScanOfEveryColumnPicks) {
   std::mt19937 rng(1101);
   const auto any = [&rng](int lo, int hi) { return std::uniform_int_distribution<int>(lo, hi)(rng); };
   int took = 0;
-  std::size_t weighed = 0, every = 0;
   for (int layout = 0; layout < 400; ++layout) {
     Routing r;
     std::vector<std::vector<int>> rows(any(3, 5));
@@ -152,11 +151,8 @@ TEST(TestSecondJog, TheColumnsItWeighsPickTheColumnAScanOfEveryColumnPicks) {
     const bool t2 = second.reroute(0, f, t, a, b, pts2, jogs2, legs2, all);
     ASSERT_EQ(outcome(t1, pts1, jogs1, legs1), outcome(t2, pts2, jogs2, legs2)) << "layout " << layout;
     took += t1;
-    weighed += second.columns(legs, jogs, a.x, b.x).size();
-    every += all.size();
   }
   EXPECT_GT(took, 100) << "too few layouts rerouted to say much";
-  EXPECT_LT(weighed * 2, every) << "the columns weighed are not fewer than every column";
 }
 
 /// The crossings costly counted before DS-1101 sped it up, kept here as they were: every segment of one route against
