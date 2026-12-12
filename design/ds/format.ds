@@ -94,6 +94,7 @@ package driftcore@drift {
       + embed: bool
       + height: int
       + drawings: std::map<std::string, std::string>   // the cards a page carries, by name (DS-470)
+      + delta: std::string                             // what changed, a viewer::DeltaOverlay as JSON (DS-1081)
     }
 
     // THE EXTENSION POINT of the writers: IFormat<D>, D the document a writer writes; each names its document in its

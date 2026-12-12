@@ -66,6 +66,24 @@ TEST(TestViewerPage, ASceneWithAWalkthroughCarriesItsModeAndDrawings) {
   EXPECT_NE(Packing::unpack(packAfter(page, "const VIEWER='")).find(Assets::walk()), std::string::npos);
 }
 
+/// A page given what changed carries the delta's mode after every other and the overlay packed beside the scene; a
+/// page given none carries neither, and is written as it was (DS-1081).
+TEST(TestViewerPage, APageGivenADeltaCarriesItsModeAndTheOverlay) {
+  const HashIdentities identities;
+  auto plain = SinkFactory::json(false);
+  FormatOptions options{"shop"};
+  const std::string without = ViewerPage(identities).write(ShopScene::make(), options, *plain);
+  EXPECT_EQ(without.find("const DELTA='"), std::string::npos);
+  EXPECT_EQ(Packing::unpack(packAfter(without, "const VIEWER='")).find(Assets::delta()), std::string::npos);
+  auto sink = SinkFactory::json(false);
+  options.delta = "{\"marks\":[]}";
+  const std::string page = ViewerPage(identities).write(ShopScene::make(), options, *sink);
+  EXPECT_EQ(Packing::unpack(packAfter(page, "const DELTA='")), "{\"marks\":[]}");
+  const std::string code = Packing::unpack(packAfter(page, "const VIEWER='"));
+  EXPECT_NE(code.find(Assets::delta()), std::string::npos);
+  EXPECT_LT(code.find("window.DS_VIEW="), code.find(Assets::delta()));
+}
+
 /// Embedded, the page is one iframe that carries it whole.
 TEST(TestViewerPage, AnEmbeddedPageIsOneFrame) {
   const HashIdentities identities;
@@ -82,6 +100,7 @@ TEST(TestViewerPage, TheCompiledInFilesAreTheViewersFiles) {
   EXPECT_EQ(Assets::page(), fileText(dir + "/scene.html"));
   EXPECT_EQ(Assets::walk(), fileText(dir + "/walkplayer.js") + fileText(dir + "/walk.js"));
   EXPECT_EQ(Assets::drawings(), fileText(dir + "/drawings.js"));
+  EXPECT_EQ(Assets::delta(), fileText(dir + "/delta.js"));
 }
 
 /// The scene the viewer's own tests read (tests/integration/viewer, DS-1097) is the shop as the core describes it,
