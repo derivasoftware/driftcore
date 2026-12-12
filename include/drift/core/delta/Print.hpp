@@ -46,7 +46,10 @@ class Print {
   /// A finding's bound keys as one text, each key after its length and a colon, so a key may hold any byte (w2:pC,
   /// !114's review); split reads them back.
   static void append(std::string& out_joined, std::string_view key);
-  static std::vector<std::string> split(std::string_view joined);
+  static std::vector<std::string> split(std::string_view text);
+  /// A finding's bound keys as one text, sorted and each once: a set, so the same keys written in another order, or
+  /// carried through the ladder's pairs to names that sort otherwise, are the same finding (DS-1068).
+  static std::string joined(std::vector<std::string_view> keys);
   static ModelDelta between(const Print& before, const Print& after, const Correspondence* correspondence);
   /// The findings of both, compared by code, subject and bound keys in the joint id space, into the delta's lists.
   static void findingsBetween(std::vector<Finding> was, std::vector<Finding> is, drift::core::memory::Strings& joint,

@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <random>
@@ -11,6 +12,7 @@
 #include "drift/core/delta/Correspondence.hpp"
 #include "drift/core/delta/Ladder.hpp"
 #include "drift/core/delta/NoHints.hpp"
+#include "drift/core/delta/Side.hpp"
 #include "drift/core/emit/SinkFactory.hpp"
 #include "drift/core/exec/ExecutorFactory.hpp"
 #include "drift/core/facts/FactBase.hpp"
@@ -362,6 +364,44 @@ TEST(TestLadder, LineageAndRelatedKindsComeFromTheToolsHints) {
   const NoHints none;
   c = match(a, b, none);
   EXPECT_EQ(c.afterOf("REQ-00004-1"), std::nullopt);
+}
+
+// Hints that name a key as each version does, and note each ask with its side: the step at a place is "scan" in the
+// version before and "weigh" in the one after, as a step put in front moves the one there (DS-1089).
+class SideHints : public PathHints {
+ public:
+  mutable std::vector<std::tuple<drift::core::delta::Side, std::string, std::string>> asked;
+  std::string name(drift::core::delta::Side side, std::string_view key, std::string_view kind) const override {
+    const std::string named = key == "shop::checkout::0" ? (side == drift::core::delta::Side::Before ? "scan" : "weigh")
+                                                         : PathHints::name(key, kind);
+    asked.emplace_back(side, std::string(key), named);
+    return named;
+  }
+  using PathHints::name;
+};
+
+/// The ladder asks the tool a key's name of the version the key is in: a key both versions hold is named as each names
+/// it, the version before never reading the after's name (DS-1089, the review of driftspec !678).
+TEST(TestLadder, TheToolIsAskedAKeysNameOfTheVersionItIsIn) {
+  FactBase a;
+  shop(a);
+  a.seal();
+  FactBase b;
+  shop(b);
+  b.seal();
+  const SideHints hints;
+  match(a, b, hints);
+  std::vector<std::tuple<drift::core::delta::Side, std::string, std::string>> zero;
+  for (const auto& ask : hints.asked)
+    if (std::get<1>(ask) == "shop::checkout::0") zero.push_back(ask);
+  ASSERT_EQ(zero.size(), 2u);  // once for each version
+  std::sort(zero.begin(), zero.end());
+  EXPECT_EQ(zero[0], std::make_tuple(drift::core::delta::Side::Before, std::string("shop::checkout::0"), std::string("scan")));
+  EXPECT_EQ(zero[1], std::make_tuple(drift::core::delta::Side::After, std::string("shop::checkout::0"), std::string("weigh")));
+  std::size_t before = 0, after = 0;
+  for (const auto& ask : hints.asked) (std::get<0>(ask) == drift::core::delta::Side::Before ? before : after) += 1;
+  EXPECT_EQ(before, a.entities());  // each key of each version asked once, of its own version
+  EXPECT_EQ(after, b.entities());
 }
 
 // A larger model, written in the order the shuffle gives: packages, classes with members, relations between them.

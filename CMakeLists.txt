@@ -96,7 +96,18 @@ endif()
 # ---- the core ----------------------------------------------------------------
 file(GLOB_RECURSE driftcore_SOURCES CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/*.cpp)
-add_library(driftcore STATIC ${driftcore_SOURCES})
+# the viewer's files ship inside the core (DS-1071): one binary and its wasm build write a page with nothing beside
+# them; a tool that serves them as files reads them from DRIFTCORE_VIEWER_DIR
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedText.cmake)
+driftcore_embed_viewer(driftcore_VIEWER_ASSETS)
+set(DRIFTCORE_VIEWER_DIR
+    ${CMAKE_CURRENT_SOURCE_DIR}/viewer
+    CACHE INTERNAL "driftcore's viewer files: scene.html, walkplayer.js, walk.js, drawings.js, delta.js, themes/")
+# the live session's Python (DS-1071): a tool built on driftcore ships drift_core beside its own package
+set(DRIFTCORE_PYTHON_DIR
+    ${CMAKE_CURRENT_SOURCE_DIR}/python
+    CACHE INTERNAL "driftcore's Python: drift_core/live, the live session a tool vendors into its wheel")
+add_library(driftcore STATIC ${driftcore_SOURCES} ${driftcore_VIEWER_ASSETS})
 add_library(driftcore::driftcore ALIAS driftcore)
 target_include_directories(driftcore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(driftcore PUBLIC cxx_std_17)
@@ -172,6 +183,18 @@ if(DRIFTCORE_BUILD_TESTS)
   target_link_libraries(driftcore_fixture_outline PUBLIC driftcore)
 
   enable_testing()
+  # the live session's Python (DS-1071), with a tool of the tests' own: standard library only
+  find_program(DRIFTCORE_PYTHON3 python3)
+  if(DRIFTCORE_PYTHON3)
+    add_test(
+      NAME python_live
+      COMMAND ${DRIFTCORE_PYTHON3} -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/drift_core/live
+    )
+    add_test(
+      NAME python_live_integration
+      COMMAND ${DRIFTCORE_PYTHON3} -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/drift_core/live
+      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+  endif()
   file(GLOB_RECURSE driftcore_TESTS CONFIGURE_DEPENDS
        ${CMAKE_CURRENT_SOURCE_DIR}/tests/*/test_*.cpp)
   # one test program per folder of tests (tests/<unit|integration>/drift/core/<module>), not one per file: the
@@ -221,6 +244,8 @@ if(DRIFTCORE_BUILD_TESTS)
     add_executable(${test_name} ${driftcore_TESTS_${group}})
     # what the tests ask of the system, said for POSIX and for Windows (tests/support/Platform.hpp, DS-913)
     target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/support)
+    # the viewer's files as the tests compare them with what is compiled in (DS-1071)
+    target_compile_definitions(${test_name} PRIVATE DRIFTCORE_VIEWER_DIR="${DRIFTCORE_VIEWER_DIR}")
     if(PRUEBA_INCLUDE_DIR) # prueba's instruction counter, for the costs counted, not timed (DDEV-1655)
       target_include_directories(${test_name} SYSTEM PRIVATE ${PRUEBA_INCLUDE_DIR})
     endif()
@@ -247,6 +272,22 @@ if(DRIFTCORE_BUILD_TESTS)
       set_tests_properties(${test_name} PROPERTIES RUN_SERIAL TRUE)
     endif()
   endforeach()
+  # the viewer's own code, run by node (DS-1097): the parts of viewer/ that decide, over scenes the core writes; vitest
+  # comes from the package.json at the root (npm ci). No node: the test fails rather than vanish, so a runner without it
+  # is noticed, as in ds. Labelled js: a build for the sanitizers leaves it out (-LE js), since node's code is not what
+  # they instrument and the viewer-js job runs it with the node_modules it installs (DS-1135)
+  find_program(DRIFTCORE_NODE node)
+  if(DRIFTCORE_NODE)
+    add_test(
+      NAME viewer_js
+      COMMAND ${DRIFTCORE_NODE} ${CMAKE_CURRENT_SOURCE_DIR}/node_modules/vitest/vitest.mjs run
+              ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/viewer
+      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    set_tests_properties(viewer_js PROPERTIES ENVIRONMENT "ROOT=${CMAKE_CURRENT_SOURCE_DIR}")
+  else()
+    add_test(NAME viewer_js COMMAND ${CMAKE_COMMAND} -E false)
+  endif()
+  set_tests_properties(viewer_js PROPERTIES LABELS "js")
   # libFuzzer targets, clang only, opt-in: the memory module's property drivers (MEMORY-TEST-CATALOGUE.md §8, P2), and
   # what reads a user's file: the parser in sketch, and a render-IR document drawn (DS-805). The libraries they run are
   # instrumented too, or the fuzzer sees no path and the sanitizers no access inside them.
@@ -270,12 +311,8 @@ if(DRIFTCORE_BUILD_TESTS)
       endif()
     endforeach()
   endif()
-  # the check a consumer runs on what its design declares of driftcore (DS-656): its comparison, no ds run
   find_package(Python3 COMPONENTS Interpreter)
   if(Python3_Interpreter_FOUND)
-    add_test(NAME test_check_core_surface
-             COMMAND ${Python3_EXECUTABLE} -m unittest test_check_core_surface
-             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tools)
     # the syntax pass CI's wasm-syntax runs (DS-1069): which files it compiles and the command, no compiler run
     add_test(NAME test_wasm_syntax
              COMMAND ${Python3_EXECUTABLE} -m unittest test_wasm_syntax

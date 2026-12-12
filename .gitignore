@@ -3,3 +3,7 @@ build/
 CMakeUserPresets.json
 dist/
 __pycache__/
+
+# the viewer tests' vitest (DS-1097): npm ci installs it; a link to it is a file, so both patterns
+node_modules/
+/node_modules
