@@ -27,6 +27,34 @@ package driftcore@drift {
     @requirement REQ-00213-2                 // whoever places reaches the engines through their interfaces (DS-392)
     @requirement REQ-00321-1                 // an edge that orders no layer is placed and routed anyway (DS-525)
     @requirement REQ-00346-1                 // the kids of a frame's lanes layered as one graph, a column a lane (DS-664)
+    @requirement REQ-01500-1                 // jogs that do not overlap share a row of the gap they turn in (DS-352)
+    requirement REQ-01500-1 {
+      tags: layout, render
+      status: draft
+      @refines REQ-00210-2
+      title: The layered engine shall put the jogs of one gap that do not overlap on a shared row, in the packing its spacing names
+      text:
+        An edge that turns between two layers runs across the gap on a row of its own jogs. Jogs whose spans keep at
+        least a lane (and at least two units) between them share a row, and the gap grows by the rows they take.
+        The spacing names the packing: per direction, the default, keeps the jogs heading left above those heading
+        right, each in the order in which their legs do not cross; fewest rows packs them left edge first into the
+        fewest rows. The positioner sizes a gap with the same packing over spans as wide as the router may draw
+        them, so the router never finds it short of rows. A layout without lanes, and a jog that goes under a row or
+        across a container, keeps its route.
+      rationale:
+        DS-352 (Owner, 2026-12-11): a row per turning edge made dense drawings tall. On driftspec's 285 drawings,
+        per direction makes 83 shorter (15,844 to 15,727 cells) and takes crossings in the gaps from 2,457 to 474;
+        fewest rows makes 101 shorter (to 15,558) and raises them to 2,661. On the 400-node synthetic, fewest rows
+        takes the height from 21,874 to 7,852, per direction to 20,916. Both stay selectable while the Owner picks.
+      verification VER-01501-1 {
+        status: draft
+        title: Integration tests confirm the layered engine draws jogs on shared rows and no two jogs of a row over each other in either packing, and fewest rows is never taller
+        method: test
+        tests:
+          tests/integration/drift/core/layout/test_shared_jog_rows.cpp::TestSharedJogRows.NoTwoJogsOnOneRowOverlapInEitherPacking
+          tests/integration/drift/core/layout/test_shared_jog_rows.cpp::TestSharedJogRows.JogsShareRowsAndTheFewestRowsAreNeverTaller
+      }
+    }
     requirement REQ-00882-1 {
       status: approved
       @refines SREQ-00021-1
@@ -521,6 +549,7 @@ package driftcore@drift {
     class Positioner {
       @requirement REQ-00210-2
       @requirement REQ-00346-1
+      @requirement REQ-01500-1
       - owns spacing_: Spacing
       - lanes_: bool
       + Positioner(spacing: Spacing, lanes: bool)
@@ -542,6 +571,7 @@ package driftcore@drift {
     class OrthogonalRouter : IRouter {
       @requirement REQ-00210-2
       @requirement REQ-00321-1
+      @requirement REQ-01500-1
       - owns spacing_: Spacing
       + OrthogonalRouter(spacing: Spacing)
       + route(routing: Routing) -> std::map<std::size_t, Route>
@@ -676,11 +706,36 @@ package driftcore@drift {
       + channel: int                          // the width a long edge runs down; a container is never narrower than eight
       + gapX: int
       + gapY: int
-      + lane: int                             // one row per edge that turns between two layers
+      + lane: int                             // one row of jogs between two layers; jogs that do not overlap share one
       + lanePad: int
       + containerPad: int
       + containerLabelH: int
       + aspect: double
+      + jogPacking: JogPacking                // how the jogs of a gap share rows (DS-352)
+    }
+
+    // how the jogs of one gap share rows (DS-352): per direction, those heading left above those heading right with
+    // their legs uncrossed (the default); or left edge first, into the fewest rows
+    enum JogPacking {
+      @requirement REQ-01500-1
+      PerDirection, FewestRows
+    }
+
+    dataclass JogRun {                       // a jog from its upper end's x to its lower end's, and its span
+      @requirement REQ-01500-1
+      + upper: int
+      + lower: int
+      + left: int
+      + right: int
+    }
+
+    class JogRows {                          // the rows the jogs of one gap take: those that do not overlap share one
+      @requirement REQ-01500-1
+      + static pack(spans: std::vector<std::pair<int, int>>, air: int) -> std::vector<int>
+      + static count(spans: std::vector<std::pair<int, int>>, air: int) -> int
+      + static directed(runs: std::vector<JogRun>, air: int) -> std::vector<int>
+      + static countDirected(runs: std::vector<JogRun>, air: int) -> int
+      + static air(lane: int) -> int
     }
 
     // the scene's engine (DS-389): a frame is fixed, fills shelves or is a tree, and a graph can hold its shelves to
