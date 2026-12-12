@@ -154,6 +154,7 @@ python-live:
   script:
     - python3 -m unittest discover -s tests/unit/drift_core/live -v
     - python3 -m unittest discover -s tests/integration/drift_core/live -v
+    - python3 -m unittest discover -s tools -p "test_*.py" -v  # the tools' own readings: memory_coverage, wasm_syntax (DS-1136)
 
 # The evidence build (ci-templates' cpp-evidence): instrumented from outside by argos-test-gtest's helper, at
 # -O2 with a fixed profile path (DDEV-1564 and DDEV-1565, since 0.0.29), every test run once on its own, the
