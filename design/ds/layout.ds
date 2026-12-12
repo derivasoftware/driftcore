@@ -28,6 +28,36 @@ package driftcore@drift {
     @requirement REQ-00321-1                 // an edge that orders no layer is placed and routed anyway (DS-525)
     @requirement REQ-00346-1                 // the kids of a frame's lanes layered as one graph, a column a lane (DS-664)
     @requirement REQ-01500-1                 // jogs that do not overlap share a row of the gap they turn in (DS-352)
+    @requirement REQ-01502-1                 // an edge between containers jogs where it passes the fewest boxes (DS-1086)
+    requirement REQ-01502-1 {
+      tags: layout, render
+      status: draft
+      @refines REQ-00210-2
+      title: The layered engine shall put the jog of an edge between containers in the gap between its ends where its legs and its jog pass the fewest boxes, without laying a leg along another edge's
+      text:
+        An edge between two containers, or between adjacent layers, with no waypoints turns once: down from its upper
+        end to a row of a gap, across, and down to its lower end. Of the gaps between its two ends, it turns in the
+        one where its two legs and its jog pass the fewest boxes, its own ends and the frames round them aside; in the
+        gap under its upper end when none passes fewer. A gap whose legs would run closer than a lane (and at least
+        two units) beside more of other edges' legs than the gap under its upper end does is not taken: two lines
+        so close read as one. An edge into a container no longer drops through the boxes above its lower end when a
+        gap below them leaves its legs clear.
+      rationale:
+        DS-1086 (code-f3, 2026-12-11), a follow-up of DS-352. On main, 147 of the 167 boxes an edge is drawn through in
+        driftspec's drawings were crossed by an edge's last leg: it turned in the gap between the containers and
+        dropped through what lay above its target. With this, driftspec's drawings go from 169 to 139 boxes crossed
+        (19 drawings change, none taller) and the 200-graph sweep from 740 to 617. Without the guard on legs beside
+        other edges' it was 612, and CL_Python laid two legs 3 and 4 units along others' (w2:p23); with it, the
+        golden drawings have no such pair B does not have. The rest need a second jog, down a free column: a single
+        jog crosses a box in every gap there.
+      verification VER-01503-1 {
+        status: draft
+        title: An integration test confirms an edge from one container into another jogs below the box above its end instead of dropping through it
+        method: test
+        tests:
+          tests/integration/drift/core/layout/test_edges_between_containers.cpp::TestEdgesBetweenContainers.AnEdgeIntoAContainerJogsBelowTheBoxAboveItsEndInsteadOfDroppingThroughIt
+      }
+    }
     requirement REQ-01500-1 {
       tags: layout, render
       status: draft
@@ -572,10 +602,12 @@ package driftcore@drift {
       @requirement REQ-00210-2
       @requirement REQ-00321-1
       @requirement REQ-01500-1
+      @requirement REQ-01502-1
       - owns spacing_: Spacing
       + OrthogonalRouter(spacing: Spacing)
       + route(routing: Routing) -> std::map<std::size_t, Route>
       + lanes() -> bool
+      - static crossed(routing: Routing, f: int, t: int, top: Point, bottom: Point, jogTop: int, jogBottom: int) -> int   // the boxes an edge passes jogging in a band (DS-1086)
       - static blocked(boxes: std::vector<Rect>, f: int, t: int) -> bool   // another box between two of one row (DS-525)
     }
 

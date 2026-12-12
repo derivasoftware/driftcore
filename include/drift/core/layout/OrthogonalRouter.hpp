@@ -2,6 +2,7 @@
 #define DRIFTCORE_LAYOUT_ORTHOGONALROUTER_HPP
 
 #include "drift/core/layout/IRouter.hpp"
+#include "drift/core/layout/Point.hpp"
 #include "drift/core/layout/Spacing.hpp"
 
 namespace drift {
@@ -20,6 +21,9 @@ class OrthogonalRouter : public IRouter {
  private:
   /// Whether a box other than f and t sits between them in one row (DS-525): an edge that orders no layer between
   /// them then goes round underneath.
+  /// How many boxes an edge from top to bottom passes when it jogs in the band [jogTop, jogBottom]: its two legs and
+  /// its jog, the boxes at its ends f and t and the frames round them aside (DS-1086).
+  static int crossed(const Routing& routing, int f, int t, Point top, Point bottom, int jogTop, int jogBottom);
   static bool blocked(const std::vector<Rect>& boxes, int f, int t);
 
   Spacing spacing_;
