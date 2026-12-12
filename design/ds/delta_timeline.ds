@@ -71,7 +71,8 @@ package driftcore@drift {
       text:
         The history of a key is the timeline's steps in order, each where the entity of that key was added, changed
         (its kind, its parent or the fields of every class but cosmetic, naming the fields whose text changed,
-        appeared or went), moved (only where it is written) or removed, with the step's revision. A step that does
+        appeared or went), moved (only where it is written, a place counted by its file: a shift of line or column
+        alone is no step, DS-1157) or removed, with the step's revision. A step that does
         not touch the key is not in it. It follows the key as written; across a rename or a revision it ends and
         the new key begins; following it across them is the ladder's (DS-1037), the next change. The answer says it
         was composed.
@@ -83,6 +84,7 @@ package driftcore@drift {
         method: test
         tests:
           tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AKeysHistoryNamesEachStepThatTouchedIt
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AKeysHistoryCountsAPlaceByItsFile
       }
     }
 
@@ -310,6 +312,12 @@ package driftcore@drift {
       @constraint CST-01313-1
       + static intern(out_names: driftcore@drift@core::memory::Strings, text: std::string_view, place: bool) -> std::uint32_t
       + static text(names: driftcore@drift@core::memory::Strings, id: std::uint32_t, out_buffer: std::string) -> std::string_view
+      + static file(text: std::string_view) -> std::string_view {   // a place's path, any other text whole (DS-1157)
+        @requirement REQ-01406-2
+      }
+      + static sameFile(names: driftcore@drift@core::memory::Strings, a: std::uint32_t, b: std::uint32_t) -> bool {   // two held places by their paths (DS-1157)
+        @requirement REQ-01311-1
+      }
       - static split(text: std::string_view, out_path: std::string_view, out_rest: std::string_view) -> bool
       - static digits(text: std::string_view) -> bool
       - kEscaped: char = 1                            // a text that began with a mark, held after one more

@@ -9,6 +9,7 @@
 
 #include "drift/core/delta/FieldHash.hpp"
 #include "drift/core/delta/FindingCauses.hpp"
+#include "drift/core/delta/PlaceText.hpp"
 #include "drift/core/facts/Frame.hpp"
 
 namespace drift {
@@ -29,6 +30,13 @@ Print::Print(const facts::FactBase& facts)
     if (id == none) return FieldHash::text("");
     if (!hashed[id]) textHash[id] = FieldHash::text(names_.view(id)), hashed[id] = true;
     return textHash[id];
+  };
+  std::vector<std::uint64_t> fileHash(names_.size());  // a cosmetic text's file, hashed once (DS-1157)
+  std::vector<bool> fileHashed(names_.size(), false);
+  const auto fileHashOf = [&](NameId id) {
+    if (id == none) return FieldHash::text("");
+    if (!fileHashed[id]) fileHash[id] = FieldHash::text(PlaceText::file(names_.view(id))), fileHashed[id] = true;
+    return fileHash[id];
   };
   std::vector<bool> fieldCosmetic(facts.fields());
   for (std::uint32_t f = 0; f < facts.fields(); ++f) fieldCosmetic[f] = facts.classOf(f) == facts::FieldClass::Cosmetic;
@@ -52,7 +60,9 @@ Print::Print(const facts::FactBase& facts)
     for (const auto& [name, field, text] : fields) {
       const std::uint64_t textHash = hashOf(text);
       std::uint64_t& chain = fieldCosmetic[field] ? cosmetic : content;
-      chain = FieldHash::mix(FieldHash::mix(chain, hashOf(facts.fieldNameId(field))), textHash);
+      // a place counts by its file: one that only shifts line or column is not moved (DS-1157)
+      const std::uint64_t said = fieldCosmetic[field] ? fileHashOf(text) : textHash;
+      chain = FieldHash::mix(FieldHash::mix(chain, hashOf(facts.fieldNameId(field))), said);
       if (!fieldCosmetic[field]) fieldName_.push_back(facts.fieldNameId(field)), fieldHash_.push_back(textHash);
     }
     content_.push_back(FieldHash::mix(content, hashOf(parent_.back())));

@@ -52,8 +52,9 @@ package driftcore@drift {
         the later version is added, one only in the earlier removed. One whose content changed, its fields of every
         class but cosmetic, its kind or its parent, is changed, with the names of the fields whose text changed,
         appeared or went, and kind or parent named when those changed. One whose content is the same and whose
-        cosmetic fields, where it is written, changed is moved; one whose content and place both changed is listed
-        as changed only. Relations are compared as counted multisets of their kind, ends and qualifier, each kept
+        cosmetic fields, where it is written, changed is moved; a cosmetic value in the place format
+        (file:line:column) counts by its file, so one that only shifts line or column is not moved (DS-1157); one
+        whose content and place both changed is listed as changed only. Relations are compared as counted multisets of their kind, ends and qualifier, each kept
         with its derived mark; findings as REQ-01481-1 says, by what they are, without their place, each with its
         cause (REQ-01480-2). Every list is in byte order of its keys, so
         two versions give one delta whatever order their facts were written in. The delta tells whether anything
@@ -73,6 +74,7 @@ package driftcore@drift {
         method: test
         tests:
           tests/integration/drift/core/delta/test_model_deltas.cpp::TestModelDeltas.TwoVersionsGiveWhatChangedBetweenThem
+          tests/integration/drift/core/delta/test_model_deltas.cpp::TestModelDeltas.APlaceCountsByItsFileNotItsLineOrColumn
           tests/integration/drift/core/delta/test_model_deltas.cpp::TestModelDeltas.AVersionComparedWithItselfHoldsNoChange
       }
     }
