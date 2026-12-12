@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -27,7 +29,7 @@ using drift::core::facts::Perspective;
 
 DeltaOverlay DeltaOverlay::of(const FactBase& before, const FactBase& after, const drift::core::delta::ModelDelta& delta,
                               const drift::core::delta::Correspondence* pairs, drift::core::delta::Tick from,
-                              drift::core::delta::Tick to) {
+                              drift::core::delta::Tick to, const std::string& nameField) {
   DeltaOverlay out;
   out.from_ = std::move(from);
   out.to_ = std::move(to);
@@ -37,7 +39,8 @@ DeltaOverlay DeltaOverlay::of(const FactBase& before, const FactBase& after, con
     // a key the ladder paired with another reads as one entity renamed, not one gone and one new
     for (const Pair& p : pairs->pairs()) {
       if (p.before == p.after) continue;
-      Mark m = entity(after, p.after, p.rule == Rule::Lineage ? "revised" : "renamed");
+      Mark m = entity(after, p.after, p.rule == Rule::Lineage ? "revised" : "renamed", nameField);
+      m.fields = fieldsChanged(before, p.before, after, p.after, *pairs, nameField);  // renamed and changed: both on its one mark
       m.was = {p.before};
       m.rule = std::string(p.ruleName());
       m.proposed = p.proposed;
@@ -47,7 +50,7 @@ DeltaOverlay DeltaOverlay::of(const FactBase& before, const FactBase& after, con
     }
     for (const auto& merge : pairs->merges()) {
       for (const std::string& key : merge.after) {
-        Mark m = entity(after, key, "merged");
+        Mark m = entity(after, key, "merged", nameField);
         m.was = merge.before;
         m.rule = std::string(merge.ruleName());
         m.proposed = merge.proposed;
@@ -57,16 +60,38 @@ DeltaOverlay DeltaOverlay::of(const FactBase& before, const FactBase& after, con
       for (const std::string& key : merge.before) removed.erase(key);
     }
   }
-  for (const std::string& key : added) out.marks_.push_back(entity(after, key, "added"));
+  // one mark per key. A key the ladder paired or merged into keeps its pair's mark and fields: what Print says of that
+  // key compares whatever held it before (two keys swapping), not the entity it now is. A key that changed and moved
+  // is changed, its parent one of its fields
+  std::map<std::string, std::size_t> marked;
+  for (std::size_t i = 0; i < out.marks_.size(); ++i) marked.emplace(out.marks_[i].key, i);
+  const std::size_t paired = out.marks_.size();
+  const auto mark = [&](Mark m) {
+    const auto at = marked.find(m.key);
+    if (at == marked.end()) {
+      marked.emplace(m.key, out.marks_.size());
+      out.marks_.push_back(std::move(m));
+      return;
+    }
+    if (at->second < paired) return;
+    std::vector<std::string>& fields = out.marks_[at->second].fields;
+    for (std::string& f : m.fields)
+      if (std::find(fields.begin(), fields.end(), f) == fields.end()) fields.push_back(std::move(f));
+    std::sort(fields.begin(), fields.end());
+  };
+  for (const std::string& key : added) mark(entity(after, key, "added", nameField));
   for (const auto& change : delta.changed) {
-    Mark m = entity(after, change.key, "changed");
+    Mark m = entity(after, change.key, "changed", nameField);
     m.fields = change.fields;
-    out.marks_.push_back(std::move(m));
+    mark(std::move(m));
   }
-  for (const std::string& key : delta.moved) out.marks_.push_back(entity(after, key, "moved"));
-  for (const std::string& key : removed) out.marks_.push_back(entity(before, key, "removed"));
-  std::sort(out.marks_.begin(), out.marks_.end(),
-            [](const Mark& a, const Mark& b) { return std::tie(a.key, a.mark) < std::tie(b.key, b.mark); });
+  for (const std::string& key : delta.moved) {
+    Mark m = entity(after, key, "moved", nameField);
+    if (marked.count(key)) m.fields = {"parent"};  // changed and moved: changed, and its parent changed too
+    mark(std::move(m));
+  }
+  for (const std::string& key : removed) mark(entity(before, key, "removed", nameField));
+  std::sort(out.marks_.begin(), out.marks_.end(), [](const Mark& a, const Mark& b) { return a.key < b.key; });
   for (const auto& [list, word] : {std::pair{&delta.relationsAdded, "added"}, std::pair{&delta.relationsRemoved, "removed"}})
     for (const RelationChange& r : *list) out.links_.push_back({r.from, r.kind, r.to, word});
   std::sort(out.links_.begin(), out.links_.end(), [](const LinkMark& a, const LinkMark& b) {
@@ -86,7 +111,7 @@ void DeltaOverlay::history(drift::core::delta::History history) {
 
 // an entity as the version holding it says: its kind, perspective, parent and name; a key it holds no more keeps only
 // its key and mark
-Mark DeltaOverlay::entity(const FactBase& facts, const std::string& key, const std::string& mark) {
+Mark DeltaOverlay::entity(const FactBase& facts, const std::string& key, const std::string& mark, const std::string& nameField) {
   Mark m;
   m.key = key;
   m.mark = mark;
@@ -96,8 +121,44 @@ Mark DeltaOverlay::entity(const FactBase& facts, const std::string& key, const s
   m.kind = std::string(facts.kindName(kind));
   m.perspective = perspectiveName(facts.perspectiveOf(kind));
   m.parent = std::string(facts.parentKey(row));
-  if (const auto name = facts.valueOf(row, "name")) m.name = std::string(*name);
+  if (const auto name = facts.valueOf(row, nameField)) m.name = std::string(*name);
   return m;
+}
+
+// what differs between a key in the version before and its pair in the version after, as Print reads an entity: its
+// kind, its parent (followed through the pairs, so a parent renamed with it is the same parent) and its content
+// fields (every field but the cosmetic ones); its name, the field the tool names it in, is the rename itself, so it is
+// not one of them
+std::vector<std::string> DeltaOverlay::fieldsChanged(const FactBase& before, const std::string& beforeKey, const FactBase& after,
+                                                     const std::string& afterKey, const drift::core::delta::Correspondence& pairs,
+                                                     const std::string& nameField) {
+  const std::uint32_t was = before.entityOf(beforeKey);
+  const std::uint32_t is = after.entityOf(afterKey);
+  if (was == FactBase::none() || is == FactBase::none()) return {};
+  std::vector<std::string> out;
+  if (before.kindName(before.kindOf(was)) != after.kindName(after.kindOf(is))) out.push_back("kind");
+  const std::string_view parentWas = before.parentKey(was);
+  const auto parentNow = parentWas.empty() ? std::optional<std::string_view>{} : pairs.followed(parentWas);
+  if (after.parentKey(is) != parentNow.value_or(parentWas)) out.push_back("parent");
+  const auto content = [&nameField](const FactBase& facts, std::uint32_t row) {
+    std::map<std::string, std::string> out;
+    for (const auto& [field, text] : facts.values(row))
+      if (facts.classOf(field) != drift::core::facts::FieldClass::Cosmetic && facts.fieldName(field) != nameField)
+        out[std::string(facts.fieldName(field))] = std::string(text);
+    return out;
+  };
+  const std::map<std::string, std::string> a = content(before, was);
+  const std::map<std::string, std::string> b = content(after, is);
+  std::set<std::string> names;
+  for (const auto& [name, text] : a) names.insert(name);
+  for (const auto& [name, text] : b) names.insert(name);
+  for (const std::string& name : names) {
+    const auto x = a.find(name);
+    const auto y = b.find(name);
+    if (x == a.end() || y == b.end() || x->second != y->second) out.push_back(name);
+  }
+  std::sort(out.begin(), out.end());
+  return out;
 }
 
 // what the change did, by mark and by perspective, on the tick after

@@ -311,7 +311,7 @@ package driftcore@drift {
 
     // one version as a viewer names it: the before and after of an overlay, a tick of a timeline's strip (DS-1081)
     dataclass Tick {
-      @requirement REQ-01483-1
+      @requirement REQ-01483-2
       + revision: std::string
       + title: std::string
       + author: std::string

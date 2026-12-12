@@ -20,6 +20,8 @@ const dlWhere=key=>{const p=N[key]?N[key].parent:(DL&&DL.marks.find(m=>m.key===k
 function dlSet(o){DL=o&&Array.isArray(o.marks)?o:null; DLBY=new Map(); DLGONE=new Map(); DLIN=new Map();
   if(DL) DL.marks.forEach(m=>{
     if(m.mark==='removed'){if(N[m.parent]){const l=DLGONE.get(m.parent)||[]; l.push(m); DLGONE.set(m.parent,l);} return;}
+    // one mark per key: the core's overlay holds it (REQ-01483-2); an overlay made elsewhere that marks a key twice
+    // keeps the last
     DLBY.set(m.key,m);
     // every box around a mark counts it, for the chips a box shows when it is too small to read
     const at=N[m.key]?m.key:(N[m.key+'#sig']?m.key+'#sig':''); if(!at) return;
@@ -89,7 +91,7 @@ function dlChange(m){if(!m) return ''; const col=dlCol(m.mark);
   if(m.fields&&m.fields.length) h+=`<div class="f">fields: ${m.fields.map(esc).join(', ')}</div>`;
   const near=(DL.links||[]).filter(l=>l.from===m.key||l.to===m.key);
   if(near.length) h+=near.slice(0,10).map(l=>`<div class="f">${l.mark==='added'?'+':'−'} ${esc(l.kind)} ${esc(l.from===m.key?'→ '+(N[l.to]?qual(l.to):l.to):'← '+(N[l.from]?qual(l.from):l.from))}</div>`).join('');
-  const fs=['added','changed','removed'].flatMap(k=>(DL.findings[k]||[]).filter(f=>f.subject===m.key||(f.keys||[]).includes(m.key)).map(f=>({...f,how:k})));
+  const fs=['added','changed','removed'].flatMap(k=>((DL.findings||{})[k]||[]).filter(f=>f.subject===m.key||(f.keys||[]).includes(m.key)).map(f=>({...f,how:k})));
   if(fs.length) h+=fs.slice(0,8).map(f=>`<div class="f">§ ${esc(f.how)} ${esc(f.code)}${f.cause?` <span class="p">${esc(f.cause)}</span>`:''}</div>`).join('');
   return h+'</section>';}
 function dlHistory(key,events){const ev=events||(DL&&DL.histories&&DL.histories[key])||[]; if(!ev.length) return '';
@@ -112,7 +114,7 @@ function dlSummary(within){if(!DL) return; SEL=null; const a=DL.after||{};
     h+=`<section class="dlsum"><h4><span class="c" style="background:${dlCol(k)}">${DL_SIGN[k]}</span> ${DL_WORD[k]} <span class="n">${ms.length}</span></h4>`+
       ms.slice(0,60).map(m=>`<div class="rel${k==='removed'?' gone':''}" ${N[m.key]?`data-node="${esc(m.key)}"`:`data-dlkey="${esc(m.key)}"`}>${esc(dlName(m))}<span class="mod">${esc(m.kind||'')}</span></div>`).join('')+
       (ms.length>60?`<div class="n">and ${ms.length-60} more</div>`:'')+`</section>`;});
-  const fs=['added','changed','removed'].flatMap(k=>(DL.findings[k]||[]).map(f=>({...f,how:k})));
+  const fs=['added','changed','removed'].flatMap(k=>((DL.findings||{})[k]||[]).map(f=>({...f,how:k})));
   if(!within&&fs.length) h+=`<section class="dlsum"><h4>Findings <span class="n">${fs.length}</span></h4>`+fs.slice(0,40).map(f=>
     `<div class="rel" ${N[f.subject]?`data-node="${esc(f.subject)}"`:''}>${esc(f.how)} <b>${esc(f.code)}</b> ${esc(N[f.subject]?qual(f.subject):f.subject)}<span class="mod">${esc(f.cause||'')}</span></div>`).join('')+`</section>`;
   if(!DL.marks.length&&!fs.length) h+=`<section><div class="n">nothing changed</div></section>`;
