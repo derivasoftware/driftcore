@@ -829,14 +829,32 @@ package driftcore@drift {
       - leaf_: std::vector<bool>
       - minX_: int
       - maxX_: int
+      - byX_: std::vector<int>               // the boxes blocks looks at (no frame, some width), by x
+      - widest_: int                         // the widest of them: how far left of a span a box can start and still reach it
       - kCap: int = 2                        // the most crossings a second jog may add (constant): two thirds of the boxes cleared for +2.9%
       + SecondJog(routing: Routing, air: int)
       + passes(f: int, t: int, pts: std::vector<Point>, its: std::vector<JogDraft>) -> bool
       + reroute(edge: std::size_t, f: int, t: int, a: Point, b: Point, pts: std::vector<Point>, jogs: std::vector<JogDraft>, legs: std::multimap<int, LegSpan>) -> bool
+      + reroute(edge: std::size_t, f: int, t: int, a: Point, b: Point, pts: std::vector<Point>, jogs: std::vector<JogDraft>, legs: std::multimap<int, LegSpan>, xs: std::vector<int>) -> bool   // weighing the columns xs one by one, each asked of blocksEvery: the oracle a test holds reroute to
       + static costly(rerouted: std::set<std::size_t>, single: std::map<std::size_t, std::vector<Point>>, twice: std::map<std::size_t, std::vector<Point>>) -> std::set<std::size_t>
+      - weigh(edge: std::size_t, f: int, t: int, a: Point, b: Point, pts: std::vector<Point>, jogs: std::vector<JogDraft>, legs: std::multimap<int, LegSpan>, xs: const std::vector<int>*) -> bool   // reroute's work: the columns given, or with none the free columns where a weight can change
+      - freeRuns(f: int, t: int, top: Point, bottom: Point, upper: Band, lower: Band) -> std::vector<std::pair<int, int>>   // the runs of columns no box shuts, in one pass over the boxes
+      - static columnsIn(pieces: std::vector<std::pair<int, int>>, turns: std::vector<int>) -> std::vector<int>   // the runs' ends and either side of each turn inside them
       - blocks(f: int, t: int, x0: int, x1: int, y0: int, y1: int, pad: int) -> bool
+      - blocksEvery(f: int, t: int, x0: int, x1: int, y0: int, y1: int, pad: int) -> bool   // the same asking every box, as blocks did before it looked by x
       - beside(legs: std::multimap<int, LegSpan>, edge: std::size_t, x: int, y0: int, y1: int) -> int
-      - static crossings(a: std::vector<Point>, b: std::vector<Point>) -> int
+    }
+
+    // the routes of one set as SecondJog::costly counts their crossings: every flat segment sorted by y and every
+    // upright one by x, each with its edge, so an edge's crossings are found by search, not route by route (DS-1101)
+    class Crossings {
+      @requirement REQ-01545-1
+      - flat_: std::vector<std::tuple<int, int, int, std::size_t>>      // every flat segment: its y, its span, its edge; by y
+      - upright_: std::vector<std::tuple<int, int, int, std::size_t>>   // every upright segment: its x, its span, its edge; by x
+      - flatOf_: std::map<std::size_t, std::vector<std::tuple<int, int, int, std::size_t>>>      // by edge, its flat segments
+      - uprightOf_: std::map<std::size_t, std::vector<std::tuple<int, int, int, std::size_t>>>   // by edge, its upright segments
+      + Crossings(routes: std::map<std::size_t, std::vector<Point>>)
+      + of(e: std::size_t) -> int
     }
 
     // the scene's engine (DS-389): a frame is fixed, fills shelves or is a tree, and a graph can hold its shelves to

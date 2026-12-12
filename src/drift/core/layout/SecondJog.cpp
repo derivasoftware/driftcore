@@ -1,13 +1,14 @@
 #include "drift/core/layout/SecondJog.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cstdlib>
 #include <iterator>
 #include <limits>
 #include <tuple>
 #include <vector>
 #include <utility>
+
+#include "drift/core/layout/Crossings.hpp"
 
 namespace drift {
 namespace core {
@@ -290,69 +291,11 @@ bool SecondJog::weigh(std::size_t edge, int f, int t, Point a, Point b, std::vec
   return true;
 }
 
-namespace {
-
-/// A route as crossings count it: its flat segments (y, x0 < x1) and its upright ones (x, y0 < y1). A segment of no
-/// length or aslant crosses nothing, so it is left out.
-struct Lines {
-  std::vector<std::array<int, 3>> flat, upright;
-};
-
-Lines linesOf(const std::vector<Point>& pts) {
-  Lines l;
-  for (std::size_t k = 0; k + 1 < pts.size(); ++k) {
-    const Point p = pts[k], q = pts[k + 1];
-    if (p.y == q.y && p.x != q.x) l.flat.push_back({p.y, std::min(p.x, q.x), std::max(p.x, q.x)});
-    if (p.x == q.x && p.y != q.y) l.upright.push_back({p.x, std::min(p.y, q.y), std::max(p.y, q.y)});
-  }
-  return l;
-}
-
-/// Every route's segments of one set, the flat ones sorted by y and the upright ones by x, each with its edge.
-struct Segments {
-  struct Segment {
-    int at, from, to;  // flat: y, x0 < x1; upright: x, y0 < y1
-    std::size_t edge;
-    bool operator<(const Segment& o) const { return at < o.at; }
-  };
-  std::vector<Segment> flat, upright;
-  std::map<std::size_t, Lines> lines;
-
-  explicit Segments(const std::map<std::size_t, std::vector<Point>>& routes) {
-    for (const auto& [e, pts] : routes) {
-      const Lines& l = lines.emplace(e, linesOf(pts)).first->second;
-      for (const auto& [y, x0, x1] : l.flat) flat.push_back({y, x0, x1, e});
-      for (const auto& [x, y0, y1] : l.upright) upright.push_back({x, y0, y1, e});
-    }
-    std::sort(flat.begin(), flat.end());
-    std::sort(upright.begin(), upright.end());
-  }
-
-  /// How many times edge e's route crosses the others: a flat segment of one across an upright of the other, strictly
-  /// inside both. An upright crosses a flat segment only if its x lies strictly within the flat one's, and the other
-  /// way round, so only those are looked at.
-  int of(std::size_t e) const {
-    int n = 0;
-    const Lines& mine = lines.at(e);
-    const auto within = [](const std::vector<Segment>& sorted, int lo, int hi) {
-      return std::make_pair(std::upper_bound(sorted.begin(), sorted.end(), Segment{lo, 0, 0, 0}),
-                            std::lower_bound(sorted.begin(), sorted.end(), Segment{hi, 0, 0, 0}));
-    };
-    for (const auto& [y, x0, x1] : mine.flat)
-      for (auto [it, end] = within(upright, x0, x1); it < end; ++it) n += it->edge != e && it->from < y && y < it->to;
-    for (const auto& [x, y0, y1] : mine.upright)
-      for (auto [it, end] = within(flat, y0, y1); it < end; ++it) n += it->edge != e && it->from < x && x < it->to;
-    return n;
-  }
-};
-
-}  // namespace
-
 std::set<std::size_t> SecondJog::costly(const std::set<std::size_t>& rerouted, const std::map<std::size_t, std::vector<Point>>& single,
                                         const std::map<std::size_t, std::vector<Point>>& twice) {
   // every route's segments once, sorted, not every pair of routes (DS-1101: pair by pair, costly took 78M instructions
   // on a drawing of a hundred classes)
-  const Segments one(single), two(twice);
+  const Crossings one(single), two(twice);
   std::set<std::size_t> out;
   for (const std::size_t e : rerouted)
     if (two.of(e) - one.of(e) > kCap) out.insert(e);
