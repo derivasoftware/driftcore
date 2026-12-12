@@ -301,7 +301,7 @@ memory-checked:
       -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
     - echo "compile processes = ${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}} (RUNNER_JOBS=${RUNNER_JOBS:-unset})"
     - cmake --build build-memory --parallel "${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}}"
-    - ctest --test-dir build-memory -LE benchmark --output-on-failure --output-junit memory-checked-$COMPILER.junit.xml
+    - ctest --test-dir build-memory -LE "^(benchmark|js)$" --output-on-failure --output-junit memory-checked-$COMPILER.junit.xml
 
 # every test under ThreadSanitizer: exec's thread pool and parseAll, which run units on threads, and memory's workers,
 # phases and many readers (no seam: its counters are for single-threaded tests)
@@ -312,7 +312,7 @@ memory-tsan:
       -DCMAKE_CXX_FLAGS="-fsanitize=thread" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
     - echo "compile processes = ${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}} (RUNNER_JOBS=${RUNNER_JOBS:-unset})"
     - cmake --build build-memory --parallel "${RUNNER_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}}"
-    - setarch "$(uname -m)" -R ctest --test-dir build-memory -LE benchmark --output-on-failure
+    - setarch "$(uname -m)" -R ctest --test-dir build-memory -LE "^(benchmark|js)$" --output-on-failure
       --output-junit memory-tsan.junit.xml
 
 # valgrind memcheck over the same tests, the property drivers at a smaller count (memcheck is 20-50x slower)

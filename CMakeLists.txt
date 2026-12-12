@@ -274,7 +274,8 @@ if(DRIFTCORE_BUILD_TESTS)
   endforeach()
   # the viewer's own code, run by node (DS-1097): the parts of viewer/ that decide, over scenes the core writes; vitest
   # comes from the package.json at the root (npm ci). No node: the test fails rather than vanish, so a runner without it
-  # is noticed, as in ds
+  # is noticed, as in ds. Labelled js: a build for the sanitizers leaves it out (-LE js), since node's code is not what
+  # they instrument and the viewer-js job runs it with the node_modules it installs (DS-1135)
   find_program(DRIFTCORE_NODE node)
   if(DRIFTCORE_NODE)
     add_test(
@@ -286,6 +287,7 @@ if(DRIFTCORE_BUILD_TESTS)
   else()
     add_test(NAME viewer_js COMMAND ${CMAKE_COMMAND} -E false)
   endif()
+  set_tests_properties(viewer_js PROPERTIES LABELS "js")
   # libFuzzer targets, clang only, opt-in: the memory module's property drivers (MEMORY-TEST-CATALOGUE.md §8, P2), and
   # what reads a user's file: the parser in sketch, and a render-IR document drawn (DS-805). The libraries they run are
   # instrumented too, or the fuzzer sees no path and the sanitizers no access inside them.
