@@ -82,6 +82,9 @@ cpp-test:
   # seeds caught that one in 20 of 20 runs. A failure prints the command that repeats its order.
   # test_benchmarks_runs counts what the benchmarks take: it runs in the written order only.
   variables:
+    # cpp.yml's list of test binaries, declared: a pattern that matches none fails the job, where the default only
+    # warns, so a renamed or unbuilt suite cannot pass green with no test run (DS-1128)
+    TEST_BINARIES: "test_*"
     SHUFFLE_SEEDS: "50"
     SHUFFLE_SKIP: "^test_benchmarks_runs$"
   # the build reads PRUEBA_INCLUDE_DIR from the environment: before_script runs in the script's shell
