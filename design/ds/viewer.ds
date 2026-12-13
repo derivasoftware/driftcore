@@ -262,6 +262,44 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01612-1 {
+    tags: viewer, delta, timeline
+    status: draft
+    @refines SREQ-00021-1
+    title: The core shall write a page asked for the line with the Delta tab, a perspective that reads a design's line from the live session and shows each step as its own diff or over the whole design
+    text:
+      A page asked for the line (FormatOptions::line) carries, inside the viewer's code, the global map to start late,
+      the delta's mode and the Delta tab last, with no lives, overlay or replay of its own; a page not asked is written
+      as it was. The tab is a perspective beside structure, behaviour and logic, the scene drawn meanwhile as structure
+      draws it. Opened, it reads the line's index from the session that serves the page (GET /delta/index) and each
+      step looked at (GET /delta/step/<k>), never files beside the page. Its chart is the navigation: one bar per
+      version, stacked by kind of change in the kinds' order, heights by the log of the count, a version that does not
+      read a gap that says why; a bar clicked, or ← and →, chooses the step, and the replay walks the chart by itself
+      at the speed chosen. The step chosen is seen as its diff, the tool's drawings of the boxes it touched before and
+      after, each box and row marked by its change and an enum's values lit by their text, or over the whole design:
+      the scene marked through the delta's mode, fitted once into the room the chart and the panel leave, or the global
+      map at that step. The panel names the step and lists every element it changed, filtered by kind, a change with
+      its fields before -> after and a list's items gained and lost; an element clicked flashes in the diff. The
+      perspective, the view and the step chosen hold across the pages the session swaps in, and the session's address
+      may open it (#delta, #delta/global, #delta/global/squares).
+    rationale:
+      Owner, 2026-12-12 and 2026-12-13 (DS-1153, "consolida"): the Delta tab of w2:p2C's mock (spike 2d6e44a) in the
+      product's live viewer, with the mock's workarounds made the core's own: the perspective joined to the
+      scene's own switch, the global map started late, the room given by the tab, the data from the session.
+    verification VER-01612-1 {
+      status: draft
+      @requirement REQ-01612-1
+      title: An integration test confirms a page asked for the line carries the global map, the delta's mode and the tab last, and one not asked none; viewer-js tests confirm the chart's bars, gaps and names and the enum values each side lights
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageAskedForTheLineCarriesTheDeltaTabLast
+        tests/integration/viewer/deltatab.test.ts::a version is named by its merge request when it names one, and by its revision
+        tests/integration/viewer/deltatab.test.ts::each version is a bar stacked by kind in the kinds order, a version that does not read a gap, one that changed nothing flat
+        tests/integration/viewer/deltatab.test.ts::the version that changed most is the tallest, by the log of its count
+        tests/integration/viewer/deltatab.test.ts::an enum's values are lit by their text: after, the ones it gained; before, the ones it lost, under its key then
+    }
+  }
+
   requirement REQ-01479-1 {
     tags: viewer, theme
     status: draft
@@ -479,7 +517,7 @@ package driftcore@drift {
       + ViewerPage(identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       + write(document: driftcore@drift@core::scene::SceneDocument, options: driftcore@drift@core::format::FormatOptions, out_sink: driftcore@drift@core::emit::ISink) -> std::string
-      - page(document: driftcore@drift@core::scene::SceneDocument, title: std::string, css: std::string, focus: std::vector<std::string>, drawings: std::map<std::string, std::string>, lives: std::string, delta: std::string, out_sink: driftcore@drift@core::emit::ISink) -> std::string
+      - page(document: driftcore@drift@core::scene::SceneDocument, title: std::string, css: std::string, focus: std::vector<std::string>, drawings: std::map<std::string, std::string>, lives: std::string, delta: std::string, line: bool, out_sink: driftcore@drift@core::emit::ISink) -> std::string
       - static frame(page: std::string, title: std::string, height: int) -> std::string
       - refs identities_: driftcore@drift@core::scene::IIdentities
     }
@@ -513,6 +551,9 @@ package driftcore@drift {
       }
       + static delta() -> std::string {        // viewer/delta.js: the delta's mode (DS-1081)
         @requirement REQ-01483-2
+      }
+      + static deltatab() -> std::string {     // viewer/deltatab.js: the Delta tab (DS-1153)
+        @requirement REQ-01612-1
       }
     }
 

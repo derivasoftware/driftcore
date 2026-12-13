@@ -5,6 +5,9 @@ session starts. ds sets its own module (driftspec), whose API is the shape asked
     read(workspace) -> {path: text}       those files' texts
     Workspace(files)                      one version loaded: .model(), .page(title, focus), .report()
     severities() -> dict                  the severity table a page colours findings by
+    line(workspace) -> list of str        optional (DS-1153): the workspace's line for the Delta tab, as JSON lines, the
+                                          index first and then one record per step; with it, Workspace(files).page
+                                          takes line=True and the page carries the tab
 """
 
 from __future__ import annotations

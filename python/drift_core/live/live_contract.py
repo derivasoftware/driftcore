@@ -18,8 +18,8 @@ PORT = 4747
 STATE = ["contract", "workspace", "title", "version", "boot", "findings", "coverage", "counts", "history", "selection",
          "error", "notes", "highlights", "rules", "comments", "isolated"]
 
-VERSION = 5  # 5: the coverage, kept apart from the findings (DS-386); 4: what changed and the baseline left with ds diff
-# (DS-277); 3: seen notes, comments, isolation
+VERSION = 6  # 6: the Delta tab's line, GET /delta/index and /delta/step/<k> (DS-1153); 5: the coverage, kept apart
+# from the findings (DS-386); 4: what changed and the baseline left with ds diff (DS-277); 3: seen notes, comments, isolation
 
 TONES = ["accent", "info", "ok", "bad", "req", "you"]
 
@@ -115,6 +115,9 @@ LIVE = Contract((
               tool=Tool("live_selection", "What the reader has selected in the live viewer.", {}, (), 7),
               word=Word("selection")),
     Operation("GET", "/contract", "this contract", lambda live: LIVE.describe()),
+    Operation("GET", "/delta/index", "the workspace's line for the Delta tab (DS-1153): its index, read once in the background; "
+              "until then {state, why}, and {offered: false} from a tool that reads none"),
+    Operation("GET", "/delta/step/<k>", "the k-th step of the line: what it changed, its fields and its drawings"),
     Operation("POST", "/selection", "{id, label}: the reader selected an identity",
               lambda live, d: live.select(d.get("id"), d.get("label", "")) or {}),
     Operation("POST", "/focus", "{id, also}: take the reader to an identity",

@@ -25,6 +25,9 @@ class Assets {
   static const std::string& film();
   /// viewer/delta.js: what changed, laid over the scene (DS-1081), put into a page only when it is given a delta.
   static const std::string& delta();
+  /// viewer/deltatab.js: the Delta tab (DS-1153), a design's line read from the live session, put into a page only
+  /// when it is asked to carry it, after the delta's mode, which it draws through.
+  static const std::string& deltatab();
 };
 
 }  // namespace viewer

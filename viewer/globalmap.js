@@ -4,10 +4,12 @@
 // shows the boxes alive then, the ones gone faded, the ones not yet written hidden, and what the step did to each box
 // in colour. Touching a tile the scene still holds frames it there. The strip of step 8 drives it through
 // window.dsMap.go(step) once it lands; until then the map carries its own slider. The replay walks the steps on the
-// map's bar alone (dsMap.film) and hears each one (dsMap.onStep).
-const LV=JSON.parse(await new Response(new Blob([Uint8Array.from(atob(LIVES),c=>c.charCodeAt(0))]).stream()
-  .pipeThrough(new DecompressionStream('deflate'))).text());
-if(LV.boxes.length&&LV.steps.length){
+// map's bar alone (dsMap.film) and hears each one (dsMap.onStep). A page that carries the Delta tab (DS-1153) and no
+// LIVES starts it late: the tab hands it the lives the session gives (dsMap.load), once.
+let LV={boxes:[],steps:[],touched:[]};
+function gmStart(lives){
+if(!lives||!Array.isArray(lives.boxes)||!lives.boxes.length||!Array.isArray(lives.steps)||!lives.steps.length) return false;
+LV=lives;
 const gmStyle=document.createElement('style');
 gmStyle.textContent=`#gmap{position:absolute;inset:0;z-index:2;background:var(--bg);display:none;flex-direction:column}
 #gmap.open{display:flex}#gmap svg{flex:1;width:100%;min-height:0}
@@ -107,6 +109,10 @@ gBtn.onclick=()=>gOpen(!gm.classList.contains('open'));
 const gIso=document.getElementById('iso'); if(gIso) gIso.after(gBtn); else document.body.appendChild(gBtn);
 window.addEventListener('resize',()=>{if(gm.classList.contains('open')) gLayout();});
 gRange.value=String(LV.steps.length-1);
-window.dsMap={go:gGo, open:gOpen, film:gFilm, onStep:f=>gHear.push(f), step:()=>+gRange.value, steps:LV.steps.length};
+window.dsMap={go:gGo, open:gOpen, film:gFilm, onStep:f=>gHear.push(f), step:()=>+gRange.value, steps:LV.steps.length, load:()=>false};
 if(new URLSearchParams(location.search).has('map')) gOpen(true);
+return true;
 }
+if(typeof LIVES!=='undefined') gmStart(JSON.parse(await new Response(new Blob([Uint8Array.from(atob(LIVES),c=>c.charCodeAt(0))]).stream()
+  .pipeThrough(new DecompressionStream('deflate'))).text()));
+else window.dsMap={load:gmStart};
