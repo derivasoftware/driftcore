@@ -89,7 +89,7 @@ ${DT_KINDS.map(k=>`#dtab .g.${k}{background:var(--d-${DT_COL[k]})}`).join('')}
 ${Object.entries(DT_ROW).map(([c,v])=>`#dtab svg .dd-${c}>rect:first-of-type{stroke:var(--d-${v})!important}`).join('')}
 #dtab svg .dd-r>rect:first-of-type{stroke-dasharray:6 4}#dtab svg .dd-prop>rect:first-of-type{stroke-dasharray:3 3}
 #dtab svg .dd-flash>rect:first-of-type{stroke:var(--accent)!important;stroke-width:4px!important}
-body.dt-open #card,body.dt-open .mini{display:none!important}
+body.dt-open #card,body.dt-open .mini,body.dt-open #dlhead{display:none!important}
 body.dt-open #gmap{top:var(--dt-top,0);right:var(--dt-right,0);bottom:auto;height:var(--dt-height,100%)}
 body.dt-open #gmap .bar{display:none}`;
 document.head.appendChild(dtStyle);
@@ -201,6 +201,7 @@ function view(v,g){VIEW=v; GLOBAL=g; keep();
 async function show(){
   const e=IDX.entries[CUR], d=await step(CUR); if(IDX.entries[CUR]!==e) return;
   const squares=VIEW==='global'&&GLOBAL==='squares', design=VIEW==='global'&&GLOBAL==='design';
+  place();  // the room as it is laid out now: on the first show the tab has only just been unhidden
   if(window.dsMap&&dsMap.open){dsMap.open(squares); if(squares&&e.step>=0) dsMap.go(e.step+1);}  // the lives count the first version as step 0
   if(window.DS_DELTA){if(design&&d) DS_DELTA.set(d.overlay); else DS_DELTA.clear();}
   if(design&&!FRAMED){fitRoom(); FRAMED=true;} if(!design) FRAMED=false;
