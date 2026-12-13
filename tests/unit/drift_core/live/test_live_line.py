@@ -79,6 +79,7 @@ class TestLine(unittest.TestCase):
         self.assertIsNone(line.answer_step("1"))
         self.assertIsNone(line.answer_step("-1"))
         self.assertIsNone(line.answer_step("x"))
+        self.assertIsNone(line.answer_step("\u00b2"))  # a digit int() cannot read: decimals only
 
     def test_a_line_the_tool_cannot_read_says_why(self):
         engine.tool = Failing

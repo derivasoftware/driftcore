@@ -62,6 +62,6 @@ class Line:
     def answer_step(self, k: str) -> str | None:
         """What GET /delta/step/<k> answers: the k-th step's record, or None when there is no such step yet."""
         with self.lock:
-            if self.state != "ready" or not k.isdigit() or int(k) >= len(self.steps):
+            if self.state != "ready" or not k.isdecimal() or int(k) >= len(self.steps):
                 return None
             return self.steps[int(k)]
