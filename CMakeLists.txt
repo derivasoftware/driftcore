@@ -102,7 +102,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedText.cmake)
 driftcore_embed_viewer(driftcore_VIEWER_ASSETS)
 set(DRIFTCORE_VIEWER_DIR
     ${CMAKE_CURRENT_SOURCE_DIR}/viewer
-    CACHE INTERNAL "driftcore's viewer files: scene.html, walkplayer.js, walk.js, drawings.js, delta.js, themes/")
+    CACHE INTERNAL "driftcore's viewer files: scene.html, walkplayer.js, walk.js, drawings.js, delta.js, deltatab.js, themes/")
 # the live session's Python (DS-1071): a tool built on driftcore ships drift_core beside its own package
 set(DRIFTCORE_PYTHON_DIR
     ${CMAKE_CURRENT_SOURCE_DIR}/python

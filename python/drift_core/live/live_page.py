@@ -97,6 +97,9 @@ async function swap(state){ // a new viewer loads hidden; it takes the reader's 
   f.style.visibility='visible'; if(cur) cur.remove(); cur=f; busy=false;
   if(pending){const p=pending; pending=null; swap(p);} }
 let RULES=[], ACTIVE=null, FILTER='all', SELID=null, PERSP='structure', FINDS=[], COVS=[];
+// a link to the Delta tab (DS-1153): #delta, #delta/global or #delta/global/squares opens the page swapped in so
+{const h=location.hash.slice(1).split('/'); if(h[0]==='delta'){PERSP='delta';
+  try{sessionStorage.setItem('ds-delta',JSON.stringify({view:h[1]==='global'?'global':'diff',global:h[2]==='squares'?'squares':'design'}));}catch(e){}}}
 // a finding goes to the entity it is about (DS-488): clicked, it frames it, through the side's [data-id]; on the
 // selection, only the findings about what is selected or what it holds
 function about(f,id){const x=f.subject||''; return !!id&&(x===id||x.startsWith(id+'::')||x.startsWith(id+'@'));}

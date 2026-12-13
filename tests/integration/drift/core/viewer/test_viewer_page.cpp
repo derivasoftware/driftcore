@@ -91,6 +91,29 @@ TEST(TestViewerPage, APageGivenADeltaCarriesItsModeAndTheOverlay) {
   EXPECT_LT(code.find("window.DS_VIEW="), code.find(Assets::delta()));
 }
 
+/// A page asked to carry the Delta tab carries the global map to start late, the delta's mode and the tab last, with
+/// no lives, no overlay and no replay of its own; a page not asked carries none of them (DS-1153).
+TEST(TestViewerPage, APageAskedForTheLineCarriesTheDeltaTabLast) {
+  const HashIdentities identities;
+  auto plainSink = SinkFactory::json(false);
+  FormatOptions options{"shop"};
+  const std::string without = ViewerPage(identities).write(ShopScene::make(), options, *plainSink);
+  EXPECT_EQ(Packing::unpack(packAfter(without, "const VIEWER='")).find(Assets::deltatab()), std::string::npos);
+  auto sink = SinkFactory::json(false);
+  options.line = true;
+  const std::string page = ViewerPage(identities).write(ShopScene::make(), options, *sink);
+  const std::string code = Packing::unpack(packAfter(page, "const VIEWER='"));
+  const size_t map = code.find(Assets::globalmap()), delta = code.find(Assets::delta()), tab = code.find(Assets::deltatab());
+  ASSERT_NE(tab, std::string::npos);
+  ASSERT_NE(map, std::string::npos);
+  ASSERT_NE(delta, std::string::npos);
+  EXPECT_LT(map, delta);
+  EXPECT_LT(delta, tab);
+  EXPECT_EQ(code.find(Assets::film()), std::string::npos);
+  EXPECT_EQ(page.find("const LIVES='"), std::string::npos);
+  EXPECT_EQ(page.find("const DELTA='"), std::string::npos);
+}
+
 /// Embedded, the page is one iframe that carries it whole.
 TEST(TestViewerPage, AnEmbeddedPageIsOneFrame) {
   const HashIdentities identities;

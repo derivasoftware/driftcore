@@ -73,13 +73,21 @@ std::string ViewerPage::page(const drift::core::scene::SceneDocument& document, 
     const size_t end = code.rfind("})();");
     if (end != std::string::npos) code.insert(end, Assets::globalmap() + "\n" + Assets::film() + "\n");
     drawn += "const LIVES='" + drift::core::format::common::Packing::pack(lives) + "';\n";
+  } else if (line) {  // the Delta tab's squares: the global map, started late with the lives the session gives (DS-1153)
+    const size_t end = code.rfind("})();");
+    if (end != std::string::npos) code.insert(end, Assets::globalmap() + "\n");
   }
   // a page given what changed carries the delta's mode, after every other mode, and the overlay packed beside the
   // scene (DS-1081); the replay draws through that mode too, so a page given box lives carries it without an overlay;
   // a page given neither is written as it was
-  if (!delta.empty() || !lives.empty()) {
+  if (!delta.empty() || !lives.empty() || line) {
     const size_t end = code.rfind("})();");
     if (end != std::string::npos) code.insert(end, Assets::delta() + "\n");
+  }
+  // a page asked to carry the Delta tab carries it last, after the delta's mode it draws through (DS-1153)
+  if (line) {
+    const size_t end = code.rfind("})();");
+    if (end != std::string::npos) code.insert(end, Assets::deltatab() + "\n");
   }
   if (!delta.empty()) drawn += "const DELTA='" + drift::core::format::common::Packing::pack(delta) + "';\n";
   const size_t codeFrom = out.find(open, out.find("<body>")), codeTo = out.rfind(close);
@@ -123,7 +131,7 @@ std::string ViewerPage::name() const { return "html"; }
 std::string ViewerPage::write(const drift::core::scene::SceneDocument& document, const drift::core::format::FormatOptions& options,
                               drift::core::emit::ISink& out_sink) const {
   const std::string written = page(document, options.title, options.css, options.focus, options.drawings, options.lives,
-                                   options.delta, out_sink);
+                                   options.delta, options.line, out_sink);
   return options.embed ? frame(written, options.title, options.height) : written;
 }
 

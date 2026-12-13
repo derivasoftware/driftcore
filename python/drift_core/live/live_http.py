@@ -66,6 +66,14 @@ class Handler(BaseHTTPRequestHandler):
             self.page()
         elif path == "/events":
             self.events()
+        elif path == "/delta/index":
+            self.send(200, self.live.line.answer_index().encode(), "application/json")
+        elif path.startswith("/delta/step/"):
+            step = self.live.line.answer_step(path[len("/delta/step/"):])
+            if step is None:
+                self.send(404, b"no such step", "text/plain")
+            else:
+                self.send(200, step.encode(), "application/json")
         else:
             self.send(404, b"not found", "text/plain")
 

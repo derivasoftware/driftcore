@@ -18,6 +18,7 @@ from typing import Callable
 
 from drift_core.live import engine
 from drift_core.live.live_contract import CONTRACT, PORT, STATE, VERSION
+from drift_core.live.live_line import Line
 
 __all__ = ["CONTRACT", "PORT", "STATE", "Annotations", "Events", "Live", "Watcher"]
 
@@ -170,6 +171,7 @@ class Live:
         self.annotations = Annotations(os.path.join(self.workspace, ".driftspec", "live.json"))
         self.events = Events()
         self.watcher = Watcher(self.workspace)
+        self.line = Line(self.workspace)  # the Delta tab's line, read the first time a page asks (DS-1153)
 
     # ---- what both sides point at: changed, kept and told to every page
     def annotated(self, frame: list[str]) -> None:
@@ -250,7 +252,7 @@ class Live:
             files = engine.tool.read(self.workspace) if self.watcher.stamp else {}
             loaded = engine.tool.Workspace(files)  # once: the model, the page and the check all ask it (DS-173)
             model = loaded.model()
-            page = loaded.page(self.title, [])
+            page = loaded.page(self.title, [], line=True) if self.line.offered() else loaded.page(self.title, [])
             report = loaded.report()
         except Exception as exc:  # a half-written file must not stop the session
             self.error = str(exc)

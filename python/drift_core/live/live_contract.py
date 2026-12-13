@@ -115,6 +115,9 @@ LIVE = Contract((
               tool=Tool("live_selection", "What the reader has selected in the live viewer.", {}, (), 7),
               word=Word("selection")),
     Operation("GET", "/contract", "this contract", lambda live: LIVE.describe()),
+    Operation("GET", "/delta/index", "the workspace's line for the Delta tab (DS-1153): its index, read once in the background; "
+              "until then {state, why}, and {offered: false} from a tool that reads none"),
+    Operation("GET", "/delta/step/<k>", "the k-th step of the line: what it changed, its fields and its drawings"),
     Operation("POST", "/selection", "{id, label}: the reader selected an identity",
               lambda live, d: live.select(d.get("id"), d.get("label", "")) or {}),
     Operation("POST", "/focus", "{id, also}: take the reader to an identity",
