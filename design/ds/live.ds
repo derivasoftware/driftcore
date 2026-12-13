@@ -45,7 +45,7 @@ package driftcore@drift_core {
       }
     }
 
-    requirement REQ-01608-1 {
+    requirement REQ-01613-1 {
       tags: viewer, live, delta
       status: draft
       @refines SREQ-00021-1
@@ -53,7 +53,7 @@ package driftcore@drift_core {
       text:
         A tool may give its engine one more hook, line(workspace): the workspace's line as JSON lines, its index and
         then one record per step. With it, the session asks each version's page to carry the Delta tab
-        (REQ-01607-1). The first GET /delta/index starts reading the line in the background, once; until it is read
+        (REQ-01612-1). The first GET /delta/index starts reading the line in the background, once; until it is read
         the route answers the state, and why when the tool failed, and then the index as the tool wrote it. GET
         /delta/step/<k> answers the k-th step's record, or not found. The line is kept in memory while the session
         runs and never written to disk. A tool without the hook offers no line: its pages are written as before and
@@ -62,9 +62,9 @@ package driftcore@drift_core {
         Owner, 2026-12-13 (DS-1153, "consolida"), and code-f3's plan decisions: one workspace's line per session (no
         picker), the whole line, computed eagerly once (a lazy fallback only if the bench shows it too slow or too
         big).
-      verification VER-01608-1 {
+      verification VER-01613-1 {
         status: draft
-        @requirement REQ-01608-1
+        @requirement REQ-01613-1
         title: Integration tests with a tool of the tests' own confirm a tool with the hook gets pages with the tab and its line served once read, step by step, and a tool without it gets neither
         method: test
         tests:
@@ -227,10 +227,10 @@ package driftcore@drift_core {
   }
 
   module live_line {                           // a design's line for the Delta tab, read once from the tool (DS-1153)
-    @requirement REQ-01608-1
+    @requirement REQ-01613-1
 
     class Line {                               // idle until asked, then computing, then ready or failed (with why)
-      @requirement REQ-01608-1
+      @requirement REQ-01613-1
       + workspace: str
       + state: str
       + why: str

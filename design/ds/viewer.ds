@@ -262,7 +262,7 @@ package driftcore@drift {
     }
   }
 
-  requirement REQ-01607-1 {
+  requirement REQ-01612-1 {
     tags: viewer, delta, timeline
     status: draft
     @refines SREQ-00021-1
@@ -286,9 +286,9 @@ package driftcore@drift {
       Owner, 2026-12-12 and 2026-12-13 (DS-1153, "consolida"): the Delta tab of w2:p2C's mock (spike 2d6e44a) in the
       product's live viewer, with the mock's workarounds made the core's own: the perspective joined to the
       scene's own switch, the global map started late, the room given by the tab, the data from the session.
-    verification VER-01607-1 {
+    verification VER-01612-1 {
       status: draft
-      @requirement REQ-01607-1
+      @requirement REQ-01612-1
       title: An integration test confirms a page asked for the line carries the global map, the delta's mode and the tab last, and one not asked none; viewer-js tests confirm the chart's bars, gaps and names and the enum values each side lights
       method: test
       tests:
@@ -553,7 +553,7 @@ package driftcore@drift {
         @requirement REQ-01483-2
       }
       + static deltatab() -> std::string {     // viewer/deltatab.js: the Delta tab (DS-1153)
-        @requirement REQ-01607-1
+        @requirement REQ-01612-1
       }
     }
 
