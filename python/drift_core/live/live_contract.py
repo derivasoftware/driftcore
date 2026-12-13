@@ -18,8 +18,8 @@ PORT = 4747
 STATE = ["contract", "workspace", "title", "version", "boot", "findings", "coverage", "counts", "history", "selection",
          "error", "notes", "highlights", "rules", "comments", "isolated"]
 
-VERSION = 5  # 5: the coverage, kept apart from the findings (DS-386); 4: what changed and the baseline left with ds diff
-# (DS-277); 3: seen notes, comments, isolation
+VERSION = 6  # 6: the Delta tab's line, GET /delta/index and /delta/step/<k> (DS-1153); 5: the coverage, kept apart
+# from the findings (DS-386); 4: what changed and the baseline left with ds diff (DS-277); 3: seen notes, comments, isolation
 
 TONES = ["accent", "info", "ok", "bad", "req", "you"]
 
