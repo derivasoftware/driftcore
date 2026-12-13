@@ -13,7 +13,7 @@ namespace viewer {
 // the viewer as one self-contained page with the scene inside, titled after the workspace
 std::string ViewerPage::page(const drift::core::scene::SceneDocument& document, const std::string& title, const std::string& css,
                              const std::vector<std::string>& focus, const std::map<std::string, std::string>& drawings, const std::string& lives,
-                             const std::string& delta, drift::core::emit::ISink& out_sink) const {
+                             const std::string& delta, bool line, drift::core::emit::ISink& out_sink) const {
   SceneDescription(document, identities_).describe(out_sink);
   const std::string json = drift::core::format::common::Packing::pack(
       out_sink.result());  // base64 holds no quote and no tag: nothing closes the script, nothing to escape
