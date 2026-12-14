@@ -52,13 +52,16 @@ dtStyle.textContent=`
 #dtab{position:absolute;left:0;right:0;bottom:0;z-index:4;display:grid;grid-template-rows:auto 132px minmax(0,1fr);pointer-events:none;font:12px/1.45 var(--sans,system-ui,sans-serif);color:var(--fg)}
 #dtab[hidden],#dtab [hidden]{display:none!important}
 #dtab .dt-bar,#dtab .dt-chart,#dtab .dt-side,#dtab .dt-view{pointer-events:auto}
-#dtab .dt-bar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#dtab .dt-bar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);flex-wrap:nowrap}
+#dtab .dt-bar>*{flex:none}
+#dtab .dt-sum{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}
+#dtab .dt-sum .dt-pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #dtab .dt-pill{font:12px var(--mono,monospace);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
 #dtab button,#dtab select{font:12px var(--sans,system-ui,sans-serif);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer}
 #dtab .dt-seg{display:inline-flex}#dtab .dt-seg button{border-radius:0;margin-left:-1px}
 #dtab .dt-seg button:first-child{border-radius:999px 0 0 999px;margin-left:0}#dtab .dt-seg button:last-child{border-radius:0 999px 999px 0}
 #dtab .dt-seg button[aria-pressed="true"],#dtab #dtplay[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-#dtab .dt-sp{flex:1}#dtab .dt-meta{font:11px var(--mono,monospace);color:var(--muted)}
+#dtab .dt-meta{font:11px var(--mono,monospace);color:var(--muted)}
 #dtab .dt-chart{position:relative;background:var(--panel);border-bottom:1px solid var(--line)}
 #dtab .dt-chart svg{display:block;width:100%;height:100%}#dtab .dt-chart .bar{cursor:pointer}#dtab .dt-chart .bar:hover .hit{fill:var(--line)}
 #dtab .dt-chart .gap{fill:none;stroke:var(--muted);stroke-dasharray:2 2}
@@ -95,11 +98,10 @@ body.dt-open #gmap .bar{display:none}`;
 document.head.appendChild(dtStyle);
 
 const tab=document.createElement('div'); tab.id='dtab'; tab.hidden=true;
-tab.innerHTML=`<div class="dt-bar"><span class="dt-pill" id="dtcur">…</span>
-<button id="dtprev" title="the version before (←)">←</button><button id="dtnext" title="the version after (→)">→</button><span class="dt-cnt" id="dtcnt"></span>
+tab.innerHTML=`<div class="dt-bar"><button id="dtprev" title="the version before (←)">←</button><button id="dtnext" title="the version after (→)">→</button>
 <span class="dt-seg" id="dtview"><button data-v="diff" aria-pressed="true" title="before | after of the boxes it touched">diff</button><button data-v="global" aria-pressed="false" title="its changes over the whole design">global</button></span>
 <span class="dt-seg" id="dtglob" hidden><button data-g="design" aria-pressed="true" title="the viewer's drawing of the design">design</button><button data-g="squares" aria-pressed="false" title="every box the design ever held, as squares">squares</button></span>
-<span class="dt-sp"></span><button id="dtplay" aria-pressed="false" title="walk the line version by version (space)">▶ replay</button>
+<span class="dt-sum"><span class="dt-pill" id="dtcur">…</span><span class="dt-cnt" id="dtcnt"></span></span><button id="dtplay" aria-pressed="false" title="walk the line version by version (space)">▶ replay</button>
 <select id="dtspeed" title="replay speed"><option value="3000">slow</option><option value="1500" selected>normal</option><option value="600">fast</option></select>
 <span class="dt-meta" id="dtsrc"></span></div>
 <div class="dt-chart"><svg id="dtsv"></svg><div class="dt-tip" id="dttip" hidden></div></div>
@@ -186,7 +188,7 @@ function step(i){const e=IDX.entries[i]; if(!e||e.step<0) return Promise.resolve
   return CACHE.get(e.step);}
 async function select(i){
   if(!IDX||!IDX.entries.length) return; i=Math.max(0,Math.min(IDX.entries.length-1,i)); CUR=i; keep(); const e=IDX.entries[i];
-  $d('dtsel').setAttribute('x',10+i*BW); $d('dtcur').textContent=named(e);
+  $d('dtsel').setAttribute('x',10+i*BW); $d('dtcur').textContent=$d('dtcur').title=named(e);
   $d('dtcnt').innerHTML=DT_KINDS.filter(k=>(e.counts||{})[k]).map(k=>`${glyph(k)} ${e.counts[k]}`).join(' ');
   step(i+1);  // the next one ahead, for the replay
   const d=await step(i); if(CUR!==i) return;
