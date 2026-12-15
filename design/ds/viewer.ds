@@ -98,7 +98,8 @@ package driftcore@drift {
       The part of the core viewer that decides the relations at rest draws, at rest, what inherits and what realises and no other relation. The reader turns any relation kind
       on or off from a list of every kind, each with a stroke of its own; the choice is kept, and a choice that
       cannot be read is no choice. Across two boxes in structure a relation that does not inherit is drawn as the
-      boxes' dependency.
+      boxes' dependency. A relation kind turned on is drawn without holding the page: a pair not yet routed is drawn
+      as an elbow and routed between frames, and the map ends as if every pair had been routed at once.
     rationale:
       DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
       code in a viewer-js job of its own. This is the core viewer's code that keeps the promise; driftspec's approved
@@ -112,6 +113,18 @@ package driftcore@drift {
         tests/integration/viewer/relations.test.ts::a choice is kept as the list of the kinds on, inheritance included
         tests/integration/viewer/relations.test.ts::every relation the map can draw is in the list, each drawn in a style of its own
         tests/integration/viewer/relations.test.ts::across two boxes in structure a relation is drawn as their dependency, unless it inherits; elsewhere as itself
+    }
+    // the kinds the reader turns on drawn without holding the page (DS-496): with every kind on, routing each new pair
+    // inside the frame held the first zoom-in on DriftSpec's design 1.6 to 1.9 s (4.2 s on the card's own workspace)
+    verification VER-01618-1 {
+      status: draft
+      title: Integration tests confirm the viewer routes a pair it draws before it is routed outside the frame, a slice of milliseconds at a time, with route() as it is, and drops a pair no longer drawn or moved
+      method: test
+      tests:
+        tests/integration/viewer/routes.test.ts::a pair not routed yet is not routed in the frame: it answers nothing, so the map draws an elbow, and waits
+        tests/integration/viewer/routes.test.ts::between frames the queue routes each pair with route() as it is, and the map draws again with its line
+        tests/integration/viewer/routes.test.ts::a drain stops after its slice of a few milliseconds and leaves the rest for the next one
+        tests/integration/viewer/routes.test.ts::a pair the last frame no longer drew, or one whose boxes moved, is dropped unrouted
     }
   }
 
