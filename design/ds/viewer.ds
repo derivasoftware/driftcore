@@ -162,7 +162,8 @@ package driftcore@drift {
       A class whose base sits above it is joined to the base by a trunk: up from the class, across at most half the
       gap, up into the base, one triangle on the base. When a leg of that trunk would run through a box between them,
       the line is routed round the boxes, as the map's other lines are; a box beside the trunk, or one it only
-      touches, leaves it a trunk.
+      touches, leaves it a trunk. Lines that run along the same line are drawn side by side, and the outermost stays
+      clear of the boxes beside it however far out the map is zoomed.
     rationale:
       DS-1090, DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the
       viewer's own code in a viewer-js job of its own. driftspec's draft REQ-01504-1, which stated the same rule, was
@@ -175,6 +176,18 @@ package driftcore@drift {
         tests/integration/viewer/trunks.test.ts::with nothing between them, the line is the trunk: up, across at most half the gap, up into the base
         tests/integration/viewer/trunks.test.ts::a box in its way, on any of its three legs, leaves no trunk: the line is routed round the boxes
         tests/integration/viewer/trunks.test.ts::a box beside the trunk, or one it only touches, leaves it a trunk
+    }
+    // the lanes of a shared corridor (DS-1112): a 2 px floor drew the outer lanes of a busy corridor inside the box
+    // beside it when zoomed out (6 lanes at 0.311 on dd's page of driftspec's design: 1.89 px inside "common")
+    verification VER-01619-1 {
+      status: draft
+      title: Integration tests confirm the lanes of a shared corridor keep the outermost inside the margin route() keeps from every box at any zoom, and are drawn as before where they fit
+      method: test
+      tests:
+        tests/integration/viewer/lanes.test.ts::the outermost lane stays inside the margin route() keeps from every box, however far out the map is zoomed
+        tests/integration/viewer/lanes.test.ts::where they fit, lanes are drawn as before: at least 2 px apart, at most 7
+        tests/integration/viewer/lanes.test.ts::a lane alone, or a segment in no corridor, is drawn on its line
+        tests/integration/viewer/lanes.test.ts::zoomed out past the margin, every lane of the corridor is drawn on the line itself, never on the far side
     }
   }
 

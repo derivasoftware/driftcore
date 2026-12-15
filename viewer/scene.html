@@ -553,8 +553,15 @@ function spreadLanes(groups){const by=new Map();
   by.forEach(list=>{list.sort((a,b)=>a.lo-b.lo||a.hi-b.hi); const ends=[];
     list.forEach(s=>{let i=ends.findIndex(e=>e<s.lo-.5); if(i<0){i=ends.length; ends.push(s.hi);} else ends[i]=s.hi; s.i=i;});
     list.forEach(s=>{s.g.lane[s.k]={i:s.i-(ends.length-1)/2,n:ends.length,v:s.v};});});}
+// ---- lane gap (DS-1112) ----
+// How far, in screen pixels, a lane is drawn from the line its corridor runs along. Lanes sit side by side, 2 to 7 px
+// apart, but never so far that the outermost one leaves the margin route() keeps clear of every box: zoomed far out, the
+// lanes of a busy corridor draw closer than 2 px rather than across a box's edge.
+function laneGap(l,s){if(!l) return 0; const step=Math.max(2,Math.min(7,routeMargin*s*1.7/Math.max(1,l.n)));
+  return l.i*(l.n>1?Math.min(step,Math.max(0,routeMargin*s-.5)/((l.n-1)/2)):step);}
+// ---- lane gap: end ----
 function poly(g,pts,emph,st){const P=pts.map(p=>[sx(p[0]),sy(p[1])]);
-  if(g.lane){const gap=k=>{const l=g.lane[k]; return l?l.i*Math.max(2,Math.min(7,routeMargin*cam.s*1.7/Math.max(1,l.n))):0;};
+  if(g.lane){const gap=k=>laneGap(g.lane[k],cam.s);
     const dx=new Array(P.length).fill(0), dy=new Array(P.length).fill(0);
     g.lane.forEach((l,k)=>{if(!l) return; const o=gap(k); if(l.v){dx[k]=o; dx[k+1]=o;} else {dy[k]=o; dy[k+1]=o;}});
     P.forEach((p,k)=>{p[0]+=dx[k]; p[1]+=dy[k];});} const col=st.bad?K.bad:st.accent?K.accent:st.muted?K.muted:K.rule;
