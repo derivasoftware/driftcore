@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "drift/core/finding/CodeRow.hpp"
 #include "drift/core/finding/Finding.hpp"
 #include "drift/core/finding/Location.hpp"
 #include "drift/core/rules/Checks.hpp"
@@ -25,7 +26,6 @@
 #include "drift/core/rules/Solver.hpp"
 #include "drift/core/rules/Term.hpp"
 #include "drift/core/rules/TermKind.hpp"
-#include "drift/core/text/Spelling.hpp"
 
 namespace drift {
 namespace core {
@@ -40,11 +40,11 @@ namespace rules {
 ///
 /// F reads, beyond the search's surface (FactsSurface.hpp): scopeOf(id), declared(id), written(field),
 /// written(field, value) and writtenFields(), as T3's Facts gives them.
-template <class F, class Code>
+template <class F, class Code, class Row = drift::core::finding::CodeRow<Code>>
 class RuleValidator {
  public:
   RuleValidator(const IDomain& domain, const INames& names, const IPlaces& places, const F& facts,
-                const std::map<std::string, Formula>& formulas, const Checks<Code>& checks)
+                const std::map<std::string, Formula>& formulas, const Checks<Code, Row>& checks)
       : domain_(domain), names_(names), places_(places), facts_(facts), formulas_(formulas), checks_(checks) {}
 
   /// Whether a formula is well formed; each name it writes and the identity it resolves to ("" when it names nothing)
@@ -55,7 +55,7 @@ class RuleValidator {
   /// Whether checkVacuity found a literal of this body, not a negated one, that matches nothing (REQ-00753-1).
   bool matchesNothing(const std::vector<Literal>& body) const { return empty_.count(static_cast<const void*>(&body)) > 0; }
   /// What it has found so far, in the order found; the list is left empty.
-  std::vector<finding::Finding> take();
+  std::vector<drift::core::finding::Finding> take();
   /// The patterns the formula it last validated matches against, each as written and compiled once (DS-403); the list
   /// is left empty.
   std::vector<std::pair<std::string, std::regex>> takePatterns();
@@ -77,42 +77,45 @@ class RuleValidator {
   bool validatePattern(const std::string& id, const Literal& l);
   /// has(x.f, v) reads a field some kind declares a list of names, or one no kind declares (DS-1142).
   bool validateList(const std::string& id, const Literal& l);
-  void report(RuleCode code, const std::string& owner, const std::string& message, const finding::Location& at);
+  void report(RuleCode code, const std::string& owner, const std::string& message, const drift::core::finding::Location& at);
+  /// One letter added, dropped or changed, or two neighbours swapped; a name is not apart from itself (driftspec's
+  /// model::Spelling, which this hint read).
+  static bool oneEditApart(const std::string& a, const std::string& b);
 
   const IDomain& domain_;
   const INames& names_;
   const IPlaces& places_;
   const F& facts_;
   const std::map<std::string, Formula>& formulas_;
-  const Checks<Code>& checks_;
-  std::vector<finding::Finding> found_;
+  const drift::core::rules::Checks<Code, Row>& checks_;
+  std::vector<drift::core::finding::Finding> found_;
   std::set<const void*> empty_;  ///< the bodies with a literal that matches nothing, by their address alone, never read through
   std::vector<std::pair<std::string, std::regex>> patterns_;  ///< compiled since the last takePatterns
 };
 
-template <class F, class Code>
-void RuleValidator<F, Code>::report(RuleCode code, const std::string& owner, const std::string& message, const finding::Location& at) {
+template <class F, class Code, class Row>
+void RuleValidator<F, Code, Row>::report(RuleCode code, const std::string& owner, const std::string& message, const drift::core::finding::Location& at) {
   found_.push_back(checks_.finding(code, owner + " " + message, at, owner));  // the formula is its subject (DS-426)
 }
 
-template <class F, class Code>
-std::vector<std::pair<std::string, std::regex>> RuleValidator<F, Code>::takePatterns() {
+template <class F, class Code, class Row>
+std::vector<std::pair<std::string, std::regex>> RuleValidator<F, Code, Row>::takePatterns() {
   std::vector<std::pair<std::string, std::regex>> out;
   out.swap(patterns_);
   return out;
 }
 
-template <class F, class Code>
-std::vector<finding::Finding> RuleValidator<F, Code>::take() {
-  std::vector<finding::Finding> out;
+template <class F, class Code, class Row>
+std::vector<drift::core::finding::Finding> RuleValidator<F, Code, Row>::take() {
+  std::vector<drift::core::finding::Finding> out;
   out.swap(found_);
   return out;
 }
 
 // Everything a formula names exists in the domain or the facts, every definition it applies takes that many
 // arguments, and every variable is bound by a positive literal before anything tests it.
-template <class F, class Code>
-bool RuleValidator<F, Code>::validate(const std::string& id, const Formula& formula,
+template <class F, class Code, class Row>
+bool RuleValidator<F, Code, Row>::validate(const std::string& id, const Formula& formula,
                                       std::vector<std::pair<std::string, std::string>>& out_resolved) {
   const std::string written = facts_.scopeOf(id);
   bool ok = true;
@@ -189,8 +192,8 @@ bool RuleValidator<F, Code>::validate(const std::string& id, const Formula& form
 
 // The pattern a value matches is a string, compiled here once for every binding the solver will test (DS-403); one
 // that does not compile is a finding at the literal, and the formula is not evaluated.
-template <class F, class Code>
-bool RuleValidator<F, Code>::validatePattern(const std::string& id, const Literal& l) {
+template <class F, class Code, class Row>
+bool RuleValidator<F, Code, Row>::validatePattern(const std::string& id, const Literal& l) {
   const Term& pattern = l.terms[1];
   const std::string& written = pattern.text;
   if (pattern.kind != TermKind::Value || written.size() < 2 || written.front() != '"' || written.back() != '"') {
@@ -208,8 +211,8 @@ bool RuleValidator<F, Code>::validatePattern(const std::string& id, const Litera
 
 // has(x.f, v) reads a list of names: a field some kind declares, as none declares it a list, can never hold v among
 // its names (DS-1142); one no kind declares and the facts write is read as written
-template <class F, class Code>
-bool RuleValidator<F, Code>::validateList(const std::string& id, const Literal& l) {
+template <class F, class Code, class Row>
+bool RuleValidator<F, Code, Row>::validateList(const std::string& id, const Literal& l) {
   const std::string& field = l.terms[0].field;
   if (!domain_.declares(field) || domain_.isList(field)) return true;
   report(RuleCode::Unknown, id, "reads " + l.terms[0].text + "." + field + " with has, and no kind declares " + field + " a list of names",
@@ -219,8 +222,8 @@ bool RuleValidator<F, Code>::validateList(const std::string& id, const Literal& 
 
 // A relation literal whose end is bound to a kind the relation never leaves or reaches can never match: a rule
 // that rests on it is decided by vacuity, always holding or never broken (DS-213). Reported, not refused.
-template <class F, class Code>
-void RuleValidator<F, Code>::checkVacuity(const std::string& id, const Formula& formula) {
+template <class F, class Code, class Row>
+void RuleValidator<F, Code, Row>::checkVacuity(const std::string& id, const Formula& formula) {
   std::map<std::string, std::string> kindOf;  // variable -> the kind its range or a kind literal binds it to, by name
   for (const auto& r : formula.ranges)        // a range over several kinds gives its variable none of them (DS-1143)
     if (r.kinds.size() == 1 && domain_.isKind(r.kinds.front())) kindOf[r.variable] = r.kinds.front();
@@ -271,22 +274,40 @@ void RuleValidator<F, Code>::checkVacuity(const std::string& id, const Formula& 
   }
 }
 
+template <class F, class Code, class Row>
+bool RuleValidator<F, Code, Row>::oneEditApart(const std::string& a, const std::string& b) {
+  if (a == b) return false;
+  if (a.size() == b.size()) {
+    std::vector<std::size_t> differ;
+    for (std::size_t i = 0; i < a.size(); ++i)
+      if (a[i] != b[i]) differ.push_back(i);
+    if (differ.size() == 1) return true;
+    return differ.size() == 2 && differ[1] == differ[0] + 1 && a[differ[0]] == b[differ[1]] && a[differ[1]] == b[differ[0]];
+  }
+  const std::string& longer = a.size() > b.size() ? a : b;
+  const std::string& shorter = a.size() > b.size() ? b : a;
+  if (longer.size() != shorter.size() + 1) return false;
+  std::size_t i = 0;
+  while (i < shorter.size() && shorter[i] == longer[i]) ++i;
+  return shorter.compare(i, std::string::npos, longer, i + 1, std::string::npos) == 0;
+}
+
 // A field of fewer than three letters is too short to tell a misspelling from another word.
-template <class F, class Code>
-std::string RuleValidator<F, Code>::misspelt(const std::string& field) const {
+template <class F, class Code, class Row>
+std::string RuleValidator<F, Code, Row>::misspelt(const std::string& field) const {
   if (field.size() < 3) return "";
   std::set<std::string> known = facts_.writtenFields();
   known.insert({"name", "id"});
   known.insert(domain_.fields().begin(), domain_.fields().end());  // a family (local.*) is no one name
   for (const auto& k : known)
-    if (k.size() >= 3 && text::Spelling::oneEditApart(field, k)) return k;
+    if (k.size() >= 3 && oneEditApart(field, k)) return k;
   return "";
 }
 
 // A field no kind declares and no entity writes, when it looks like a misspelling, and a value no kind's closed field
 // takes, can never be read (REQ-00752-1)
-template <class F, class Code>
-bool RuleValidator<F, Code>::validateRead(const std::string& id, const Literal& l) {
+template <class F, class Code, class Row>
+bool RuleValidator<F, Code, Row>::validateRead(const std::string& id, const Literal& l) {
   bool ok = true;
   const auto tell = [&](const std::string& message) {
     report(RuleCode::Unknown, id, message, l.location);
@@ -329,8 +350,8 @@ bool RuleValidator<F, Code>::validateRead(const std::string& id, const Literal& 
   return ok;
 }
 
-template <class F, class Code>
-std::set<std::string> RuleValidator<F, Code>::usedAgain(const std::vector<std::vector<Literal>>& bodies,
+template <class F, class Code, class Row>
+std::set<std::string> RuleValidator<F, Code, Row>::usedAgain(const std::vector<std::vector<Literal>>& bodies,
                                                         const std::vector<std::string>& named) {
   std::map<std::string, int> uses;  // in how many literals, or as a name of the formula's own
   for (const auto& name : named) ++uses[name];
@@ -349,8 +370,8 @@ std::set<std::string> RuleValidator<F, Code>::usedAgain(const std::vector<std::v
 
 // A name no definition in scope declares may be one declared elsewhere: a table, written outside every package, reaches
 // a package's definition by its identity (DS-1144). The finding says how to write it, each identity in the formulas' order.
-template <class F, class Code>
-std::string RuleValidator<F, Code>::declaredElsewhere(const std::string& name) const {
+template <class F, class Code, class Row>
+std::string RuleValidator<F, Code, Row>::declaredElsewhere(const std::string& name) const {
   std::vector<std::string> declared;
   for (const auto& f : formulas_)
     if (f.second.of == FormulaOf::Definition && facts_.fieldOf(f.first, "name") == name) declared.push_back(f.first);
@@ -360,8 +381,8 @@ std::string RuleValidator<F, Code>::declaredElsewhere(const std::string& name) c
   return out;
 }
 
-template <class F, class Code>
-bool RuleValidator<F, Code>::validateBody(const std::string& id, const std::vector<Literal>& body, const std::set<std::string>& again,
+template <class F, class Code, class Row>
+bool RuleValidator<F, Code, Row>::validateBody(const std::string& id, const std::vector<Literal>& body, const std::set<std::string>& again,
                                           std::set<std::string>& out_bound, std::set<std::string>& out_told,
                                           std::vector<std::pair<std::string, std::string>>& out_resolved) {
   bool ok = true;

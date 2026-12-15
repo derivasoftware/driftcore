@@ -561,18 +561,18 @@ package driftcore@drift {
     // A binding is a vector with one slot per variable of the formula, in the order Variables gives them: each slot
     // points at the text its variable is bound to, in the facts or among the solver's texts, or is none while unbound
     // (DS-381). A candidate copies a few pointers and never a string.
-    class RuleValidator<F, Code> {           // whether each formula a tool states is well formed before it is evaluated (DS-1201 T4-1)
+    class RuleValidator<F, Code, Row> {           // whether each formula a tool states is well formed before it is evaluated (DS-1201 T4-1)
       @requirement REQ-01672-1
       - refs domain_: IDomain
       - refs names_: INames
       - refs places_: IPlaces
       - refs facts_: F
       - refs formulas_: std::map<std::string, Formula>   // the tool's formulas, as Strata takes them
-      - refs checks_: Checks<Code>
+      - refs checks_: driftcore@drift@core::rules::Checks<Code, Row>
       - owns many found_: std::vector<driftcore@drift@core::finding::Finding>
       - empty_: std::set<const void*>   // the bodies with a literal that matches nothing, by their address alone, never read through
       - owns many patterns_: std::vector<std::pair<std::string, std::regex>>   // compiled since the last takePatterns
-      + RuleValidator(domain: IDomain, names: INames, places: IPlaces, facts: F, formulas: std::map<std::string, Formula>, checks: Checks<Code>)
+      + RuleValidator(domain: IDomain, names: INames, places: IPlaces, facts: F, formulas: std::map<std::string, Formula>, checks: Checks<Code, Row>)
       + validate(id: std::string, formula: Formula, out_resolved: std::vector<std::pair<std::string, std::string>>) -> bool
       + checkVacuity(id: std::string, formula: Formula) -> void
       + matchesNothing(body: std::vector<Literal>) -> bool
@@ -586,6 +586,7 @@ package driftcore@drift {
       - validatePattern(id: std::string, l: Literal) -> bool
       - validateList(id: std::string, l: Literal) -> bool
       - report(code: RuleCode, owner: std::string, message: std::string, at: driftcore@drift@core::finding::Location) -> void
+      - static oneEditApart(a: std::string, b: std::string) -> bool   // the misspelling hint's test: one letter, or two neighbours swapped
     }
 
     class Solver<F> {                        // answers a body over any facts that give the surface, never a model
