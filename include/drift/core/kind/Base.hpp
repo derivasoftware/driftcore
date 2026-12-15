@@ -2,6 +2,7 @@
 #define DRIFTCORE_KIND_BASE_HPP
 
 #include <cstdint>
+#include <string>
 
 namespace drift {
 namespace core {
@@ -17,6 +18,8 @@ using DomainId = std::uint16_t;
 constexpr KindId kindId(DomainId domain, std::uint16_t index) { return (static_cast<KindId>(domain) << 16) | index; }
 constexpr DomainId domainOf(KindId kind) { return static_cast<DomainId>(kind >> 16); }
 constexpr std::uint16_t indexOf(KindId kind) { return static_cast<std::uint16_t>(kind & 0xFFFFu); }
+/// A kind's id as its domain and index, `2:7`: how a refusal names a kind it holds no name for.
+inline std::string text(KindId kind) { return std::to_string(domainOf(kind)) + ":" + std::to_string(indexOf(kind)); }
 
 /// The core's domain number.
 constexpr DomainId kCore = 0;

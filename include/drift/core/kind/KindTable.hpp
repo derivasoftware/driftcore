@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "drift/core/kind/Base.hpp"
+#include "drift/core/kind/KindRow.hpp"
 
 namespace drift {
 namespace core {
@@ -52,19 +53,12 @@ class KindTable {
   std::size_t size() const { return rows_.size(); }
 
  private:
-  struct Row {
-    KindId id;
-    std::string name;
-    std::optional<KindId> parent;
-    std::vector<std::string> fields;
-    std::vector<std::uint64_t> ancestors;  ///< a bit per slot of the table: the kind itself and every ancestor
-  };
   KindTable() = default;
   /// The table's own place for a kind (the order it was added in): what the ancestors' bits are numbered by.
   std::size_t slotOf(KindId kind) const;
   void put(KindId id, const std::string& name, std::optional<KindId> parent, std::vector<std::string> fields);
 
-  std::vector<Row> rows_;
+  std::vector<KindRow> rows_;
   std::unordered_map<KindId, std::size_t> slot_;
   std::map<std::string, KindId> byName_;
 };

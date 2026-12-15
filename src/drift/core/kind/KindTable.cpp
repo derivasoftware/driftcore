@@ -7,9 +7,6 @@ namespace drift {
 namespace core {
 namespace kind {
 
-namespace {
-std::string idText(KindId id) { return std::to_string(domainOf(id)) + ":" + std::to_string(indexOf(id)); }
-}  // namespace
 
 KindTable KindTable::entities() {
   KindTable t;
@@ -38,7 +35,7 @@ KindTable KindTable::relations() {
 }
 
 void KindTable::put(KindId kind, const std::string& name, std::optional<KindId> parent, std::vector<std::string> fields) {
-  if (slot_.count(kind)) throw std::invalid_argument("the kind id " + idText(kind) + " is already declared (" + nameOf(kind) + ")");
+  if (slot_.count(kind)) throw std::invalid_argument("the kind id " + text(kind) + " is already declared (" + nameOf(kind) + ")");
   if (byName_.count(name)) throw std::invalid_argument("the kind " + name + " is already declared");
   const std::size_t slot = rows_.size();
   std::vector<std::uint64_t> ancestors = parent ? rows_[slotOf(*parent)].ancestors : std::vector<std::uint64_t>{};
@@ -51,7 +48,7 @@ void KindTable::put(KindId kind, const std::string& name, std::optional<KindId> 
 
 KindId KindTable::add(KindId kind, const std::string& name, KindId parent, std::vector<std::string> fields) {
   if (domainOf(kind) == kCore) throw std::invalid_argument("the kind " + name + " takes an id of domain 0, the core's");
-  if (!slot_.count(parent)) throw std::invalid_argument("no kind of id " + idText(parent) + " to be the parent of " + name);
+  if (!slot_.count(parent)) throw std::invalid_argument("no kind of id " + text(parent) + " to be the parent of " + name);
   put(kind, name, parent, std::move(fields));
   return kind;
 }
@@ -70,7 +67,7 @@ std::optional<KindId> KindTable::idOf(const std::string& name) const {
 
 std::size_t KindTable::slotOf(KindId kind) const {
   const auto it = slot_.find(kind);
-  if (it == slot_.end()) throw std::out_of_range("no kind of id " + idText(kind));
+  if (it == slot_.end()) throw std::out_of_range("no kind of id " + text(kind));
   return it->second;
 }
 
@@ -95,7 +92,7 @@ std::vector<KindId> KindTable::lineOf(KindId kind) const {
 
 std::vector<KindId> KindTable::descendantsOf(KindId base) const {
   std::vector<KindId> out;
-  for (const Row& r : rows_)
+  for (const KindRow& r : rows_)
     if (isA(r.id, base)) out.push_back(r.id);
   return out;
 }
