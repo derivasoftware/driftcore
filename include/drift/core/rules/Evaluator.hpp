@@ -20,6 +20,7 @@
 #include "drift/core/rules/ColumnForm.hpp"
 #include "drift/core/rules/DistinctAnswers.hpp"
 #include "drift/core/rules/Extension.hpp"
+#include "drift/core/rules/FactsSurface.hpp"
 #include "drift/core/rules/Formula.hpp"
 #include "drift/core/rules/FormulaOf.hpp"
 #include "drift/core/rules/FreshRows.hpp"
@@ -56,7 +57,8 @@ namespace rules {
 /// The formulas are the tool's own, kept where it keeps them: a formula restated through IOutput::restate is seen in
 /// that same map, and the bodies are never copied, since the validator knows a body that matches nothing by its address.
 /// F is written as the evaluation goes (index, record, learn, deriveRows) and reads, beyond the search's surface
-/// (FactsSurface.hpp), what T3's Facts gives: declared, propertyOf, holds, constant, ofKindIn, eachRanged.
+/// (FactsSurface.hpp), what T3's Facts gives: declared, propertyOf, holds, constant, ofKindIn, eachRanged; the
+/// definition a call applies is FactsSurface's definitionOf.
 template <class F, class Code, class Row = drift::core::finding::CodeRow<Code>>
 class Evaluator {
  public:
@@ -113,8 +115,6 @@ class Evaluator {
   /// Whether a body has a literal that matches nothing, or applies a definition each of whose cases does; `asked` holds the
   /// definitions on the way here.
   bool matchesNothing(const std::string& owner, const std::vector<Literal>& body, std::set<std::string>& asked) const;
-  /// The definition a formula applies by the name it writes; "" when it names none.
-  std::string definitionOf(const std::string& owner, const std::string& name) const;
   void report(RuleCode code, const std::string& owner, const std::string& message, const drift::core::finding::Location& at);
   /// What a never's answer went through in each definition its claim applies (DS-438), "(depends: m = a::k)".
   std::string through(const std::string& owner, const std::vector<Literal>& claim, const Variables& variables,
@@ -141,13 +141,6 @@ class Evaluator {
   /// (kind, scope, field) -> how the field reads in a comparison -> the entities that read so (DS-940)
   std::map<std::tuple<std::string, std::string, std::string>, std::map<std::string, std::vector<const std::string*>>> equal_;
 };
-
-template <class F, class Code, class Row>
-std::string Evaluator<F, Code, Row>::definitionOf(const std::string& owner, const std::string& name) const {
-  std::string out;
-  facts_.constant(owner, "call:" + name, out);
-  return out;
-}
 
 template <class F, class Code, class Row>
 std::string Evaluator<F, Code, Row>::describe(const std::vector<std::pair<std::string, std::string>>& bindings) {
@@ -280,7 +273,7 @@ void Evaluator<F, Code, Row>::reachFixpoint(const std::vector<std::string>& defi
       for (const auto& c : formulas_.at(d).cases)
         for (std::size_t i = 0; i < c.size(); ++i) {
           if (c[i].negated || c[i].form != LiteralForm::Call) continue;
-          const std::string callee = definitionOf(d, c[i].name);
+          const std::string callee = definitionOf(facts_, d, c[i].name);
           const auto end = to.find(callee);
           if (end == to.end() || from[callee] == end->second) continue;
           const FreshRows fresh{i, from[callee], end->second};
@@ -404,7 +397,7 @@ bool Evaluator<F, Code, Row>::matchesNothing(const std::string& owner, const std
   if (validator_.matchesNothing(body)) return true;
   for (const auto& l : body) {
     if (l.negated || l.form != LiteralForm::Call) continue;
-    const std::string definition = definitionOf(owner, l.name);
+    const std::string definition = definitionOf(facts_, owner, l.name);
     const auto f = formulas_.find(definition);
     if (f == formulas_.end() || f->second.cases.empty()) continue;
     if (!asked.insert(definition).second) return true;  // asked on the way here: alone it adds nothing
@@ -577,7 +570,7 @@ std::string Evaluator<F, Code, Row>::through(const std::string& owner, const std
   std::string out;
   for (const auto& l : claim) {
     if (l.form != LiteralForm::Call || l.negated) continue;
-    const std::string definition = definitionOf(owner, l.name);
+    const std::string definition = definitionOf(facts_, owner, l.name);
     const auto f = formulas_.find(definition);
     const auto v = variables_.find(definition);
     if (f == formulas_.end() || v == variables_.end() || f->second.parameters.size() != l.terms.size()) continue;

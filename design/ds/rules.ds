@@ -624,7 +624,6 @@ package driftcore@drift {
       - equalTo(range: Range, scope: std::string, filter: std::vector<Literal>) -> std::vector<const std::string*>*
       - decided(rule: std::string) -> bool
       - matchesNothing(owner: std::string, body: std::vector<Literal>, asked: std::set<std::string>) -> bool
-      - definitionOf(owner: std::string, name: std::string) -> std::string
       - report(code: RuleCode, owner: std::string, message: std::string, at: driftcore@drift@core::finding::Location) -> void
       - through(owner: std::string, claim: std::vector<Literal>, variables: Variables, answer: std::vector<const std::string*>) -> std::string
       - static describe(bindings: std::vector<std::pair<std::string, std::string>>) -> std::string
