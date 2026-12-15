@@ -17,6 +17,8 @@ namespace rules {
 /// the tool's .dd; until then a tool writes it by hand.
 class Domain : public Kinds, public Relations, public Words {
  public:
+  /// Whether a name lies in a spec the check did not read (DS-948). This is the one answer: the evaluator sets the
+  /// facts' FactsCallbacks::intoUnread (T3) to forward here, so the two never differ.
   virtual bool intoUnread(const std::string& name) const = 0;
 };
 
