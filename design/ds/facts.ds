@@ -27,8 +27,9 @@ package driftcore@drift {
         A tool declares the words of its language before it writes a fact: each kind with its perspective (static,
         dynamic, logic or view) and whether the children of its entities are keyed or kept in the order written; each
         relation kind with whether it is derived, made by the tool from other facts rather than written; each field a
-        declared kind's entities may carry, with its class there (semantic, prose, cosmetic or derived), since one name
-        may be derived on one kind and written on another. A word is found again by its name, a field by its kind and
+        declared kind's entities may carry, with its class there (semantic, prose, cosmetic, derived or restated, a
+        field that tells another of the entity again item by item, DS-1206), since one name may be derived on one kind
+        and written on another. A word is found again by its name, a field by its kind and
         name. Declaring it again the same way gives the same word; another way, or a field of an undeclared kind, is
         refused, naming it. A name may be a kind and a relation kind at once. The fact base names no kind, relation or
         field of any tool.
@@ -185,7 +186,7 @@ package driftcore@drift {
     // What a field is to a reader of a change: meaning, words, place, or computed from the rest.
     enum FieldClass {
       @requirement REQ-01301-1
-      Semantic, Prose, Cosmetic, Derived
+      Semantic, Prose, Cosmetic, Derived, Restated   // Restated: another field told again item by item, never a change of its own (DS-1206)
     }
 
     // The tool and engine that read a version, the revision of their language, and the roots they read.

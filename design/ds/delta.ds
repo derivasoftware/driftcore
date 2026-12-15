@@ -19,8 +19,9 @@ package driftcore@drift {
       @refines SREQ-00021-1
       title: The core shall hash an entity's fields of the classes asked, with its kind and without its key, independent of the order they were written and the same on every run and platform
       text:
-        A tool asks for the hash of an entity over a set of field classes: semantic, prose, cosmetic and derived,
-        any of them. The hash reads the entity's kind and each of its fields of those classes, as a field name and
+        A tool asks for the hash of an entity over a set of field classes: semantic, prose, cosmetic, derived and
+        restated, any of them; the content an entity is compared by is every class but cosmetic and restated, since a
+        restated field tells another one again (DS-1206). The hash reads the entity's kind and each of its fields of those classes, as a field name and
         its text, in field name order; it does not read the entity's key nor the order its fields were written, so
         an entity whose content did not change hashes alike in two versions read apart, and two entities of one
         content hash alike. Every text is hashed with its length, so no two splittings of the same bytes hash alike.
@@ -50,7 +51,8 @@ package driftcore@drift {
         A tool hands the facts of two versions of its model. The core reduces each to a print that outlives the
         facts and gives the delta between two prints, knowing no kind. An entity is matched by its key. One only in
         the later version is added, one only in the earlier removed. One whose content changed, its fields of every
-        class but cosmetic, its kind or its parent, is changed, with the names of the fields whose text changed,
+        class but cosmetic and restated (a restated field tells another again, and is never a change of its own,
+        DS-1206), its kind or its parent, is changed, with the names of the fields whose text changed,
         appeared or went, and kind or parent named when those changed. One whose content is the same and whose
         cosmetic fields, where it is written, changed is moved; a cosmetic value in the place format
         (file:line:column) counts by its file, so one that only shifts line or column is not moved (DS-1157); one

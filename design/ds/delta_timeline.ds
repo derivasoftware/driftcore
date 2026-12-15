@@ -70,7 +70,7 @@ package driftcore@drift {
       title: The core shall give the history of a key as written along a timeline, each step where it was added, changed with the fields that changed, moved or removed, and say it was composed
       text:
         The history of a key is the timeline's steps in order, each where the entity of that key was added, changed
-        (its kind, its parent or the fields of every class but cosmetic, naming the fields whose text changed,
+        (its kind, its parent or the fields of every class but cosmetic and restated, DS-1206, naming the fields whose text changed,
         appeared or went), moved (only where it is written, a place counted by its file: a shift of line or column
         alone is no step, DS-1157) or removed, with the step's revision. A step that does
         not touch the key is not in it. It follows the key as written; across a rename or a revision it ends and
@@ -434,6 +434,7 @@ package driftcore@drift {
       + bytes() -> std::size_t                      // names, patches, revisions and the last version
       - changed(words: std::vector<FieldWord>, kindBefore: std::uint32_t, parentBefore: std::uint32_t, before: Values, kindAfter: std::uint32_t, parentAfter: std::uint32_t, after: Values, out_moved: bool) -> std::vector<std::string>
       - static cosmetic(words: std::vector<FieldWord>, kind: std::uint32_t, field: std::uint32_t) -> bool
+      - static restated(words: std::vector<FieldWord>, kind: std::uint32_t, field: std::uint32_t) -> bool   // never a change nor a move (DS-1206)
       - keepPairs(correspondence: Correspondence) -> void
       - pairFrom(step: std::uint32_t, key: std::uint32_t) -> std::uint32_t
       - pairTo(step: std::uint32_t, key: std::uint32_t) -> std::uint32_t

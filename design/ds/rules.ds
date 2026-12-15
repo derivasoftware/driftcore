@@ -85,6 +85,35 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-01662-1 {
+      tags: rules
+      status: draft
+      @refines SREQ-00021-1
+      title: The core's rule engine shall answer a rule's, a definition's or a table's body over any facts that give the facts surface, and order the definitions by what they negate and apply, naming no kind of any tool
+      text:
+        The search answers a body: every binding of its variables, each a slot in the order of their names, that makes
+        each literal true over the facts, the most bound ready literal first, or the cheapest when solved selectively;
+        every answer, the first, or one per binding of chosen slots, kept where they are told apart; at a call of a
+        recursive definition's pass, only the tuples the pass before found. A body is compiled once for the formula it
+        is written in, its constants resolved in the facts, and a body written where another was is compiled again.
+        The strata place each definition, told by its formula's tag, above what it negates and after what it applies;
+        a negation through recursion has no stratum, and what applies an invalid definition is invalid. The search
+        reads the facts through their surface alone, and the kind of the calls an arg literal walks is the one the
+        tool names.
+      rationale:
+        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201, T2): ds's search (Solver, Strata, Variables) moves into the core
+        as it is, over the facts surface both ds's facts and the core's generic facts give, so every tool's rules run
+        on one engine. ds named its calls' kind in the search ("message"); the core takes it from the tool.
+      verification VER-01662-1 {
+        status: draft
+        @requirement REQ-01662-1
+        title: An integration test stratifies two definitions, one recursive, derives each to its fixpoint by distinct solves, and answers a rule that negates one, over facts a test writes, finding every tuple once and the rule's answers in name order
+        method: test
+        tests:
+          tests/integration/drift/core/rules/test_search.cpp::TestSearch.ARuleIsAnsweredOverDefinitionsDerivedInTheirStrataARecursiveOneToItsFixpoint
+      }
+    }
+
     // What a term is: an entity (a qualified name), a variable (a bare name) or a value.
     enum TermKind {
       @requirement REQ-01638-1
@@ -222,6 +251,106 @@ package driftcore@drift {
     }
     function assertFactsSurface<F>() -> bool {              // fails to compile, naming the member F lacks
       @requirement REQ-01660-1
+    }
+
+    class Variables {                        // a formula's variables, each given a fixed slot once, in the order of their names (DS-381)
+      @requirement REQ-01662-1
+      - owns many names_: std::vector<std::string>
+      - bodies_: std::unordered_map<const void*, std::pair<std::vector<Literal>, std::vector<std::vector<int>>>>   // each body's slots by its address, kept with the body they were compiled from (DS-507, DS-1116)
+      + Variables(formula: Formula)    // its names sorted, then every body of the formula compiled once
+      + size() -> std::size_t
+      + slotOf(name: std::string) -> int
+      + name(slot: std::size_t) -> std::string
+      + before(a: std::vector<const std::string*>, b: std::vector<const std::string*>) -> bool   // as a map of name to text would sort them
+      + pairs(bindings: std::vector<const std::string*>) -> std::vector<std::pair<std::string, std::string>>
+      + slotsOf(body: std::vector<Literal>) -> Slots   // for each literal, each term's slot: -1 for no variable (DS-507)
+      + static same(a: std::vector<Literal>, b: std::vector<Literal>) -> bool   // written alike: what compiling reads of them (DS-1116)
+      - collect(body: std::vector<Literal>) -> void
+      - compile(body: std::vector<Literal>) -> Slots
+    }
+
+    dataclass CompiledBody {
+      @requirement REQ-01662-1
+      + owner: std::string                                // the formula it was compiled for (DS-1116)
+      + body: std::vector<Literal>      // the body it was compiled from: no other is answered with it (DS-1116)
+      + slots: std::vector<std::vector<int>>              // per literal and term: its slot, as Variables compiled it
+      + constants: std::vector<std::vector<const std::string*>>   // per literal and term, a value's text too (DS-885); null for a variable
+      + calls: std::vector<const std::string*>                     // per literal; null for none
+      + extensions: std::vector<const Extension*>                  // per literal: what its call's definition holds, held once the facts hold any (DS-885); points into the Facts the Solver reads, which outlive it
+      + relations: std::vector<int>                                // per literal: its relation's index; -1 for none (DS-765)
+      + kinds: std::vector<int>                                    // per literal: its kind's index; -1 for none (DS-765)
+      + patterns: std::vector<const std::regex*>                   // per literal: the pattern a match compiled to, looked up once (DS-706)
+    }
+
+    dataclass FreshRows {                    // what one call of a body reads in a pass of a recursive definition (DS-834)
+      @requirement REQ-01662-1
+      + literal: std::size_t
+      + from: std::size_t
+      + to: std::size_t
+    }
+
+    class DistinctAnswers {                  // what a solve has answered, told apart by some slots of a binding (DS-768)
+      @requirement REQ-01662-1
+      - slots_: std::vector<int>
+      - kept_: std::vector<const std::string*>   // each kept answer's slots, one after another: no block per answer (DS-885)
+      - table_: std::vector<std::uint32_t>       // row + 1 by hash, 0 for empty
+      - rows_: std::size_t
+      + DistinctAnswers(slots: std::vector<int>)
+      + bound(bindings: std::vector<const std::string*>) -> bool
+      + answered(bindings: std::vector<const std::string*>) -> bool
+      + keep(bindings: std::vector<const std::string*>) -> bool
+      + size() -> std::size_t
+      + row(k: std::size_t) -> const std::string* const*   // read where it is kept, never copied (DS-885)
+      - static mix(h: std::uint64_t, text: std::string) -> std::uint64_t
+      - probe(bindings: std::vector<const std::string*>) -> std::size_t
+      - grow() -> void
+    }
+
+    class Strata<F> {                           // the order the definitions are computed in (DS-380)
+      @requirement REQ-01662-1
+      - refs facts_: F
+      - refs formulas_: std::map<std::string, Formula>
+      - stratum_: std::map<std::string, int>
+      + Strata(facts: F, formulas: std::map<std::string, Formula>)   // a definition told by its tag (FormulaOf)
+      + stratify(invalid: std::set<std::string>) -> std::vector<std::string>
+      + levels(invalid: std::set<std::string>) -> std::map<int, std::vector<std::string>>
+      + dependencyOrder(definitions: std::vector<std::string>) -> std::vector<std::string>  // a stratum in the order of what it applies; empty when it recurses (DS-338)
+    }
+
+    // A binding is a vector with one slot per variable of the formula, in the order Variables gives them: each slot
+    // points at the text its variable is bound to, in the facts or among the solver's texts, or is none while unbound
+    // (DS-381). A candidate copies a few pointers and never a string.
+    class Solver<F> {                        // answers a body over any facts that give the surface, never a model
+      @requirement REQ-01662-1
+      - refs facts_: F
+      - calls_: std::string                     // the kind of the calls an arg literal reads, as the tool names it
+      - owns texts_: std::unordered_set<std::string>   // what it binds from outside the facts, each once; an element never moves (DS-381)
+      - empty_: std::string                     // the empty text among them, looked up once (DS-885)
+      - compiled_: std::unordered_map<const void*, CompiledBody>   // each body compiled once, by its address, kept with what it was compiled from (DS-507, DS-1116)
+      - steps_: std::size_t                     // counted, never read by a solve
+      + Solver(facts: F, calls: std::string)
+      + solve(owner: std::string, body: std::vector<Literal>, variables: Variables, bindings: std::vector<const std::string*>, first: bool, selective: bool) -> std::vector<std::vector<const std::string*>>
+      + solveDistinct(owner: std::string, body: std::vector<Literal>, variables: Variables, out_answers: DistinctAnswers, fresh: FreshRows) -> void   // kept where they are told apart (DS-885)
+      + static compares(form: LiteralForm) -> bool
+      + static holds(list: std::string_view, value: std::string_view) -> bool   // a value among a list's names, each whole (DS-1142)
+      + static number(text: std::string, out_number: double) -> bool
+      // how a field reads in a comparison: a number as it is, a text in quotes; the solver and the table index share it (DS-940)
+      + static asCompared(field: std::string) -> std::string
+      + steps() -> std::size_t                // how many steps its solves have taken (DS-783)
+      // one working binding, bound, continued and undone: nothing copied per answer (DS-401)
+      // each term read by the slot and the constant its body was compiled with, never by its name (DS-507)
+      - compiled(owner: std::string, body: std::vector<Literal>, variables: Variables) -> CompiledBody
+      - solveFrom(owner: std::string, body: std::vector<Literal>, compiled: CompiledBody, done: std::vector<bool>, work: std::vector<const std::string*>, first: bool, selective: bool, distinct: DistinctAnswers, fresh: FreshRows, out_answers: std::vector<std::vector<const std::string*>>) -> bool
+      // solved selectively, the cheapest ready literal next by the answers it makes, and a field read waits (DS-707)
+      - extent(literal: Literal, compiled: CompiledBody, at: std::size_t, bindings: std::vector<const std::string*>) -> std::size_t
+      - static ready(literal: Literal, slots: std::vector<int>, bindings: std::vector<const std::string*>) -> bool
+      - answers<Next>(owner: std::string, literal: Literal, compiled: CompiledBody, at: std::size_t, fresh: FreshRows, work: std::vector<const std::string*>, next: Next) -> bool
+      - value(term: Term, slot: int, constant: std::string, bindings: std::vector<const std::string*>) -> std::string
+      - extensionOf(compiled: CompiledBody, at: std::size_t) -> Extension   // held once found (DS-885)
+      - unify(term: Term, slot: int, constant: std::string, entity: std::string, out_bindings: std::vector<const std::string*>) -> bool
+      - text(text: std::string) -> std::string
+      - static literal(text: std::string) -> bool
+      - static compare(form: LiteralForm, a: std::string, z: std::string) -> bool
     }
 
     // A table as the engine answers it.
