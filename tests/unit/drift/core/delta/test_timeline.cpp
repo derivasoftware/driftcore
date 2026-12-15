@@ -74,6 +74,32 @@ TEST(TestTimeline, AHistoryTellsAChangeFromAMoveAndNamesKindAndParent) {
   EXPECT_EQ(history.events[2].fields, std::vector<std::string>{"kind"});
 }
 
+/// A version of one operation put: its params as written, and its first parameter told again, restated.
+FactBase operation(const std::string& params, const std::string& first) {
+  FactBase facts;
+  facts.kind("operation", Perspective::Static, Containment::Keyed);
+  facts.field("operation", "params", FieldClass::Semantic);
+  facts.field("operation", "@param.0", FieldClass::Restated);
+  facts.entity("put", "operation", "");
+  facts.value("put", "params", params);
+  facts.value("put", "@param.0", first);
+  facts.seal();
+  return facts;
+}
+
+/// A restated field is never a change of its own in a history: a parameter renamed is a change of params alone, and a
+/// version where only the restated field differs is no step of the entity's at all (DS-1206).
+TEST(TestTimeline, ARestatedFieldNeverMakesAVersionLookChanged) {
+  Timeline timeline;
+  timeline.append("r0", operation("prices: int", "prices"));
+  timeline.append("r1", operation("costs: int", "costs"));  // renamed: params, and its restating
+  timeline.append("r2", operation("costs: int", "other"));  // the restating alone
+  const auto history = timeline.history("put");
+  ASSERT_EQ(history.events.size(), 2u);
+  EXPECT_EQ(history.events[1].happened, Happened::Changed);
+  EXPECT_EQ(history.events[1].fields, std::vector<std::string>{"params"});
+}
+
 /// A version of one class under the key given, with two members, so the ladder can tell it by its content.
 FactBase named(const std::string& key) {
   FactBase facts;
