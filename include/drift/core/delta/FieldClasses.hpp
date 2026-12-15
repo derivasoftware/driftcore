@@ -10,7 +10,8 @@ namespace core {
 namespace delta {
 
 /// A set of field classes (DS-1036): which of an entity's fields a hash reads. The delta reads every class but
-/// Cosmetic for an entity's content and Cosmetic alone for where it is written; the ladder reads Semantic alone.
+/// Cosmetic and Restated for an entity's content and Cosmetic alone for where it is written; the ladder reads Semantic
+/// alone.
 class FieldClasses {
  public:
   /// Every class.
@@ -19,12 +20,16 @@ class FieldClasses {
         .with(drift::core::facts::FieldClass::Semantic)
         .with(drift::core::facts::FieldClass::Prose)
         .with(drift::core::facts::FieldClass::Cosmetic)
-        .with(drift::core::facts::FieldClass::Derived);
+        .with(drift::core::facts::FieldClass::Derived)
+        .with(drift::core::facts::FieldClass::Restated);
   }
   /// Semantic alone: what an entity is, not how it is told.
   static constexpr FieldClasses semantic() noexcept { return FieldClasses().with(drift::core::facts::FieldClass::Semantic); }
-  /// Every class but Cosmetic: what changes an entity, not where it is written.
-  static constexpr FieldClasses content() noexcept { return all().without(drift::core::facts::FieldClass::Cosmetic); }
+  /// Every class but Cosmetic and Restated: what changes an entity, not where it is written nor another field told
+  /// again (DS-1206).
+  static constexpr FieldClasses content() noexcept {
+    return all().without(drift::core::facts::FieldClass::Cosmetic).without(drift::core::facts::FieldClass::Restated);
+  }
   /// Cosmetic alone: where it is written.
   static constexpr FieldClasses cosmetic() noexcept { return FieldClasses().with(drift::core::facts::FieldClass::Cosmetic); }
   /// No class.

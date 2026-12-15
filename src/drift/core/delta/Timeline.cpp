@@ -354,6 +354,7 @@ std::vector<std::string> Timeline::changed(const std::vector<FieldWord>& words, 
   std::sort(is.begin(), is.end());
   std::size_t b = 0, a = 0;
   const auto note = [&](std::uint32_t kind, std::uint32_t field) {
+    if (restated(words, kind, field)) return;  // another field told again: that field tells the change (DS-1206)
     if (cosmetic(words, kind, field))
       out_moved = true;
     else
@@ -381,6 +382,12 @@ bool Timeline::cosmetic(const std::vector<FieldWord>& words, std::uint32_t kind,
   const auto at = std::lower_bound(words.begin(), words.end(), FieldWord{kind, field, FieldClass::Semantic});
   return at != words.end() && std::get<0>(*at) == kind && std::get<1>(*at) == field &&
          std::get<2>(*at) == FieldClass::Cosmetic;
+}
+
+bool Timeline::restated(const std::vector<FieldWord>& words, std::uint32_t kind, std::uint32_t field) {
+  const auto at = std::lower_bound(words.begin(), words.end(), FieldWord{kind, field, FieldClass::Semantic});
+  return at != words.end() && std::get<0>(*at) == kind && std::get<1>(*at) == field &&
+         std::get<2>(*at) == FieldClass::Restated;
 }
 
 }  // namespace delta

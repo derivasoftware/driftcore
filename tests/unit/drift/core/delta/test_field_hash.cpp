@@ -58,4 +58,24 @@ TEST(TestFieldHash, AnEntitysHashReadsItsKindAndTheFieldsAskedNotItsKey) {
   EXPECT_NE(FieldHash::of(facts, facts.entityOf("four"), FieldClasses()), FieldHash::of(facts, one, FieldClasses()));
 }
 
+/// The content an entity is compared by leaves a restated field out: it tells another field again, so two entities that
+/// differ only there hash the same (DS-1206).
+TEST(TestFieldHash, TheContentHashLeavesARestatedFieldOut) {
+  FactBase facts;
+  facts.kind("operation", Perspective::Static, Containment::Keyed);
+  facts.field("operation", "params", FieldClass::Semantic);
+  facts.field("operation", "@param.0", FieldClass::Restated);
+  facts.entity("one", "operation", "");
+  facts.entity("two", "operation", "");
+  facts.value("one", "params", "n: int");
+  facts.value("one", "@param.0", "n");
+  facts.value("two", "params", "n: int");
+  facts.value("two", "@param.0", "m");
+  facts.seal();
+  const std::uint32_t one = facts.entityOf("one"), two = facts.entityOf("two");
+  EXPECT_EQ(FieldHash::of(facts, one, FieldClasses::content()), FieldHash::of(facts, two, FieldClasses::content()));
+  EXPECT_NE(FieldHash::of(facts, one, FieldClasses::all()), FieldHash::of(facts, two, FieldClasses::all()));
+  EXPECT_FALSE(FieldClasses::content().has(FieldClass::Restated));
+}
+
 }  // namespace
