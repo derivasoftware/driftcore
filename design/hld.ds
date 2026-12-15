@@ -41,7 +41,7 @@ package driftcore {
     @constraint CST-00852-1
     title: GitHub Actions' build workflow builds driftcore in Release and runs every ctest test on ubuntu-24.04 (GCC), windows-2022 (MSVC) and macos-15 (Apple silicon) on every push and tag, main included
     method: analysis
-    text: .github/workflows/build.yml, on the public mirror github.com/derivasoftware/driftcore; a release is tagged only on a green run.
+    text: .github/workflows/build.yml, on the public mirror github.com/derivasoftware/driftcore, pushed by hand with a commit already green on GitLab (RELEASING.md); the mirror publishes nothing, and GitLab's version tag does not wait for its run.
   }
 
   package drift {                           // the drift family's one root namespace (Owner, 2026-11-26, DS-529)

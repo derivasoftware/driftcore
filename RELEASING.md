@@ -1,7 +1,12 @@
 # Releasing driftcore, and what a consumer pins
 
 driftcore publishes to GitLab's own package registry, this project's generic packages, and nowhere else: not
-GitHub, not a public index (the Owner's rule, 2026-11-28). Merging a version publishes it and tags it.
+GitHub, not a public index (the Owner's rule, 2026-11-28). Merging a version publishes it and tags it, on GitLab.
+
+GitHub holds a public mirror of the sources, github.com/derivasoftware/driftcore, for one job: its Actions workflow
+(`.github/workflows/build.yml`) builds and tests driftcore on Linux, Windows and macOS, which the fleet's runners
+cannot (CST-00852-1, VER-00852-1, DS-913). The mirror is pushed by hand, with a commit already green on GitLab; it
+publishes no package, and GitLab's tag does not wait for its run.
 
 ## Versions
 
@@ -42,17 +47,29 @@ Main's pipeline also tags the merge commit `v<v>` on GitLab, when the push chang
 
 ## What a consumer pins
 
-- **Inside the fleet** (driftcause, DriftSpec's main, a worker's machine): `fleet_package(driftcore)` from
-  `cmake/fleet.cmake`, by name, never pinned. A local copy (`FETCHCONTENT_SOURCE_DIR_DRIFTCORE`, set by flota
-  provision) wins; otherwise the branch of the same change, else main. Latest must always work.
-- **A consumer's release** (DriftSpec 0.3's sdist and wheels): a published driftcore version, by version and
-  SHA-256, from this registry. That version is the one its build used, and the sdist carries that archive
-  unchanged. Write the pin as `third_party(driftcore VERSION <v> ARCHIVE driftcore-<v>.tar.gz SHA256 <hash>
-  ORIGIN <the registry URL above>)`.
-- **Open, for the first release:** `third_party()` looks in `FLEET_REGISTRY` (ci-templates' registry) before
-  ORIGIN, and driftcore's releases live in this project's. Either a release is mirrored there too, or a
-  consumer's release build leaves `FLEET_REGISTRY` unset for driftcore. To be decided with DriftSpec 0.3's
-  release, not before.
+The fleet's one pin policy (DS-1187). `cmake/fleet.cmake`, the same file in every drift repository (driftspec's is
+the copy the others take), carries cases 1 and 4; ci-templates' `fleet-pins` holds case 2.
+
+1. **Building against a library of the fleet (C++):** `fleet_package(<name>)`, by name. A local copy
+   (`FETCHCONTENT_SOURCE_DIR_<NAME>`, set by flota provision) wins; in the fleet's CI, the branch of the same change,
+   else main. Latest must always work. A consumer may also declare `PUBLIC <git url> PIN <commit or tag>`: what a
+   build outside the fleet's CI takes, and what CI's `cpp-pinned` job builds (DS-1018). The pin moves at the
+   library's release, to that release's tag. Two consumers where one compiles the other's output pin the same
+   release: driftdomain's generated checks are compiled in DriftSpec, so both pin one driftcore.
+2. **Installing a Python package of the fleet as a dependency:** by name, never pinned (DDEV-1284). `fleet-pins`
+   fails a merge request that writes a version next to a fleet name.
+3. **The tools a gate or a test runs with** (the argos plugins, the reader they read with, the ds a test asks):
+   pinned exactly, in one place per repository, so a pipeline gives the same findings whatever a runner's cache
+   holds, and moved by a merge request of its own (DS-645). An exception to 2 on purpose: `fleet-pins` does not
+   read those files.
+4. **A consumer's release** (DriftSpec 0.3's sdist and wheels): a published driftcore version, by version and
+   SHA-256, from this registry. That version is the one its build used, and the sdist carries that archive
+   unchanged. Write the pin as `third_party(driftcore VERSION <v> ARCHIVE driftcore-<v>.tar.gz SHA256 <hash>
+   ORIGIN <the registry URL above>)`.
+
+**Open, for the first release:** `third_party()` looks in `FLEET_REGISTRY` (ci-templates' registry) before ORIGIN,
+and driftcore's releases live in this project's. Either a release is mirrored there too, or a consumer's release
+build leaves `FLEET_REGISTRY` unset for driftcore. To be decided with DriftSpec 0.3's release, not before.
 
 ## Going public
 

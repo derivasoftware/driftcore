@@ -52,8 +52,8 @@ of driftcore's API: it is designed in `design/ds/` first, and one that breaks a 
 
 ## Use it from a tool
 
-driftcore builds on its own and as a subproject. A tool of the fleet takes it by name, never pinned, through
-`cmake/fleet.cmake` (the same file in every drift repository):
+driftcore builds on its own and as a subproject. A tool of the fleet takes it by name through `cmake/fleet.cmake`
+(the same file in every drift repository), and may pin a release for builds outside the fleet's CI:
 
 ```cmake
 include(cmake/fleet.cmake)
@@ -61,9 +61,8 @@ fleet_package(driftcore)  # a local copy, else the branch of the same change, el
 target_link_libraries(mytool PRIVATE driftcore::driftcore)
 ```
 
-A tool's own release takes a published version instead, from this project's package registry, by version and
-SHA-256 (`third_party(driftcore VERSION <v> ARCHIVE driftcore-<v>.tar.gz SHA256 <hash> ORIGIN <registry URL>)`).
-RELEASING.md says how a version is published and what each consumer pins.
+What a consumer pins, and when, is written once in RELEASING.md ("What a consumer pins"): by name in the fleet,
+`PIN` for builds outside its CI, by version and SHA-256 in a release; it also says how a version is published.
 
 `FETCHCONTENT_SOURCE_DIR_DRIFTCORE` builds from a local checkout instead. As a subproject driftcore builds
 no tests and sets nothing global; it pins its third-party libraries (tree-sitter, nlohmann_json, miniz;
