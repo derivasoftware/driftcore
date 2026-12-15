@@ -34,6 +34,7 @@ FactWords words() {
   w.location = "@location";
   w.param = "@param.";
   w.arg = "@arg.";
+  w.scopeMarks = "@:";  // this tool's scopes may end with a mark that is no part of the box's name
   return w;
 }
 
@@ -172,8 +173,13 @@ TEST_F(TestFacts, TheTreeIsTheContainmentElseWhereAnEntityWasWritten) {
   EXPECT_EQ(children, (std::vector<std::string>{"p@m", "p@d"}));  // contains first, then where written
   EXPECT_EQ(facts.heldCount(&p), 6u);
   EXPECT_TRUE(facts.contains("p", "p@m::A::put"));
-  EXPECT_TRUE(facts.contains("p@m", "p@m::f"));  // the box it was written in (DS-268)
+  EXPECT_TRUE(facts.contains("p@m", "p@m::f"));  // the box it was written in, less the marks lent (DS-268)
   EXPECT_FALSE(facts.contains("p@d", "p@m"));
+  FactWords plain = words();
+  plain.scopeMarks.clear();  // a tool that lends no marks: its scope is the box's name as written
+  Facts unmarked(base, plain);
+  unmarked.index();
+  EXPECT_FALSE(unmarked.contains("p@m", "p@m::f"));
 }
 
 /// A loop of containment keeps the first holder and refuses what would close the loop.

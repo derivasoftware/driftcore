@@ -98,7 +98,7 @@ package driftcore@drift {
         entities of each kind in the order of their names, and a base kind's as the merge of every kind under it,
         with an index though no entity is of it directly; every relation both ways, the one that holds nothing read
         as a pair of the one that holds; what holds what as the containment written, the first holder kept and a loop
-        refused, else the parent an entity was written in; and what each holds at any depth. It answers the search's
+        refused, else the parent an entity was written in, less the marks the tool lends that end a scope; and what each holds at any depth. It answers the search's
         surface (REQ-01660-1) and what the validator and evaluator read: the entities of a kind inside a box, whether
         one holds another, a field, a property or a flag, what a call passes, where an entity was written, whether it
         is declared, and which fields are written. It names no kind, relation or field of any tool. Whether a rule
@@ -279,6 +279,7 @@ package driftcore@drift {
       + location: std::string
       + param: std::string
       + arg: std::string
+      + scopeMarks: std::string
       + flagSeparator: char
     }
 

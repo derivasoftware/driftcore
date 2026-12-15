@@ -316,7 +316,7 @@ void Facts::eachBoxAround(const std::string& inner, Visit&& visit) const {
   const std::string* up = parentOf(&inner);
   if (!up) {  // held by no containment: in the box it was written in (DS-268)
     std::string box = scopeOf(inner);
-    while (!box.empty() && (box.back() == '@' || box.back() == ':')) box.pop_back();
+    while (!box.empty() && words_.scopeMarks.find(box.back()) != std::string::npos) box.pop_back();
     if (box.empty() || !visit(box)) return;
     up = parentOf(&box);
   }

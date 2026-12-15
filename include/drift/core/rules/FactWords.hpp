@@ -19,6 +19,7 @@ struct FactWords {
   std::string location;     ///< the field where an entity is written, cosmetic
   std::string param;        ///< the prefix of a parameter's field by its position: its name
   std::string arg;          ///< the prefix of an argument's field by its position: as written
+  std::string scopeMarks;   ///< what a written-in scope may end with that is no part of the box's name; trimmed
   char flagSeparator = ',';
 };
 
