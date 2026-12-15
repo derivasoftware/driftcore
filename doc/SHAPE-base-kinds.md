@@ -1,5 +1,12 @@
 # driftcore step 2: base kinds that child domains inherit (shape, for review)
 
+> **Superseded for the bases (DS-1201, 2026-12-15).** The Owner chose METADOMAIN-2's bases ("the base that makes most
+> sense now, re-evaluate later"): static, dynamic and logic beside view and finding, each a root; artefact is the
+> lifecycle trait; the relation bases are of, constrains, traces, shows, about and raised-by. They are written once in
+> `src/drift/core/kind/CoreBases.cpp`. The DS-427 tree below (entity, structure, classifier, feature…) is the
+> recovered review, kept for its analysis of what DriftSpec's mechanisms group by hand: those groups become kinds of
+> DriftSpec's own domain under the new bases (DS-1203), not core bases.
+
 Owner: "tipos base que hereden dominios hijos para que estos mecanismos funcionen de manera genérica".
 
 ## What the boundary shows the generic mechanisms ask

@@ -5,14 +5,13 @@
 namespace {
 
 using drift::core::kind::Base;
-using drift::core::kind::BaseRelation;
 
-/// The core's bases are the table's first places, in the order Base writes them, entities and relations alike.
-TEST(TestId, TheBasesAreTheFirstPlacesInTheirOrder) {
-  EXPECT_EQ(drift::core::kind::id(Base::Entity), 0u);
-  EXPECT_EQ(drift::core::kind::id(Base::View), 11u);
-  EXPECT_EQ(drift::core::kind::id(BaseRelation::Relation), 0u);
-  EXPECT_EQ(drift::core::kind::id(BaseRelation::Traces), 3u);
+/// A base is its bare name, its parent ("" for a root) and the fields every kind under it declares.
+TEST(TestBase, ABaseKeepsItsNameParentAndFields) {
+  const Base view{"view", "", {"include", "exclude", "depth"}};
+  EXPECT_EQ(view.name, "view");
+  EXPECT_TRUE(view.parent.empty());
+  EXPECT_EQ(view.fields.size(), 3u);
 }
 
 }  // namespace

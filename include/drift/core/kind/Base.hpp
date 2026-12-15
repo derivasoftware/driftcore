@@ -2,6 +2,8 @@
 #define DRIFTCORE_KIND_BASE_HPP
 
 #include <cstdint>
+#include <string>
+#include <vector>
 
 namespace drift {
 namespace core {
@@ -11,33 +13,14 @@ namespace kind {
 /// (METADOMAIN-2 §1). A place is the run's: what names a kind across workspaces and processes is its qualified name.
 using KindId = std::uint32_t;
 
-/// The base kinds of entities the core declares, which every domain's kinds extend; their values are their places, the
-/// first the table interns, in this order. The top five are the categories of what a design is made of (DS-427).
-enum class Base : KindId {
-  Entity,
-  Structure,
-  Container,
-  Classifier,
-  Feature,
-  Property,
-  Operation,
-  Artefact,
-  Behaviour,
-  Step,
-  Logic,
-  View,
+/// A base kind as the core declares it (METADOMAIN-2 §1): its bare name, the base it sits under ("" for a root), and the
+/// fields every kind under it declares. The bases are data, all written in one place (CoreBases.cpp), so a change to
+/// them is one edit there.
+struct Base {
+  std::string name;
+  std::string parent;
+  std::vector<std::string> fields;
 };
-
-/// The base kinds of relations the core declares; a domain's relations extend them.
-enum class BaseRelation : KindId {
-  Relation,
-  Contains,
-  Depends,
-  Traces,
-};
-
-constexpr KindId id(Base base) { return static_cast<KindId>(base); }
-constexpr KindId id(BaseRelation base) { return static_cast<KindId>(base); }
 
 }  // namespace kind
 }  // namespace core

@@ -5,72 +5,76 @@
 #include <type_traits>
 
 #include "drift/core/kind/Bases.hpp"
+#include "drift/core/kind/CoreBases.hpp"
 #include "drift/core/kind/KindTable.hpp"
 
 namespace {
 
 namespace k = drift::core::kind;
-using k::Base;
 using k::KindTable;
 
-/// Two domains extend the core, each loaded first in turn (METADOMAIN-2 §1): every kind is found by its qualified
-/// name whatever place the load order gave it, the rules' question (is it a classifier? an artefact?) has the same
-/// answer, and a name declared twice or a parent the table does not hold is refused, naming it.
+/// Two domains extend the core's bases, each loaded first in turn (METADOMAIN-2 §1): every kind is found by its
+/// qualified name whatever place the load order gave it, the rules' questions (is it static? does it carry a
+/// lifecycle?) have the same answer, and a name declared twice, a parent the table does not hold and a name not
+/// written domain:kind are refused, naming them.
 TEST(TestKindTable, TwoDomainsOnTheBasesAnswerByNameAlikeInEitherOrderAndRefuseByName) {
   for (const bool designFirst : {true, false}) {
     KindTable t = KindTable::entities();
     const auto design = [&] {
-      t.add("design:class", "classifier", {"abstract"});
-      t.add("design:method", "operation");
-      t.add("design:requirement", "artefact", {"level"});
+      t.add("design:class", "static", {"abstract"});
+      t.add("design:method", "design:class");
+      t.add("design:requirement", "static", {"level"}, {"lifecycle"});
       t.add("design:system-requirement", "design:requirement");
     };
     const auto flow = [&] {
-      t.add("flow:stage", "container");
-      t.add("flow:activity", "step");
+      t.add("flow:stage", "static");
+      t.add("flow:activity", "dynamic", {}, {"lifecycle"});
     };
     if (designFirst) { design(); flow(); } else { flow(); design(); }
     const auto sreq = *t.idOf("design:system-requirement");
     const auto activity = *t.idOf("flow:activity");
+    const auto statics = *t.idOf("static");
     EXPECT_EQ(t.nameOf(sreq), "design:system-requirement");
-    EXPECT_TRUE(t.isA(sreq, Base::Artefact));
+    EXPECT_TRUE(t.isA(sreq, statics));
     EXPECT_TRUE(t.isA(sreq, *t.idOf("design:requirement")));
+    EXPECT_TRUE(t.has(sreq, "lifecycle"));
     EXPECT_TRUE(t.declares(sreq, "level"));
     EXPECT_TRUE(t.declares(sreq, "status"));
-    EXPECT_TRUE(t.isA(activity, Base::Behaviour));
-    EXPECT_FALSE(t.isA(activity, Base::Structure));
-    EXPECT_EQ(t.descendantsOf(k::id(Base::Structure)).size(), 9u);  // six bases from structure down, and class, method, stage
-    try {
-      t.add("design:class", "classifier");
-      FAIL() << "a name added twice";
-    } catch (const std::invalid_argument& e) {
-      EXPECT_NE(std::string(e.what()).find("design:class"), std::string::npos) << e.what();
-    }
-    try {
-      t.add("flow:gate", "flow:nothing");
-      FAIL() << "a parent the table does not hold";
-    } catch (const std::invalid_argument& e) {
-      EXPECT_NE(std::string(e.what()).find("flow:nothing"), std::string::npos) << e.what();
-    }
+    EXPECT_TRUE(t.isA(activity, *t.idOf("dynamic")));
+    EXPECT_TRUE(t.has(activity, "lifecycle"));
+    EXPECT_FALSE(t.isA(activity, statics));
+    EXPECT_EQ(t.descendantsOf(statics).size(), 6u);  // static, and class, method, requirement, system-requirement, stage
+    const auto refused = [&](const std::string& name, const std::string& parent, const std::string& named) {
+      try {
+        t.add(name, parent);
+        FAIL() << "accepted " << name << " under " << parent;
+      } catch (const std::invalid_argument& e) {
+        EXPECT_NE(std::string(e.what()).find(named), std::string::npos) << e.what();
+      }
+    };
+    refused("design:class", "static", "design:class");
+    refused("flow:gate", "flow:nothing", "flow:nothing");
+    refused("gate", "logic", "domain:kind");
   }
 }
 
-/// A domain written in C++ and the kind table say the same tree: each base type is-a another exactly when the table
-/// says its kind is.
+/// A domain written in C++ and the kind table say the same bases: each base type is a root of its own exactly as the
+/// table holds each base, and the lifecycle type carries the lifecycle trait's fields.
 TEST(TestKindTable, TheBaseTypesAndTheTableSayTheSameTree) {
   const KindTable t = KindTable::entities();
-  const auto same = [&](bool typed, Base kind, Base base) { EXPECT_EQ(typed, t.isA(k::id(kind), base)); };
-  same(std::is_base_of<k::Structure, k::Container>::value, Base::Container, Base::Structure);
-  same(std::is_base_of<k::Structure, k::Classifier>::value, Base::Classifier, Base::Structure);
-  same(std::is_base_of<k::Feature, k::Property>::value, Base::Property, Base::Feature);
-  same(std::is_base_of<k::Feature, k::Operation>::value, Base::Operation, Base::Feature);
-  same(std::is_base_of<k::Entity, k::Artefact>::value, Base::Artefact, Base::Entity);
-  same(std::is_base_of<k::Behaviour, k::Step>::value, Base::Step, Base::Behaviour);
-  same(std::is_base_of<k::Entity, k::Logic>::value, Base::Logic, Base::Entity);
-  same(std::is_base_of<k::Entity, k::View>::value, Base::View, Base::Entity);
-  same(std::is_base_of<k::Structure, k::Behaviour>::value, Base::Behaviour, Base::Structure);
-  same(std::is_base_of<k::Classifier, k::Container>::value, Base::Container, Base::Classifier);
-  same(std::is_base_of<k::Artefact, k::Logic>::value, Base::Logic, Base::Artefact);
+  ASSERT_EQ(k::entityBases().size(), 5u) << "a base was added or removed: add or remove its type in Bases.hpp";
+  for (const auto& b : k::entityBases()) EXPECT_FALSE(t.parentOf(*t.idOf(b.name)).has_value()) << b.name;
+  static_assert(!std::is_base_of<k::Static, k::Dynamic>::value && !std::is_base_of<k::Static, k::Logic>::value &&
+                    !std::is_base_of<k::Dynamic, k::Logic>::value && !std::is_base_of<k::Static, k::View>::value &&
+                    !std::is_base_of<k::Static, k::FindingEntity>::value && !std::is_base_of<k::View, k::FindingEntity>::value,
+                "the base types are roots of their own, as the table's bases are");
+  k::View v;
+  v.include = v.exclude = v.depth = "x";
+  for (const auto& f : k::entityBases()[3].fields) EXPECT_TRUE(f == "include" || f == "exclude" || f == "depth") << f;
+  k::Lifecycle l;
+  l.status = l.revision = l.text = "x";
+  ASSERT_EQ(k::coreTraits().size(), 1u);
+  EXPECT_EQ(k::coreTraits()[0].fields, (std::vector<std::string>{"status", "revision", "text"}));
 }
 
 }  // namespace
