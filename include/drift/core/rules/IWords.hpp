@@ -18,6 +18,11 @@ class IWords {
   /// Every field name a kind of the domain declares: a field a rule reads that none declares is unknown, with the one a
   /// single edit away when there is one (DS-801).
   virtual const std::vector<std::string>& fields() const = 0;
+  /// Whether some kind of the domain declares the field, a family of fields (local.*) included: one no kind declares
+  /// is read only where something writes it.
+  virtual bool declares(const std::string& field) const = 0;
+  /// Whether some kind declares the field a list of names, so has(x.f, v) can hold (DS-1142).
+  virtual bool isList(const std::string& field) const = 0;
   /// The values a closed field may hold, or nullptr when it is open: a rule comparing it with another value reads what
   /// cannot be (DS-801).
   virtual const std::vector<std::string>* values(const std::string& field) const = 0;

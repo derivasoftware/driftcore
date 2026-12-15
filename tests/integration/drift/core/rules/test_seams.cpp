@@ -17,7 +17,7 @@ namespace t = drift::core::test;
 
 /// The rule engine's questions, asked as the validator and evaluator will ask them (DS-1201 T4), of a tool that is not
 /// DriftSpec: whether a kind and a relation are the domain's (by descent on the core's kind table), whether a field's
-/// value can be, whether a name lies unread, what a name resolves to and where it was read; then a broken rule, a
+/// value can be, whether a field is declared (a family too) and a list, whether a name lies unread, what a name resolves to and where it was read; then a broken rule, a
 /// broken warning rule and a relation that never joins are told with the tool's own codes and severities, and the
 /// breach and what the rule speaks of are handed back to it. Nothing in the engine's side names a word of the tool.
 TEST(TestSeams, AToolsDomainNamesPlacesChecksAndOutputAnswerTheEnginesQuestionsInTheToolsOwnWords) {
@@ -39,6 +39,9 @@ TEST(TestSeams, AToolsDomainNamesPlacesChecksAndOutputAnswerTheEnginesQuestionsI
   EXPECT_TRUE(domain.isRelation("holds"));
   EXPECT_FALSE(domain.joins("holds", "shop:checkout", false));
   ASSERT_NE(domain.values("currency"), nullptr);
+  EXPECT_TRUE(domain.declares("tag.colour"));  // a family of fields
+  EXPECT_FALSE(domain.declares("colour"));
+  EXPECT_TRUE(domain.isList("aisles"));         // has(x.aisles, v) can hold
   EXPECT_TRUE(domain.intoUnread("vendor::Catalog"));
   EXPECT_TRUE(domain.isConstantKind("shop:policy"));  // the lifecycle trait
   const r::INames& n = names;
