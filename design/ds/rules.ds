@@ -1,0 +1,149 @@
+// LLD of the rules namespace (drift::core::rules, DS-1201 T1): what a rule, a definition and a table say, as data a
+// tool's binder makes from its syntax and the core's rule engine reads. The Owner's path (2026-12-15): driftcore is the
+// generic engine, so ds's current engine moves into the core (T1 the formula types, T2 the search, T3 the facts, T4
+// the validator and evaluator, T5 query). These types are ds's drift::ds::model formula types as they are today
+// (driftspec 0.3.134), moved without a change of shape, plus the tag that tells a formula's own kind (FormulaOf), so
+// the engine never asks the tool's kind of the entity a formula was written in. ds keeps aliases to them.
+
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
+  module rules {
+    requirement REQ-01638-1 {
+      tags: rules
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall give a rule's, a definition's and a table's formula as data a tool binds from its syntax, each tagged with which of the three it is
+      text:
+        A formula holds what a rule, a definition or a table says, as written: its ranges, each over one kind or
+        several and inside a scope or the whole model; its where literals and a table's filter; a rule's claims and
+        whether they are a never; a definition's parameters and cases; a table's columns, each reading a field, a
+        property, what is related or whether it holds; and every clause line with the places of its parts. A literal
+        has a form, is negated or not and holds terms, each an entity, a variable or a value, reading a field or a
+        property. A formula carries which of the three it is, rule, definition or table, set by the tool's binder, and
+        a rule's breaks and a table's answer are data of the core too. None of it names a tool's kind.
+      rationale:
+        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201, T1): ds's engine moves into the core onto the kind table, and
+        every part of it names these types, so they come first. The tag (w2:pS, T2) lets the strata tell a
+        definition from the formula itself rather than from ds's Kind::Definition.
+      verification VER-01638-1 {
+        status: draft
+        @requirement REQ-01638-1
+        title: An integration test binds a rule over two kinds with a never claim, a definition with two cases and a has literal, and a table with columns and a filter, and finds each told apart by its tag and holding what it was bound with
+        method: test
+        tests:
+          tests/integration/drift/core/rules/test_formula.cpp::TestFormula.ARuleADefinitionAndATableAreFormulasAnEngineTellsApartByTheirTag
+      }
+    }
+
+    // What a term is: an entity (a qualified name), a variable (a bare name) or a value.
+    enum TermKind {
+      @requirement REQ-01638-1
+      Entity, Variable, Value
+    }
+
+    // How a literal reads.
+    enum LiteralForm {
+      @requirement REQ-01638-1
+      Relation, Kind, In, Equal, NotEqual, Less, LessEqual, Greater, GreaterEqual, Call, Arg, Matches, Flag, Has
+    }
+
+    // How a column reads its cell.
+    enum ColumnForm {
+      @requirement REQ-01638-1
+      Field, Property, Related, Holds
+    }
+
+    // Which of the three a formula is the formula of.
+    enum FormulaOf {
+      @requirement REQ-01638-1
+      Rule, Definition, Table
+    }
+
+    // One term of a literal, as written.
+    dataclass Term {
+      @requirement REQ-01638-1
+      + text: std::string
+      + kind: TermKind
+      + field: std::string           // the field read of what the variable is bound to; "" for the entity itself
+      + property: std::string        // name, id or kind, read as a function; "" for none
+    }
+
+    // One literal of a rule, a definition or a table.
+    dataclass Literal {
+      @requirement REQ-01638-1
+      + form: LiteralForm
+      + negated: bool
+      + name: std::string            // the relation, the kind, the definition or the parameter, as written
+      + terms: std::vector<Term>
+      + location: driftcore@drift@core::finding::Location
+    }
+
+    // What a range of for binds: every entity of a kind, or of any of several, optionally inside a box.
+    dataclass Range {
+      @requirement REQ-01638-1
+      + kinds: std::vector<std::string>
+      + variable: std::string
+      + scope: std::string           // as written; "" for the whole model
+      + location: driftcore@drift@core::finding::Location
+    }
+
+    // One column of a table.
+    dataclass TableColumn {
+      @requirement REQ-01638-1
+      + name: std::string
+      + form: ColumnForm
+      + variable: std::string
+      + field: std::string
+      + property: std::string
+      + body: std::vector<Literal>
+      + location: driftcore@drift@core::finding::Location
+    }
+
+    // One clause line as written, with its parts' places.
+    dataclass WrittenClause {
+      @requirement REQ-01638-1
+      + key: std::string
+      + location: driftcore@drift@core::finding::Location
+      + parts: std::vector<driftcore@drift@core::finding::Location>
+    }
+
+    // What a rule, a definition or a table says, read from its syntax.
+    dataclass Formula {
+      @requirement REQ-01638-1
+      + ranges: std::vector<Range>
+      + where: std::vector<Literal>
+      + filter: std::vector<Literal>
+      + claims: std::vector<std::vector<Literal>>
+      + never: bool
+      + parameters: std::vector<std::string>
+      + cases: std::vector<std::vector<Literal>>
+      + columns: std::vector<TableColumn>
+      + written: std::vector<WrittenClause>
+      + of: FormulaOf
+    }
+
+    // One break of a rule.
+    dataclass Breach {
+      @requirement REQ-01638-1
+      + bindings: std::vector<std::pair<std::string, std::string>>
+      + witness: std::vector<std::pair<std::string, std::string>>
+      + location: driftcore@drift@core::finding::Location
+    }
+
+    // A table as the engine answers it.
+    dataclass Tabulated {
+      @requirement REQ-01638-1
+      + columns: std::vector<std::string>
+      + rows: std::vector<std::vector<std::string>>
+      + kinds: std::vector<std::vector<std::string>>
+      + ids: std::vector<std::string>
+    }
+  }
+  }
+}
+
+// The rules module: what a rule, a definition and a table say, as the core's engine reads it (DS-1201 T1).
+diagram CL_RulesNamespace {
+  kind: class
+  include: driftcore@drift@core::rules::*
+}
