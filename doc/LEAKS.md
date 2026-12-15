@@ -41,12 +41,12 @@ what they need around them.
 | Piece | Where it is | What the core gives it |
 |---|---|---|
 | the findings catalogue | **in the core** since DS-522 (0.1.8): `finding::Catalogue<Code, Row>` over a tool's Code enum, its severities a `SeverityTable`; DriftSpec's catalogue moved onto it (C3) | the catalogue and the one maker of a finding |
-| format's documents (IR, layout, cells, scene, report, answers, the viewer page) | each tool's; DriftSpec keeps its own | `format::IFormat`, `Description` and the sinks of `emit` |
+| format's documents (IR, layout, cells, report, answers) | each tool's; DriftSpec keeps its own | `format::IFormat`, `Description` and the sinks of `emit` |
 | the rule engine (Facts, Solver, Evaluator, RuleValidator, Strata, Variables) | DriftSpec's, typed on its model | none yet: the generic model it would need is parked (below) |
 | query's Pattern and Walk | DriftSpec's | none yet, as the rule engine |
 | service: use cases and the workspace | each tool's composition root | none |
 | render's projectors (model to IR) | each tool's, by nature | `render::IrDocument`, the IR every drawing reads |
-| scene and the viewer page | DriftSpec's | the drawings and the page stylesheets the viewer embeds |
+| scene and the viewer page | **in the core** since DS-1071 (0.2.69, the Owner's decision of 2026-12-11): the scene is the vocabulary every drift tool shares (requirements, verifications, behaviours, rule and walk views, tours), no tool's grammar; the one thing of a tool it needs, where an identity splits, the tool lends (`scene::IIdentities`). The viewer's palette has one writer, `viewer::ViewerPalette` (DS-1186); a tool that wants the viewer to wear its own look checks those values, it does not write them | the scene's document, the viewer's page, its files and its palette |
 
 The generic model, the rule engine and the proof that DriftSpec's rules evaluate identically through it are parked on
 the local branch `spike/generic-model`, until the Owner decides on the base kinds and the metadomain.
