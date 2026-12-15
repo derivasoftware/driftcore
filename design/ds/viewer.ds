@@ -274,7 +274,8 @@ package driftcore@drift {
       draws it. Opened, it reads the line's index from the session that serves the page (GET /delta/index) and each
       step looked at (GET /delta/step/<k>), never files beside the page. Its chart is the navigation: one bar per
       version, stacked by kind of change in the kinds' order, heights by the log of the count, a version that does not
-      read a gap that says why; a bar clicked, or ← and →, chooses the step, and the replay walks the chart by itself
+      read a gap that says why, and one the tool read without a construct its language has retired saying so in the
+      tool's words (DS-1154); a bar clicked, or ← and →, chooses the step, and the replay walks the chart by itself
       at the speed chosen. The step chosen is seen as its diff, the tool's drawings of the boxes it touched before and
       after, each box and row marked by its change and an enum's values lit by their text, or over the whole design:
       the scene marked through the delta's mode, fitted once into the room the chart and the panel leave, or the global
@@ -294,6 +295,7 @@ package driftcore@drift {
       tests:
         tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageAskedForTheLineCarriesTheDeltaTabLast
         tests/integration/viewer/deltatab.test.ts::a version is named by its merge request when it names one, and by its revision
+        tests/integration/viewer/deltatab.test.ts::a version read without a retired construct says so; one read as written or that does not read, nothing
         tests/integration/viewer/deltatab.test.ts::each version is a bar stacked by kind in the kinds order, a version that does not read a gap, one that changed nothing flat
         tests/integration/viewer/deltatab.test.ts::the version that changed most is the tallest, by the log of its count
         tests/integration/viewer/deltatab.test.ts::an enum's values are lit by their text: after, the ones it gained; before, the ones it lost, under its key then

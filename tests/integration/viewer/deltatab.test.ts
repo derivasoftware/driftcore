@@ -12,12 +12,13 @@ const js = readFileSync(join(ROOT, 'viewer', 'deltatab.js'), 'utf8');
 const from = js.indexOf('// ---- the line, decided (');
 const to = js.indexOf('// ---- the line, decided: end ----');
 assert.ok(from >= 0 && to > from, 'the script marks the part that decides the line');
-type Entry = { revision: string; mr: number; step: number; counts: Record<string, number> };
+type Entry = { revision: string; mr: number; step: number; counts: Record<string, number>; read?: string };
 type Bar = { x: number; gap: boolean; flat: boolean; rects: { kind: string; y: number; h: number }[] };
 type Item = { key: string; was?: string[]; fields?: Record<string, unknown> };
-const decided = new Function(`${js.slice(from, to)}\nreturn { dtTotal, dtNamed, dtBars, dtValues };`)() as {
+const decided = new Function(`${js.slice(from, to)}\nreturn { dtTotal, dtNamed, dtRead, dtBars, dtValues };`)() as {
   dtTotal: (c: Record<string, number>) => number;
   dtNamed: (e: Entry) => string;
+  dtRead: (e: Entry) => string;
   dtBars: (entries: Entry[], W: number, H: number) => { bw: number; bars: Bar[] };
   dtValues: (items: Item[], side: string) => Record<string, string[]>;
 };
@@ -27,6 +28,12 @@ describe("the Delta tab's line, decided", () => {
   test('a version is named by its merge request when it names one, and by its revision', () => {
     assert.equal(decided.dtNamed(entry(0, {}, 42)), '!42 abcdef012');
     assert.equal(decided.dtNamed(entry(0, {})), 'abcdef012');
+  });
+
+  test('a version read without a retired construct says so; one read as written or that does not read, nothing', () => {
+    assert.equal(decided.dtRead({ ...entry(3, {}), read: 'without extern (DS-18)' }), 'read without extern (DS-18)');
+    assert.equal(decided.dtRead(entry(3, {})), '');
+    assert.equal(decided.dtRead({ ...entry(-1, {}), read: 'without extern (DS-18)' }), '');
   });
 
   test('each version is a bar stacked by kind in the kinds order, a version that does not read a gap, one that changed nothing flat', () => {
