@@ -52,7 +52,8 @@ class RuleValidator {
   bool validate(const std::string& id, const Formula& formula, std::vector<std::pair<std::string, std::string>>& out_resolved);
   /// A relation literal whose bound end is a kind the relation never joins there (NeverMatches, DS-213).
   void checkVacuity(const std::string& id, const Formula& formula);
-  /// Whether checkVacuity found a literal of this body, not a negated one, that matches nothing (REQ-00753-1).
+  /// Whether checkVacuity found a literal of this body, not a negated one, that matches nothing (REQ-00753-1). A body is
+  /// known by its address: the evaluator asks with the very Formula objects it validated, never a copy of them.
   bool matchesNothing(const std::vector<Literal>& body) const { return empty_.count(static_cast<const void*>(&body)) > 0; }
   /// What it has found so far, in the order found; the list is left empty.
   std::vector<drift::core::finding::Finding> take();
