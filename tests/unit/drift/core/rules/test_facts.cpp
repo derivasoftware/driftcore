@@ -245,16 +245,14 @@ TEST_F(TestFacts, ACallsArgumentsArePairedWithItsCalleesParameters) {
   EXPECT_TRUE(facts.argsTo("p@m::A").empty());
 }
 
-/// What holds and what was not read are the evaluator's answers, refused while it gave none.
-TEST_F(TestFacts, HoldsAndIntoUnreadAreTheEvaluatorsAnswers) {
+/// What holds is the evaluator's answer, refused while it gave none.
+TEST_F(TestFacts, WhatHoldsIsTheEvaluatorsAnswer) {
   Facts facts(base, words());
   facts.index();
   EXPECT_THROW(facts.holds("R"), std::logic_error);
-  EXPECT_THROW(facts.intoUnread("x"), std::logic_error);
-  facts.callbacks({[](const std::string& rule) { return rule == "R"; }, [](const std::string&) { return true; }});
+  facts.callbacks({[](const std::string& rule) { return rule == "R"; }});
   EXPECT_TRUE(facts.holds("R"));
   EXPECT_FALSE(facts.holds("S"));
-  EXPECT_TRUE(facts.intoUnread("x"));
 }
 
 /// What the evaluator records and derives is kept where the facts keep the names, and refused while a solve reads.

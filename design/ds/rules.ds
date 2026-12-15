@@ -3,7 +3,8 @@
 // generic engine, so ds's current engine moves into the core (T1 the formula types, T2 the search, T3 the facts, T4
 // the validator and evaluator, T5 query). These types are ds's drift::ds::model formula types as they are today
 // (driftspec 0.3.134), moved without a change of shape, plus the tag that tells a formula's own kind (FormulaOf), so
-// the engine never asks the tool's kind of the entity a formula was written in. ds keeps aliases to them.
+// the engine never asks the tool's kind of the entity a formula was written in. ds keeps aliases to them. T4-0 adds the
+// seams the engine reads a tool through, named in METADOMAIN-2's words (Kinds, Relations, Words, Checks).
 
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
@@ -102,8 +103,8 @@ package driftcore@drift {
         surface (REQ-01660-1) and what the validator and evaluator read: the entities of a kind inside a box, whether
         one holds another, a field, a property or a flag, what a call passes, where an entity was written, whether it
         is declared, and which fields are written. It names no kind, relation or field of any tool. Whether a rule
-        holds and whether a name points where the workspace was not read are the evaluator's answers, given before a
-        solve; asked unset, the facts refuse.
+        holds is the evaluator's answer, given before a solve; asked unset, the facts refuse. Whether a name points
+        where the workspace was not read is the tool's domain's answer, which the engine asks, not the facts.
       rationale:
         Owner, 2026-12-15 (DS-1180 phase 2, DS-1201 T3): the core is the generic engine and each tool a domain on its
         base kinds. ds's facts read ds's model; the core's read the fact base every drift tool fills, so a tool
@@ -169,6 +170,36 @@ package driftcore@drift {
     }
 
     // What a term is: an entity (a qualified name), a variable (a bare name) or a value.
+    requirement REQ-01671-1 {
+      tags: rules
+      status: draft
+      @refines SREQ-00021-1
+      title: The core's rule engine shall read a tool's domain, names, places and checks through seams the tool lends, and hand what it evaluates back through one, naming no kind, relation, field, value or code of any tool
+      text:
+        A tool lends the engine its domain: whether a word is one of its kinds, by descent when its kinds sit on the
+        core's kind table; which kinds hold constants and namespaces; whether a word is one of its relations and which
+        kinds a relation may leave or reach; the fields its kinds declare and the values a closed field may hold; the
+        field and value that make a rule a warning; and whether a name lies in a part of the workspace not read. It
+        lends how a written name resolves in a scope, and where it read each entity. It lends its checks: its own
+        catalogue, and for each place in the engine that tells a finding, the code of that catalogue it tells, so a
+        finding carries the tool's code and severity. The engine hands back each breach, each table, what each rule
+        speaks of and each formula restated, and the tool keeps them where it keeps its model.
+      rationale:
+        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201): ds's validator and evaluator move into the core (T4), and dd
+        makes each tool's domain on the core, so the engine must read any tool's words through what the tool lends.
+        METADOMAIN-2 "The metadomain, v2" §1 (Owner, 2026-11-27) names a domain's parts: its Kinds, Relations, Checks
+        and Words, generated from its .dd (DS-1203); the seams carry those names. Agreed with T3 (w2:p2N) and code-f3,
+        2026-12-15: places have one home, lent beside the names, and never enter the facts.
+      verification VER-01671-1 {
+        status: draft
+        @requirement REQ-01671-1
+        title: An integration test asks a tool that is not DriftSpec the engine's questions through the seams it lends, its kinds and relations by descent on the core's kind table, a closed field, an unread name, a name resolved and placed, and finds a broken rule, a broken warning rule and a relation that never joins told with the tool's own codes and severities, and a breach handed back to it
+        method: test
+        tests:
+          tests/integration/drift/core/rules/test_seams.cpp::TestSeams.AToolsDomainNamesPlacesChecksAndOutputAnswerTheEnginesQuestionsInTheToolsOwnWords
+      }
+    }
+
     enum TermKind {
       @requirement REQ-01638-1
       Entity, Variable, Value
@@ -316,7 +347,6 @@ package driftcore@drift {
     dataclass FactsCallbacks {
       @requirement REQ-01665-1
       + holds: std::function<bool(const std::string&)>
-      + intoUnread: std::function<bool(const std::string&)>
     }
 
     // The declared entities of one kind, and of every kind under it when it is a base.
@@ -390,7 +420,6 @@ package driftcore@drift {
       + written(field: std::string) -> bool
       + writtenFields() -> std::set<std::string>
       + holds(rule: std::string) -> bool fails std::logic_error
-      + intoUnread(written: std::string) -> bool fails std::logic_error
       + record(owner: std::string, written: std::string, identity: std::string) -> void fails std::logic_error
       + constant(owner: std::string, written: std::string, out_identity: std::string) -> bool
       + constantOf(owner: std::string, written: std::string) -> std::string
@@ -535,6 +564,76 @@ package driftcore@drift {
       + rows: std::vector<std::vector<std::string>>
       + kinds: std::vector<std::vector<std::string>>
       + ids: std::vector<std::string>
+    }
+
+    // The seams the engine reads a tool through (DS-1201 T4, METADOMAIN-2 §1): IKinds, IRelations and IWords make an IDomain (METADOMAIN-2's Kinds, Relations, Words).
+    class IKinds {
+      @requirement REQ-01671-1
+      + ~IKinds()
+      + abstract isKind(name: std::string) -> bool
+      + abstract isConstantKind(kind: std::string) -> bool
+      + abstract isNamespaceKind(kind: std::string) -> bool
+    }
+
+    class IRelations {
+      @requirement REQ-01671-1
+      + ~IRelations()
+      + abstract isRelation(name: std::string) -> bool
+      + abstract joins(relation: std::string, kind: std::string, from: bool) -> bool
+    }
+
+    class IWords {
+      @requirement REQ-01671-1
+      + ~IWords()
+      + abstract fields() -> std::vector<std::string>
+      + abstract values(field: std::string) -> std::vector<std::string>*
+      + abstract severityField() -> std::string
+      + abstract warningValue() -> std::string
+    }
+
+    class IDomain : IKinds, IRelations, IWords {
+      @requirement REQ-01671-1
+      + abstract intoUnread(name: std::string) -> bool
+    }
+
+    // How a written name resolves in a scope, as the tool resolves it.
+    class INames {
+      @requirement REQ-01671-1
+      + ~INames()
+      + abstract resolve(name: std::string, scope: std::string) -> std::string
+    }
+
+    // Where the tool read an entity: the one home of a place, never in the facts.
+    class IPlaces {
+      @requirement REQ-01671-1
+      + ~IPlaces()
+      + abstract of(id: std::string) -> driftcore@drift@core::finding::Location
+    }
+
+    // The places in the engine that tell a finding; a domain lends the code of its own catalogue each tells.
+    enum RuleCode {
+      @requirement REQ-01671-1
+      Unknown, Arity, Unsafe, Unstratified, Pattern, Reserved, Broken, BrokenWarning, NeverMatches
+    }
+
+    // A domain's checks: its catalogue, and the code each place tells.
+    class Checks<Code, Row> {
+      @requirement REQ-01671-1
+      - refs catalogue_: driftcore@drift@core::finding::Catalogue<Code, Row>
+      - codes_: std::array<Code, kRuleCodes>
+      + Checks(catalogue: driftcore@drift@core::finding::Catalogue<Code, Row>, codes: std::array<Code, kRuleCodes>)
+      + codeOf(place: RuleCode) -> Code
+      + finding(place: RuleCode, message: std::string, at: driftcore@drift@core::finding::Location, subject: std::string) -> driftcore@drift@core::finding::Finding
+    }
+
+    // What the engine hands back as it evaluates; the tool keeps it where it keeps its model.
+    class IOutput {
+      @requirement REQ-01671-1
+      + ~IOutput()
+      + abstract breach(rule: std::string, breach: Breach) -> void
+      + abstract tabulate(table: std::string, tabulated: Tabulated) -> void
+      + abstract speak(rule: std::string, entity: std::string) -> void
+      + abstract restate(id: std::string, formula: Formula) -> void
     }
   }
   }

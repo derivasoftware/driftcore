@@ -70,7 +70,7 @@ namespace rules {
 ///   void reading() const;  void done() const;                                    a solve starts and ends reading
 ///
 /// Not this surface: the evaluator's reads (ofKindIn, eachRanged, contains, record, learn, derive/deriveRows, holds,
-/// intoUnread, locationOf, scopeOf, declared, written*) are T4's surface. T3's Facts implements both.
+/// locationOf, scopeOf, declared, written*) are T4's surface. T3's Facts implements both.
 ///
 /// Off the surface: formulas() and kindIs(). Strata takes the formula map (T1's Formula) itself, and tells
 /// a definition by Formula::of (T1, set by the tool's binder), not by ds's Kind::Definition. definitionOf() stays a
