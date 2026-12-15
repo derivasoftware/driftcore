@@ -14,6 +14,9 @@ const DT_COL={added:'add',changed:'chg',renamed:'ren',revised:'rev',merged:'spl'
 const dtTotal=c=>DT_KINDS.reduce((n,k)=>n+((c||{})[k]||0),0);
 // a version by its merge request when it names one, and by its revision
 const dtNamed=e=>(e.mr?'!'+e.mr+' ':'')+String(e.revision).slice(0,9);
+// how a version that read was read, when the tool read it without a construct its language has retired (DS-1154): the
+// tool says what ("without extern (DS-18)"); "" for a version read as written or one that does not read
+const dtRead=e=>e&&e.step>=0&&e.read?'read '+e.read:'';
 // the chart's bars in a W x H box: one per version, as wide as fits (2 to 28), stacked by kind of change in the kinds'
 // order from the bottom, the tallest the version that changed most, heights by the log of the count; a version that
 // changed nothing is flat, one that does not read a gap
@@ -180,6 +183,7 @@ function chart(){
 }
 function tip(ev,e){const t=$d('dttip'), r=t.parentElement.getBoundingClientRect(); t.hidden=false;
   t.innerHTML=`<b>${esc(named(e))}</b> ${esc(e.date)} · ${esc(e.author)}<br>${esc(e.about||e.title)}<br>`+
+    (dtRead(e)?`<i>${esc(dtRead(e))}</i><br>`:'')+
     (e.step<0?`<i>this version does not read: ${esc(e.why)}</i>`:total(e.counts)?DT_KINDS.filter(k=>e.counts[k]).map(k=>`${glyph(k)} ${k} ${e.counts[k]}`).join(' '):'<i>no element changed (layout or prose only)</i>');
   t.style.left=Math.max(4,Math.min(ev.clientX-r.left+12,r.width-490))+'px';}
 
@@ -216,6 +220,7 @@ function side(e,d){
   let h=`<h2>${e.mr?'!'+e.mr+' ':''}${esc(e.about||e.title)}</h2><div class="dt-meta">${esc(e.date)} · ${esc(String(e.revision).slice(0,9))} · ${esc(e.author)}`+
     (e.step>=0?` · entities ${e.entities[0]} → ${e.entities[1]}`:'')+`</div>`;
   if(e.about&&e.about!==e.title) h+=`<div class="dt-meta">${esc(e.title)}</div>`;
+  if(dtRead(e)) h+=`<div class="dt-meta"><i>${esc(dtRead(e))}</i></div>`;
   if(e.step<0){s.innerHTML=h+`<div class="dt-empty">this version does not read: ${esc(e.why)}</div>`; return;}
   if(!d){s.innerHTML=h+'<div class="dt-empty">the session gives no record of this step</div>'; return;}
   h+=`<div class="chips">`+DT_KINDS.filter(k=>c[k]).map(k=>`<button data-k="${k}" aria-pressed="${FILTER.has(k)}">${glyph(k)} ${k} ${c[k]}</button>`).join('')+`</div>`;
