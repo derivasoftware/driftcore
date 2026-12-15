@@ -28,6 +28,22 @@ TEST(TestKindTable, TheBasesAreTheFirstPlacesInTheOrderWrittenEachARoot) {
   const KindTable r = KindTable::relations();
   ASSERT_EQ(r.size(), k::relationBases().size());
   EXPECT_EQ(r.nameOf(place(r, "traces")), "traces");
+  EXPECT_FALSE(r.parentOf(place(r, "relation")).has_value());
+  EXPECT_TRUE(r.isA(place(r, "traces"), place(r, "relation")));
+  EXPECT_FALSE(r.isA(place(r, "traces"), place(r, "shows")));
+}
+
+/// A domain's relation with no cross-perspective base sits under the root relation, and only there (DS-1203).
+TEST(TestKindTable, ADomainsRelationWithNoCrossPerspectiveBaseSitsUnderTheRootRelation) {
+  KindTable r = KindTable::relations();
+  const auto root = place(r, "relation");
+  const auto calls = r.add("design:calls", "relation");
+  const auto refines = r.add("argos:refines", "traces");
+  EXPECT_TRUE(r.isA(calls, root));
+  EXPECT_FALSE(r.isA(calls, place(r, "traces")));
+  EXPECT_TRUE(r.isA(refines, root));
+  EXPECT_EQ(r.lineOf(calls), (std::vector<KindId>{calls, root}));
+  EXPECT_EQ(r.descendantsOf(root).size(), r.size());
 }
 
 /// A domain's kind is a child of a base, and of one another: a mechanism that asks for a base finds it.
