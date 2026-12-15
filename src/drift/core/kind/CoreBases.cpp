@@ -5,7 +5,7 @@ namespace core {
 namespace kind {
 
 // The one place the core's bases are written (METADOMAIN-2 §1). Changing the bases is an edit here and nowhere else:
-// the kind table, its tests and the C++ base types read or check against these lists.
+// the kind table and its tests read these lists, and a domain's kinds come from its .dd, never from C++ types.
 
 const std::vector<Base>& entityBases() {
   static const std::vector<Base> bases{

@@ -10,7 +10,7 @@
 // down or compared across runs: no domain numbers, no registry. The bases are METADOMAIN-2's (Owner 2026-12-15: "the
 // base that makes most sense now, re-evaluate later"): static, dynamic and logic, beside view and finding, each a root;
 // artefact is the lifecycle trait; the relation bases are the cross-perspective ones. They are data written in one
-// place, CoreBases.cpp, so a later change is one edit there. Each kind keeps its ancestors as a bit set over the
+// place, CoreBases.cpp, so a later change is one edit there; a domain's kinds come from its .dd, never from C++ types. Each kind keeps its ancestors as a bit set over the
 // table's places, which grows with the table: descent is one bit test, with no limit on kinds.
 
 package driftcore@drift {
@@ -50,31 +50,6 @@ package driftcore@drift {
         method: test
         tests:
           tests/integration/drift/core/kind/test_kind_table.cpp::TestKindTable.TwoDomainsOnTheBasesAnswerByNameAlikeInEitherOrderAndRefuseByName
-      }
-    }
-
-    requirement REQ-01637-1 {
-      tags: kind
-      status: draft
-      @refines SREQ-00021-1
-      title: The core shall give its base kinds and its traits as C++ types, each base a root as the kind table has it, each carrying the identity every entity inherits
-      text:
-        A domain written in C++ declares a kind by inheriting one base type and mixing in its traits
-        (`struct Requirement : Static, Lifecycle`), so the compiler holds the same bases the kind table does. Every
-        base carries an entity's identity, a type of its own that is never mistaken for another text, with its name
-        and the identity of what holds it; a view carries what it includes, excludes and how deep it goes, and the
-        lifecycle trait a status, a revision and a text.
-      rationale:
-        METADOMAIN-2 "The metadomain, v2" §1 (Owner, 2026-11-27; its bases chosen 2026-12-15): one base each, traits
-        beside it. The kind table is where the bases are written; the types follow it, and a test fails when they no
-        longer say the same bases.
-      verification VER-01637-1 {
-        status: draft
-        @requirement REQ-01637-1
-        title: An integration test finds the base types roots of their own exactly as the kind table holds its bases, and the view and lifecycle types carrying the fields the table declares for them
-        method: test
-        tests:
-          tests/integration/drift/core/kind/test_kind_table.cpp::TestKindTable.TheBaseTypesAndTheTableSayTheSameTree
       }
     }
 
@@ -134,49 +109,6 @@ package driftcore@drift {
       + fields: std::vector<std::string>
       + ancestors: std::vector<std::uint64_t>
       + traits: std::vector<std::string>
-    }
-
-    // The identity every entity inherits: a qualified name or an artefact's id, never mistaken for another text.
-    dataclass Id {
-      @requirement REQ-01637-1
-      + value: std::string
-      + Id()
-      + Id(text: std::string)
-      + empty() -> bool
-    }
-
-    // What every base type carries: an entity's identity, name and holder. Not a kind of the table.
-    dataclass Entity {
-      @requirement REQ-01637-1
-      + id: Id
-      + name: std::string
-      + scope: std::string
-    }
-    dataclass Static : Entity {
-      @requirement REQ-01637-1
-    }
-    dataclass Dynamic : Entity {
-      @requirement REQ-01637-1
-    }
-    dataclass Logic : Entity {
-      @requirement REQ-01637-1
-    }
-    dataclass View : Entity {
-      @requirement REQ-01637-1
-      + include: std::string
-      + exclude: std::string
-      + depth: std::string
-    }
-    // An entity under finding; not named Finding, which is the core's finding type.
-    dataclass FindingEntity : Entity {
-      @requirement REQ-01637-1
-    }
-    // The lifecycle trait, mixed in beside a base.
-    dataclass Lifecycle {
-      @requirement REQ-01637-1
-      + status: std::string
-      + revision: std::string
-      + text: std::string
     }
   }
   }

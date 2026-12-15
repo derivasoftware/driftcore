@@ -2,10 +2,7 @@
 
 #include <stdexcept>
 #include <string>
-#include <type_traits>
 
-#include "drift/core/kind/Bases.hpp"
-#include "drift/core/kind/CoreBases.hpp"
 #include "drift/core/kind/KindTable.hpp"
 
 namespace {
@@ -56,25 +53,6 @@ TEST(TestKindTable, TwoDomainsOnTheBasesAnswerByNameAlikeInEitherOrderAndRefuseB
     refused("flow:gate", "flow:nothing", "flow:nothing");
     refused("gate", "logic", "domain:kind");
   }
-}
-
-/// A domain written in C++ and the kind table say the same bases: each base type is a root of its own exactly as the
-/// table holds each base, and the lifecycle type carries the lifecycle trait's fields.
-TEST(TestKindTable, TheBaseTypesAndTheTableSayTheSameTree) {
-  const KindTable t = KindTable::entities();
-  ASSERT_EQ(k::entityBases().size(), 5u) << "a base was added or removed: add or remove its type in Bases.hpp";
-  for (const auto& b : k::entityBases()) EXPECT_FALSE(t.parentOf(*t.idOf(b.name)).has_value()) << b.name;
-  static_assert(!std::is_base_of<k::Static, k::Dynamic>::value && !std::is_base_of<k::Static, k::Logic>::value &&
-                    !std::is_base_of<k::Dynamic, k::Logic>::value && !std::is_base_of<k::Static, k::View>::value &&
-                    !std::is_base_of<k::Static, k::FindingEntity>::value && !std::is_base_of<k::View, k::FindingEntity>::value,
-                "the base types are roots of their own, as the table's bases are");
-  k::View v;
-  v.include = v.exclude = v.depth = "x";
-  for (const auto& f : k::entityBases()[3].fields) EXPECT_TRUE(f == "include" || f == "exclude" || f == "depth") << f;
-  k::Lifecycle l;
-  l.status = l.revision = l.text = "x";
-  ASSERT_EQ(k::coreTraits().size(), 1u);
-  EXPECT_EQ(k::coreTraits()[0].fields, (std::vector<std::string>{"status", "revision", "text"}));
 }
 
 }  // namespace

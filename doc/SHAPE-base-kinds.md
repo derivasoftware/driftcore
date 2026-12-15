@@ -6,6 +6,8 @@
 > `src/drift/core/kind/CoreBases.cpp`. The DS-427 tree below (entity, structure, classifier, feature…) is the
 > recovered review, kept for its analysis of what DriftSpec's mechanisms group by hand: those groups become kinds of
 > DriftSpec's own domain under the new bases (DS-1203), not core bases.
+> Section 2's C++ types as a face of the data are dropped too (code-f3, 2026-12-15): the bases live once, as data, and
+> a domain's kinds come from its `.dd`.
 
 Owner: "tipos base que hereden dominios hijos para que estos mecanismos funcionen de manera genérica".
 
