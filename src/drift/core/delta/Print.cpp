@@ -39,7 +39,11 @@ Print::Print(const facts::FactBase& facts)
     return fileHash[id];
   };
   std::vector<bool> fieldCosmetic(facts.fields());
-  for (std::uint32_t f = 0; f < facts.fields(); ++f) fieldCosmetic[f] = facts.classOf(f) == facts::FieldClass::Cosmetic;
+  std::vector<bool> fieldRestated(facts.fields());  // another field told again: no change of its own (DS-1206)
+  for (std::uint32_t f = 0; f < facts.fields(); ++f) {
+    fieldCosmetic[f] = facts.classOf(f) == facts::FieldClass::Cosmetic;
+    fieldRestated[f] = facts.classOf(f) == facts::FieldClass::Restated;
+  }
 
   const std::uint32_t n = facts.entities();
   key_.reserve(n), kind_.reserve(n), parent_.reserve(n), content_.reserve(n), cosmetic_.reserve(n);
@@ -58,6 +62,7 @@ Print::Print(const facts::FactBase& facts)
     std::uint64_t content = kindHash, cosmetic = kindHash;
     fieldBegin_.push_back(static_cast<std::uint32_t>(fieldName_.size()));
     for (const auto& [name, field, text] : fields) {
+      if (fieldRestated[field]) continue;
       const std::uint64_t textHash = hashOf(text);
       std::uint64_t& chain = fieldCosmetic[field] ? cosmetic : content;
       // a place counts by its file: one that only shifts line or column is not moved (DS-1157)

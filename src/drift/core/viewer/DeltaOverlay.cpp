@@ -143,7 +143,8 @@ std::vector<std::string> DeltaOverlay::fieldsChanged(const FactBase& before, con
   const auto content = [&nameField](const FactBase& facts, std::uint32_t row) {
     std::map<std::string, std::string> out;
     for (const auto& [field, text] : facts.values(row))
-      if (facts.classOf(field) != drift::core::facts::FieldClass::Cosmetic && facts.fieldName(field) != nameField)
+      if (facts.classOf(field) != drift::core::facts::FieldClass::Cosmetic &&
+          facts.classOf(field) != drift::core::facts::FieldClass::Restated && facts.fieldName(field) != nameField)
         out[std::string(facts.fieldName(field))] = std::string(text);
     return out;
   };

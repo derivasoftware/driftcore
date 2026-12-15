@@ -66,11 +66,13 @@ class Timeline {
   using Values = std::vector<std::pair<std::uint32_t, std::uint32_t>>;                         // field name, text
 
   /// The content fields whose text changed, appeared or went, with kind and parent, by name in byte order; and
-  /// whether a cosmetic one did, in out_moved.
+  /// whether a cosmetic one did, in out_moved. A restated field is neither: it tells another again (DS-1206).
   std::vector<std::string> changed(const std::vector<FieldWord>& words, std::uint32_t kindBefore,
                                    std::uint32_t parentBefore, const Values& before, std::uint32_t kindAfter,
                                    std::uint32_t parentAfter, const Values& after, bool& out_moved) const;
   static bool cosmetic(const std::vector<FieldWord>& words, std::uint32_t kind, std::uint32_t field);
+  /// Whether a kind's field is restated: never a change of its own nor a move (DS-1206).
+  static bool restated(const std::vector<FieldWord>& words, std::uint32_t kind, std::uint32_t field);
   /// The pairs a step keeps: those whose keys differ, from the ladder's correspondence, as ids.
   void keepPairs(const Correspondence& correspondence);
   /// The row of a step's pair from (to) a key; none() when it has none.
