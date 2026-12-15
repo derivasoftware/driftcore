@@ -1,9 +1,10 @@
-#include "ds/kind/KindTable.hpp"
+#include "drift/core/kind/KindTable.hpp"
 
 #include <stdexcept>
 #include <utility>
 
-namespace ds {
+namespace drift {
+namespace core {
 namespace kind {
 
 namespace {
@@ -107,4 +108,5 @@ bool KindTable::declares(KindId kind, const std::string& field) const {
 }
 
 }  // namespace kind
-}  // namespace ds
+}  // namespace core
+}  // namespace drift

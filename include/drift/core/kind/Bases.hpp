@@ -1,16 +1,17 @@
-#ifndef DRIFTSPEC_KIND_BASES_HPP
-#define DRIFTSPEC_KIND_BASES_HPP
+#ifndef DRIFTCORE_KIND_BASES_HPP
+#define DRIFTCORE_KIND_BASES_HPP
 
 #include <string>
 
-#include "ds/kind/Base.hpp"
-#include "ds/kind/Id.hpp"
+#include "drift/core/kind/Base.hpp"
+#include "drift/core/kind/Id.hpp"
 
-namespace ds {
+namespace drift {
+namespace core {
 namespace kind {
 
-/// The base kinds as C++ types (driftcore, BASE-KINDS.md): what a domain written in C++ inherits, one parent each, as
-/// the kind table declares them. `struct Class : ds::kind::Classifier` declares a kind under classifier; driftdomain
+/// The base kinds as C++ types (driftcore, doc/SHAPE-base-kinds.md): what a domain written in C++ inherits, one parent each, as
+/// the kind table declares them. `struct Class : drift::core::kind::Classifier` declares a kind under classifier; driftdomain
 /// reads `: Base` from the headers to make the domain's kind table. Every entity inherits its Id.
 struct Entity {
   Id id;
@@ -38,6 +39,7 @@ struct View : Entity {
 };
 
 }  // namespace kind
-}  // namespace ds
+}  // namespace core
+}  // namespace drift
 
-#endif  // DRIFTSPEC_KIND_BASES_HPP
+#endif  // DRIFTCORE_KIND_BASES_HPP

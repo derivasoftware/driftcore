@@ -1,16 +1,17 @@
-#ifndef DRIFTSPEC_KIND_BASE_HPP
-#define DRIFTSPEC_KIND_BASE_HPP
+#ifndef DRIFTCORE_KIND_BASE_HPP
+#define DRIFTCORE_KIND_BASE_HPP
 
 #include <cstdint>
 
-namespace ds {
+namespace drift {
+namespace core {
 namespace kind {
 
-/// A kind's identity, stable across workspaces and processes (driftcore, BASE-KINDS.md): the number of the domain that
+/// A kind's identity, stable across workspaces and processes (driftcore, doc/SHAPE-base-kinds.md): the number of the domain that
 /// declares it (high 16 bits) and the index the domain gives it in its own table (low 16 bits). Two domains extending
 /// the core apart never collide, whatever order they are loaded in, and a domain that only appends keeps its ids.
 using KindId = std::uint32_t;
-/// A domain's number, from the registry in BASE-KINDS.md: 0 is the core.
+/// A domain's number, from the registry in doc/SHAPE-base-kinds.md: 0 is the core.
 using DomainId = std::uint16_t;
 
 constexpr KindId kindId(DomainId domain, std::uint16_t index) { return (static_cast<KindId>(domain) << 16) | index; }
@@ -49,6 +50,7 @@ constexpr KindId id(Base base) { return static_cast<KindId>(base); }
 constexpr KindId id(BaseRelation base) { return static_cast<KindId>(base); }
 
 }  // namespace kind
-}  // namespace ds
+}  // namespace core
+}  // namespace drift
 
-#endif  // DRIFTSPEC_KIND_BASE_HPP
+#endif  // DRIFTCORE_KIND_BASE_HPP

@@ -2,53 +2,53 @@
 
 #include <stdexcept>
 
-#include "ds/kind/KindTable.hpp"
+#include "drift/core/kind/KindTable.hpp"
 
 namespace {
 
-using ds::kind::Base;
-using ds::kind::BaseRelation;
-using ds::kind::KindTable;
+using drift::core::kind::Base;
+using drift::core::kind::BaseRelation;
+using drift::core::kind::KindTable;
 
-/// The core's bases sit at the ids Base names, under one root, in the tree BASE-KINDS.md draws.
+/// The core's bases sit at the ids Base names, under one root, in the tree doc/SHAPE-base-kinds.md draws.
 TEST(TestKindTable, TheBasesSitAtTheirIdsInTheirTree) {
   const KindTable t = KindTable::entities();
-  EXPECT_EQ(t.nameOf(static_cast<ds::kind::KindId>(Base::Classifier)), "classifier");
-  EXPECT_EQ(t.nameOf(static_cast<ds::kind::KindId>(Base::View)), "view");
-  EXPECT_EQ(*t.idOf("operation"), static_cast<ds::kind::KindId>(Base::Operation));
-  EXPECT_FALSE(t.parentOf(static_cast<ds::kind::KindId>(Base::Entity)).has_value());
-  EXPECT_TRUE(t.isA(static_cast<ds::kind::KindId>(Base::Operation), Base::Feature));
-  EXPECT_TRUE(t.isA(static_cast<ds::kind::KindId>(Base::Operation), Base::Structure));
-  EXPECT_FALSE(t.isA(static_cast<ds::kind::KindId>(Base::Operation), Base::Behaviour));
+  EXPECT_EQ(t.nameOf(static_cast<drift::core::kind::KindId>(Base::Classifier)), "classifier");
+  EXPECT_EQ(t.nameOf(static_cast<drift::core::kind::KindId>(Base::View)), "view");
+  EXPECT_EQ(*t.idOf("operation"), static_cast<drift::core::kind::KindId>(Base::Operation));
+  EXPECT_FALSE(t.parentOf(static_cast<drift::core::kind::KindId>(Base::Entity)).has_value());
+  EXPECT_TRUE(t.isA(static_cast<drift::core::kind::KindId>(Base::Operation), Base::Feature));
+  EXPECT_TRUE(t.isA(static_cast<drift::core::kind::KindId>(Base::Operation), Base::Structure));
+  EXPECT_FALSE(t.isA(static_cast<drift::core::kind::KindId>(Base::Operation), Base::Behaviour));
   const KindTable r = KindTable::relations();
-  EXPECT_EQ(*r.idOf("traces"), static_cast<ds::kind::KindId>(BaseRelation::Traces));
+  EXPECT_EQ(*r.idOf("traces"), static_cast<drift::core::kind::KindId>(BaseRelation::Traces));
 }
 
 /// A domain's kind is a child of a base, and of one another: a mechanism that asks for a base finds it.
 TEST(TestKindTable, ADomainsKindsAreChildrenOfTheBases) {
   KindTable t = KindTable::entities();
-  const auto cls = t.add(ds::kind::kindId(1, 0), "class", "classifier");
-  const auto iface = t.add(ds::kind::kindId(1, 1), "interface", "classifier");
-  const auto method = t.add(ds::kind::kindId(1, 2), "method", "operation");
-  const auto req = t.add(ds::kind::kindId(1, 3), "requirement", "artefact", {"level"});
-  const auto sreq = t.add(ds::kind::kindId(1, 4), "system-requirement", req);
+  const auto cls = t.add(drift::core::kind::kindId(1, 0), "class", "classifier");
+  const auto iface = t.add(drift::core::kind::kindId(1, 1), "interface", "classifier");
+  const auto method = t.add(drift::core::kind::kindId(1, 2), "method", "operation");
+  const auto req = t.add(drift::core::kind::kindId(1, 3), "requirement", "artefact", {"level"});
+  const auto sreq = t.add(drift::core::kind::kindId(1, 4), "system-requirement", req);
   EXPECT_TRUE(t.isA(cls, Base::Classifier));
   EXPECT_TRUE(t.isA(iface, Base::Structure));
   EXPECT_TRUE(t.isA(method, Base::Feature));
   EXPECT_TRUE(t.isA(sreq, req));
   EXPECT_TRUE(t.isA(sreq, Base::Artefact));
   EXPECT_FALSE(t.isA(cls, iface));
-  EXPECT_EQ(t.lineOf(sreq), (std::vector<ds::kind::KindId>{sreq, req, static_cast<ds::kind::KindId>(Base::Artefact),
-                                                             static_cast<ds::kind::KindId>(Base::Entity)}));
-  const auto classifiers = t.descendantsOf(static_cast<ds::kind::KindId>(Base::Classifier));
-  EXPECT_EQ(classifiers, (std::vector<ds::kind::KindId>{static_cast<ds::kind::KindId>(Base::Classifier), cls, iface}));
+  EXPECT_EQ(t.lineOf(sreq), (std::vector<drift::core::kind::KindId>{sreq, req, static_cast<drift::core::kind::KindId>(Base::Artefact),
+                                                             static_cast<drift::core::kind::KindId>(Base::Entity)}));
+  const auto classifiers = t.descendantsOf(static_cast<drift::core::kind::KindId>(Base::Classifier));
+  EXPECT_EQ(classifiers, (std::vector<drift::core::kind::KindId>{static_cast<drift::core::kind::KindId>(Base::Classifier), cls, iface}));
 }
 
 /// A kind declares its own fields and its ancestors': every artefact has a status, every view an include.
 TEST(TestKindTable, AKindDeclaresItsAncestorsFields) {
   KindTable t = KindTable::entities();
-  const auto req = t.add(ds::kind::kindId(1, 5), "requirement", "artefact", {"level"});
-  const auto diagram = t.add(ds::kind::kindId(1, 6), "diagram", "view", {"kind"});
+  const auto req = t.add(drift::core::kind::kindId(1, 5), "requirement", "artefact", {"level"});
+  const auto diagram = t.add(drift::core::kind::kindId(1, 6), "diagram", "view", {"kind"});
   EXPECT_TRUE(t.declares(req, "status"));
   EXPECT_TRUE(t.declares(req, "level"));
   EXPECT_TRUE(t.declares(diagram, "include"));
@@ -58,16 +58,16 @@ TEST(TestKindTable, AKindDeclaresItsAncestorsFields) {
 /// A name is declared once, a base's included, and a parent must be in the table.
 TEST(TestKindTable, ANameIsDeclaredOnceUnderAParentTheTableHolds) {
   KindTable t = KindTable::entities();
-  t.add(ds::kind::kindId(1, 7), "class", "classifier");
-  EXPECT_THROW(t.add(ds::kind::kindId(1, 8), "class", "classifier"), std::invalid_argument);
-  EXPECT_THROW(t.add(ds::kind::kindId(1, 9), "classifier", "structure"), std::invalid_argument);
-  EXPECT_THROW(t.add(ds::kind::kindId(1, 10), "widget", "gadget"), std::invalid_argument);
+  t.add(drift::core::kind::kindId(1, 7), "class", "classifier");
+  EXPECT_THROW(t.add(drift::core::kind::kindId(1, 8), "class", "classifier"), std::invalid_argument);
+  EXPECT_THROW(t.add(drift::core::kind::kindId(1, 9), "classifier", "structure"), std::invalid_argument);
+  EXPECT_THROW(t.add(drift::core::kind::kindId(1, 10), "widget", "gadget"), std::invalid_argument);
   EXPECT_FALSE(t.idOf("widget").has_value());
 }
 
 /// Ids are stable per domain: two domains extending the core apart never collide, in whichever order they are loaded.
 TEST(TestKindTable, TwoDomainsExtendTheCoreApartInAnyOrder) {
-  using ds::kind::kindId;
+  using drift::core::kind::kindId;
   for (const bool shopFirst : {true, false}) {
     KindTable t = KindTable::entities();
     const auto shop = [&] { t.add(kindId(1, 0), "class", "classifier"); t.add(kindId(1, 1), "requirement", "artefact"); };
@@ -76,13 +76,13 @@ TEST(TestKindTable, TwoDomainsExtendTheCoreApartInAnyOrder) {
     EXPECT_EQ(*t.idOf("class"), kindId(1, 0));
     EXPECT_EQ(*t.idOf("activity"), kindId(7, 1));
     EXPECT_TRUE(t.isA(kindId(7, 1), Base::Feature));
-    EXPECT_EQ(ds::kind::domainOf(*t.idOf("stage")), 7u);
+    EXPECT_EQ(drift::core::kind::domainOf(*t.idOf("stage")), 7u);
   }
 }
 
 /// An id is declared once, and the core's domain is the core's alone.
 TEST(TestKindTable, AnIdIsDeclaredOnceAndTheCoresDomainIsTheCores) {
-  using ds::kind::kindId;
+  using drift::core::kind::kindId;
   KindTable t = KindTable::entities();
   t.add(kindId(1, 0), "class", "classifier");
   EXPECT_THROW(t.add(kindId(1, 0), "struct", "classifier"), std::invalid_argument);
@@ -91,9 +91,9 @@ TEST(TestKindTable, AnIdIsDeclaredOnceAndTheCoresDomainIsTheCores) {
 
 /// Descent holds past 64 kinds: the ancestors' bits grow with the table.
 TEST(TestKindTable, DescentHoldsPastSixtyFourKinds) {
-  using ds::kind::kindId;
+  using drift::core::kind::kindId;
   KindTable t = KindTable::entities();
-  ds::kind::KindId parent = static_cast<ds::kind::KindId>(Base::Classifier);
+  drift::core::kind::KindId parent = static_cast<drift::core::kind::KindId>(Base::Classifier);
   for (std::uint16_t i = 0; i < 200; ++i) parent = t.add(kindId(3, i), "k" + std::to_string(i), parent);  // a chain 200 deep
   EXPECT_EQ(t.size(), 212u);
   EXPECT_TRUE(t.isA(kindId(3, 199), Base::Classifier));

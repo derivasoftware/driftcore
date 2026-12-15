@@ -1,14 +1,15 @@
-#ifndef DRIFTSPEC_KIND_ID_HPP
-#define DRIFTSPEC_KIND_ID_HPP
+#ifndef DRIFTCORE_KIND_ID_HPP
+#define DRIFTCORE_KIND_ID_HPP
 
 #include <functional>
 #include <string>
 #include <utility>
 
-namespace ds {
+namespace drift {
+namespace core {
 namespace kind {
 
-/// The identifier every entity inherits (driftcore, BASE-KINDS.md): its identity as the domain writes it, a qualified
+/// The identifier every entity inherits (driftcore, doc/SHAPE-base-kinds.md): its identity as the domain writes it, a qualified
 /// name or an artefact's id. A type of its own, so an identity is never mistaken for any other text, and a domain
 /// written in C++ (driftdomain) declares its entities with it.
 struct Id {
@@ -23,11 +24,12 @@ struct Id {
 };
 
 }  // namespace kind
-}  // namespace ds
+}  // namespace core
+}  // namespace drift
 
 template <>
-struct std::hash<ds::kind::Id> {
-  std::size_t operator()(const ds::kind::Id& id) const noexcept { return std::hash<std::string>{}(id.value); }
+struct std::hash<drift::core::kind::Id> {
+  std::size_t operator()(const drift::core::kind::Id& id) const noexcept { return std::hash<std::string>{}(id.value); }
 };
 
-#endif  // DRIFTSPEC_KIND_ID_HPP
+#endif  // DRIFTCORE_KIND_ID_HPP

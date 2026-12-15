@@ -1,5 +1,5 @@
-#ifndef DRIFTSPEC_KIND_KINDTABLE_HPP
-#define DRIFTSPEC_KIND_KINDTABLE_HPP
+#ifndef DRIFTCORE_KIND_KINDTABLE_HPP
+#define DRIFTCORE_KIND_KINDTABLE_HPP
 
 #include <cstdint>
 #include <map>
@@ -8,9 +8,10 @@
 #include <unordered_map>
 #include <vector>
 
-#include "ds/kind/Base.hpp"
+#include "drift/core/kind/Base.hpp"
 
-namespace ds {
+namespace drift {
+namespace core {
 namespace kind {
 
 /// The kinds a workspace knows, each with one parent (driftcore): the core's base kinds, then each domain's, declared
@@ -69,6 +70,7 @@ class KindTable {
 };
 
 }  // namespace kind
-}  // namespace ds
+}  // namespace core
+}  // namespace drift
 
-#endif  // DRIFTSPEC_KIND_KINDTABLE_HPP
+#endif  // DRIFTCORE_KIND_KINDTABLE_HPP
