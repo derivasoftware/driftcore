@@ -1,12 +1,19 @@
 # cmake-format: off
 # fleet.cmake: how a drift repository takes its C++ dependencies (DDEV-1571, the cpp-packages study).
 #
-# fleet_package(<name>): a library of the fleet, asked for by name alone and never pinned (flota's rule).
+# fleet_package(<name> [PUBLIC <git url> PIN <tag or commit>]): a library of the fleet.
 #   1. FETCHCONTENT_SOURCE_DIR_<NAME>, when set, wins: flota provision points it at the copy of the same
 #      change on this machine, else at the trunk's checkout. Nothing is fetched.
-#   2. Otherwise its repository under FLEET_GIT, on the branch of the same change when the repository has
-#      one, else on main. The change is FLEET_CHANGE, or the merge request's source branch in GitLab CI:
-#      a change across repositories uses the same branch name in each.
+#   2. With FLEET_GIT set (the fleet's CI sets it, ci-templates' cpp.yml), its repository under FLEET_GIT,
+#      never pinned (flota's rule): on the branch of the same change when the repository has one, else on
+#      main. The change is FLEET_CHANGE, or the merge request's source branch in GitLab CI: a change across
+#      repositories uses the same branch name in each.
+#   3. Otherwise, given PUBLIC and PIN, the repository PUBLIC names at that pin: what anyone builds outside
+#      the fleet's CI, and CI's cpp-pinned job (DS-1018). The fleet is taken from deriva's GitLab (the
+#      Owner, 2026-12-09: repositories on GitLab use GitLab). The pin moves at a release. Without them, the
+#      fleet's GitLab, as in 2.
+#   FLEET_PINNED, when set with FLEET_GIT, takes the library under FLEET_GIT at its PIN instead of the change's
+#      branch: CI's cpp-pinned builds what anyone outside CI builds, with the job token (DS-1018).
 #
 # third_party(<name> VERSION <v> ARCHIVE <file> SHA256 <hash> ORIGIN <url>): a library from outside the fleet,
 #   pinned by version and hash. With FLEET_REGISTRY set it comes from the group's generic package registry,
@@ -22,23 +29,47 @@ include(FetchContent)
 
 set(FLEET_GIT
     "$ENV{FLEET_GIT}"
-    CACHE STRING "where the fleet's repositories are cloned from")
-if(FLEET_GIT STREQUAL "")
-  set(FLEET_GIT
-      "https://gitlab.semantiqa.dev/deriva/drift"
-      CACHE STRING "" FORCE)
-endif()
+    CACHE
+      STRING
+      "where the fleet's repositories are cloned from; empty takes a public pin when there is one"
+)
+set(FLEET_GIT_DEFAULT "https://gitlab.semantiqa.dev/deriva/drift")
+set(FLEET_PINNED
+    "$ENV{FLEET_PINNED}"
+    CACHE
+      STRING
+      "set: under FLEET_GIT, each library at its PIN, not the change's branch")
 set(FLEET_REGISTRY
     "$ENV{FLEET_REGISTRY}"
     CACHE STRING "the generic package registry of third-party archives")
 
 function(fleet_package name)
+  cmake_parse_arguments(PARSE_ARGV 1 fp "" "PUBLIC;PIN" "")
+  if((fp_PUBLIC AND NOT fp_PIN) OR (fp_PIN AND NOT fp_PUBLIC))
+    message(FATAL_ERROR "fleet_package(${name}): PUBLIC and PIN go together")
+  endif()
   string(TOUPPER "${name}" up)
   if(FETCHCONTENT_SOURCE_DIR_${up})
     set(origin "local copy ${FETCHCONTENT_SOURCE_DIR_${up}}")
     FetchContent_Declare(${name} SOURCE_DIR "${FETCHCONTENT_SOURCE_DIR_${up}}")
+  elseif(FLEET_GIT STREQUAL "" AND fp_PUBLIC)
+    # a commit is fetched whole (a shallow clone reaches a branch or a tag only)
+    set(shallow TRUE)
+    if(fp_PIN MATCHES "^[0-9a-f]+$")
+      set(shallow FALSE)
+    endif()
+    set(origin "${fp_PUBLIC} @ ${fp_PIN} (pinned)")
+    FetchContent_Declare(
+      ${name}
+      GIT_REPOSITORY "${fp_PUBLIC}"
+      GIT_TAG "${fp_PIN}"
+      GIT_SHALLOW ${shallow})
   else()
-    set(repo "${FLEET_GIT}/${name}.git")
+    set(git "${FLEET_GIT}")
+    if(git STREQUAL "")
+      set(git "${FLEET_GIT_DEFAULT}")
+    endif()
+    set(repo "${git}/${name}.git")
     set(change "$ENV{FLEET_CHANGE}")
     if(change STREQUAL "")
       set(change "$ENV{CI_MERGE_REQUEST_SOURCE_BRANCH_NAME}")
@@ -55,11 +86,19 @@ function(fleet_package name)
       endif()
     endif()
     set(origin "${repo} @ ${ref}")
+    set(shallow TRUE)
+    if(FLEET_PINNED AND fp_PIN)
+      set(ref "${fp_PIN}")
+      set(origin "${repo} @ ${ref} (pinned)")
+      if(fp_PIN MATCHES "^[0-9a-f]+$")
+        set(shallow FALSE)
+      endif()
+    endif()
     FetchContent_Declare(
       ${name}
       GIT_REPOSITORY "${repo}"
       GIT_TAG "${ref}"
-      GIT_SHALLOW TRUE)
+      GIT_SHALLOW ${shallow})
   endif()
   FetchContent_MakeAvailable(${name})
   message(STATUS "fleet: ${name} from ${origin}")
