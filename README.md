@@ -13,6 +13,9 @@ it reads. It was cut out of DriftSpec, unchanged, and DriftSpec is its first con
 | `render` | a diagram's IR composed for a technology and drawn as SVG or as terminal text |
 | `theme` | the one theme every drawing and page takes its colours and measures from |
 | `finding` | a language's findings catalogue: one row per code of its `Code` enum, or per code it reads at run time (`CodeId`, its place) (the core's columns, or a row it derives from them), checked when made, over a severity table the language hands it; the one maker of a finding |
+| `exec` | a phase of independent units run by an executor, each writing only its own slot, read back in index order whatever the order they finish in (DS-744) |
+| `scene` | the scene a tool's viewer shows: the vocabulary every drift tool shares (requirements with their use cases and outcomes, verifications, behaviours and calls, rule and walk views, breaches, tours), filled by the tool from its own model; the one thing of a tool it needs, where a behaviour's identity splits into subject and scenario, the tool lends through `scene::IIdentities` (DS-1071) |
+| `viewer` | the viewer's page written from a scene (`ViewerPage`, `SceneDescription`), its files compiled in, a delta drawn over it, and its palette: the viewer's colours live once, in `ViewerPalette` (DS-1071, DS-1095, DS-1186) |
 | `memory` | where a run puts what it computes: a `Region` of plain data addressed by offsets (one contiguous block, grown by relocation, ready to be mapped as is) and an `Arena`, the `std::pmr::memory_resource` for containers that hold pointers; both rewound when a search backtracks and reset, not freed, between runs; a `Column` per field of a table |
 | `workspace` | the workspaces a tool reads together (DS-1006): named roots in the order given, the first the reader's own, each a folder or the files a caller hands it with no folder (DS-1038), their files in path order and their bytes read through it; the versions a tool reads, from a source the caller hands them through (`VersionSource`), the core reading no git; the one splitter of a `root:` prefix every tool shares; the roots a run names and did not load, listed for its output, never an error; a relation as written, untyped, with where it is written. It parses nothing and resolves no scope: those stay the tool's |
 | `facts` | one version of a model as facts (DS-1035): entities by text keys inside their parents, relations between keys, fields and findings, in the shape every drift tool fills and the delta reads. It names no kind, relation or field: the tool declares each word with what a reader must know of it (a kind's perspective and whether its children are kept in order, whether a relation kind is derived, a field's class) |
@@ -21,6 +24,10 @@ it reads. It was cut out of DriftSpec, unchanged, and DriftSpec is its first con
 The namespace is `drift::core::` (each module a namespace under it, `drift::core::render`), its headers under
 `include/drift/core/`: the drift family has one root namespace, `drift::`, one child per tool (`drift::core`,
 `drift::dc` for driftcause, `drift::ds` for DriftSpec). Owner, 2026-11-26 (DS-529).
+
+Beside the library, `python/drift_core/live` is the live session (DS-1071): a workspace followed version by version,
+served to a browser over HTTP and to an agent over MCP by one contract; the tool sets its engine
+(`design/ds/live.ds`).
 
 ## Public API
 
@@ -32,6 +39,8 @@ names: `parse::Lookahead`, `parse::SyntaxError`, `render::Cell`, `render::EdgeMa
 | Consumer | What it uses | Where it says so |
 |---|---|---|
 | DriftSpec | 129 of driftcore's 135 types and functions, of every module (774 entities with their members) | its design names them as `driftcore@drift@core::…`, read with driftcore's design beside it (DS-949) |
+| driftdomain | 36 types (measured at its main 7b056c9, DS-1186): `delta` (Correspondence, IMatchHints, Ladder, ModelDelta, Print), `emit` (SinkFactory), `exec` (SequentialExecutor), `facts` (Containment, FactBase, FieldClass, Frame, Perspective), `finding` (Catalogue, CodeId, CodeRow, Finding, Location, SeverityId, SeverityRow, SeverityTable), `format` (FormatOptions), `layout` (Frame), `parse` (Language, ParsedFile, Parser), `scene` (BreachView, IIdentities, Link, Node, RuleView, SceneDocument), `text` (characters, splitTrimmed), `viewer` (SceneDescription, ViewerPage), `workspace` (QualifiedNames) | its code |
+| driftproc | 14 types (measured at its main 9cd5a78, DS-1186): `finding` (Catalogue, CodeRow, Finding, SeverityId, SeverityTable), `render` (IrDocument, IrEdge, IrNode, Notation, Text), `text` (escapeXml), `theme` (Palette, Theme, Token) | its code |
 | driftcause | 24 types: `finding` (Catalogue, CodeRow, Finding, Location, SeverityId, SeverityTable), `parse` (Language, ParsedFile, Parser), `render` (BoxesSvgComposer, Figure, IrDocument, IrEdge, IrNode, Metrics, Notation, Rect, Svg, Text), `theme` (IThemeWriter, Palette, Sink, Theme, Token) | its code; its design's `package driftcore` names the four modules |
 
 Each module offers a tool one interface, named after it, `kind: library`, in driftcore's HLD
