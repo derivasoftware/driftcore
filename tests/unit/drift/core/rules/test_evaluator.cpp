@@ -2,6 +2,7 @@
 
 #include <map>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -25,6 +26,36 @@ using drift::core::facts::FactBase;
 using drift::core::facts::FieldClass;
 using drift::core::facts::Perspective;
 using Pairs = std::vector<std::pair<std::string, std::string>>;
+
+/// The core's facts as a tool's own may be (DS-1210, ds's core-only facts): asked before index() read them, they
+/// refuse. The core's own facts answer a name and a property from the base unindexed, so only a type like this one
+/// tells whether the evaluator reads the facts after it has indexed them.
+class FactsReadOnceIndexed : public r::Facts {
+ public:
+  using r::Facts::Facts;
+  void index() {
+    r::Facts::index();
+    indexed_ = true;
+  }
+  bool declared(const std::string& id) const {
+    asked();
+    return r::Facts::declared(id);
+  }
+  std::string propertyOf(const std::string& id, const std::string& property) const {
+    asked();
+    return r::Facts::propertyOf(id, property);
+  }
+  std::string fieldOf(const std::string& id, const std::string& field) const {
+    asked();
+    return r::Facts::fieldOf(id, field);
+  }
+
+ private:
+  void asked() const {
+    if (!indexed_) throw std::logic_error("the facts are asked before they are read");
+  }
+  bool indexed_ = false;
+};
 
 /// A shop's rules evaluated by the core (DS-1201 T4-2): the shop aisle holds the dairy aisle, a loaf and a basket; the
 /// dairy holds milk, priced in EUR, and a second basket; the loaf and ten more items are priced in USD. What breaks a
@@ -204,6 +235,25 @@ TEST_F(TestEvaluator, AWordThatNamesAnEntityIsReadAsItAndTheFormulaRestated) {
   ASSERT_EQ(output.restated.size(), 1u);
   EXPECT_EQ(formulas.at("shop::held").claims[0][0].terms[0].kind, r::TermKind::Entity);  // the shop's own, restated
   EXPECT_EQ(output.breaches.size(), 11u);  // only the loaf is held by the shop itself, of the 12 items
+}
+
+/// The evaluator indexes the facts before it reads them, the words a formula writes included: a tool's facts may
+/// answer nothing until they are read (DS-1210).
+TEST_F(TestEvaluator, TheFactsAreReadOnlyOnceTheEvaluatorHasIndexedThem) {
+  r::Formula& held = formula("held", r::FormulaOf::Rule);
+  held.ranges.push_back({{"shop:item"}, "i", "", {}});
+  held.claims.push_back({lit(r::LiteralForm::Relation, "holds", {var("shop"), var("i")})});  // `shop` written as a word
+  names.resolved[{"shop", "shop"}] = "shop";
+  base.seal();
+  FactsReadOnceIndexed indexedFirst(base, words);
+  r::FactsCallbacks callbacks;
+  callbacks.holds = [this](const std::string& rule) { return output.holds(rule); };
+  indexedFirst.callbacks(std::move(callbacks));
+  r::Evaluator<FactsReadOnceIndexed, f::CodeId> evaluator(shop, names, places, indexedFirst, formulas, checks, output, "calls", false);
+  std::vector<f::Finding> found;
+  ASSERT_NO_THROW(found = evaluator.run());
+  ASSERT_EQ(output.restated.size(), 1u);  // the word read as the shop, as over the core's own facts
+  EXPECT_EQ(output.breaches.size(), 11u);
 }
 
 /// A table: a row per binding of its ranges that passes its where, a cell per column; a field, what the entity is,

@@ -158,8 +158,8 @@ void Evaluator<F, Code, Row>::report(RuleCode code, const std::string& owner, co
 template <class F, class Code, class Row>
 std::vector<drift::core::finding::Finding> Evaluator<F, Code, Row>::run() {
   if (formulas_.empty()) return {};
+  facts_.index();  // read before anything asks them, the words a formula writes included (DS-1210)
   nameEntities();
-  facts_.index();
   for (const auto& f : formulas_)
     variables_.emplace(f.first, Variables(f.second));  // their slots, once (DS-381)
   for (const auto& f : formulas_) {
