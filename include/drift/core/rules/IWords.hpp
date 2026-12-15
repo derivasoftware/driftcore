@@ -27,7 +27,7 @@ class IWords {
   /// that resolves to nothing declared is told, as no other written name is (DS-1201 T4-1, DS-799). No name, unless the
   /// tool writes its constants by an identity of their own.
   virtual bool identityShaped(const std::string& written) const {
-    (void)written;
+    static_cast<void>(written);
     return false;
   }
   /// The values a closed field may hold, or nullptr when it is open: a rule comparing it with another value reads what
