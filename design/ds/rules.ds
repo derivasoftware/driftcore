@@ -35,6 +35,56 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-01660-1 {
+      tags: rules
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall state what its rule engine's search reads of the facts it solves over, as members any facts type gives, and refuse at compile time a type that lacks one or hands a list out by copy
+      text:
+        The search reads facts through one surface: names kept as places the facts own and compared by place, else by
+        text; a kind's members and whether an entity is of a kind, by the name a rule writes, by descent when the facts
+        hold a kind tree; a relation's targets, sources and pairs; what holds an entity and what it holds; a field, a
+        property or a flag an entity carries and what a call passes, under the names the rule writes; and what the
+        evaluator resolved, compiled and derived before the solve. Any type giving every member, with its signature, is
+        facts the search reads, with no virtual call. A type that lacks a member, or gives a kind's members by copy,
+        does not compile, and the error names the member. The formulas are not facts: the search takes them apart.
+      rationale:
+        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201): ds's engine moves into the core, the search (T2) and the facts
+        (T3) apart and in parallel. The surface is the seam both build on, so ds's facts and the core's generic facts
+        both fit, and the search costs what it costs today.
+      verification VER-01660-1 {
+        status: draft
+        @requirement REQ-01660-1
+        title: An integration test reads a definition's derived tuples through facts that give every member of the surface, from the name a formula writes to the tuples holding a name, and a type lacking a member or copying a kind's members out is told apart
+        method: test
+        tests:
+          tests/integration/drift/core/rules/test_facts_surface.cpp::TestFactsSurface.TheSearchReadsADefinitionsTuplesThroughAnyFactsThatGiveEveryMember
+      }
+    }
+
+    requirement REQ-01661-1 {
+      tags: rules
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall keep what a definition holds for as tuples of names, each once, listed in the order of the names and found again by the name at any position
+      text:
+        A definition's extension keeps its tuples, all of one size, each once, in one flat array of names the facts
+        keep, with no block per tuple and no copy of a name. It lists them in the order of the names whenever they
+        came, finds the first that begins at or after a name, and finds the tuples with a given name at a given
+        position, in the order they came, kept up to date as tuples are added.
+      rationale:
+        Owner, 2026-12-15 (DS-1201): the facts hand the search what a definition derived so far, so the extension is
+        part of the surface both the search and the facts build on; it moves from ds as it is.
+      verification VER-01661-1 {
+        status: draft
+        @requirement REQ-01661-1
+        title: An integration test derives a definition's tuples over a model's sorted names in rounds, reading between them, and finds each tuple once, listed in name order, by its first name and by its name at a position
+        method: test
+        tests:
+          tests/integration/drift/core/rules/test_facts_surface.cpp::TestFactsSurface.ADefinitionDerivedInRoundsIsReadInNameOrderAndByNameBetweenThem
+      }
+    }
+
     // What a term is: an entity (a qualified name), a variable (a bare name) or a value.
     enum TermKind {
       @requirement REQ-01638-1
@@ -128,6 +178,50 @@ package driftcore@drift {
       + bindings: std::vector<std::pair<std::string, std::string>>
       + witness: std::vector<std::pair<std::string, std::string>>
       + location: driftcore@drift@core::finding::Location
+    }
+
+    // Each name's tuples at one position of a definition, in the order they came, and how many tuples it has taken in.
+    dataclass ByName {
+      @requirement REQ-01661-1
+      + rows: std::unordered_map<const std::string*, std::vector<std::uint32_t>>
+      + done: std::size_t
+    }
+
+    // What a definition holds for: its tuples in one flat array of names the facts keep, each once.
+    class Extension {
+      @requirement REQ-01661-1
+      - names_: std::vector<std::string>
+      - arity_: std::size_t
+      - flat_: std::vector<const std::string*>
+      - table_: std::vector<std::uint32_t>
+      - order_: std::vector<std::uint32_t>
+      - sorted_: std::size_t
+      - owns many byName_: std::vector<ByName>
+      + Extension(names: std::vector<std::string>)
+      + insert(tuple: std::vector<const std::string*>) -> bool fails std::logic_error
+      + size() -> std::size_t
+      + arity() -> std::size_t
+      + row(k: std::size_t) -> std::string
+      + inserted(k: std::size_t) -> std::string
+      + with(position: std::size_t, name: std::string) -> std::vector<std::uint32_t>
+      + lowerBound(first: std::string) -> std::size_t
+      - at(row: std::uint32_t) -> std::string
+      - before(a: std::string, b: std::string) -> bool
+      - rowBefore(a: std::uint32_t, b: std::uint32_t) -> bool
+      - hash(tuple: std::string) -> std::size_t
+      - grow() -> void
+      - sort() -> void
+    }
+
+    // The facts the search reads (the members listed in FactsSurface.hpp): checked at compile time, header-only.
+    function definitionOf<F>(facts: F, owner: std::string, name: std::string) -> std::string {   // the constant recorded for the call
+      @requirement REQ-01660-1
+    }
+    function can<F, Probe>(probe: Probe) -> bool {          // whether a member probe is callable on an F
+      @requirement REQ-01660-1
+    }
+    function assertFactsSurface<F>() -> bool {              // fails to compile, naming the member F lacks
+      @requirement REQ-01660-1
     }
 
     // A table as the engine answers it.
