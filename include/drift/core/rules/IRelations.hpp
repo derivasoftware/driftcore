@@ -1,5 +1,5 @@
-#ifndef DRIFTCORE_RULES_RELATIONS_HPP
-#define DRIFTCORE_RULES_RELATIONS_HPP
+#ifndef DRIFTCORE_RULES_IRELATIONS_HPP
+#define DRIFTCORE_RULES_IRELATIONS_HPP
 
 #include <string>
 
@@ -8,9 +8,9 @@ namespace core {
 namespace rules {
 
 /// The relations of a tool's domain, by name, with the kinds each may join (METADOMAIN-2 §1, Relations; DS-1201 T4).
-class Relations {
+class IRelations {
  public:
-  virtual ~Relations() = default;
+  virtual ~IRelations() = default;
   /// Whether a rule may name the relation.
   virtual bool isRelation(const std::string& name) const = 0;
   /// Whether the relation may leave (`from`) or reach an entity of the kind, true when the domain says nothing: a
@@ -23,4 +23,4 @@ class Relations {
 }  // namespace core
 }  // namespace drift
 
-#endif  // DRIFTCORE_RULES_RELATIONS_HPP
+#endif  // DRIFTCORE_RULES_IRELATIONS_HPP

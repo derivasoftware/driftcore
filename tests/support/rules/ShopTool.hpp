@@ -18,10 +18,10 @@
 #include "drift/core/finding/SeverityTable.hpp"
 #include "drift/core/kind/KindTable.hpp"
 #include "drift/core/rules/Checks.hpp"
-#include "drift/core/rules/Domain.hpp"
-#include "drift/core/rules/Names.hpp"
-#include "drift/core/rules/Output.hpp"
-#include "drift/core/rules/Places.hpp"
+#include "drift/core/rules/IDomain.hpp"
+#include "drift/core/rules/INames.hpp"
+#include "drift/core/rules/IOutput.hpp"
+#include "drift/core/rules/IPlaces.hpp"
 #include "drift/core/rules/RuleCode.hpp"
 
 namespace drift {
@@ -32,7 +32,7 @@ namespace test {
 /// shop:policy a static kind with a lifecycle; shop:aisle holds items. `holds` joins a shop:aisle to what is static;
 /// `price` is an open field and `currency` a closed one; a rule is a warning when its `level` is `advisory`; names
 /// under `vendor::` lie in a spec the shop did not read.
-class ShopDomain : public rules::Domain {
+class ShopDomain : public rules::IDomain {
  public:
   ShopDomain() : kinds_(kind::KindTable::entities()) {
     kinds_.add("shop:item", "static", {"price", "currency"});
@@ -72,7 +72,7 @@ class ShopDomain : public rules::Domain {
 };
 
 /// The shop's names: a written name resolves in a scope to the identity the map gives, else "".
-class ShopNames : public rules::Names {
+class ShopNames : public rules::INames {
  public:
   std::map<std::pair<std::string, std::string>, std::string> resolved;  ///< (name, scope) -> identity
   std::string resolve(const std::string& name, const std::string& scope) const override {
@@ -82,7 +82,7 @@ class ShopNames : public rules::Names {
 };
 
 /// Where the shop read each entity, absolute and with its end, as the shop's own model keeps it.
-class ShopPlaces : public rules::Places {
+class ShopPlaces : public rules::IPlaces {
  public:
   std::map<std::string, finding::Location> read;
   finding::Location of(const std::string& id) const override {
@@ -92,7 +92,7 @@ class ShopPlaces : public rules::Places {
 };
 
 /// What the shop is handed back, kept as it comes.
-class ShopOutput : public rules::Output {
+class ShopOutput : public rules::IOutput {
  public:
   std::vector<std::pair<std::string, rules::Breach>> breaches;
   std::vector<std::pair<std::string, rules::Tabulated>> tables;

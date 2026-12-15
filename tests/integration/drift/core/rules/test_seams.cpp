@@ -3,10 +3,10 @@
 #include <string>
 
 #include "drift/core/rules/Checks.hpp"
-#include "drift/core/rules/Domain.hpp"
-#include "drift/core/rules/Names.hpp"
-#include "drift/core/rules/Output.hpp"
-#include "drift/core/rules/Places.hpp"
+#include "drift/core/rules/IDomain.hpp"
+#include "drift/core/rules/INames.hpp"
+#include "drift/core/rules/IOutput.hpp"
+#include "drift/core/rules/IPlaces.hpp"
 #include "rules/ShopTool.hpp"
 
 namespace {
@@ -31,7 +31,7 @@ TEST(TestSeams, AToolsDomainNamesPlacesChecksAndOutputAnswerTheEnginesQuestionsI
   const auto checks = t::shopChecks(catalogue);
   t::ShopOutput out;
 
-  const r::Domain& domain = shop;
+  const r::IDomain& domain = shop;
   // validating: what the rules write is the domain's
   EXPECT_TRUE(domain.isKind("shop:item"));
   EXPECT_TRUE(domain.isKind("static"));  // a base covers every kind under it
@@ -41,11 +41,11 @@ TEST(TestSeams, AToolsDomainNamesPlacesChecksAndOutputAnswerTheEnginesQuestionsI
   ASSERT_NE(domain.values("currency"), nullptr);
   EXPECT_TRUE(domain.intoUnread("vendor::Catalog"));
   EXPECT_TRUE(domain.isConstantKind("shop:policy"));  // the lifecycle trait
-  const r::Names& n = names;
+  const r::INames& n = names;
   EXPECT_EQ(n.resolve("Cart", "shop"), "shop::Cart");
 
   // telling: each place gives the tool's code and severity, placed where the tool read the subject
-  const r::Places& p = places;
+  const r::IPlaces& p = places;
   std::vector<f::Finding> found;
   found.push_back(checks.finding(r::RuleCode::Broken, "shop:R1 is broken for c = shop::Cart", p.of("shop:R1"), "shop:R1"));
   // shop:R2 is written with level: advisory, the domain's warning value
@@ -61,7 +61,7 @@ TEST(TestSeams, AToolsDomainNamesPlacesChecksAndOutputAnswerTheEnginesQuestionsI
   EXPECT_EQ(found[1].location.endLine, 12);
 
   // handing back: the tool keeps what it is handed, where it keeps its model
-  r::Output& o = out;
+  r::IOutput& o = out;
   o.speak("shop:R1", "shop::Cart");
   o.breach("shop:R1", {{{"c", "shop::Cart"}}, {}, p.of("shop:R1")});
   ASSERT_EQ(out.breaches.size(), 1u);

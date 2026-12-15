@@ -103,8 +103,8 @@ package driftcore@drift {
         surface (REQ-01660-1) and what the validator and evaluator read: the entities of a kind inside a box, whether
         one holds another, a field, a property or a flag, what a call passes, where an entity was written, whether it
         is declared, and which fields are written. It names no kind, relation or field of any tool. Whether a rule
-        holds and whether a name points where the workspace was not read are the evaluator's answers, given before a
-        solve; asked unset, the facts refuse.
+        holds is the evaluator's answer, given before a solve; asked unset, the facts refuse. Whether a name points
+        where the workspace was not read is the tool's domain's answer, which the engine asks, not the facts.
       rationale:
         Owner, 2026-12-15 (DS-1180 phase 2, DS-1201 T3): the core is the generic engine and each tool a domain on its
         base kinds. ds's facts read ds's model; the core's read the fact base every drift tool fills, so a tool
@@ -347,7 +347,6 @@ package driftcore@drift {
     dataclass FactsCallbacks {
       @requirement REQ-01665-1
       + holds: std::function<bool(const std::string&)>
-      + intoUnread: std::function<bool(const std::string&)>
     }
 
     // The declared entities of one kind, and of every kind under it when it is a base.
@@ -421,7 +420,6 @@ package driftcore@drift {
       + written(field: std::string) -> bool
       + writtenFields() -> std::set<std::string>
       + holds(rule: std::string) -> bool fails std::logic_error
-      + intoUnread(written: std::string) -> bool fails std::logic_error
       + record(owner: std::string, written: std::string, identity: std::string) -> void fails std::logic_error
       + constant(owner: std::string, written: std::string, out_identity: std::string) -> bool
       + constantOf(owner: std::string, written: std::string) -> std::string
@@ -568,47 +566,47 @@ package driftcore@drift {
       + ids: std::vector<std::string>
     }
 
-    // The seams the engine reads a tool through (DS-1201 T4, METADOMAIN-2 §1): Kinds, Relations and Words make a Domain.
-    class Kinds {
+    // The seams the engine reads a tool through (DS-1201 T4, METADOMAIN-2 §1): IKinds, IRelations and IWords make an IDomain (METADOMAIN-2's Kinds, Relations, Words).
+    class IKinds {
       @requirement REQ-01671-1
-      + ~Kinds()
+      + ~IKinds()
       + abstract isKind(name: std::string) -> bool
       + abstract isConstantKind(kind: std::string) -> bool
       + abstract isNamespaceKind(kind: std::string) -> bool
     }
 
-    class Relations {
+    class IRelations {
       @requirement REQ-01671-1
-      + ~Relations()
+      + ~IRelations()
       + abstract isRelation(name: std::string) -> bool
       + abstract joins(relation: std::string, kind: std::string, from: bool) -> bool
     }
 
-    class Words {
+    class IWords {
       @requirement REQ-01671-1
-      + ~Words()
+      + ~IWords()
       + abstract fields() -> std::vector<std::string>
       + abstract values(field: std::string) -> std::vector<std::string>*
       + abstract severityField() -> std::string
       + abstract warningValue() -> std::string
     }
 
-    class Domain : Kinds, Relations, Words {
+    class IDomain : IKinds, IRelations, IWords {
       @requirement REQ-01671-1
       + abstract intoUnread(name: std::string) -> bool
     }
 
     // How a written name resolves in a scope, as the tool resolves it.
-    class Names {
+    class INames {
       @requirement REQ-01671-1
-      + ~Names()
+      + ~INames()
       + abstract resolve(name: std::string, scope: std::string) -> std::string
     }
 
     // Where the tool read an entity: the one home of a place, never in the facts.
-    class Places {
+    class IPlaces {
       @requirement REQ-01671-1
-      + ~Places()
+      + ~IPlaces()
       + abstract of(id: std::string) -> driftcore@drift@core::finding::Location
     }
 
@@ -629,9 +627,9 @@ package driftcore@drift {
     }
 
     // What the engine hands back as it evaluates; the tool keeps it where it keeps its model.
-    class Output {
+    class IOutput {
       @requirement REQ-01671-1
-      + ~Output()
+      + ~IOutput()
       + abstract breach(rule: std::string, breach: Breach) -> void
       + abstract tabulate(table: std::string, tabulated: Tabulated) -> void
       + abstract speak(rule: std::string, entity: std::string) -> void

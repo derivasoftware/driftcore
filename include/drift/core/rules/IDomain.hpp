@@ -1,11 +1,11 @@
-#ifndef DRIFTCORE_RULES_DOMAIN_HPP
-#define DRIFTCORE_RULES_DOMAIN_HPP
+#ifndef DRIFTCORE_RULES_IDOMAIN_HPP
+#define DRIFTCORE_RULES_IDOMAIN_HPP
 
 #include <string>
 
-#include "drift/core/rules/Kinds.hpp"
-#include "drift/core/rules/Relations.hpp"
-#include "drift/core/rules/Words.hpp"
+#include "drift/core/rules/IKinds.hpp"
+#include "drift/core/rules/IRelations.hpp"
+#include "drift/core/rules/IWords.hpp"
 
 namespace drift {
 namespace core {
@@ -15,10 +15,10 @@ namespace rules {
 /// whether a name lies in a part of the workspace not read, so a name inside a spec the check did not read is not told
 /// unknown (DS-948). Asked per formula while validating and resolving, never inside a solve. DS-1203 generates it from
 /// the tool's .dd; until then a tool writes it by hand.
-class Domain : public Kinds, public Relations, public Words {
+class IDomain : public IKinds, public IRelations, public IWords {
  public:
-  /// Whether a name lies in a spec the check did not read (DS-948). This is the one answer: the evaluator sets the
-  /// facts' FactsCallbacks::intoUnread (T3) to forward here, so the two never differ.
+  /// Whether a name lies in a spec the check did not read (DS-948). Its one home: the engine asks the domain, never
+  /// the facts (code-f3, w2:p2N, 2026-12-15).
   virtual bool intoUnread(const std::string& name) const = 0;
 };
 
@@ -26,4 +26,4 @@ class Domain : public Kinds, public Relations, public Words {
 }  // namespace core
 }  // namespace drift
 
-#endif  // DRIFTCORE_RULES_DOMAIN_HPP
+#endif  // DRIFTCORE_RULES_IDOMAIN_HPP

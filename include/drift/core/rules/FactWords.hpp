@@ -8,7 +8,8 @@ namespace core {
 namespace rules {
 
 /// The words of a tool's facts that the rules' facts read by role, lent by the tool: the core names none of them
-/// (DS-1201). DS-1203 has dd generate each domain's words from its .dd.
+/// (DS-1201). DS-1203 has dd generate each domain's words from its .dd. Not IWords: those are the words the engine
+/// reads a rule by (its fields, closed values, the warning field); these are the words the facts read a fact base by.
 struct FactWords {
   std::string contains;     ///< the relation kind that says what holds what
   std::string captures;     ///< a relation kind a rule reads as contains that holds nothing; "" when the tool has none

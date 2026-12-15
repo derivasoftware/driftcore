@@ -1,5 +1,5 @@
-#ifndef DRIFTCORE_RULES_KINDS_HPP
-#define DRIFTCORE_RULES_KINDS_HPP
+#ifndef DRIFTCORE_RULES_IKINDS_HPP
+#define DRIFTCORE_RULES_IKINDS_HPP
 
 #include <string>
 
@@ -10,9 +10,9 @@ namespace rules {
 /// The kinds of a tool's domain, as the rule engine asks of them by the names a rule writes (METADOMAIN-2 §1, Kinds;
 /// DS-1201 T4). The engine names no kind of any tool. A domain on the core's kind table answers by descent, so a base
 /// written in a rule covers every kind under it.
-class Kinds {
+class IKinds {
  public:
-  virtual ~Kinds() = default;
+  virtual ~IKinds() = default;
   /// Whether a word a rule writes in `for <kind> x` or `x is <kind>` is a kind of the domain.
   virtual bool isKind(const std::string& name) const = 0;
   /// Whether a name written in a formula and declared as an entity of this kind is that entity wherever it stands,
@@ -27,4 +27,4 @@ class Kinds {
 }  // namespace core
 }  // namespace drift
 
-#endif  // DRIFTCORE_RULES_KINDS_HPP
+#endif  // DRIFTCORE_RULES_IKINDS_HPP

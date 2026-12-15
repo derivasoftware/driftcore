@@ -1,5 +1,5 @@
-#ifndef DRIFTCORE_RULES_OUTPUT_HPP
-#define DRIFTCORE_RULES_OUTPUT_HPP
+#ifndef DRIFTCORE_RULES_IOUTPUT_HPP
+#define DRIFTCORE_RULES_IOUTPUT_HPP
 
 #include <string>
 
@@ -13,9 +13,9 @@ namespace rules {
 
 /// What the rule engine hands back as it evaluates (DS-1201 T4); the tool keeps it where it keeps its model. The core
 /// never writes a tool's model.
-class Output {
+class IOutput {
  public:
-  virtual ~Output() = default;
+  virtual ~IOutput() = default;
   /// A break of a rule: every one is handed back, the findings stop at a few (DS-1140).
   virtual void breach(const std::string& rule, Breach breach) = 0;
   /// A table as answered, with what each row stands for (DS-921).
@@ -30,4 +30,4 @@ class Output {
 }  // namespace core
 }  // namespace drift
 
-#endif  // DRIFTCORE_RULES_OUTPUT_HPP
+#endif  // DRIFTCORE_RULES_IOUTPUT_HPP

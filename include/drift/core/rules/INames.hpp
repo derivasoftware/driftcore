@@ -1,5 +1,5 @@
-#ifndef DRIFTCORE_RULES_NAMES_HPP
-#define DRIFTCORE_RULES_NAMES_HPP
+#ifndef DRIFTCORE_RULES_INAMES_HPP
+#define DRIFTCORE_RULES_INAMES_HPP
 
 #include <string>
 
@@ -8,9 +8,9 @@ namespace core {
 namespace rules {
 
 /// How a written name resolves in a scope, as the tool resolves it (DS-1201 T4; the parked da2c2fa's INames).
-class Names {
+class INames {
  public:
-  virtual ~Names() = default;
+  virtual ~INames() = default;
   /// The identity the name reaches from the scope; "" when it reaches none.
   virtual std::string resolve(const std::string& name, const std::string& scope) const = 0;
 };
@@ -19,4 +19,4 @@ class Names {
 }  // namespace core
 }  // namespace drift
 
-#endif  // DRIFTCORE_RULES_NAMES_HPP
+#endif  // DRIFTCORE_RULES_INAMES_HPP
