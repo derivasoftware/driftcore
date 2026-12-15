@@ -9,7 +9,7 @@
 // only (`argos:requirement`), interned in the order loaded, the core's bases first; a place is the run's, never written
 // down or compared across runs: no domain numbers, no registry. The bases are METADOMAIN-2's (Owner 2026-12-15: "the
 // base that makes most sense now, re-evaluate later"): static, dynamic and logic, beside view and finding, each a root;
-// artefact is the lifecycle trait; the relation bases are the cross-perspective ones. They are data written in one
+// artefact is the lifecycle trait; the relation bases are the root relation, which means nothing of its own, and under it the cross-perspective ones (DS-1203). They are data written in one
 // place, CoreBases.cpp, so a later change is one edit there; a domain's kinds come from its .dd, never from C++ types. Each kind keeps its ancestors as a bit set over the
 // table's places, which grows with the table: descent is one bit test, with no limit on kinds.
 
@@ -25,7 +25,9 @@ package driftcore@drift {
       text:
         A table of entity kinds starts with the core's bases, static, dynamic, logic, view and finding, each a root,
         and knows the core's trait lifecycle (status, revision, text); a table of relation kinds starts with the
-        relation bases of, constrains, traces, shows, about and raised-by, each a root. The bases are written in one
+        root relation, which every relation descends from and which means nothing of its own, and under it the
+        relation bases of, constrains, traces, shows, about and raised-by; a domain's relation with none of those
+        bases sits under the root. The bases are written in one
         place and interned first, in the order written. A domain adds a kind by its qualified name domain:kind under a
         parent the table holds, with the fields and traits it declares of its own, and the table interns it at the
         next place; two domains loaded in either order hold their kinds apart by name, and each name finds its kind
@@ -39,7 +41,9 @@ package driftcore@drift {
         children of its bases, so the rules and the queries match by descent and name no domain. METADOMAIN-2 "The
         metadomain, v2" §1 (Owner, 2026-11-27, kept in the fleet's changes/driftdomain/METADOMAIN-2.md): a kind's
         identity is its qualified name, interned in load order, with no domain numbers and no registry; the bases are
-        the perspectives static, dynamic and logic beside view and finding, artefact a trait. The Owner chose those
+        the perspectives static, dynamic and logic beside view and finding, artefact a trait. A neutral root relation
+        (code-f3, DS-1203, 2026-12-15) gives the relations no cross-perspective base fits one parent each without
+        adding a base with a meaning, which stays the Owner's. The Owner chose those
         bases on 2026-12-15 as the ones that make most sense now, to be re-evaluated later: hence one place to change
         them. The table and its descent are recovered from the parked spike (da2c2fa), where DriftSpec's rules gave
         the same answers on every workspace through it.
