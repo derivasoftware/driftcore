@@ -237,6 +237,37 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-01673-1 {
+      tags: rules
+      status: draft
+      @refines SREQ-00021-1
+      title: The core's rule evaluator shall decide every rule a tool states over its facts, compute its definitions and tabulate its tables, reading the tool through its seams, and hand each breach and table back through the tool's output with each finding in the tool's own code
+      text:
+        The evaluator reads a word that names a constant or a namespace written once as that entity and hands the
+        formula back restated, has each formula validated, orders the definitions in strata, telling one that negates
+        itself through recursion, and computes each to its fixpoint. A rule is broken by every binding of its ranges
+        and where for which its holds has no answer, or its never has one, the never's answer its witness and the case
+        of a definition it went through said; each breach is handed back with where the tool read what breaks it, and
+        the findings of one rule stop at a few, the rest counted in one, unless every breach is asked for. A rule whose
+        severity field holds the tool's warning value is told with the warning's code. A table gets a row per binding
+        that passes its where and a cell per column: a field, what the entity is, what it relates to, whether a body
+        holds, and of a rule whether it holds, is broken or was not evaluated. A formula with a fault is not evaluated.
+      rationale:
+        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201 T4-2): ds's evaluator moves into the core, so every tool's rules are
+        decided by one engine (the family HLD's REQ-01675-1, driftdomain design/hld.ds), the tool lending what it reads
+        and keeping what it is handed (REQ-01676-1, the seams of REQ-01671-1), called per formula and per finding. Its
+        answers are ds's REQ-00096-1 and those refining it (REQ-00348-1, REQ-00349-1, REQ-00754-1, REQ-00755-1,
+        REQ-00757-1, REQ-00751-1, REQ-00753-1), moved unchanged: the breaches, findings and tables are ds's.
+      verification VER-01673-1 {
+        status: draft
+        @requirement REQ-01673-1
+        title: An integration test evaluates the rules of a tool that is not DriftSpec over its facts in a fact base and its seams, and finds a rule over a base kind and a warning rule broken, a never rule broken through a recursive definition with the case it went through, a rule with a fault told and not evaluated, and a table of the rules saying which are broken and which were not evaluated, each breach handed back at the place the tool read it
+        method: test
+        tests:
+          tests/integration/drift/core/rules/test_evaluation.cpp::TestEvaluation.AToolsRulesAreEvaluatedOverItsFactsAndWhatBreaksThemHandedBackInItsOwnWords
+      }
+    }
+
     enum TermKind {
       @requirement REQ-01638-1
       Entity, Variable, Value
@@ -561,6 +592,43 @@ package driftcore@drift {
     // A binding is a vector with one slot per variable of the formula, in the order Variables gives them: each slot
     // points at the text its variable is bound to, in the facts or among the solver's texts, or is none while unbound
     // (DS-381). A candidate copies a few pointers and never a string.
+    class Evaluator<F, Code, Row> {         // decides a tool's rules over its facts and hands back what breaks them (DS-1201 T4-2)
+      @requirement REQ-01673-1
+      - refs domain_: IDomain
+      - refs places_: IPlaces
+      - refs facts_: F
+      - refs formulas_: std::map<std::string, Formula>   // the tool's own, restated in place through output_
+      - refs checks_: driftcore@drift@core::rules::Checks<Code, Row>
+      - refs output_: IOutput
+      - owns validator_: RuleValidator<F, Code, Row>
+      - owns strata_: Strata<F>
+      - owns solver_: Solver<F>
+      - kReportsPerRule: std::size_t            // how many findings a broken rule gets before the rest are counted in one
+      - reportsPerRule_: std::size_t            // kReportsPerRule, or no limit when every breach is asked for (DS-1140)
+      - owns many found_: std::vector<driftcore@drift@core::finding::Finding>
+      - owns invalid_: std::set<std::string>    // formulas with a fault: not evaluated
+      - owns variables_: std::map<std::string, Variables>   // each formula's variables and their slots (DS-381)
+      - owns drives_: std::map<std::string, Formula>   // each never rule's ranges, where and claim as one body, kept while it lives (DS-707)
+      - owns equal_: std::map<std::tuple<std::string, std::string, std::string>, std::map<std::string, std::vector<const std::string*>>>   // (kind, scope, field) -> value -> entities, for a table's where (DS-940)
+      + Evaluator(domain: IDomain, names: INames, places: IPlaces, facts: F, formulas: std::map<std::string, Formula>, checks: driftcore@drift@core::rules::Checks<Code, Row>, output: IOutput, calls: std::string, everyBreach: bool)
+      + run() -> std::vector<driftcore@drift@core::finding::Finding>
+      + steps() -> std::size_t
+      - nameEntities() -> void
+      - computeDefinitions() -> void
+      - reachFixpoint(definitions: std::vector<std::string>) -> void
+      - deriveCase(definition: std::string, body: std::vector<Literal>, fresh: FreshRows) -> void
+      - evaluateRule(id: std::string, formula: Formula) -> void
+      - claimDrives(id: std::string, formula: Formula) -> bool
+      - breakers(id: std::string, formula: Formula, variables: Variables) -> std::vector<std::vector<const std::string*>>
+      - tabulate(id: std::string, formula: Formula) -> void
+      - equalTo(range: Range, scope: std::string, filter: std::vector<Literal>) -> std::vector<const std::string*>*
+      - decided(rule: std::string) -> bool
+      - matchesNothing(owner: std::string, body: std::vector<Literal>, asked: std::set<std::string>) -> bool
+      - report(code: RuleCode, owner: std::string, message: std::string, at: driftcore@drift@core::finding::Location) -> void
+      - through(owner: std::string, claim: std::vector<Literal>, variables: Variables, answer: std::vector<const std::string*>) -> std::string
+      - static describe(bindings: std::vector<std::pair<std::string, std::string>>) -> std::string
+    }
+
     class RuleValidator<F, Code, Row> {           // whether each formula a tool states is well formed before it is evaluated (DS-1201 T4-1)
       @requirement REQ-01672-1
       - refs domain_: IDomain
