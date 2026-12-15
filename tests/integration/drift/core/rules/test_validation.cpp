@@ -27,7 +27,8 @@ using drift::core::facts::Perspective;
 /// names, places and checks lent through the seams, and its formulas as it states them. A rule over a kind under a base,
 /// a definition it applies, a table, and a rule that breaks every check the validator makes: each finding in the shop's
 /// own code and severity, at the place the shop read it, in the order the validator meets it; a relation that never
-/// reaches a kind under the base it reaches is told, and the body that rests on it matches nothing.
+/// leaves or reaches the kind it is bound to is told, and the body that rests on it, by a literal not negated, matches
+/// nothing.
 TEST(TestValidation, AToolsFormulasAreCheckedInItsOwnWordsBeforeTheyAreEvaluated) {
   FactBase base;
   r::FactWords words;
@@ -114,7 +115,8 @@ TEST(TestValidation, AToolsFormulasAreCheckedInItsOwnWordsBeforeTheyAreEvaluated
     EXPECT_EQ(found.location.file, "/w/shop.ds");
     EXPECT_TRUE(catalogue.severityOf(found.severity).fails || found.code == "SHOP-NEVER-JOINS");
   }
-  EXPECT_EQ(codes, (std::vector<std::string>{"SHOP-ARITY", "SHOP-UNKNOWN", "SHOP-UNSAFE", "SHOP-NEVER-JOINS"}));
+  // the negated holds never reaches a checkout either: told, though a not that matches nothing leaves its body to be tested
+  EXPECT_EQ(codes, (std::vector<std::string>{"SHOP-ARITY", "SHOP-UNKNOWN", "SHOP-UNSAFE", "SHOP-NEVER-JOINS", "SHOP-NEVER-JOINS"}));
   EXPECT_TRUE(validator.matchesNothing(bad.claims[0]));
   EXPECT_FALSE(validator.matchesNothing(good.where));
 }
