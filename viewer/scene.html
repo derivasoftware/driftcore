@@ -391,7 +391,7 @@ function restKindOf(kind,perspective,inOneBox){return perspective==='structure'&
 const REL_ON=relationsOn((()=>{try{return localStorage.getItem('ds-viewer-relations');}catch(e){return null;}})());
 const restKind=(l,inBox)=>restKindOf(l.kind,PERSP,inBox(l));
 function repOf(id){let n=N[id]; while(n&&(n.hidden||!visible(n)||(n.kind==='row'&&!visible(N[n.parent])))) n=N[n.parent]; return n;}
-function drawLinks(){drawn=[]; if(T.idx>=0&&!SEL) return;  // a tour playing: only its own arrows
+function drawLinks(){drawn=[]; WANTED=new Set(); if(T.idx>=0&&!SEL) return;  // a tour playing: only its own arrows
   const mine=selLinks(), touched=l=>SEL&&(unitOf(l.from)===SEL||unitOf(l.to)===SEL||mine.has(l));
   // each perspective draws its own relations; a touched box still shows its inheritance
   const inBox=l=>boxOf(l.from)===boxOf(l.to);
@@ -418,7 +418,7 @@ function drawLinks(){drawn=[]; if(T.idx>=0&&!SEL) return;  // a tour playing: on
   agg.forEach(g=>{g.curve=flow; if(flow){g.route=null; g.lane=null; return;}
     const tr=(g.kind==='inherits'||g.kind==='realises')&&g.A.kind==='unit'&&g.B.kind==='unit';
     const a=g.A.kind==='row'?N[g.A.parent]:g.A, b=g.B.kind==='row'?N[g.B.parent]:g.B;
-    g.route=tr?null:(route(a,b)||elbow(a,b));});
+    g.route=tr?null:(routed(a,b)||elbow(a,b));});
   spreadLanes([...agg.values()]);
   agg.forEach(g=>{const geo=edge(g,!!SEL&&g.links.some(l=>unitOf(l.from)===SEL||unitOf(l.to)===SEL)); if(geo) drawn.push({...geo,g});});}
 // a related box out of sight: a pill on the edge of the screen, in its colour, that flies there
@@ -464,7 +464,23 @@ let ROUTES=new Map();
 const routeMargin=10;
 function obstaclesFor(A,B){const chain=new Set([...anc(A.id),...anc(B.id)]);
   return BOXES.map(id=>N[id]).filter(o=>!o.hidden&&!chain.has(o.id)&&(!o.parent||chain.has(o.parent)));}
-function route(A,B){const key=A.id+'>'+B.id+'>'+[A.x,A.y,A.w,A.h,B.x,B.y,B.w,B.h].map(Math.round).join(',')+(showPriv?'':'L');
+// ---- routes outside the frame (DS-496) ----
+function routeKey(A,B){return A.id+'>'+B.id+'>'+[A.x,A.y,A.w,A.h,B.x,B.y,B.w,B.h].map(Math.round).join(',')+(showPriv?'':'L');}
+// Never inside a frame (DS-496): a pair not routed yet answers undefined, is drawn as an elbow and waits in a queue that
+// routes outside the frame, a few milliseconds at a time, then draws again; route() is unchanged, so once the queue is
+// empty the map is the one a frame that routed everything would draw.
+let RQ=new Map(), WANTED=new Set(), rqTimer=0;
+const ROUTE_SLICE=8;  // ms of routing between two chances to paint
+function routed(A,B){const key=routeKey(A,B); WANTED.add(key); if(ROUTES.has(key)) return ROUTES.get(key);
+  if(!RQ.has(key)) RQ.set(key,[A,B]); if(!rqTimer) rqTimer=setTimeout(drainRoutes,0); return undefined;}
+function drainRoutes(){rqTimer=0; const t0=performance.now(); let any=false;
+  for(const [key,[A,B]] of RQ){RQ.delete(key);
+    if(WANTED.has(key)&&!ROUTES.has(key)&&routeKey(A,B)===key){route(A,B); any=true;}  // a pair no longer drawn, or moved, is dropped
+    if(performance.now()-t0>=ROUTE_SLICE) break;}
+  if(RQ.size) rqTimer=setTimeout(drainRoutes,0);
+  if(any) loop();}
+// ---- routes outside the frame: end ----
+function route(A,B){const key=routeKey(A,B);
   if(ROUTES.has(key)) return ROUTES.get(key);
   const m=routeMargin, obs=obstaclesFor(A,B).map(o=>({x0:o.x-m,y0:o.y-m,x1:o.x+o.w+m,y1:o.y+o.h+m}));
   const ca=anc(A.id).slice(1), cb=anc(B.id).slice(1), own=ca.filter(x=>!cb.includes(x)).concat(cb.filter(x=>!ca.includes(x))).map(id=>N[id]);
@@ -556,8 +572,8 @@ function poly(g,pts,emph,st){const P=pts.map(p=>[sx(p[0]),sy(p[1])]);
   ctx.globalAlpha=1; return {pts:P};}
 function edge(g,emph){const A=g.A,B=g.B,st=STYLE[g.kind]||STYLE['*'];
   if((g.kind==='inherits'||g.kind==='realises')&&A.kind==='unit'&&B.kind==='unit'){const t=trunk(g,emph,st); if(t) return t;
-    if(!g.curve){g.route=route(A,B)||elbow(A,B); spreadLanes([g]);}}
-  if(!g.curve){const pts=g.route!==undefined?g.route:route(A.kind==='row'?N[A.parent]:A,B.kind==='row'?N[B.parent]:B); if(pts&&pts.length>=2) return poly(g,pts,emph,st);}
+    if(!g.curve){g.route=routed(A,B)||elbow(A,B); spreadLanes([g]);}}
+  if(!g.curve){const pts=g.route!==undefined?g.route:routed(A.kind==='row'?N[A.parent]:A,B.kind==='row'?N[B.parent]:B); if(pts&&pts.length>=2) return poly(g,pts,emph,st);}
   const [a1,a2]=span(A).map(sx), [b1,b2]=span(B).map(sx); let y1=anchorY(A), y2=anchorY(B), x1,x2,c1,c2;
   if((Math.max(a1,b1)>W+300&&Math.max(a2,b2)>W+300)||(Math.min(a2,b2)<-300&&Math.min(a1,b1)<-300)||(y1<-300&&y2<-300)||(y1>H+300&&y2>H+300)) return null;
   if(b1<a2-4&&b2>a1+4){const o=Math.max(24,30*cam.s); x1=a2; x2=b2; c1=[x1+o,y1]; c2=[x2+o,y2];}
@@ -815,7 +831,7 @@ document.getElementById('priv').onclick=e=>{showPriv=!showPriv; e.target.setAttr
   Object.assign(WORLD,box(showPriv?SCENE.world:SCENE.lean_world));
   const t0=performance.now(); lanim=now=>{let k=Math.min(1,(now-t0)/450); k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     moves.forEach(([n,a,b])=>{if(!b) return; n.x=a[0]+(b[0]-a[0])*k; n.y=a[1]+(b[1]-a[1])*k; n.w=a[2]+(b[2]-a[2])*k; n.h=a[3]+(b[3]-a[3])*k;});
-    if(k>=1){if(showPriv) ORDER.forEach(id=>{N[id].hidden=false;}); lanim=null; ROUTES=new Map(); if(SEL) select(SEL); return false;} return true;}; loop();};
+    if(k>=1){if(showPriv) ORDER.forEach(id=>{N[id].hidden=false;}); lanim=null; ROUTES=new Map(); RQ=new Map(); if(SEL) select(SEL); return false;} return true;}; loop();};
 // the relation kinds drawn at rest: a list of them, each its swatch in its own stroke and end (DS-504)
 {const menu=document.getElementById('relmenu'), btn=document.getElementById('rels');
   const tone=st=>st.bad?'var(--bad)':st.accent?'var(--accent)':st.muted?'var(--muted)':'var(--rule)';
@@ -827,7 +843,7 @@ document.getElementById('priv').onclick=e=>{showPriv=!showPriv; e.target.setAttr
   btn.onclick=e=>{e.stopPropagation(); menu.hidden=!menu.hidden; btn.setAttribute('aria-expanded',String(!menu.hidden));};
   menu.addEventListener('click',e=>e.stopPropagation());
   menu.addEventListener('change',e=>{const k=e.target.dataset.rel; if(!k) return; REL_ON[k]=e.target.checked; FAM.inheritance=REL_ON.inherits||REL_ON.realises;
-    try{localStorage.setItem('ds-viewer-relations',JSON.stringify(REL_KINDS.filter(x=>REL_ON[x])));}catch(err){} ROUTES=new Map(); loop();});
+    try{localStorage.setItem('ds-viewer-relations',JSON.stringify(REL_KINDS.filter(x=>REL_ON[x])));}catch(err){} ROUTES=new Map(); RQ=new Map(); loop();});
   document.addEventListener('click',()=>{if(!menu.hidden){menu.hidden=true; btn.setAttribute('aria-expanded','false');}});}
 // light or dark, as the playground switches it; kept by the viewer (the colours follow at once: css() watches data-theme)
 document.getElementById('mode').onclick=()=>{const r=document.documentElement; r.dataset.theme=r.dataset.theme==='light'?'dark':'light';

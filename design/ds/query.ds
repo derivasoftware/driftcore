@@ -1,0 +1,68 @@
+// LLD of the query namespace (drift::core::query, DS-1201 T5): what a view's include and exclude patterns take. The
+// Owner's path (2026-12-15): driftcore is the generic engine, viewers and query included, and a tool lends what is its
+// own: here, how it writes its identities and which of them are containers. ds's Pattern moves here as it is; finding a
+// pattern's candidates through a model's indexes stays the tool's until the core's facts index entities by scope
+// (DS-1202).
+
+package driftcore@drift {
+  module core {                            // drift::core (DS-529)
+  module query {
+    requirement REQ-01663-1 {
+      tags: query
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall read a view's include or exclude pattern once and say whether it takes an entity by its identity and its scope, written with the tool's separator and template mark, a container being what the tool says is one
+      text:
+        A pattern is an identity; a prefix ending in a star, taking what its identity or its scope begins with, and,
+        when the prefix ends in the separator, what is written in the container before it; a container, taking itself
+        and what it holds at any depth; or a template written without its arity, taking each of its instances. What it
+        is written as is decided once, when it is read, so taking an entity builds no text. The separator and the
+        template mark are the tool's, and so is whether a name is a container's: the core holds no kind of
+        container.
+      rationale:
+        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201, T5): query moves into the core, so every tool's views select
+        their entities with one reading. METADOMAIN-2 has no container base, so whether a name is a container is the
+        tool's answer, from its own kinds.
+      verification VER-01663-1 {
+        status: draft
+        @requirement REQ-01663-1
+        title: An integration test selects a view's entities with includes and excludes, containers, prefixes and a template, over a model written with DriftSpec's naming, and finds exactly what each pattern takes and drops
+        method: test
+        tests:
+          tests/integration/drift/core/query/test_pattern.cpp::TestPattern.AViewShowsWhatItsIncludesTakeLessWhatItsExcludesTakeWithTheToolsNamingAndContainers
+      }
+    }
+
+    // How a tool writes its identities, as a pattern reads them.
+    dataclass Naming {
+      @requirement REQ-01663-1
+      + separator: std::string            // between a scope and what it holds: "::" in DriftSpec
+      + templateMark: char                // what opens a template's arity: '<' in DriftSpec; none for a tool with none
+    }
+
+    // One pattern of a view's include or exclude, read once.
+    class Pattern {
+      @requirement REQ-01663-1
+      - text_: std::string
+      - naming_: Naming
+      - prefix_: bool
+      - container_: bool
+      - start_: std::string
+      - whole_: std::string
+      + Pattern(text: std::string, namesContainer: bool, naming: Naming)   // namesContainer: the tool's answer
+      + takes(id: std::string, scope: std::string) -> bool
+      + text() -> std::string
+      + prefix() -> bool
+      + container() -> bool
+      + start() -> std::string            // what a tool's own index looks up its candidates by
+      + whole() -> std::string
+    }
+  }
+  }
+}
+
+// The query module: what a view's patterns take (DS-1201 T5).
+diagram CL_QueryNamespace {
+  kind: class
+  include: driftcore@drift@core::query::*
+}
