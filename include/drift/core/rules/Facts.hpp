@@ -32,7 +32,7 @@ namespace rules {
 /// of each kind, by descent through the base kinds when the tool lends them, and every relation both ways. It answers
 /// the search's surface (FactsSurface.hpp) and what the validator and the evaluator read, the tool's words lent by
 /// role (FactWords); the core names no kind, relation or field of any tool. What is no fact of the model, whether a
-/// rule holds and whether a name points where the workspace was not read, comes from the evaluator (FactsCallbacks).
+/// rule holds, comes from the evaluator (FactsCallbacks); whether a name lies unread is the domain's (IDomain).
 class Facts {
  public:
   /// A base kind's name, to every kind under it at any depth.
@@ -143,9 +143,8 @@ class Facts {
   bool written(const std::string& field, const std::string& value) const;
   const std::set<std::string>& writtenFields() const { return writtenFields_; }
 
-  /// Whether a rule holds, and whether a name points where the workspace was not read: the evaluator's answers.
+  /// Whether a rule holds: the evaluator's answer.
   bool holds(const std::string& rule) const;
-  bool intoUnread(const std::string& written) const;
 
   /// What the evaluator resolved, compiled and derived, written between solves only (DS-381).
   void record(const std::string& owner, const std::string& written, const std::string& identity) {

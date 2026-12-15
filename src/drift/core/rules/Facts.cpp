@@ -306,11 +306,6 @@ bool Facts::holds(const std::string& rule) const {
   return callbacks_.holds(rule);
 }
 
-bool Facts::intoUnread(const std::string& written) const {
-  if (!callbacks_.intoUnread) throw std::logic_error("the facts were given no record of what was not read");
-  return callbacks_.intoUnread(written);
-}
-
 template <class Visit>
 void Facts::eachBoxAround(const std::string& inner, Visit&& visit) const {
   const std::string* up = parentOf(&inner);
