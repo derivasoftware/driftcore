@@ -118,6 +118,13 @@ package driftcore@drift {
       // a surrogate or above U+10FFFF
       + static invalidAt(text: std::string_view) -> std::size_t
     }
+
+    // How two names are spelled, one against the other: what the rule validator's hint that a field is misspelt reads
+    // (DS-1201 T4-1, from driftspec's model::Spelling). It holds nothing.
+    class Spelling {
+      @requirement REQ-01672-1
+      + static oneEditApart(a: std::string, b: std::string) -> bool   // one letter added, dropped or changed, or two neighbours swapped
+    }
   }
   }
 }

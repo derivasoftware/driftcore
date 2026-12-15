@@ -23,6 +23,9 @@ TEST(TestIWords, ADomainLendsItsFieldsClosedValuesAndWarningWords) {
   EXPECT_FALSE(words.declares("colour"));
   EXPECT_TRUE(words.isList("aisles"));
   EXPECT_FALSE(words.isList("price"));
+  EXPECT_TRUE(words.identityShaped("POL-7"));  // the shape the shop gives a policy's identity
+  EXPECT_FALSE(words.identityShaped("POL-"));
+  EXPECT_FALSE(words.identityShaped("Cart"));
   EXPECT_EQ(words.severityField(), "level");
   EXPECT_EQ(words.warningValue(), "advisory");
 }
