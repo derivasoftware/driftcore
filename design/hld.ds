@@ -120,7 +120,7 @@ package driftcore {
           kind: library
         }
       }
-      module kind {                         // the base kinds and each domain's kinds under them, by stable id (DS-1201)
+      module kind {                         // the base kinds and each domain's kinds under them, by qualified name (DS-1201)
         interface kind {
           kind: library
         }

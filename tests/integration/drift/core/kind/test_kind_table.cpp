@@ -13,38 +13,45 @@ namespace k = drift::core::kind;
 using k::Base;
 using k::KindTable;
 
-/// Two domains extend the core apart, each loaded first in turn: every kind keeps its id, the rules' question (is it
-/// a classifier? an artefact?) has the same answer, and what the table refuses names the kind by its id.
-TEST(TestKindTable, TwoDomainsOnTheBasesAnswerDescentAlikeInEitherOrderAndRefuseByName) {
+/// Two domains extend the core, each loaded first in turn (METADOMAIN-2 §1): every kind is found by its qualified
+/// name whatever place the load order gave it, the rules' question (is it a classifier? an artefact?) has the same
+/// answer, and a name declared twice or a parent the table does not hold is refused, naming it.
+TEST(TestKindTable, TwoDomainsOnTheBasesAnswerByNameAlikeInEitherOrderAndRefuseByName) {
   for (const bool designFirst : {true, false}) {
     KindTable t = KindTable::entities();
     const auto design = [&] {
-      t.add(k::kindId(1, 0), "class", "classifier", {"abstract"});
-      t.add(k::kindId(1, 1), "method", "operation");
-      t.add(k::kindId(1, 2), "requirement", "artefact", {"level"});
-      t.add(k::kindId(1, 3), "system-requirement", "requirement");
+      t.add("design::class", "classifier", {"abstract"});
+      t.add("design::method", "operation");
+      t.add("design::requirement", "artefact", {"level"});
+      t.add("design::system-requirement", "design::requirement");
     };
     const auto flow = [&] {
-      t.add(k::kindId(7, 0), "stage", "container");
-      t.add(k::kindId(7, 1), "activity", "step");
+      t.add("flow::stage", "container");
+      t.add("flow::activity", "step");
     };
     if (designFirst) { design(); flow(); } else { flow(); design(); }
-    EXPECT_EQ(*t.idOf("system-requirement"), k::kindId(1, 3));
-    EXPECT_EQ(*t.idOf("activity"), k::kindId(7, 1));
-    EXPECT_TRUE(t.isA(k::kindId(1, 3), Base::Artefact));
-    EXPECT_TRUE(t.declares(k::kindId(1, 3), "level"));
-    EXPECT_TRUE(t.declares(k::kindId(1, 3), "status"));
-    EXPECT_TRUE(t.isA(k::kindId(7, 1), Base::Behaviour));
-    EXPECT_FALSE(t.isA(k::kindId(7, 1), Base::Structure));
+    const auto sreq = *t.idOf("design::system-requirement");
+    const auto activity = *t.idOf("flow::activity");
+    EXPECT_EQ(t.nameOf(sreq), "design::system-requirement");
+    EXPECT_TRUE(t.isA(sreq, Base::Artefact));
+    EXPECT_TRUE(t.isA(sreq, *t.idOf("design::requirement")));
+    EXPECT_TRUE(t.declares(sreq, "level"));
+    EXPECT_TRUE(t.declares(sreq, "status"));
+    EXPECT_TRUE(t.isA(activity, Base::Behaviour));
+    EXPECT_FALSE(t.isA(activity, Base::Structure));
     EXPECT_EQ(t.descendantsOf(k::id(Base::Structure)).size(), 9u);  // six bases from structure down, and class, method, stage
     try {
-      t.add(k::kindId(1, 0), "struct", "classifier");
-      FAIL() << "an id added twice";
+      t.add("design::class", "classifier");
+      FAIL() << "a name added twice";
     } catch (const std::invalid_argument& e) {
-      EXPECT_NE(std::string(e.what()).find("1:0"), std::string::npos) << e.what();
+      EXPECT_NE(std::string(e.what()).find("design::class"), std::string::npos) << e.what();
     }
-    EXPECT_THROW(t.add(k::kindId(9, 0), "orphan", k::kindId(9, 9)), std::invalid_argument);
-    EXPECT_THROW(t.nameOf(k::kindId(9, 9)), std::out_of_range);
+    try {
+      t.add("flow::gate", "flow::nothing");
+      FAIL() << "a parent the table does not hold";
+    } catch (const std::invalid_argument& e) {
+      EXPECT_NE(std::string(e.what()).find("flow::nothing"), std::string::npos) << e.what();
+    }
   }
 }
 

@@ -5,7 +5,6 @@
 #include <map>
 #include <optional>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 #include "drift/core/kind/Base.hpp"
@@ -16,7 +15,7 @@ namespace core {
 namespace kind {
 
 /// The kinds a workspace knows, each with one parent (driftcore): the core's base kinds, then each domain's, declared
-/// under a base or one of their own, each with the stable id its domain gives it. Mechanisms that work on kinds
+/// under a base or one of their own by its qualified name and interned in the order loaded (METADOMAIN-2 §1). Mechanisms that work on kinds
 /// (query's patterns, the rules) ask whether a kind is a base, so they apply to every child kind of every domain.
 /// Descent is one bit test: each kind keeps its ancestors as a bit set that grows with the table, with no limit on how
 /// many kinds it holds.
@@ -27,16 +26,16 @@ class KindTable {
   /// The table of relation kinds, holding the core's bases (BaseRelation).
   static KindTable relations();
 
-  /// Adds a kind of id `id` (a domain's number and its own index, kindId) under `parent`, with the fields it declares
-  /// of its own. An id or a name already in the table, a base's included, is a std::invalid_argument, and so is a
-  /// parent the table does not hold, and a kind of domain 0 (the core's).
-  KindId add(KindId id, const std::string& name, KindId parent, std::vector<std::string> fields = {});
-  KindId add(KindId id, const std::string& name, const std::string& parent, std::vector<std::string> fields = {});
+  /// Interns a kind of qualified name `name` under `parent`, with the fields it declares of its own, and gives its
+  /// place, the next one. A name already in the table, a base's included, is a std::invalid_argument, and so is a
+  /// parent the table does not hold.
+  KindId add(const std::string& name, KindId parent, std::vector<std::string> fields = {});
+  KindId add(const std::string& name, const std::string& parent, std::vector<std::string> fields = {});
 
   /// The kind a name names; nothing when the table holds none of that name.
   std::optional<KindId> idOf(const std::string& name) const;
-  /// Whether the table holds a kind of that id.
-  bool holds(KindId kind) const { return slot_.count(kind) != 0; }
+  /// Whether the table holds a kind at that place.
+  bool holds(KindId kind) const { return kind < rows_.size(); }
   const std::string& nameOf(KindId kind) const;
   /// The kind's parent; nothing for the root.
   std::optional<KindId> parentOf(KindId kind) const;
@@ -54,12 +53,11 @@ class KindTable {
 
  private:
   KindTable() = default;
-  /// The table's own place for a kind (the order it was added in): what the ancestors' bits are numbered by.
-  std::size_t slotOf(KindId kind) const;
-  void put(KindId id, const std::string& name, std::optional<KindId> parent, std::vector<std::string> fields);
+  /// The kind's row; a place the table does not hold is a std::out_of_range.
+  const KindRow& rowOf(KindId kind) const;
+  KindId put(const std::string& name, std::optional<KindId> parent, std::vector<std::string> fields);
 
   std::vector<KindRow> rows_;
-  std::unordered_map<KindId, std::size_t> slot_;
   std::map<std::string, KindId> byName_;
 };
 

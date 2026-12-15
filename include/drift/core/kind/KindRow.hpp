@@ -12,14 +12,14 @@ namespace drift {
 namespace core {
 namespace kind {
 
-/// A kind as the kind table keeps it: its id, name, parent and own fields, and its ancestors as a bit per slot of the
-/// table, itself included, so descent is one bit test.
+/// A kind as the kind table keeps it: its place, qualified name, parent and own fields, and its ancestors as a bit per
+/// place of the table, itself included, so descent is one bit test.
 struct KindRow {
   KindId id;
   std::string name;
   std::optional<KindId> parent;
   std::vector<std::string> fields;
-  std::vector<std::uint64_t> ancestors;  ///< a bit per slot of the table: the kind itself and every ancestor
+  std::vector<std::uint64_t> ancestors;  ///< a bit per place of the table: the kind itself and every ancestor
 };
 
 }  // namespace kind

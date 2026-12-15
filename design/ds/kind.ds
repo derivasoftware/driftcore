@@ -5,39 +5,44 @@
 // mechanisms that work on kinds (the rule engine, query's patterns) ask whether a kind is-a base and apply to every
 // child kind of every domain. The shape of the bases is doc/SHAPE-base-kinds.md.
 //
-// Layout: a kind's id is its domain's number (high 16 bits) and its index there (low 16 bits), so two domains
-// extending the core apart never collide and a domain that only appends keeps its ids. Each kind keeps its ancestors
-// as a bit set over the table's slots, which grows with the table: descent is one bit test, with no limit on kinds.
+// Identity (METADOMAIN-2 §1, Owner 2026-11-27): a kind is named by its qualified name only. The table interns each in
+// the order it is loaded, the core's bases first, and a kind's place is the run's, never written down or compared
+// across runs: no domain numbers, no registry. Each kind keeps its ancestors as a bit set over the table's places,
+// which grows with the table: descent is one bit test, with no limit on kinds. The tree of the bases is DS-427's,
+// held as recovered until the Owner settles it against METADOMAIN-2's bases.
 
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
   module kind {
-    @requirement REQ-01636-1                 // a kind's id, its domain and its index, and the bases' ids
+    @requirement REQ-01636-1                 // the bases' places
     requirement REQ-01636-1 {
       tags: kind, rules
       status: draft
       @refines SREQ-00021-1
-      title: The kind table shall hold the core's base kinds and each domain's kinds under one parent each, by an id stable across workspaces, and tell whether a kind is-a another
+      title: The kind table shall hold the core's base kinds and each domain's kinds under one parent each, each by its qualified name interned in the order loaded, and tell whether a kind is-a another
       text:
         A table of entity kinds starts with the core's bases (entity, then structure, container, classifier, feature,
         property, operation, artefact, behaviour, step, logic, view) and a table of relation kinds with the core's
-        relation bases (relation, contains, depends, traces), each at the id its place names in domain 0. A domain adds
-        a kind under a parent the table holds, by its own number and index and with the fields it declares of its own;
-        two domains add theirs apart in any order and each keeps its ids. The table tells a kind's name, its parent,
-        its line up to the root, every kind that is-a a given one, whether a kind declares a field itself or through
-        an ancestor, and whether a kind is-a another, past any number of kinds. An id or a name added twice, a parent
-        the table does not hold and a kind of the core's domain are refused.
+        relation bases (relation, contains, depends, traces), interned first in that order. A domain adds a kind by its
+        qualified name under a parent the table holds, with the fields it declares of its own, and the table interns
+        it at the next place; two domains loaded in either order hold their kinds apart by name, and each name finds
+        its kind whatever place the order gave it. The table tells a kind's name, its parent, its line up to the root,
+        every kind that is-a a given one, whether a kind declares a field itself or through an ancestor, and whether a
+        kind is-a another, past any number of kinds. A name added twice and a parent the table does not hold are
+        refused, naming them.
       rationale:
         Owner, 2026-12-15 (DS-1180 phase 2, DS-1201): the core is the generic engine and every tool's kinds are
-        children of its bases, so the rules and the queries match by descent and name no domain. Recovered from the
-        parked spike (da2c2fa), where DriftSpec's rules gave the same answers on every workspace through it.
+        children of its bases, so the rules and the queries match by descent and name no domain. METADOMAIN-2 §1
+        (Owner, 2026-11-27): a kind's identity is its qualified name, interned in load order, with no domain numbers
+        and no registry. The table and its descent are recovered from the parked spike (da2c2fa), where DriftSpec's
+        rules gave the same answers on every workspace through it.
       verification VER-01636-1 {
         status: draft
         @requirement REQ-01636-1
-        title: An integration test loads two domains on the core's bases in either order and finds each kind's id, its inherited fields and its descent alike, and a kind the table cannot take refused by its id
+        title: An integration test loads two domains on the core's bases in either order and finds each kind by its qualified name with its inherited fields and its descent alike, and a name twice or a parent the table does not hold refused by name
         method: test
         tests:
-          tests/integration/drift/core/kind/test_kind_table.cpp::TestKindTable.TwoDomainsOnTheBasesAnswerDescentAlikeInEitherOrderAndRefuseByName
+          tests/integration/drift/core/kind/test_kind_table.cpp::TestKindTable.TwoDomainsOnTheBasesAnswerByNameAlikeInEitherOrderAndRefuseByName
       }
     }
 
@@ -76,25 +81,20 @@ package driftcore@drift {
       Relation, Contains, Depends, Traces
     }
 
-    // A kind's id from its domain's number and its index there; and back; and as `domain:index` text.
-    function kindId(domain: DomainId, index: std::uint16_t) -> KindId
-    function domainOf(kind: KindId) -> DomainId
-    function indexOf(kind: KindId) -> std::uint16_t
-    function text(kind: KindId) -> std::string
+    // A base's place: the bases are interned first, in the order Base and BaseRelation write them.
     function id(base: Base) -> KindId
     function id(base: BaseRelation) -> KindId
 
-    // The kinds a workspace knows, each with one parent; descent is one bit of the kind's ancestors.
+    // The kinds a workspace knows by qualified name, each with one parent; descent is one bit of the kind's ancestors.
     class KindTable {
       @requirement REQ-01636-1
       - rows_: std::vector<KindRow>
-      - slot_: std::unordered_map<KindId, std::size_t>       // a kind's id -> its slot, the order it was added
       - byName_: std::map<std::string, KindId>
       - KindTable()
       + static entities() -> KindTable
       + static relations() -> KindTable
-      + add(id: KindId, name: std::string, parent: KindId, fields: std::vector<std::string>) -> KindId fails InvalidArgument
-      + add(id: KindId, name: std::string, parent: std::string, fields: std::vector<std::string>) -> KindId fails InvalidArgument
+      + add(name: std::string, parent: KindId, fields: std::vector<std::string>) -> KindId fails InvalidArgument
+      + add(name: std::string, parent: std::string, fields: std::vector<std::string>) -> KindId fails InvalidArgument
       + idOf(name: std::string) -> std::optional<KindId>
       + holds(kind: KindId) -> bool
       + nameOf(kind: KindId) -> std::string fails OutOfRange
@@ -106,12 +106,12 @@ package driftcore@drift {
       + descendantsOf(base: KindId) -> std::vector<KindId>
       + declares(kind: KindId, field: std::string) -> bool
       + size() -> std::size_t
-      - slotOf(kind: KindId) -> std::size_t fails OutOfRange
-      - put(id: KindId, name: std::string, parent: std::optional<KindId>, fields: std::vector<std::string>) -> void
+      - rowOf(kind: KindId) -> KindRow fails OutOfRange
+      - put(name: std::string, parent: std::optional<KindId>, fields: std::vector<std::string>) -> KindId fails InvalidArgument
 
     }
 
-    // A kind as the table keeps it: its slot's bits are its ancestors, itself included.
+    // A kind as the table keeps it: its place, its qualified name, and a bit per place for its ancestors and itself.
     dataclass KindRow {
       @requirement REQ-01636-1
       + id: KindId
@@ -180,7 +180,7 @@ package driftcore@drift {
   }
 }
 
-// The kind module: the base kinds and each domain's kinds under them, by stable id (DS-1201).
+// The kind module: the base kinds and each domain's kinds under them, by qualified name (DS-1201, METADOMAIN-2 §1).
 diagram CL_KindNamespace {
   kind: class
   include: driftcore@drift@core::kind::*
