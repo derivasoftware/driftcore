@@ -20,12 +20,13 @@ const std::vector<Base>& entityBases() {
 
 const std::vector<Base>& relationBases() {
   static const std::vector<Base> bases{
-      {"of", "", {}},          // dynamic to static
-      {"constrains", "", {}},  // logic to static or dynamic
-      {"traces", "", {}},      // from an entity with a lifecycle
-      {"shows", "", {}},       // view to anything
-      {"about", "", {}},       // a finding's
-      {"raised-by", "", {}},   // a finding's
+      {"relation", "", {}},            // the root every relation descends from; no meaning of its own (DS-1203)
+      {"of", "relation", {}},          // dynamic to static
+      {"constrains", "relation", {}},  // logic to static or dynamic
+      {"traces", "relation", {}},      // from an entity with a lifecycle
+      {"shows", "relation", {}},       // view to anything
+      {"about", "relation", {}},       // a finding's
+      {"raised-by", "relation", {}},   // a finding's
   };
   return bases;
 }

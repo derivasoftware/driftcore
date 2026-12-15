@@ -22,11 +22,14 @@ TEST(TestEntityBases, TheyAreThePerspectivesThenViewAndFindingEachARoot) {
   EXPECT_EQ(k::entityBases()[3].fields, (std::vector<std::string>{"include", "exclude", "depth"}));
 }
 
-/// The relation bases are the cross-perspective ones, each a root.
-TEST(TestRelationBases, TheyAreTheCrossPerspectiveRelationsEachARoot) {
+/// The relation bases are the root relation, then the cross-perspective ones under it.
+TEST(TestRelationBases, TheyAreTheRootRelationThenTheCrossPerspectiveOnesUnderIt) {
   EXPECT_EQ(names(k::relationBases()),
-            (std::vector<std::string>{"of", "constrains", "traces", "shows", "about", "raised-by"}));
-  for (const auto& b : k::relationBases()) EXPECT_TRUE(b.parent.empty()) << b.name;
+            (std::vector<std::string>{"relation", "of", "constrains", "traces", "shows", "about", "raised-by"}));
+  EXPECT_TRUE(k::relationBases()[0].parent.empty());
+  EXPECT_TRUE(k::relationBases()[0].fields.empty());
+  for (std::size_t i = 1; i < k::relationBases().size(); ++i)
+    EXPECT_EQ(k::relationBases()[i].parent, "relation") << k::relationBases()[i].name;
 }
 
 /// The core's one trait is lifecycle, what was the artefact base.

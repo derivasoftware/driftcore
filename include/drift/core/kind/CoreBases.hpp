@@ -15,9 +15,10 @@ namespace kind {
 /// finding, each a root. facts::Perspective (DS-1035, the delta's) is still a list of its own; DS-1207 makes it read
 /// these.
 const std::vector<Base>& entityBases();
-/// The core's base kinds of relations, the cross-perspective ones, each a root: of (dynamic to static), constrains
-/// (logic to static or dynamic), traces (from an entity with a lifecycle), shows (view to anything), about and
-/// raised-by (a finding's).
+/// The core's base kinds of relations: the root relation, which every relation descends from and which means nothing
+/// of its own, so a domain's relation with no cross-perspective base sits under it (DS-1203); then under it the
+/// cross-perspective ones: of (dynamic to static), constrains (logic to static or dynamic), traces (from an entity
+/// with a lifecycle), shows (view to anything), about and raised-by (a finding's).
 const std::vector<Base>& relationBases();
 /// The traits the core declares: lifecycle.
 const std::vector<Trait>& coreTraits();
