@@ -130,10 +130,10 @@ package driftcore@drift {
         ds's cost. Measured (laptop): every answer of ds's facts against the core's over 88 workspaces, 29.3M
         answers, the same. Cost, callgrind Ir of a whole ds check reading the core's facts (driftspec, DS-1201 T3 step
         3): +9.5% on design and +8.6% on flipped-design. ds's own facts reuse the model index the checker builds anyway
-        (53M); the core's fill a base and index it (68M + 89M). By the Owner's ruling of 2026-12-15, cost gates nothing
-        until the end of the consolidation; DS-1208 takes it then. (An earlier +0.80% measured ds's index from scratch,
-        148.5M, which a check never pays.)
-      note: 2026-12-15, Owner's ruling: the cost, a check's instructions within one percent of ds's own facts, is DS-1208's, at the end of the consolidation; until then it gates nothing.
+        (53M); the core's fill a base and index it (68M + 89M). By the Owner's ruling of 2026-12-15, the cost target is
+        set at the end of the consolidation (DS-1208) and cost gates nothing until then. (An earlier +0.80% measured ds's
+        index from scratch, 148.5M, which a check never pays.)
+      note: 2026-12-15: measured +9.5% (design) / +8.6% (flipped) on ds check; Owner's ruling: performance gates nothing until the end of the consolidation, where its target is set (DS-1208).
     }
 
     verification VER-01666-1 {
