@@ -77,4 +77,24 @@ TEST(TestPrint, ReadsContentAndCosmeticAsFieldHashDoes) {
   EXPECT_TRUE(Print::diff(version("t", "f:1"), version("u", "f:1")).moved.empty());
 }
 
+/// A restated field tells another one again item by item: when it changes with the field it tells, the change is named
+/// once, by that field, and a restated field alone changes nothing (DS-1206).
+TEST(TestPrint, ARestatedFieldIsNeverAChangeOfItsOwn) {
+  const auto version = [](const char* params, const char* first) {
+    FactBase facts;
+    facts.kind("operation", Perspective::Static, Containment::Keyed);
+    facts.field("operation", "params", FieldClass::Semantic);
+    facts.field("operation", "@param.0", FieldClass::Restated);
+    facts.entity("put", "operation", "");
+    facts.value("put", "params", params);
+    facts.value("put", "@param.0", first);
+    facts.seal();
+    return Print(facts);
+  };
+  const auto renamed = Print::diff(version("prices: int", "prices"), version("costs: int", "costs"));
+  ASSERT_EQ(renamed.changed.size(), 1u);
+  EXPECT_EQ(renamed.changed[0].fields, (std::vector<std::string>{"params"}));
+  EXPECT_TRUE(Print::diff(version("prices: int", "prices"), version("prices: int", "other")).unchanged());
+}
+
 }  // namespace
