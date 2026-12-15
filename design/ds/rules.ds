@@ -86,6 +86,60 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-01665-1 {
+      tags: rules, facts
+      status: draft
+      @refines SREQ-00021-1
+      title: The core shall read the facts a rule is evaluated over from any tool's sealed fact base, by the words the tool lends, a base kind holding the entities of every kind under it
+      text:
+        A tool hands its sealed fact base, the words of its facts by role (what holds what, a relation a rule reads as
+        that and that holds nothing, what a call calls, the fields of an entity's name, flags, expectedness and place,
+        and the prefixes of a parameter's and an argument's field by position) and, when it has them, its base kinds,
+        each with every kind under it. The core keeps every name once, sorted, a name's place its id; the declared
+        entities of each kind in the order of their names, and a base kind's as the merge of every kind under it,
+        with an index though no entity is of it directly; every relation both ways, the one that holds nothing read
+        as a pair of the one that holds; what holds what as the containment written, the first holder kept and a loop
+        refused, else the parent an entity was written in, less the marks the tool lends that end a scope; and what each holds at any depth. It answers the search's
+        surface (REQ-01660-1) and what the validator and evaluator read: the entities of a kind inside a box, whether
+        one holds another, a field, a property or a flag, what a call passes, where an entity was written, whether it
+        is declared, and which fields are written. It names no kind, relation or field of any tool. Whether a rule
+        holds and whether a name points where the workspace was not read are the evaluator's answers, given before a
+        solve; asked unset, the facts refuse.
+      rationale:
+        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201 T3): the core is the generic engine and each tool a domain on its
+        base kinds. ds's facts read ds's model; the core's read the fact base every drift tool fills, so a tool
+        gets the engine by filling its facts and lending its words; DS-1203 has dd generate the words from a .dd.
+      verification VER-01665-1 {
+        status: draft
+        @requirement REQ-01665-1
+        title: An integration test reads a tool's fact base through the words it lends, a base kind by descent, a capture as a pair of contains, the tree with its written-in fallback, a call's arguments with its callee's parameters, and a tuple a definition derives
+        method: test
+        tests:
+          tests/integration/drift/core/rules/test_facts.cpp::TestFactsOverABase.AToolsFactBaseIsReadAsTheFactsARuleIsEvaluatedOver
+      }
+    }
+
+    constraint CST-01666-1 {
+      tags: rules, facts, performance
+      status: draft
+      category: design
+      bok: BOK-00007-1
+      title: The core's facts shall give a tool every answer its own facts give, and cost a check no more than one percent of its instructions
+      rationale:
+        Owner, 2026-12-15 (DS-1201 T3, code-f3): moving ds's engine into the core is worth it only at ds's answers and
+        ds's cost. Measured on the MR (laptop, callgrind Ir): every answer of ds's facts against the core's over 88
+        workspaces, 29.3M answers, the same; whole ds check +0.80% on design and +0.53% on flipped-design, the core's
+        index 88.3M against ds's 148.5M, the fill of the fact base the whole extra (DS-1208 takes it further).
+    }
+
+    verification VER-01666-1 {
+      status: draft
+      @constraint CST-01666-1
+      title: ds's parity probe compares every answer of ds's facts with the core's over every identity workspace, and callgrind measures ds check before and after, on the MR
+      method: analysis
+      text: The probe and the measurement are ds's, run on the MR that swaps the facts (DS-1201 T3 step 3); the figures are recorded on this MR and in CST-01666-1's rationale.
+    }
+
     requirement REQ-01662-1 {
       tags: rules
       status: draft
@@ -271,6 +325,127 @@ package driftcore@drift {
       - hash(tuple: std::string) -> std::size_t
       - grow() -> void
       - sort() -> void
+    }
+
+    // The words of a tool's facts the rules' facts read by role, lent by the tool (DS-1201 T3).
+    dataclass FactWords {
+      @requirement REQ-01665-1
+      + contains: std::string
+      + captures: std::string
+      + calls: std::string
+      + name: std::string
+      + flags: std::string
+      + expected: std::string
+      + location: std::string
+      + param: std::string
+      + arg: std::string
+      + scopeMarks: std::string
+      + flagSeparator: char
+    }
+
+    // What the facts answer that is no fact of the model: the evaluator's.
+    dataclass FactsCallbacks {
+      @requirement REQ-01665-1
+      + holds: std::function<bool(const std::string&)>
+      + intoUnread: std::function<bool(const std::string&)>
+    }
+
+    // The declared entities of one kind, and of every kind under it when it is a base.
+    dataclass KindFacts {
+      @requirement REQ-01665-1
+      + members: std::vector<const std::string*>
+      + bits: driftcore@drift@core::memory::Bitset
+    }
+
+    // One relation both ways, as a Csr over ids.
+    dataclass RelationFacts {
+      @requirement REQ-01665-1
+      + forward: driftcore@drift@core::memory::Csr
+      + backward: driftcore@drift@core::memory::Csr
+    }
+
+    // The facts a rule is evaluated over, read from a tool's sealed fact base.
+    class Facts {
+      @requirement REQ-01665-1
+      @constraint CST-01666-1
+      - kNone: std::uint32_t                        // no id
+      - refs base_: driftcore@drift@core::facts::FactBase
+      - words_: FactWords
+      - descent_: std::map<std::string, std::vector<std::string>>
+      - callbacks_: FactsCallbacks
+      - names_: std::vector<std::string>
+      - ids_: std::unordered_map<std::string_view, std::uint32_t>
+      - others_: std::unordered_set<std::string>
+      - owns many kinds_: std::vector<KindFacts>
+      - kindIndex_: std::unordered_map<std::string, int>
+      - owns many relations_: std::vector<RelationFacts>
+      - relationIndex_: std::unordered_map<std::string, int>
+      - parent_: std::vector<std::uint32_t>
+      - children_: driftcore@drift@core::memory::Csr
+      - held_: std::vector<std::uint32_t>
+      - writtenFields_: std::set<std::string>
+      - noMembers_: std::vector<const std::string*>
+      - constants_: std::map<std::string, const std::string*>
+      - patterns_: std::map<std::string, std::regex>
+      - owns many extension_: std::map<std::string, Extension>
+      - inBox_: std::map<std::string, std::map<std::string, std::vector<const std::string*>>>
+      - readers_: std::size_t
+      - read_: bool
+      + Facts(base: driftcore@drift@core::facts::FactBase, words: FactWords, descent: std::map<std::string, std::vector<std::string>>)
+      + index() -> void fails std::logic_error
+      + callbacks(callbacks: FactsCallbacks) -> void
+      + idOf(name: std::string) -> std::uint32_t
+      + placeOf(name: std::string) -> std::string
+      + same(a: std::string, b: std::string) -> bool
+      + kindIndex(kind: std::string) -> int
+      + members(kind: int) -> std::vector<const std::string*>
+      + ofKind(kind: std::string) -> std::vector<const std::string*>
+      + ofKindIn(kind: std::string, scope: std::string) -> std::vector<const std::string*>
+      + isOfKind(id: std::string, kind: int) -> bool
+      + eachRanged<Visit>(range: Range, scope: std::string, visit: Visit) -> void
+      + relationIndex(relation: std::string) -> int
+      + pairs(relation: int) -> std::size_t
+      + eachTarget<Visit>(relation: int, from: std::string, visit: Visit) -> bool
+      + eachSource<Visit>(relation: int, to: std::string, visit: Visit) -> bool
+      + eachPair<Visit>(relation: int, visit: Visit) -> bool
+      + parentOf(id: std::string) -> std::string
+      + eachChild<Visit>(id: std::string, visit: Visit) -> bool
+      + heldCount(id: std::string) -> std::uint32_t
+      + contains(outer: std::string, inner: std::string) -> bool
+      + fieldOf(id: std::string, field: std::string) -> std::string
+      + propertyOf(id: std::string, property: std::string) -> std::string
+      + flagged(id: std::string, flag: std::string) -> bool
+      + argsTo(call: std::string) -> std::vector<std::pair<std::string, std::string>>
+      + scopeOf(id: std::string) -> std::string
+      + declared(id: std::string) -> bool
+      + written(field: std::string) -> bool
+      + writtenFields() -> std::set<std::string>
+      + holds(rule: std::string) -> bool fails std::logic_error
+      + intoUnread(written: std::string) -> bool fails std::logic_error
+      + record(owner: std::string, written: std::string, identity: std::string) -> void fails std::logic_error
+      + constant(owner: std::string, written: std::string, out_identity: std::string) -> bool
+      + constantOf(owner: std::string, written: std::string) -> std::string
+      + learn(owner: std::string, written: std::string, pattern: std::regex) -> void fails std::logic_error
+      + patternOf(owner: std::string, written: std::string) -> std::regex
+      + derived(definition: std::string) -> Extension
+      + derive(definition: std::string, tuple: std::vector<const std::string*>) -> bool fails std::logic_error
+      + deriveRows(definition: std::string, rows: std::string, count: std::size_t, arity: std::size_t) -> void fails std::logic_error
+      + reading() -> void
+      + done() -> void
+      - static key(owner: std::string, written: std::string) -> std::string
+      - growing() -> void fails std::logic_error
+      - kept(name: std::string) -> bool
+      - keep(name: std::string) -> std::string
+      - entity(id: std::string) -> std::uint32_t
+      - valueOf(row: std::uint32_t, field: std::string) -> std::string
+      - word(field: std::string) -> bool
+      - indexNames() -> void
+      - indexTree() -> void
+      - indexKinds() -> void
+      - indexRelations() -> void
+      - countHeld() -> void
+      - eachBoxAround<Visit>(inner: std::string, visit: Visit) -> void
+      - each<Visit>(reached: driftcore@drift@core::memory::Csr, at: std::string, visit: Visit) -> bool
     }
 
     // The facts the search reads (the members listed in FactsSurface.hpp): checked at compile time, header-only.
