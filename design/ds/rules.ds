@@ -205,6 +205,38 @@ package driftcore@drift {
       }
     }
 
+    requirement REQ-01672-1 {
+      tags: rules
+      status: draft
+      @refines SREQ-00021-1
+      title: The core's rule validator shall check each rule, definition and table a tool states before it is evaluated, reading the tool through its seams and the model through the facts, and tell each fault with the tool's own code where the tool read it
+      text:
+        Before a formula is evaluated the validator checks that every kind and relation it names is one of the tool's,
+        every definition it applies is one in scope taking that many arguments, every entity it names resolves (one
+        written as an identity is declared, one inside a part not read is left unsaid), every field it reads is one a
+        kind declares or the facts write, with a hint when one is a letter from another, every value it compares a
+        closed field or a kind with is one it can take, has reads a list of names, every pattern compiles, a
+        definition takes no word a rule reads, and every variable a negation or a comparison tests is bound by a
+        positive literal. It tells a relation literal whose bound end is a kind the relation never joins there, and
+        marks the body that rests on it as matching nothing. Each fault is a finding of the tool's catalogue, with the
+        formula as its subject. A formula with a fault is not evaluated; the validator keeps what each name resolves
+        to and each pattern compiled, for the evaluator.
+      rationale:
+        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201 T4-1): ds's validator moves into the core, so every tool's rules are
+        checked by one engine (the family HLD's REQ-01675-1, driftdomain design/hld.ds), reading the tool through the
+        seams of REQ-01671-1 (the family's REQ-01676-1). Its checks are ds's REQ-00097-1 and those refining it (REQ-00117-1,
+        REQ-00196-1, REQ-00750-1, REQ-00752-1, REQ-00753-1, REQ-00961-1, REQ-01629-1), moved unchanged: the findings say
+        what ds's said. Whether a written name has an identity's shape is the tool's word, asked through IWords.
+      verification VER-01672-1 {
+        status: draft
+        @requirement REQ-01672-1
+        title: An integration test validates a tool's formulas that is not DriftSpec, over its facts in a fact base and its seams, and finds a rule over a base kind, a definition it applies and a table clean, and a rule with a wrong arity, a value its closed field never takes, an unbound variable and a relation that never leaves its kind told with the tool's own codes, in order, at the place written, and the body that rests on it matching nothing
+        method: test
+        tests:
+          tests/integration/drift/core/rules/test_validation.cpp::TestValidation.AToolsFormulasAreCheckedInItsOwnWordsBeforeTheyAreEvaluated
+      }
+    }
+
     enum TermKind {
       @requirement REQ-01638-1
       Entity, Variable, Value
@@ -529,6 +561,34 @@ package driftcore@drift {
     // A binding is a vector with one slot per variable of the formula, in the order Variables gives them: each slot
     // points at the text its variable is bound to, in the facts or among the solver's texts, or is none while unbound
     // (DS-381). A candidate copies a few pointers and never a string.
+    class RuleValidator<F, Code, Row> {           // whether each formula a tool states is well formed before it is evaluated (DS-1201 T4-1)
+      @requirement REQ-01672-1
+      - refs domain_: IDomain
+      - refs names_: INames
+      - refs places_: IPlaces
+      - refs facts_: F
+      - refs formulas_: std::map<std::string, Formula>   // the tool's formulas, as Strata takes them
+      - refs checks_: driftcore@drift@core::rules::Checks<Code, Row>
+      - owns many found_: std::vector<driftcore@drift@core::finding::Finding>
+      - empty_: std::set<const void*>   // the bodies with a literal that matches nothing, by their address alone, never read through
+      - owns many patterns_: std::vector<std::pair<std::string, std::regex>>   // compiled since the last takePatterns
+      + RuleValidator(domain: IDomain, names: INames, places: IPlaces, facts: F, formulas: std::map<std::string, Formula>, checks: Checks<Code, Row>)
+      + validate(id: std::string, formula: Formula, out_resolved: std::vector<std::pair<std::string, std::string>>) -> bool
+      + checkVacuity(id: std::string, formula: Formula) -> void
+      + matchesNothing(body: std::vector<Literal>) -> bool
+      + take() -> std::vector<driftcore@drift@core::finding::Finding>
+      + takePatterns() -> std::vector<std::pair<std::string, std::regex>>
+      - validateRead(id: std::string, l: Literal) -> bool
+      - misspelt(field: std::string) -> std::string
+      - static usedAgain(bodies: std::vector<std::vector<Literal>>, named: std::vector<std::string>) -> std::set<std::string>
+      - declaredElsewhere(name: std::string) -> std::string
+      - validateBody(id: std::string, body: std::vector<Literal>, again: std::set<std::string>, out_bound: std::set<std::string>, out_told: std::set<std::string>, out_resolved: std::vector<std::pair<std::string, std::string>>) -> bool
+      - validatePattern(id: std::string, l: Literal) -> bool
+      - validateList(id: std::string, l: Literal) -> bool
+      - report(code: RuleCode, owner: std::string, message: std::string, at: driftcore@drift@core::finding::Location) -> void
+      - static oneEditApart(a: std::string, b: std::string) -> bool   // the misspelling hint's test: one letter, or two neighbours swapped
+    }
+
     class Solver<F> {                        // answers a body over any facts that give the surface, never a model
       @requirement REQ-01662-1
       - refs facts_: F
@@ -593,6 +653,7 @@ package driftcore@drift {
       + abstract fields() -> std::vector<std::string>
       + abstract declares(field: std::string) -> bool
       + abstract isList(field: std::string) -> bool
+      + identityShaped(written: std::string) -> bool   // the shape the tool gives a constant's identity; none unless the tool has one (DS-1201 T4-1)
       + abstract values(field: std::string) -> std::vector<std::string>*
       + abstract severityField() -> std::string
       + abstract warningValue() -> std::string

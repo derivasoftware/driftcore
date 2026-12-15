@@ -31,7 +31,7 @@ namespace test {
 
 /// The shop's domain on the core's kind table: shop:item and shop:basket are static, shop:checkout dynamic, and
 /// shop:policy a static kind with a lifecycle; shop:aisle holds items. `holds` joins a shop:aisle to what is static;
-/// `price` is an open field and `currency` a closed one, `aisles` a list of names, and tag.* a family of fields; a rule is a warning when its `level` is `advisory`; names
+/// `price` is an open field and `currency` a closed one, `aisles` a list of names, and tag.* a family of fields; a policy's identity is written POL-7; a rule is a warning when its `level` is `advisory`; names
 /// under `vendor::` lie in a spec the shop did not read.
 class ShopDomain : public rules::IDomain {
  public:
@@ -59,6 +59,11 @@ class ShopDomain : public rules::IDomain {
     return std::find(fields_.begin(), fields_.end(), field) != fields_.end() || field.rfind("tag.", 0) == 0;
   }
   bool isList(const std::string& field) const override { return field == "aisles"; }
+  /// A policy is written by its identity, POL- and digits: POL-7.
+  bool identityShaped(const std::string& written) const override {
+    return written.size() > 4 && written.rfind("POL-", 0) == 0 &&
+           std::all_of(written.begin() + 4, written.end(), [](char c) { return c >= '0' && c <= '9'; });
+  }
   const std::vector<std::string>* values(const std::string& field) const override {
     return field == "currency" ? &currencies_ : nullptr;
   }

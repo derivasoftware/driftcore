@@ -23,8 +23,39 @@ TEST(TestIWords, ADomainLendsItsFieldsClosedValuesAndWarningWords) {
   EXPECT_FALSE(words.declares("colour"));
   EXPECT_TRUE(words.isList("aisles"));
   EXPECT_FALSE(words.isList("price"));
+  EXPECT_TRUE(words.identityShaped("POL-7"));  // the shape the shop gives a policy's identity
+  EXPECT_FALSE(words.identityShaped("POL-"));
+  EXPECT_FALSE(words.identityShaped("Cart"));
   EXPECT_EQ(words.severityField(), "level");
   EXPECT_EQ(words.warningValue(), "advisory");
+}
+
+}  // namespace
+
+namespace {
+
+/// A domain whose constants are written by no identity of their own: it says only what every IWords must.
+class Plain : public drift::core::rules::IWords {
+ public:
+  const std::vector<std::string>& fields() const override { return fields_; }
+  bool declares(const std::string&) const override { return false; }
+  bool isList(const std::string&) const override { return false; }
+  const std::vector<std::string>* values(const std::string&) const override { return nullptr; }
+  const std::string& severityField() const override { return word_; }
+  const std::string& warningValue() const override { return word_; }
+
+ private:
+  std::vector<std::string> fields_;
+  std::string word_;
+};
+
+/// A tool that writes no constant by an identity gives no name an identity's shape, so the validator reads every
+/// written name by what it resolves to alone (DS-1201 T4-1).
+TEST(TestIWords, ADomainWithNoIdentitiesGivesNoNameAnIdentitysShape) {
+  const Plain plain;
+  const drift::core::rules::IWords& words = plain;
+  EXPECT_FALSE(words.identityShaped("REQ-00001-1"));
+  EXPECT_FALSE(words.identityShaped("POL-7"));
 }
 
 }  // namespace
