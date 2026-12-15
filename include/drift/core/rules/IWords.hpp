@@ -24,8 +24,12 @@ class IWords {
   /// Whether some kind declares the field a list of names, so has(x.f, v) can hold (DS-1142).
   virtual bool isList(const std::string& field) const = 0;
   /// Whether a written name has the shape the tool gives a constant's identity (an artefact's, REQ-00001-1 in ds): one
-  /// that resolves to nothing declared is told, as no other written name is (DS-1201 T4-1, DS-799).
-  virtual bool identityShaped(const std::string& written) const = 0;
+  /// that resolves to nothing declared is told, as no other written name is (DS-1201 T4-1, DS-799). No name, unless the
+  /// tool writes its constants by an identity of their own.
+  virtual bool identityShaped(const std::string& written) const {
+    (void)written;
+    return false;
+  }
   /// The values a closed field may hold, or nullptr when it is open: a rule comparing it with another value reads what
   /// cannot be (DS-801).
   virtual const std::vector<std::string>* values(const std::string& field) const = 0;

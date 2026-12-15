@@ -653,7 +653,7 @@ package driftcore@drift {
       + abstract fields() -> std::vector<std::string>
       + abstract declares(field: std::string) -> bool
       + abstract isList(field: std::string) -> bool
-      + abstract identityShaped(written: std::string) -> bool   // the shape the tool gives a constant's identity (DS-1201 T4-1)
+      + identityShaped(written: std::string) -> bool   // the shape the tool gives a constant's identity; none unless the tool has one (DS-1201 T4-1)
       + abstract values(field: std::string) -> std::vector<std::string>*
       + abstract severityField() -> std::string
       + abstract warningValue() -> std::string
