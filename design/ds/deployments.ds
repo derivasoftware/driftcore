@@ -1,0 +1,10 @@
+// What driftcore builds (DS-1152, after DS-950): the library a tool builds into its own (SREQ-00021-1), holding
+// drift::core's modules, which keep their home in package drift. A tool's own deployment captures it whole
+// (driftspec's libdriftspec: @contains driftcore@libdriftcore). The tree-sitter runtime CMake builds beside it
+// (driftcore_tree_sitter) is borrowed, not designed here, so no deployment names it.
+package driftcore {
+  deployment libdriftcore {                  // CMake's driftcore target: libdriftcore.a
+    kind: library
+    @contains driftcore@drift@core::*        // drift::core's modules, its direct children (DS-950 Q2)
+  }
+}
