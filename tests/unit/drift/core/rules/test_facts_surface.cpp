@@ -73,14 +73,18 @@ const auto membersByReference = [](const auto& f)
     -> std::enable_if_t<std::is_same<decltype(f.members(0)), const std::vector<Name>&>::value> {};
 const auto parentOf = [](const auto& f) -> decltype(f.parentOf(Name{}), void()) {};
 
-TEST(TestFactsSurface, FactsWithEveryMemberAreReadAndAMissingOrCopyingMemberIsToldApart) {
+TEST(TestAssertFactsSurface, FactsWithEveryMemberPassAtCompileTimeAndAtRunTime) {
+  EXPECT_TRUE(drift::core::rules::assertFactsSurface<LeastFacts>());  // at run time too, where nothing is left to fail
+}
+
+TEST(TestCan, AMissingOrCopyingMemberIsToldApartWithoutACompileError) {
   EXPECT_TRUE(can<LeastFacts>(membersByReference));
   EXPECT_FALSE(can<CopyingFacts>(membersByReference));  // by value: refused, not compiled into the loop
   EXPECT_TRUE(can<LeastFacts>(parentOf));
   EXPECT_FALSE(can<FactsWithoutParents>(parentOf));  // missing: false, not a compile error
 }
 
-TEST(TestFactsSurface, TheDefinitionAFormulaAppliesIsTheConstantTheEvaluatorRecordedForItsCall) {
+TEST(TestDefinitionOf, TheDefinitionAFormulaAppliesIsTheConstantTheEvaluatorRecordedForItsCall) {
   LeastFacts facts;
   facts.constants["rules::r\ncall:reaches"] = "rules::reaches";
   EXPECT_EQ(drift::core::rules::definitionOf(facts, "rules::r", "reaches"), "rules::reaches");

@@ -55,11 +55,10 @@ package driftcore@drift {
       verification VER-01660-1 {
         status: draft
         @requirement REQ-01660-1
-        title: A unit test checks that facts with every member are facts the search reads, that a type missing a member or copying its members out is told apart without a compile error, and that a formula's definition is the constant recorded for its call
+        title: An integration test reads a definition's derived tuples through facts that give every member of the surface, from the name a formula writes to the tuples holding a name, and a type lacking a member or copying a kind's members out is told apart
         method: test
         tests:
-          tests/unit/drift/core/rules/test_facts_surface.cpp::TestFactsSurface.FactsWithEveryMemberAreReadAndAMissingOrCopyingMemberIsToldApart
-          tests/unit/drift/core/rules/test_facts_surface.cpp::TestFactsSurface.TheDefinitionAFormulaAppliesIsTheConstantTheEvaluatorRecordedForItsCall
+          tests/integration/drift/core/rules/test_facts_surface.cpp::TestFactsSurface.TheSearchReadsADefinitionsTuplesThroughAnyFactsThatGiveEveryMember
       }
     }
 
@@ -79,15 +78,10 @@ package driftcore@drift {
       verification VER-01661-1 {
         status: draft
         @requirement REQ-01661-1
-        title: A unit test inserts tuples before and after reads, past the table's first size, and of mismatched sizes, and finds each held once, listed in name order, found by its first name and by its name at a position
+        title: An integration test derives a definition's tuples over a model's sorted names in rounds, reading between them, and finds each tuple once, listed in name order, by its first name and by its name at a position
         method: test
         tests:
-          tests/unit/drift/core/rules/test_extension.cpp::TestExtension.TuplesAreListedInTheOrderOfTheNamesWheneverTheyCame
-          tests/unit/drift/core/rules/test_extension.cpp::TestExtension.ATupleIsHeldOnce
-          tests/unit/drift/core/rules/test_extension.cpp::TestExtension.ManyTuplesAreEachFoundAgain
-          tests/unit/drift/core/rules/test_extension.cpp::TestExtension.TheTuplesThatBeginWithANameAreFoundByIt
-          tests/unit/drift/core/rules/test_extension.cpp::TestExtension.EveryTupleHasTheSizeOfTheFirstAndNoNamesAtAllIsOneTuple
-          tests/unit/drift/core/rules/test_extension.cpp::TestExtension.TheTuplesWithANameAtAPositionAreFoundByItsPlaceAndKeptUpToDate
+          tests/integration/drift/core/rules/test_facts_surface.cpp::TestFactsSurface.ADefinitionDerivedInRoundsIsReadInNameOrderAndByNameBetweenThem
       }
     }
 
@@ -189,7 +183,7 @@ package driftcore@drift {
     // Each name's tuples at one position of a definition, in the order they came, and how many tuples it has taken in.
     dataclass ByName {
       @requirement REQ-01661-1
-      + rows: std::unordered_map<std::string, std::vector<std::uint32_t>>
+      + rows: std::unordered_map<const std::string*, std::vector<std::uint32_t>>
       + done: std::size_t
     }
 
@@ -198,13 +192,13 @@ package driftcore@drift {
       @requirement REQ-01661-1
       - names_: std::vector<std::string>
       - arity_: std::size_t
-      - flat_: std::vector<std::string>
+      - flat_: std::vector<const std::string*>
       - table_: std::vector<std::uint32_t>
       - order_: std::vector<std::uint32_t>
       - sorted_: std::size_t
       - owns many byName_: std::vector<ByName>
       + Extension(names: std::vector<std::string>)
-      + insert(tuple: std::vector<std::string>) -> bool fails std::logic_error
+      + insert(tuple: std::vector<const std::string*>) -> bool fails std::logic_error
       + size() -> std::size_t
       + arity() -> std::size_t
       + row(k: std::size_t) -> std::string
