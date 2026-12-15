@@ -101,7 +101,7 @@ package driftcore@drift {
         as a pair of the one that holds; what holds what as the containment written, the first holder kept and a loop
         refused, else the parent an entity was written in, less the marks the tool lends that end a scope; and what each holds at any depth. It answers the search's
         surface (REQ-01660-1) and what the validator and evaluator read: the entities of a kind inside a box, whether
-        one holds another, a field, a property or a flag, what a call passes, where an entity was written, whether it
+        one holds another, a field, a property or a flag, what a call passes, whether it
         is declared, and which fields are written. It names no kind, relation or field of any tool. Whether a rule
         holds is the evaluator's answer, given before a solve; asked unset, the facts refuse. Whether a name points
         where the workspace was not read is the tool's domain's answer, which the engine asks, not the facts.
@@ -124,12 +124,16 @@ package driftcore@drift {
       status: draft
       category: design
       bok: BOK-00007-1
-      title: The core's facts shall give a tool every answer its own facts give, and cost a check no more than one percent of its instructions
+      title: The core's facts shall give a tool every answer its own facts give
       rationale:
         Owner, 2026-12-15 (DS-1201 T3, code-f3): moving ds's engine into the core is worth it only at ds's answers and
-        ds's cost. Measured on the MR (laptop, callgrind Ir): every answer of ds's facts against the core's over 88
-        workspaces, 29.3M answers, the same; whole ds check +0.80% on design and +0.53% on flipped-design, the core's
-        index 88.3M against ds's 148.5M, the fill of the fact base the whole extra (DS-1208 takes it further).
+        ds's cost. Measured (laptop): every answer of ds's facts against the core's over 88 workspaces, 29.3M
+        answers, the same. Cost, callgrind Ir of a whole ds check reading the core's facts (driftspec, DS-1201 T3 step
+        3): +9.5% on design and +8.6% on flipped-design. ds's own facts reuse the model index the checker builds anyway
+        (53M); the core's fill a base and index it (68M + 89M). By the Owner's ruling of 2026-12-15, the cost target is
+        set at the end of the consolidation (DS-1208) and cost gates nothing until then. (An earlier +0.80% measured ds's
+        index from scratch, 148.5M, which a check never pays.)
+      note: 2026-12-15: measured +9.5% (design) / +8.6% (flipped) on ds check; Owner's ruling: performance gates nothing until the end of the consolidation, where its target is set (DS-1208).
     }
 
     verification VER-01666-1 {
@@ -178,7 +182,8 @@ package driftcore@drift {
       text:
         A tool lends the engine its domain: whether a word is one of its kinds, by descent when its kinds sit on the
         core's kind table; which kinds hold constants and namespaces; whether a word is one of its relations and which
-        kinds a relation may leave or reach; the fields its kinds declare and the values a closed field may hold; the
+        kinds a relation may leave or reach; the fields its kinds declare, whether a field is declared, a family of
+        fields included, and whether it is a list of names; and the values a closed field may hold; the
         field and value that make a rule a warning; and whether a name lies in a part of the workspace not read. It
         lends how a written name resolves in a scope, and where it read each entity. It lends its checks: its own
         catalogue, and for each place in the engine that tells a finding, the code of that catalogue it tells, so a
@@ -193,7 +198,7 @@ package driftcore@drift {
       verification VER-01671-1 {
         status: draft
         @requirement REQ-01671-1
-        title: An integration test asks a tool that is not DriftSpec the engine's questions through the seams it lends, its kinds and relations by descent on the core's kind table, a closed field, an unread name, a name resolved and placed, and finds a broken rule, a broken warning rule and a relation that never joins told with the tool's own codes and severities, and a breach handed back to it
+        title: An integration test asks a tool that is not DriftSpec the engine's questions through the seams it lends, its kinds and relations by descent on the core's kind table, a closed field, a field declared through a family and a list, an unread name, a name resolved and placed, and finds a broken rule, a broken warning rule and a relation that never joins told with the tool's own codes and severities, and a breach handed back to it
         method: test
         tests:
           tests/integration/drift/core/rules/test_seams.cpp::TestSeams.AToolsDomainNamesPlacesChecksAndOutputAnswerTheEnginesQuestionsInTheToolsOwnWords
@@ -586,6 +591,8 @@ package driftcore@drift {
       @requirement REQ-01671-1
       + ~IWords()
       + abstract fields() -> std::vector<std::string>
+      + abstract declares(field: std::string) -> bool
+      + abstract isList(field: std::string) -> bool
       + abstract values(field: std::string) -> std::vector<std::string>*
       + abstract severityField() -> std::string
       + abstract warningValue() -> std::string

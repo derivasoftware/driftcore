@@ -5,6 +5,7 @@
 // domain on the core's kind table, its own catalogue with codes of its own (none of DriftSpec's), the names it
 // resolves, the places it read, and an Output that keeps what it is handed. What a real tool lends, in plain maps.
 
+#include <algorithm>
 #include <array>
 #include <map>
 #include <string>
@@ -30,7 +31,7 @@ namespace test {
 
 /// The shop's domain on the core's kind table: shop:item and shop:basket are static, shop:checkout dynamic, and
 /// shop:policy a static kind with a lifecycle; shop:aisle holds items. `holds` joins a shop:aisle to what is static;
-/// `price` is an open field and `currency` a closed one; a rule is a warning when its `level` is `advisory`; names
+/// `price` is an open field and `currency` a closed one, `aisles` a list of names, and tag.* a family of fields; a rule is a warning when its `level` is `advisory`; names
 /// under `vendor::` lie in a spec the shop did not read.
 class ShopDomain : public rules::IDomain {
  public:
@@ -54,6 +55,10 @@ class ShopDomain : public rules::IDomain {
     return from ? kind == "shop:aisle" : kinds_.isA(*k, *kinds_.idOf("static"));
   }
   const std::vector<std::string>& fields() const override { return fields_; }
+  bool declares(const std::string& field) const override {
+    return std::find(fields_.begin(), fields_.end(), field) != fields_.end() || field.rfind("tag.", 0) == 0;
+  }
+  bool isList(const std::string& field) const override { return field == "aisles"; }
   const std::vector<std::string>* values(const std::string& field) const override {
     return field == "currency" ? &currencies_ : nullptr;
   }
@@ -65,7 +70,7 @@ class ShopDomain : public rules::IDomain {
 
  private:
   kind::KindTable kinds_;
-  std::vector<std::string> fields_{"price", "currency", "level", "status", "revision", "text"};
+  std::vector<std::string> fields_{"price", "currency", "level", "aisles", "status", "revision", "text"};  ///< and the family tag.*
   std::vector<std::string> currencies_{"EUR", "USD"};
   std::string severityField_{"level"};
   std::string warningValue_{"advisory"};
