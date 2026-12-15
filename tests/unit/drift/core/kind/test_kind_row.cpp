@@ -8,12 +8,12 @@ using drift::core::kind::KindRow;
 
 /// A row is what the table keeps of a kind: a root has no parent, and its ancestors start empty until the table sets them.
 TEST(TestKindRow, ARowKeepsAKindsIdNameParentFieldsAndAncestors) {
-  KindRow root{12, "design::class", std::nullopt, {"abstract"}, {}};
-  EXPECT_EQ(root.name, "design::class");
+  KindRow root{12, "design:class", std::nullopt, {"abstract"}, {}};
+  EXPECT_EQ(root.name, "design:class");
   EXPECT_FALSE(root.parent.has_value());
   EXPECT_EQ(root.fields, (std::vector<std::string>{"abstract"}));
   EXPECT_TRUE(root.ancestors.empty());
-  KindRow child{13, "design::abstract-class", root.id, {}, {0b11u}};
+  KindRow child{13, "design:abstract-class", root.id, {}, {0b11u}};
   EXPECT_EQ(*child.parent, 12u);
   EXPECT_EQ(child.ancestors.front(), 0b11u);
 }

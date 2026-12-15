@@ -5,7 +5,8 @@
 // mechanisms that work on kinds (the rule engine, query's patterns) ask whether a kind is-a base and apply to every
 // child kind of every domain. The shape of the bases is doc/SHAPE-base-kinds.md.
 //
-// Identity (METADOMAIN-2 §1, Owner 2026-11-27): a kind is named by its qualified name only. The table interns each in
+// Identity (METADOMAIN-2 "The metadomain, v2" §1, Owner 2026-11-27): a kind is named by its qualified name only
+// (`argos:requirement`). The table interns each in
 // the order it is loaded, the core's bases first, and a kind's place is the run's, never written down or compared
 // across runs: no domain numbers, no registry. Each kind keeps its ancestors as a bit set over the table's places,
 // which grows with the table: descent is one bit test, with no limit on kinds. The tree of the bases is DS-427's,
@@ -32,8 +33,8 @@ package driftcore@drift {
         refused, naming them.
       rationale:
         Owner, 2026-12-15 (DS-1180 phase 2, DS-1201): the core is the generic engine and every tool's kinds are
-        children of its bases, so the rules and the queries match by descent and name no domain. METADOMAIN-2 §1
-        (Owner, 2026-11-27): a kind's identity is its qualified name, interned in load order, with no domain numbers
+        children of its bases, so the rules and the queries match by descent and name no domain. METADOMAIN-2 "The
+        metadomain, v2" §1 (Owner, 2026-11-27, kept in the fleet's changes/driftdomain/METADOMAIN-2.md): a kind's identity is its qualified name, interned in load order, with no domain numbers
         and no registry. The table and its descent are recovered from the parked spike (da2c2fa), where DriftSpec's
         rules gave the same answers on every workspace through it.
       verification VER-01636-1 {

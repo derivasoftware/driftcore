@@ -20,37 +20,37 @@ TEST(TestKindTable, TwoDomainsOnTheBasesAnswerByNameAlikeInEitherOrderAndRefuseB
   for (const bool designFirst : {true, false}) {
     KindTable t = KindTable::entities();
     const auto design = [&] {
-      t.add("design::class", "classifier", {"abstract"});
-      t.add("design::method", "operation");
-      t.add("design::requirement", "artefact", {"level"});
-      t.add("design::system-requirement", "design::requirement");
+      t.add("design:class", "classifier", {"abstract"});
+      t.add("design:method", "operation");
+      t.add("design:requirement", "artefact", {"level"});
+      t.add("design:system-requirement", "design:requirement");
     };
     const auto flow = [&] {
-      t.add("flow::stage", "container");
-      t.add("flow::activity", "step");
+      t.add("flow:stage", "container");
+      t.add("flow:activity", "step");
     };
     if (designFirst) { design(); flow(); } else { flow(); design(); }
-    const auto sreq = *t.idOf("design::system-requirement");
-    const auto activity = *t.idOf("flow::activity");
-    EXPECT_EQ(t.nameOf(sreq), "design::system-requirement");
+    const auto sreq = *t.idOf("design:system-requirement");
+    const auto activity = *t.idOf("flow:activity");
+    EXPECT_EQ(t.nameOf(sreq), "design:system-requirement");
     EXPECT_TRUE(t.isA(sreq, Base::Artefact));
-    EXPECT_TRUE(t.isA(sreq, *t.idOf("design::requirement")));
+    EXPECT_TRUE(t.isA(sreq, *t.idOf("design:requirement")));
     EXPECT_TRUE(t.declares(sreq, "level"));
     EXPECT_TRUE(t.declares(sreq, "status"));
     EXPECT_TRUE(t.isA(activity, Base::Behaviour));
     EXPECT_FALSE(t.isA(activity, Base::Structure));
     EXPECT_EQ(t.descendantsOf(k::id(Base::Structure)).size(), 9u);  // six bases from structure down, and class, method, stage
     try {
-      t.add("design::class", "classifier");
+      t.add("design:class", "classifier");
       FAIL() << "a name added twice";
     } catch (const std::invalid_argument& e) {
-      EXPECT_NE(std::string(e.what()).find("design::class"), std::string::npos) << e.what();
+      EXPECT_NE(std::string(e.what()).find("design:class"), std::string::npos) << e.what();
     }
     try {
-      t.add("flow::gate", "flow::nothing");
+      t.add("flow:gate", "flow:nothing");
       FAIL() << "a parent the table does not hold";
     } catch (const std::invalid_argument& e) {
-      EXPECT_NE(std::string(e.what()).find("flow::nothing"), std::string::npos) << e.what();
+      EXPECT_NE(std::string(e.what()).find("flow:nothing"), std::string::npos) << e.what();
     }
   }
 }

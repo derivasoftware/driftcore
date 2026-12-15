@@ -29,11 +29,11 @@ TEST(TestKindTable, TheBasesSitAtTheirPlacesInTheirTree) {
 /// A domain's kind is a child of a base, and of one another: a mechanism that asks for a base finds it.
 TEST(TestKindTable, ADomainsKindsAreChildrenOfTheBases) {
   KindTable t = KindTable::entities();
-  const auto cls = t.add("design::class", "classifier");
-  const auto iface = t.add("design::interface", "classifier");
-  const auto method = t.add("design::method", "operation");
-  const auto req = t.add("design::requirement", "artefact", {"level"});
-  const auto sreq = t.add("design::system-requirement", req);
+  const auto cls = t.add("design:class", "classifier");
+  const auto iface = t.add("design:interface", "classifier");
+  const auto method = t.add("design:method", "operation");
+  const auto req = t.add("design:requirement", "artefact", {"level"});
+  const auto sreq = t.add("design:system-requirement", req);
   EXPECT_TRUE(t.isA(cls, Base::Classifier));
   EXPECT_TRUE(t.isA(iface, Base::Structure));
   EXPECT_TRUE(t.isA(method, Base::Feature));
@@ -49,8 +49,8 @@ TEST(TestKindTable, ADomainsKindsAreChildrenOfTheBases) {
 /// A kind declares its own fields and its ancestors': every artefact has a status, every view an include.
 TEST(TestKindTable, AKindDeclaresItsAncestorsFields) {
   KindTable t = KindTable::entities();
-  const auto req = t.add("design::requirement", "artefact", {"level"});
-  const auto diagram = t.add("design::diagram", "view", {"kind"});
+  const auto req = t.add("design:requirement", "artefact", {"level"});
+  const auto diagram = t.add("design:diagram", "view", {"kind"});
   EXPECT_TRUE(t.declares(req, "status"));
   EXPECT_TRUE(t.declares(req, "level"));
   EXPECT_TRUE(t.declares(diagram, "include"));
@@ -60,11 +60,11 @@ TEST(TestKindTable, AKindDeclaresItsAncestorsFields) {
 /// A name is declared once, a base's included, and a parent must be in the table.
 TEST(TestKindTable, ANameIsDeclaredOnceUnderAParentTheTableHolds) {
   KindTable t = KindTable::entities();
-  t.add("design::class", "classifier");
-  EXPECT_THROW(t.add("design::class", "classifier"), std::invalid_argument);
+  t.add("design:class", "classifier");
+  EXPECT_THROW(t.add("design:class", "classifier"), std::invalid_argument);
   EXPECT_THROW(t.add("classifier", "structure"), std::invalid_argument);
-  EXPECT_THROW(t.add("design::widget", "gadget"), std::invalid_argument);
-  EXPECT_FALSE(t.idOf("design::widget").has_value());
+  EXPECT_THROW(t.add("design:widget", "gadget"), std::invalid_argument);
+  EXPECT_FALSE(t.idOf("design:widget").has_value());
 }
 
 /// A kind is interned by its qualified name at the next place, in the order loaded (METADOMAIN-2 §1): two domains
@@ -72,13 +72,13 @@ TEST(TestKindTable, ANameIsDeclaredOnceUnderAParentTheTableHolds) {
 TEST(TestKindTable, KindsAreInternedByQualifiedNameInLoadOrder) {
   for (const bool designFirst : {true, false}) {
     KindTable t = KindTable::entities();
-    const auto design = [&] { t.add("design::class", "classifier"); t.add("design::requirement", "artefact"); };
-    const auto flow = [&] { t.add("flow::stage", "container"); t.add("flow::activity", "operation"); };
+    const auto design = [&] { t.add("design:class", "classifier"); t.add("design:requirement", "artefact"); };
+    const auto flow = [&] { t.add("flow:stage", "container"); t.add("flow:activity", "operation"); };
     if (designFirst) { design(); flow(); } else { flow(); design(); }
-    EXPECT_EQ(*t.idOf(designFirst ? "design::class" : "flow::stage"), t.size() - 4);
-    EXPECT_EQ(t.nameOf(*t.idOf("flow::activity")), "flow::activity");
-    EXPECT_TRUE(t.isA(*t.idOf("flow::activity"), Base::Feature));
-    EXPECT_TRUE(t.isA(*t.idOf("design::requirement"), Base::Artefact));
+    EXPECT_EQ(*t.idOf(designFirst ? "design:class" : "flow:stage"), t.size() - 4);
+    EXPECT_EQ(t.nameOf(*t.idOf("flow:activity")), "flow:activity");
+    EXPECT_TRUE(t.isA(*t.idOf("flow:activity"), Base::Feature));
+    EXPECT_TRUE(t.isA(*t.idOf("design:requirement"), Base::Artefact));
   }
 }
 
@@ -87,7 +87,7 @@ TEST(TestKindTable, APlaceTheTableDoesNotHoldIsRefused) {
   KindTable t = KindTable::entities();
   EXPECT_FALSE(t.holds(12));
   EXPECT_THROW(t.nameOf(12), std::out_of_range);
-  EXPECT_THROW(t.add("design::class", 12), std::invalid_argument);
+  EXPECT_THROW(t.add("design:class", 12), std::invalid_argument);
   EXPECT_FALSE(t.isA(12, Base::Entity));
 }
 
@@ -96,7 +96,7 @@ TEST(TestKindTable, DescentHoldsPastSixtyFourKinds) {
   KindTable t = KindTable::entities();
   drift::core::kind::KindId parent = static_cast<drift::core::kind::KindId>(Base::Classifier);
   std::vector<drift::core::kind::KindId> chain;
-  for (int i = 0; i < 200; ++i) chain.push_back(parent = t.add("deep::k" + std::to_string(i), parent));  // a chain 200 deep
+  for (int i = 0; i < 200; ++i) chain.push_back(parent = t.add("deep:k" + std::to_string(i), parent));  // a chain 200 deep
   EXPECT_EQ(t.size(), 212u);
   EXPECT_TRUE(t.isA(chain[199], Base::Classifier));
   EXPECT_TRUE(t.isA(chain[199], chain[70]));
