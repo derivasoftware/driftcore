@@ -98,7 +98,8 @@ package driftcore@drift {
       The part of the core viewer that decides the relations at rest draws, at rest, what inherits and what realises and no other relation. The reader turns any relation kind
       on or off from a list of every kind, each with a stroke of its own; the choice is kept, and a choice that
       cannot be read is no choice. Across two boxes in structure a relation that does not inherit is drawn as the
-      boxes' dependency.
+      boxes' dependency. A relation kind turned on is drawn without holding the page: a pair not yet routed is drawn
+      as an elbow and routed between frames, and the map ends as if every pair had been routed at once.
     rationale:
       DS-1097: Moved with its tests from driftspec, where the viewer lived (DS-1097): driftcore runs the viewer's own
       code in a viewer-js job of its own. This is the core viewer's code that keeps the promise; driftspec's approved
