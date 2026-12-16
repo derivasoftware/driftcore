@@ -215,6 +215,9 @@ class Facts {
   FactsCallbacks callbacks_;
   std::vector<std::string> names_;                      ///< every name, each once, sorted: a name's index is its id
   std::unordered_map<std::string_view, std::uint32_t> ids_;  ///< a name's id, by its text
+  std::vector<std::uint32_t> byNameId_;                 ///< by the id of a text in the base's names(): its id here
+  drift::core::memory::Bitset expected_;                ///< by id: an entity named somewhere and declared nowhere
+  std::unordered_map<std::string, drift::core::memory::Bitset> flags_;  ///< a flag, to the ids that carry it
   std::unordered_set<std::string> others_;              ///< what a formula's names stand for that is no name; never moves
   std::vector<KindFacts> kinds_;                        ///< by kind index
   std::unordered_map<std::string, int> kindIndex_;      ///< by the kind's name

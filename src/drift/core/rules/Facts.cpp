@@ -24,27 +24,76 @@ void Facts::index() {
   indexKinds();
   indexRelations();
   countHeld();
-  for (std::uint32_t e = 0; e < base_.entities(); ++e)
-    for (const auto& [field, text] : base_.values(e)) {
-      const std::string name(base_.fieldName(field));
-      if (!word(name)) writtenFields_.insert(name);
-    }
 }
 
 // Every name once, sorted (CST-00710-1): each entity's key and each end of a relation, declared or not. What holds what
 // is among them: a holder is an entity or the end of a containment.
+//
+// By the base's own ids (DS-1208): each text the base holds is marked once, however often it is met; the keys come in
+// the order the tool wrote them, sorted already when it writes them sorted, so only what is out of order, or an end no
+// entity declares, is sorted and merged in. Then the flags and expectedness each entity writes are read once.
 void Facts::indexNames() {
-  names_.reserve(base_.entities());
-  for (std::uint32_t e = 0; e < base_.entities(); ++e) names_.emplace_back(base_.key(e));
-  for (std::uint32_t r = 0; r < base_.relations(); ++r) {
-    names_.emplace_back(base_.from(r));
-    names_.emplace_back(base_.to(r));
+  const drift::core::memory::Strings& texts = base_.names();
+  std::vector<bool> met(texts.size(), false);
+  std::vector<std::uint32_t> inOrder;  // keys as written while they sort; then the rest, to sort
+  std::vector<std::uint32_t> rest;
+  inOrder.reserve(base_.entities());
+  const auto meet = [&](std::uint32_t text) {
+    if (met[text]) return;
+    met[text] = true;
+    if (!inOrder.empty() && rest.empty() && texts.view(inOrder.back()) < texts.view(text))
+      inOrder.push_back(text);
+    else if (inOrder.empty() && rest.empty())
+      inOrder.push_back(text);
+    else
+      rest.push_back(text);
+  };
+  for (std::uint32_t e = 0; e < base_.entities(); ++e) meet(base_.keyId(e));
+  for (std::uint32_t r = 0; r < base_.relations(); ++r) meet(base_.fromId(r)), meet(base_.toId(r));
+  const auto before = [&texts](std::uint32_t a, std::uint32_t b) { return texts.view(a) < texts.view(b); };
+  std::sort(rest.begin(), rest.end(), before);
+  std::vector<std::uint32_t> order(inOrder.size() + rest.size());
+  std::merge(inOrder.begin(), inOrder.end(), rest.begin(), rest.end(), order.begin(), before);
+  byNameId_.assign(texts.size(), kNone);
+  names_.reserve(order.size());
+  for (const std::uint32_t text : order) {
+    byNameId_[text] = static_cast<std::uint32_t>(names_.size());
+    names_.emplace_back(texts.view(text));
   }
-  std::sort(names_.begin(), names_.end());
-  names_.erase(std::unique(names_.begin(), names_.end()), names_.end());
-  names_.shrink_to_fit();  // never grows again: a name's place is its id
   ids_.reserve(names_.size());
   for (std::uint32_t i = 0; i < names_.size(); ++i) ids_.emplace(names_[i], i);
+  const auto n = static_cast<std::uint32_t>(names_.size());
+  expected_ = drift::core::memory::Bitset(n);
+  std::vector<std::uint32_t> expectedOf(base_.kinds(), FactBase::none()), flagsOf(base_.kinds(), FactBase::none());
+  for (std::uint32_t kind = 0; kind < base_.kinds(); ++kind) {
+    expectedOf[kind] = base_.fieldOf(kind, words_.expected);
+    flagsOf[kind] = base_.fieldOf(kind, words_.flags);
+  }
+  std::vector<bool> written(base_.fields(), false);  // which fields are written: each field once, not each value
+  for (std::uint32_t e = 0; e < base_.entities(); ++e) {
+    const std::uint32_t id = byNameId_[base_.keyId(e)];
+    const std::uint32_t kind = base_.kindOf(e);
+    for (const auto& [field, text] : base_.values(e)) {
+      written[field] = true;
+      if (field == expectedOf[kind]) {
+        expected_.set(id);
+      } else if (field == flagsOf[kind]) {
+        std::string_view rest = text;
+        while (!rest.empty()) {
+          const std::size_t cut = rest.find(words_.flagSeparator);
+          auto& bits = flags_.try_emplace(std::string(rest.substr(0, cut)), n).first->second;
+          bits.set(id);
+          if (cut == std::string_view::npos) break;
+          rest.remove_prefix(cut + 1);
+        }
+      }
+    }
+  }
+  for (std::uint32_t field = 0; field < base_.fields(); ++field) {
+    if (!written[field]) continue;
+    std::string name(base_.fieldName(field));
+    if (!word(name)) writtenFields_.insert(std::move(name));
+  }
 }
 
 // What holds what, as the tool's tree has it: each containment in the order written, the first holder of each held one
@@ -64,18 +113,21 @@ void Facts::indexTree() {
   const std::uint32_t contains = base_.relationKindNamed(words_.contains);
   for (std::uint32_t r = 0; contains != FactBase::none() && r < base_.relations(); ++r) {
     if (base_.relationKindOf(r) != contains) continue;
-    const std::uint32_t outer = ids_.at(base_.from(r)), inner = ids_.at(base_.to(r));
+    const std::uint32_t outer = byNameId_[base_.fromId(r)], inner = byNameId_[base_.toId(r)];
     if (parent_[inner] != kNone || above(outer, inner)) continue;
     parent_[inner] = outer;
     from.push(outer);
     to.push(inner);
   }
+  std::vector<std::uint32_t> rows(n, FactBase::none());  // by id: its entity's row in the base
+  for (std::uint32_t e = 0; e < base_.entities(); ++e) rows[byNameId_[base_.keyId(e)]] = e;
   for (std::uint32_t id = 0; id < n; ++id) {
-    const std::uint32_t row = entity(names_[id]);
-    if (row == FactBase::none() || parent_[id] != kNone || base_.valueOf(row, words_.expected)) continue;
-    const std::string_view scope = base_.parentKey(row);
-    if (scope.empty() || scope == names_[id] || base_.entityOf(scope) == FactBase::none()) continue;
-    const std::uint32_t outer = ids_.at(scope);
+    const std::uint32_t row = rows[id];
+    if (row == FactBase::none() || parent_[id] != kNone || expected_.test(id)) continue;
+    const std::uint32_t scope = base_.parentKeyId(row);
+    if (scope >= byNameId_.size() || byNameId_[scope] == kNone || byNameId_[scope] == id) continue;
+    if (base_.entityOf(base_.parentKey(row)) == FactBase::none()) continue;
+    const std::uint32_t outer = byNameId_[scope];
     if (above(outer, id)) continue;
     parent_[id] = outer;
     from.push(outer);
@@ -89,9 +141,11 @@ void Facts::indexTree() {
 // names (DS-1201).
 void Facts::indexKinds() {
   const auto n = static_cast<std::uint32_t>(names_.size());
+  std::vector<std::uint32_t> rows(n, FactBase::none());  // by id: its entity's row in the base
+  for (std::uint32_t e = 0; e < base_.entities(); ++e) rows[byNameId_[base_.keyId(e)]] = e;
   for (std::uint32_t id = 0; id < n; ++id) {
-    const std::uint32_t row = entity(names_[id]);
-    if (row == FactBase::none() || base_.valueOf(row, words_.expected)) continue;
+    const std::uint32_t row = rows[id];
+    if (row == FactBase::none() || expected_.test(id)) continue;
     const auto kind = kindIndex_.emplace(std::string(base_.kindName(base_.kindOf(row))), static_cast<int>(kinds_.size()));
     if (kind.second) {
       kinds_.emplace_back();
@@ -142,8 +196,8 @@ void Facts::indexRelations() {
       byKind[kind] = relation.first->second;
     }
     auto& of = ends[static_cast<std::size_t>(byKind[kind])];
-    of.first.push(ids_.at(base_.from(r)));
-    of.second.push(ids_.at(base_.to(r)));
+    of.first.push(byNameId_[base_.fromId(r)]);
+    of.second.push(byNameId_[base_.toId(r)]);
   }
   relations_.resize(ends.size());
   for (std::size_t r = 0; r < ends.size(); ++r) {
@@ -251,17 +305,10 @@ std::string Facts::propertyOf(const std::string& id, const std::string& property
 }
 
 bool Facts::flagged(const std::string& id, const std::string& flag) const {
-  const std::uint32_t row = entity(id);
-  if (row == FactBase::none()) return false;
-  const auto flags = base_.valueOf(row, words_.flags);
-  if (!flags) return false;
-  std::string_view rest = *flags;
-  while (true) {
-    const std::size_t cut = rest.find(words_.flagSeparator);
-    if (rest.substr(0, cut) == flag) return true;
-    if (cut == std::string_view::npos) return false;
-    rest.remove_prefix(cut + 1);
-  }
+  const auto carriers = flags_.find(flag);
+  if (carriers == flags_.end()) return false;
+  const std::uint32_t at = idOf(&id);
+  return at != kNone && carriers->second.test(at);
 }
 
 std::vector<std::pair<std::string, std::string>> Facts::argsTo(const std::string& call) const {
@@ -288,8 +335,8 @@ std::string Facts::scopeOf(const std::string& id) const {
 }
 
 bool Facts::declared(const std::string& id) const {
-  const std::uint32_t row = entity(id);
-  return row != FactBase::none() && !base_.valueOf(row, words_.expected);
+  const std::uint32_t at = idOf(&id);
+  return at != kNone && entity(id) != FactBase::none() && !expected_.test(at);
 }
 
 bool Facts::written(const std::string& field, const std::string& value) const {
