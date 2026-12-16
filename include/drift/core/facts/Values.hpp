@@ -26,7 +26,7 @@ class Values {
   std::uint32_t size() const noexcept { return rows_.size(); }
   bool empty() const noexcept { return rows_.empty(); }
   /// The i-th value: its field row and its text.
-  value_type operator[](std::uint32_t i) const { return *ValueIterator(rows_.first + i, *field_, *text_, *names_); }
+  std::pair<std::uint32_t, std::string_view> operator[](std::uint32_t i) const { return *ValueIterator(rows_.first + i, *field_, *text_, *names_); }
   ValueIterator begin() const { return ValueIterator(rows_.first, *field_, *text_, *names_); }
   ValueIterator end() const { return ValueIterator(rows_.last, *field_, *text_, *names_); }
 

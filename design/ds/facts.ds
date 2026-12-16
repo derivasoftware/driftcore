@@ -325,7 +325,7 @@ package driftcore@drift {
 
     // An entity's fields as (field, text), in the order written: a view over a sealed FactBase, read in place, valid
     // as long as the base (DS-1208).
-    class Values {
+    class Values <<[]>> {
       @requirement REQ-01304-1
       - rows_: driftcore@drift@core::memory::CsrRange                          // the entity's value rows
       - field_: const driftcore@drift@core::memory::Column<std::uint32_t>*   // the base's field of each value row
@@ -340,7 +340,7 @@ package driftcore@drift {
     }
 
     // Walks an entity's values in a sealed FactBase, making each (field, text) when it is read (DS-1208).
-    class ValueIterator {
+    class ValueIterator <<*, ++, ==, !=>> {
       @requirement REQ-01304-1
       - at_: const std::uint32_t*                                             // the value row it is at
       - field_: const driftcore@drift@core::memory::Column<std::uint32_t>*

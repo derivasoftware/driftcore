@@ -28,7 +28,7 @@ class ValueIterator {
                 const drift::core::memory::Column<std::uint32_t>& text, const drift::core::memory::Strings& names)
       : at_(at), field_(&field), text_(&text), names_(&names) {}
   /// The value it is at: its field row and its text.
-  value_type operator*() const { return {(*field_)[*at_], names_->view((*text_)[*at_])}; }
+  std::pair<std::uint32_t, std::string_view> operator*() const { return {(*field_)[*at_], names_->view((*text_)[*at_])}; }
   ValueIterator& operator++() {
     ++at_;
     return *this;
