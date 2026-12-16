@@ -45,6 +45,33 @@ std::string shopLives() {
          R"("steps":["r0","r1"],"touched":[[[0,"added"]],[[1,"added"]]]})";
 }
 
+/// Several workspaces read together (DS-947) are named in the scene by their roots, so the viewer tells a workspace
+/// from a top-level box (DS-952): two or more are written as their nodes, as read; one workspace writes none, and a
+/// workspace two top-level boxes make is still one.
+TEST(TestViewerPage, TheWorkspacesReadTogetherAreTheirRootsAndOneIsNone) {
+  const HashIdentities identities;
+  auto document = ShopScene::make();
+  document.nodes.push_back(drift::core::scene::Node{"bank", "package", "", "bank", "package", "+", {}, drift::core::layout::Box{1000, 0, 200, 100}, false, {}});
+  const auto at = [&](const std::string& id) {
+    for (std::size_t i = 0; i < document.nodes.size(); ++i)
+      if (document.nodes[i].id == id) return std::to_string(i);
+    return std::string("-");
+  };
+  const auto described = [&](const drift::core::scene::SceneDocument& d) {
+    auto sink = SinkFactory::json(false);
+    SceneDescription(d, identities).describe(*sink);
+    return sink->result();
+  };
+  EXPECT_EQ(described(document).find("\"specs\""), std::string::npos);  // one workspace, two boxes at the top
+  document.specs = {"shop"};
+  EXPECT_EQ(described(document).find("\"specs\""), std::string::npos);  // one workspace named
+  document.specs = {"bank", "shop", "nowhere"};
+  const std::string two = described(document);
+  EXPECT_NE(two.find("\"specs\":[" + at("bank") + "," + at("shop") + "]"), std::string::npos) << two;  // as read, by index; none for no node
+  const std::string page = ViewerPage(identities).write(document, FormatOptions{"two"}, *SinkFactory::json(false));
+  EXPECT_EQ(Packing::unpack(packAfter(page, "const PACKED='")), two);
+}
+
 /// A tool's scene, written by the core alone, is one page that carries that scene as its description says it and
 /// the viewer's code packed (DS-1071).
 TEST(TestViewerPage, AToolsSceneIsWrittenAsOnePageThatCarriesIt) {
