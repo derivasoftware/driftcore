@@ -1416,23 +1416,26 @@ function mwIds(v){return [v].flat().filter(Boolean).flatMap(x=>String(x).split(/
 function mwStep(){const w=DW.walk, s=w.steps[DW.i], n=w.steps.length;
   if(!dview.hidden){dview.hidden=true; DV.name=null; dbody.innerHTML=''; document.body.classList.remove('drawing');}
   const focus=mwIds(s.focus), high=mwIds(s.highlight); MW={focus,high};
-  light(focus.concat(high)); focus.forEach(f=>{const r=N[f].kind==='row'?N[f].parent:f; HLBOX.set(r,'uc');}); hoverIds(focus);
+  // a step on members opens the classes that hold them, so the rows are there to point at
+  const units=[...new Set(focus.concat(high).filter(i=>N[i].kind==='row').map(i=>N[i].parent))];
+  if(units.length){units.forEach(u=>{USHUT.delete(u); UOPEN.add(u);}); drawLayers();}
+  light(focus.concat(high)); focus.forEach(f=>{const r=N[f].kind==='row'?N[f].parent:f; HLBOX.set(r,'uc'); if(r!==f) HLROW.set(f,'uc');}); hoverIds(focus);
   mwalk.innerHTML=`<span class="nub"></span><div class="wt"><span>${esc(w.title||w.name)}</span><button data-mw="end" aria-label="Close">✕</button></div><div class="x"><b>${esc(s.title||'')}</b><p>${esc(s.text||'')}</p></div>`+
     `<div class="row"><span class="n">${DW.i+1} / ${n}</span><div class="nav"><button data-mw="prev" ${DW.i?'':'disabled'} aria-label="Previous">‹</button><button class="go" data-mw="next" ${DW.i<n-1?'':'disabled'} aria-label="Next">›</button></div></div>`;
   mwalk.hidden=false;
   // the frame: the focus, and the highlights while they keep the focus readable; room on one side for the card
-  const box=ids=>{const rs=ids.map(i=>repOf(N[i].kind==='row'?N[i].parent:i)).filter(Boolean); if(!rs.length) return null;
+  const box=ids=>{const rs=ids.map(i=>N[i].kind==='row'&&visible(N[i])?N[i]:repOf(N[i].kind==='row'?N[i].parent:i)).filter(Boolean); if(!rs.length) return null;
     const x0=Math.min(...rs.map(r=>r.x)), y0=Math.min(...rs.map(r=>r.y)), x1=Math.max(...rs.map(r=>r.x+r.w)), y1=Math.max(...rs.map(r=>r.y+r.h)); return {x:x0,y:y0,w:x1-x0,h:y1-y0};};
   const only=box(focus.length?focus:high), both=box(focus.concat(high)); if(!only){loop(); return;}
   let t=fit(only,.5); if(both&&high.length){const tb=fit(both,.35); if(tb.s>=t.s*.4) t=tb;} t.s=Math.min(t.s,1.1);  // close enough to read, never closer
   const room=W>760/U?(mwalk.offsetWidth+40)/U:0; t.x+=room/2/t.s; fly(t,700);}
-function mwPlace(){if(!MW||mwalk.hidden) return; const ids=MW.focus.length?MW.focus:MW.high; const rs=ids.map(i=>repOf(N[i].kind==='row'?N[i].parent:i)).filter(Boolean).map(scr);
+function mwPlace(){if(!MW||mwalk.hidden) return; const ids=MW.focus.length?MW.focus:MW.high; const rs=ids.map(i=>(N[i].kind==='row'&&visible(N[i])?N[i]:repOf(N[i].kind==='row'?N[i].parent:i))).filter(Boolean).map(scr);
   const cw=mwalk.offsetWidth, ch=mwalk.offsetHeight, SW=W*U, SH=H*U, m=12; if(!rs.length||SW<=760){mwalk.dataset.side='none'; mwalk.style.left=(SW-cw-m)+'px'; mwalk.style.top=m+'px'; return;}
   const x0=Math.min(...rs.map(r=>r.x))*U, y0=Math.min(...rs.map(r=>r.y))*U, x1=Math.max(...rs.map(r=>r.x+r.w))*U, y1=Math.max(...rs.map(r=>r.y+r.h))*U;
   const cx=Math.max(m,Math.min(SW-m,(x0+x1)/2)), cy=Math.max(m,Math.min(SH-m,(y0+y1)/2));
   const vy=Math.max(m,Math.min(SH-ch-m,cy-ch/2)), hx=Math.max(m,Math.min(SW-cw-m,cx-cw/2));
   // the side that covers least of what the step marks, in that order of preference
-  const marks=MW.focus.concat(MW.high).map(i=>repOf(N[i].kind==='row'?N[i].parent:i)).filter(Boolean).map(scr).map(r=>({x:r.x*U,y:r.y*U,w:r.w*U,h:r.h*U}));
+  const marks=MW.focus.concat(MW.high).map(i=>(N[i].kind==='row'&&visible(N[i])?N[i]:repOf(N[i].kind==='row'?N[i].parent:i))).filter(Boolean).map(scr).map(r=>({x:r.x*U,y:r.y*U,w:r.w*U,h:r.h*U}));
   const cover=(x,y)=>marks.reduce((a,r)=>a+Math.max(0,Math.min(x+cw,r.x+r.w)-Math.max(x,r.x))*Math.max(0,Math.min(y+ch,r.y+r.h)-Math.max(y,r.y)),0);
   const c=[['right',x1+18,vy],['left',x0-18-cw,vy],['below',hx,y1+18],['above',hx,y0-18-ch]].filter(([,x,y])=>x>=m&&x+cw<=SW-m&&y>=m&&y+ch<=SH-m)
     .map(q=>[...q,cover(q[1],q[2])]).sort((a,b)=>a[3]-b[3])[0]||['none',SW-cw-m,m];
