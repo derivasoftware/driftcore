@@ -159,7 +159,7 @@ body.touring .mini{opacity:1;pointer-events:auto}
 .dview .dh b{font-family:var(--mono)} .dview .dh .sp{flex:1}
 .dview .dh button{min-width:30px;height:26px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
 .dview .dh button:hover{border-color:var(--accent);color:var(--accent)}
-.dview .dmain{flex:1;min-height:0;display:flex}
+.dview .dmain{flex:1;min-height:0;display:flex;position:relative}
 .dview .db{flex:1;min-width:0;min-height:0;overflow:hidden;position:relative;cursor:grab}
 .dview .dsteps{flex:none;width:240px;margin:0;padding:6px 0;list-style:none;overflow:auto;border-right:1px solid var(--line);background:var(--panel);counter-reset:st}
 .dview .dsteps[hidden]{display:none}
@@ -170,9 +170,18 @@ body.touring .mini{opacity:1;pointer-events:auto}
 .dview .dsteps li.on .i{color:var(--accent)}
 .dview .dsteps li .t{font-size:12.5px;color:var(--fg)}
 .dview .dsteps li .d{font:10.5px var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dview .dcap{flex:none;display:flex;align-items:flex-start;gap:14px;padding:10px 14px;border-top:1px solid var(--line);background:var(--panel)}
+/* a step's card: beside what it points at, its nub on that side (DS-1162) */
+.dview .dcap{position:absolute;z-index:5;left:0;top:0;width:340px;max-width:calc(100% - 24px);display:flex;flex-direction:column;gap:8px;padding:11px 13px 10px;border:1px solid var(--accent);background:var(--panel);box-shadow:var(--shadow-pop);transition:left .45s ease,top .45s ease}
+.dview .dcap .nub{position:absolute;width:12px;height:12px;background:var(--panel);border:1px solid var(--accent);transform:rotate(45deg)}
+.dview .dcap[data-side="right"] .nub{left:-7px;border-right:0;border-top:0}
+.dview .dcap[data-side="left"] .nub{right:-7px;border-left:0;border-bottom:0}
+.dview .dcap[data-side="below"] .nub{top:-7px;border-right:0;border-bottom:0}
+.dview .dcap[data-side="above"] .nub{bottom:-7px;border-left:0;border-top:0}
+.dview .dcap[data-side="none"] .nub{display:none}
+.dview .dcap .row{display:flex;align-items:center;gap:8px}
+.dview.walking .db svg{transition:transform .45s ease}
 .dview .dcap[hidden]{display:none}
-.dview .dcap .n{font:700 11px var(--mono);color:var(--accent);padding-top:2px;white-space:nowrap}
+.dview .dcap .n{font:700 11px var(--mono);color:var(--accent);white-space:nowrap;flex:1}
 .dview .dcap .x{flex:1;min-width:0}
 .dview .dcap .x b{display:block;font-size:13.5px;margin-bottom:3px}
 .dview .dcap .x p{margin:0;font-size:13px;line-height:1.45;color:var(--fg);opacity:.9}
@@ -184,13 +193,15 @@ body.touring .mini{opacity:1;pointer-events:auto}
 .dview.walking .db .pr-box{opacity:.38;transition:opacity .2s}
 .dview.walking .db .pr-box.wf,.dview.walking .db .pr-box.wh,.dview.walking .db .pr-box:has(.wf,.wh){opacity:1}
 .dview .db .pr-box.wf>rect{stroke:var(--accent)!important;stroke-width:3!important}
+.dview .db .pr-container.wf>rect{stroke:var(--accent)!important;stroke-width:3!important}
+.dview .db .pr-container.wh>rect{stroke:var(--warn,#e0b341)!important;stroke-width:2.2!important;stroke-dasharray:5 3}
 .dview .db .pr-lifeline.wf .pr-lifeline-head rect{stroke:var(--accent)!important;stroke-width:3!important}
 .dview .db .pr-lifeline.wf>.pr-lifeline-line{stroke:var(--accent)!important;stroke-width:1.6!important}
 .dview .db .pr-lifeline.wh .pr-lifeline-head rect{stroke:var(--warn,#e0b341)!important;stroke-width:2.2!important;stroke-dasharray:5 3}
 .dview .db .pr-msg-group.wf text{fill:var(--accent)!important;font-weight:700}
 .dview .db .pr-msg-group.wf line,.dview .db .pr-msg-group.wf path{stroke:var(--accent)!important;stroke-width:2!important}
 .dview .db .pr-box.wh>rect{stroke:var(--warn,#e0b341)!important;stroke-width:2.2!important;stroke-dasharray:5 3}
-@media (max-width:760px){.dview .dsteps{display:none}}
+@media (max-width:760px){.dview .dsteps{display:none} .dview .dcap{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-width:none} .dview .dcap .nub{display:none}}
 .dview .db.drag{cursor:grabbing}
 .dview .db>svg{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none!important;height:auto}
 .dview .db .pr-box{cursor:pointer}
@@ -352,7 +363,7 @@ body.narrow.sheet .card:before{content:"";display:block;width:40px;height:4px;ba
 </head>
 <body>
 <div class="stage" id="stage">
-  <div class="dview" id="dview" hidden><div class="dh"><span class="kchip" id="dkind"></span><b id="dname"></b><span class="sp"></span><button id="dmap" aria-label="On the map">⌖</button><button id="dfit" aria-label="Fit">⛶</button><button id="dclose" aria-label="Close">✕</button></div><div class="dmain"><ol class="dsteps" id="dsteps" hidden></ol><div class="db" id="dbody"></div></div><div class="dcap" id="dcap" hidden></div></div>
+  <div class="dview" id="dview" hidden><div class="dh"><span class="kchip" id="dkind"></span><b id="dname"></b><span class="sp"></span><button id="dmap" aria-label="On the map">⌖</button><button id="dfit" aria-label="Fit">⛶</button><button id="dclose" aria-label="Close">✕</button></div><div class="dmain"><ol class="dsteps" id="dsteps" hidden></ol><div class="db" id="dbody"></div><div class="dcap" id="dcap" hidden></div></div></div>
   <canvas class="main" id="cv" aria-label="/*TITLE*/: the whole model, zoomable"></canvas>
   <div class="crumbs" id="crumbs"></div>
   <div class="caption" id="caption" hidden></div>
@@ -1294,7 +1305,7 @@ let PTABS=[];
 // a diagram drawn as the tool draws it, in the work area: it pans and zooms, its boxes light the map and open their card
 var WALKOPEN=null, WALKLIST=[];
 const DV={name:null,s:1,x:0,y:0,w:0,h:0}; const dview=document.getElementById('dview'), dbody=document.getElementById('dbody');
-function dvApply(){const svg=dbody.querySelector('svg'); if(svg) svg.style.transform=`translate(${DV.x}px,${DV.y}px) scale(${DV.s})`;}
+function dvApply(){const svg=dbody.querySelector('svg'); if(svg) svg.style.transform=`translate(${DV.x}px,${DV.y}px) scale(${DV.s})`; if(typeof DW!=='undefined'&&DW.walk) wkPlace();}
 function dvFit(){const W2=dbody.clientWidth, H2=dbody.clientHeight; if(!DV.w) return; DV.s=Math.min(W2/DV.w,H2/DV.h)*.94; DV.x=(W2-DV.w*DV.s)/2; DV.y=(H2-DV.h*DV.s)/2; dvApply();}
 async function openDrawing(name,keep){const d=DIAGS.find(x=>x.name===name); if(d&&d.kind==='walkthrough'&&WALKOPEN&&WALKOPEN(name)) return; if(!keep) wkEnd(); DV.name=name; document.getElementById('dname').textContent=name; document.getElementById('dkind').textContent=d?d.kind||'':'';
   dview.hidden=false; dbody.innerHTML=''; document.body.classList.add('drawing'); hoverIds(d?d.nodes:[]);
@@ -1314,11 +1325,12 @@ dbody.addEventListener('pointerover',e=>{const b=e.target.closest('.pr-box[data-
 dbody.addEventListener('click',e=>{const b=e.target.closest('.pr-box[data-id]'); if(!b) return; dbody.querySelectorAll('.pr-box.lit').forEach(x=>x.classList.remove('lit')); b.classList.add('lit'); if(N[b.dataset.id]){NOOPEN=true; try{select(b.dataset.id);}finally{NOOPEN=false;}}});
 new ResizeObserver(()=>{if(!dview.hidden){if(DW.walk) wkFrame(); else dvFit();}}).observe(dbody);
 // ---- a walkthrough plays in the same diagram view: its steps on the left, the step's words below, each step framing what it points at ----
-var DRAWNMAP={}, WALKS_=[]; const DW={walk:null,i:0};
+var DRAWNMAP={}, WALKS_=[], DW={walk:null,i:0};
 const dsteps=document.getElementById('dsteps'), dcap=document.getElementById('dcap');
 const wkIds=s=>[s.focus,s.highlight,s.at].flat().filter(Boolean).flatMap(x=>String(x).split(/\s*,\s*/)).filter(Boolean);
-function wkBox(id){let b=dbody.querySelector(`.pr-box[data-id="${CSS.escape(id)}"]`); let x=id;
-  while(!b&&/::|@/.test(x)){x=x.replace(/(::|@)[^:@]*$/,''); b=dbody.querySelector(`.pr-box[data-id="${CSS.escape(x)}"]`);} return b;}
+// a box, else the container a module or package is drawn as, else the nearest enclosing one that is drawn
+function wkBox(id){const q=x=>dbody.querySelector(`.pr-box[data-id="${CSS.escape(x)}"]`)||dbody.querySelector(`.pr-container[data-id="${CSS.escape(x)}"]`);
+  let b=q(id), x=id; while(!b&&/::|@/.test(x)){x=x.replace(/(::|@)[^:@]*$/,''); b=q(x);} return b;}
 // what an identity is in a drawing: its box; in a sequence its lifeline and, for an operation, the messages that call it
 function wkEls(id){const b=wkBox(id); if(b) return [b]; let x=id, out=[];
   const life=c=>[...dbody.querySelectorAll('.pr-lifeline[data-id]')].filter(l=>l.dataset.id===c||l.dataset.id.startsWith(c+'|'));
@@ -1342,15 +1354,43 @@ function wkFit(focus,highlight,view){const pad=60, whole=Math.min(view.W/view.dw
 // ---- a walkthrough step's frame: end ----
 function wkFrame(){const pick=c=>[...dbody.querySelectorAll(c)].map(e=>e.classList.contains('pr-lifeline')?e.querySelector('.pr-lifeline-head')||e:e);
   const f=pick('.wf'), h=pick('.wh'), rect=e=>{const r=e.getBBox(); return {x:r.x-(DV.vx||0),y:r.y-(DV.vy||0),w:r.width,h:r.height};};
-  const v=wkFit(f.map(rect),h.map(rect),{W:dbody.clientWidth,H:dbody.clientHeight,dw:DV.w,dh:DV.h,seq:f.concat(h).every(e=>e.classList.contains('pr-lifeline-head'))});
+  const W=dbody.clientWidth, H=dbody.clientHeight, room=W>760?Math.min(dcap.offsetWidth||340,W*.45)+40:0;  // the card's side kept free
+  const v=wkFit(f.map(rect),h.map(rect),{W:W-room,H,dw:DV.w,dh:DV.h,seq:f.concat(h).every(e=>e.classList.contains('pr-lifeline-head'))});
   if(!v) return dvFit(); DV.s=v.s; DV.x=v.x; DV.y=v.y; dvApply();}
+// the card beside what the step points at: the focus, else its highlights, on the side with room, its nub on that point
+function wkPlace(){if(!DW.walk||dcap.hidden) return; const svg=dbody.querySelector('svg'); if(!svg) return;
+  const els=[...dbody.querySelectorAll('.wf')]; const all=els.length?els:[...dbody.querySelectorAll('.wh')];
+  dcap.style.width=''; const W=dbody.clientWidth, H=dbody.clientHeight, off=dbody.offsetLeft, m=12; let cw=dcap.offsetWidth, ch=dcap.offsetHeight;
+  if(!all.length||W<=760){dcap.dataset.side='none'; dcap.style.left=Math.max(m,off+W-cw-m)+'px'; dcap.style.top=m+'px'; return;}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; all.forEach(e=>{const t=e.classList.contains('pr-lifeline')?e.querySelector('.pr-lifeline-head')||e:e; const r=t.getBBox();
+    x0=Math.min(x0,r.x-(DV.vx||0)); y0=Math.min(y0,r.y-(DV.vy||0)); x1=Math.max(x1,r.x+r.width-(DV.vx||0)); y1=Math.max(y1,r.y+r.height-(DV.vy||0));});
+  const sx0=DV.x+x0*DV.s, sx1=DV.x+x1*DV.s, sy0=DV.y+y0*DV.s, sy1=DV.y+y1*DV.s, cy=Math.max(m,Math.min(H-m,(sy0+sy1)/2)), cx=Math.max(m,Math.min(W-m,(sx0+sx1)/2));
+  // every marked thing on screen, so the card covers none of it if it can: the first side that keeps all clear, else the
+  // side that covers least
+  const marks=[...dbody.querySelectorAll('.wf,.wh')].map(e=>{const t=e.classList.contains('pr-lifeline')?e.querySelector('.pr-lifeline-head')||e:e; const r=t.getBBox();
+    return {x:DV.x+(r.x-(DV.vx||0))*DV.s,y:DV.y+(r.y-(DV.vy||0))*DV.s,w:r.width*DV.s,h:r.height*DV.s};});
+  const lifelines=[...dbody.querySelectorAll('.pr-lifeline.wf>.pr-lifeline-line,.pr-lifeline.wh>.pr-lifeline-line')].map(e=>{const r=e.getBBox(); return {x:DV.x+(r.x-(DV.vx||0))*DV.s-6,y:0,w:r.width*DV.s+12,h:H};});
+  const seq=!!dbody.querySelector('.pr-lifeline.wf');  // in a sequence the card may also sit beside the focus's line, under its head
+  const cover=(x,y)=>marks.concat(lifelines).reduce((a,r)=>a+Math.max(0,Math.min(x+cw,r.x+r.w)-Math.max(x,r.x))*Math.max(0,Math.min(y+ch,r.y+r.h)-Math.max(y,r.y)),0);
+  // the card narrows, down to 240, when that is what keeps everything marked clear (a sequence's next lifeline)
+  const tryAt=()=>{const vy=Math.max(m,Math.min(H-ch-m,cy-ch/2)), hx=Math.max(m,Math.min(W-cw-m,cx-cw/2));
+    return [['right',sx1+18,vy],['left',sx0-18-cw,vy],['below',hx,sy1+18],['above',hx,sy0-18-ch]].concat(seq?[['rline',cx+16,sy1+28],['lline',cx-16-cw,sy1+28]]:[])
+      .filter(([,x,y])=>x>=m&&x+cw<=W-m&&y>=m&&y+ch<=H-m).map(([sd,x,y])=>({sd,x,y,c:cover(x,y),w:cw,h:ch})).sort((a,b)=>a.c-b.c)[0];};
+  let best=tryAt(), wide=best;
+  for(const w of [290,240]){if(best&&best.c===0) break; dcap.style.width=w+'px'; cw=dcap.offsetWidth; ch=dcap.offsetHeight; const b=tryAt(); if(b&&(!best||b.c<best.c)) best=b;}
+  if(!best||best===wide) dcap.style.width=''; else dcap.style.width=best.w+'px'; cw=dcap.offsetWidth; ch=dcap.offsetHeight;
+  best=best||{sd:'none',x:W-cw-m,y:m};
+  const along=best.sd==='rline'||best.sd==='lline', side=along?(best.sd==='rline'?'right':'left'):best.sd, x=best.x, y=best.y;
+  dcap.dataset.side=side; dcap.style.left=(off+x)+'px'; dcap.style.top=y+'px';
+  const nub=dcap.querySelector('.nub'); if(nub){if(side==='right'||side==='left'){nub.style.top=(along?14:Math.max(10,Math.min(ch-22,cy-y-6)))+'px'; nub.style.left=side==='right'?'-7px':''; nub.style.right=side==='left'?'-7px':'';}
+    else {nub.style.left=Math.max(10,Math.min(cw-22,cx-x-6))+'px'; nub.style.top=side==='below'?'-7px':''; nub.style.right='';}}}
 function wkDraw(){const w=DW.walk, s=w.steps[DW.i], n=w.steps.length;
   dsteps.innerHTML=w.steps.map((x,k)=>`<li data-k="${k}" class="${k===DW.i?'on':''}"><span class="i">${k+1}</span><span class="t">${esc(x.title||'')}</span><span class="d">${esc(x.diagram||'')}</span></li>`).join('');
   const on=dsteps.querySelector('li.on'); if(on) on.scrollIntoView({block:'nearest'});
   const rp=s.behaviour&&typeof TBY!=='undefined'&&TBY[s.behaviour];
-  dcap.innerHTML=`<span class="n">${DW.i+1} / ${n}</span><div class="x"><b>${esc(s.title||'')}</b><p>${esc(s.text||'')}</p></div><div class="nav">`+
+  dcap.innerHTML=`<span class="nub"></span><div class="x"><b>${esc(s.title||'')}</b><p>${esc(s.text||'')}</p></div><div class="row"><span class="n">${DW.i+1} / ${n}</span><div class="nav">`+
     (rp?`<button data-wk="replay" title="replay on the map">▶ replay</button>`:'')+
-    `<button data-wk="prev" ${DW.i?'':'disabled'} aria-label="Previous">‹</button><button class="go" data-wk="next" ${DW.i<n-1?'':'disabled'} aria-label="Next">›</button></div>`;
+    `<button data-wk="prev" ${DW.i?'':'disabled'} aria-label="Previous">‹</button><button class="go" data-wk="next" ${DW.i<n-1?'':'disabled'} aria-label="Next">›</button></div></div>`;
   document.getElementById('dname').textContent=w.title||w.name; document.getElementById('dkind').textContent='walkthrough';}
 function wkGo(k){const w=DW.walk; if(!w) return; DW.i=Math.max(0,Math.min(w.steps.length-1,k)); const s=w.steps[DW.i]; wkDraw();
   if(DV.name===s.diagram&&dbody.querySelector('svg')){document.getElementById('dname').textContent=w.title||w.name; wkMark(); return;}
