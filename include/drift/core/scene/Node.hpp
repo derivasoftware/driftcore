@@ -23,6 +23,7 @@ struct Node {
   drift::core::layout::Box full;          ///< its place with every member drawn
   bool lean = false;                      ///< whether it keeps a place when private members are hidden
   drift::core::layout::Box leanBox;       ///< its place with private members hidden
+  std::string language;  ///< the language its entity is written in, as the tool derives it; "" when it has none (DS-1264)
 };
 
 }  // namespace scene

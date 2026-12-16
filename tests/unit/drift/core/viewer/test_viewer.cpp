@@ -40,6 +40,21 @@ TEST(TestSceneDescription, ALinksSequencesAreTheBehavioursTheyAre) {
   EXPECT_NE(sink->result().find("\"links\":[[0,1,\"calls\",1,\"\",[1,0]]]"), std::string::npos) << sink->result();
 }
 
+/// A node's language is the last of its columns, appended, so a reader that decodes by the fields' names reads it or
+/// ignores it; one with none says "" (DS-1264).
+TEST(TestSceneDescription, ANodesLanguageIsItsLastColumn) {
+  const HashIdentities identities;
+  SceneDocument document;
+  document.nodes = {{"a", "unit", "", "a", "class", "+", {}, {}, false, {}, "python"}, {"b", "row", "a", "b", "method", "+", {}, {}, false, {}}};
+  auto sink = SinkFactory::json(false);
+  SceneDescription(document, identities).describe(*sink);
+  const std::string scene = sink->result();
+  EXPECT_NE(scene.find("\"node\":[\"id\",\"kind\",\"parent\",\"label\",\"stereotype\",\"visibility\",\"requirements\",\"full\",\"lean\",\"language\"]"), std::string::npos) << scene;
+  EXPECT_NE(scene.find(",null,\"python\"]"), std::string::npos) << scene;
+  EXPECT_NE(scene.find(",null,\"\"]"), std::string::npos) << scene;
+  EXPECT_NE(scene.find("\"version\":2"), std::string::npos) << scene;
+}
+
 /// The page is the "html" format, titled with its markup escaped.
 TEST(TestViewerPage, ThePageIsTheHtmlFormatTitledEscaped) {
   const HashIdentities identities;

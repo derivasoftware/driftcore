@@ -85,7 +85,9 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   out_sink.field("link");
   texts({"from", "to", "kind", "count", "multiplicity", "behaviours"}, out_sink);
   out_sink.field("node");
-  texts({"id", "kind", "parent", "label", "stereotype", "visibility", "requirements", "full", "lean"}, out_sink);
+  // language is the last column: appended, so a reader that decodes by the names of the fields reads it or ignores
+  // it, and the scene stays version 2 (DS-1264)
+  texts({"id", "kind", "parent", "label", "stereotype", "visibility", "requirements", "full", "lean", "language"}, out_sink);
   out_sink.field("requirement");
   texts({"id", "kind", "title", "status", "text", "parent", "scope", "nodes", "signature", "outcomes", "binds"}, out_sink);
   out_sink.field("rule");
@@ -123,6 +125,7 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
       box(n.leanBox, out_sink);
     else
       out_sink.null();
+    out_sink.value(n.language);
     out_sink.endList();
   }
   out_sink.endList().field("requirements").beginList();
