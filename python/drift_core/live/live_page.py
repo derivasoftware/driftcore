@@ -62,6 +62,7 @@ li button{all:unset;cursor:pointer;font-family:"JetBrains Mono",ui-monospace,mon
 .rq{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10.5px;color:var(--muted)}
 /* the conversation: one line a message, its tone on the left, the composer at the foot */
 #conv{flex:1;overflow:auto}
+.nacts{flex:none;display:flex;gap:4px;padding:4px 10px;border-bottom:1px solid var(--line)} .nacts button{border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:11px;padding:1px 7px;cursor:pointer} .nacts button:hover{color:var(--fg)}
 .msg{display:flex;align-items:baseline;gap:10px;padding:5px 10px 5px 12px;border-bottom:1px solid var(--soft);box-shadow:inset 3px 0 0 var(--c,var(--line))}
 .msg.seen{opacity:.55} .msg .at{flex:none;width:58px;font:11px "JetBrains Mono",ui-monospace,monospace;color:var(--muted)}
 .msg .who{flex:none;width:46px;font:700 10px "JetBrains Mono",ui-monospace,monospace;color:var(--agent)} .msg.you .who{color:var(--sel)}
@@ -109,7 +110,7 @@ li button{all:unset;cursor:pointer;font-family:"JetBrains Mono",ui-monospace,mon
 <div class="grip" id="grip"></div>
 <div class="bar"><select class="psel" id="psel" aria-label="Pane"></select><button class="tab" data-pane="reqs:uc" data-ext="1" style="--c:var(--k-interface,#f0a)"><i></i>use cases<em id="ucn"></em></button><button class="tab" data-pane="reqs:req" data-ext="1" style="--c:var(--ok)"><i></i>requirements<em id="reqsn"></em></button><button class="tab" data-pane="reqs:ver" data-ext="1" style="--c:#7aa7ff"><i></i>verifications<em id="vern"></em></button><button class="tab" data-pane="reqs:cst" data-ext="1" style="--c:var(--warn,#d9a400)"><i></i>constraints<em id="cstn"></em></button><button class="tab" data-pane="reqs:dia" data-ext="1" style="--c:#6fd6c4"><i></i>diagrams<em id="dian"></em></button><button class="tab" data-pane="tours" data-ext="1" style="--c:var(--accent)"><i></i>tours<em id="toursn"></em></button><button class="tab" data-pane="conv" style="--c:var(--agent)"><i></i>conversation<em id="notesn"></em></button><button class="tab" data-pane="rules" style="--c:#c4b5fd"><i></i>rules<em id="rulesn"></em></button><button class="tab" data-pane="find" style="--c:var(--warn)"><i></i>findings<em id="findn"></em></button><button class="tab" data-pane="cov" style="--c:var(--ok)"><i></i>coverage<em id="covn"></em></button>
 <span class="sp"></span><div class="tabs"><button data-f="all" class="on">all</button><button data-f="bad">broken</button><button data-f="sel">selection</button></div><button id="fold" aria-label="Open or fold the tables">▴</button></div>
-<div class="pane conv" data-pane="conv"><div id="conv"></div><div class="compose"><span class="to" id="cto"></span><label for="ctext" style="position:absolute;left:-9999px">Message for the agent</label><input id="ctext" autocomplete="off"><button id="csend">send</button></div></div>
+<div class="pane conv" data-pane="conv"><div class="nacts"><button id="nfold">fold all</button><button id="nopen">open all</button><button id="nseen">all seen</button><button id="nhide">hide seen</button></div><div id="conv"></div><div class="compose"><span class="to" id="cto"></span><label for="ctext" style="position:absolute;left:-9999px">Message for the agent</label><input id="ctext" autocomplete="off"><button id="csend">send</button></div></div>
 <div class="pane" data-pane="rules"><ul class="rules" id="rules"><li class="v">none</li></ul></div>
 <div class="pane" data-pane="find"><ul id="findings"></ul></div>
 <div class="pane" data-pane="cov"><ul id="coverage"></ul></div>
@@ -167,7 +168,10 @@ function fold(ids,act){ann.notes.concat(COMMENTS).filter(n=>ids.includes(n.id)).
 function seen(ids,on){fetch('/seen',{method:'POST',body:JSON.stringify({ids,seen:on})});}
 function notesList(){conv();} function thread(){conv();}
 // one conversation: the agent's notes and the reader's comments, in time, numbered as the map numbers them
-function conv(){setTimeout(()=>{if(SIDE.classList.contains('away')) sendTabs();},0);const on=x=>!!SELID&&(x===SELID||String(x).startsWith(SELID+'::')||String(x).startsWith(SELID+'@'));
+// the notes all at once (REQ-00102-1): fold or open them, mark them seen, hide the seen
+$('nfold').onclick=()=>{fold(ann.notes.map(n=>n.id),'fold');}; $('nopen').onclick=()=>{fold(ann.notes.map(n=>n.id),'open');};
+$('nseen').onclick=()=>seen(ann.notes.filter(n=>!n.seen).map(n=>n.id),true); $('nhide').onclick=()=>{HIDESEEN=!HIDESEEN; keep(); paint(); conv();};
+function conv(){$('nhide').textContent=HIDESEEN?'show seen':'hide seen';setTimeout(()=>{if(SIDE.classList.contains('away')) sendTabs();},0);const on=x=>!!SELID&&(x===SELID||String(x).startsWith(SELID+'::')||String(x).startsWith(SELID+'@'));
   const TC={ok:'var(--ok)',warn:'var(--warn)',bad:'var(--err)',info:'var(--info)',accent:'var(--info)',req:'var(--ok)','set-1':'#8fbcff','set-2':'#ffd166','set-3':'#6fd6c4','set-4':'#ff8552','set-5':'#f9a8d4','set-6':'#c9a8ff'};
   const items=ann.notes.map((n,i)=>({at:n.at||'',who:'agent',text:n.text,id:n.id,seen:n.seen,num:i+1,c:TC[n.tone]||'var(--info)'}))
     .concat(COMMENTS.map(c=>({at:c.at,who:'you',text:c.text,id:c.id,read:c.read,c:'var(--sel)'}))).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0);

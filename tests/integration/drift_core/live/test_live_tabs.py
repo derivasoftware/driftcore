@@ -26,3 +26,12 @@ class TestLiveTabs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_the_conversation_folds_opens_marks_seen_and_hides_the_seen_notes_at_once(self):
+        """REQ-00102-1: the notes all at once, from the conversation's own pane."""
+        page = shell("notes", "/w")
+        pane = page[page.index('data-pane="conv"><'):]
+        for control in ('id="nfold"', 'id="nopen"', 'id="nseen"', 'id="nhide"'):
+            self.assertIn(control, pane[:pane.index('id="conv"')])
+        for wired in ("$('nfold').onclick", "$('nopen').onclick", "$('nseen').onclick", "$('nhide').onclick", "fetch('/seen'"):
+            self.assertIn(wired, page)
