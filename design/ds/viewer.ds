@@ -460,6 +460,7 @@ package driftcore@drift {
       tests:
         tests/integration/viewer/perspectives.test.ts::source is shown until the reader picks another, and the pick is kept
         tests/integration/viewer/perspectives.test.ts::a single workspace is shown as it is laid out
+        tests/integration/viewer/perspectives.test.ts::one workspace with two boxes at the top is one workspace: nothing spreads or merges
         tests/integration/viewer/perspectives.test.ts::in workspaces each root lies apart by 8% of the longer side, at least 240
     }
   }

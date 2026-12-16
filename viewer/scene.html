@@ -137,6 +137,7 @@ body.touring .mini{opacity:1;pointer-events:auto}
 .layers button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;height:20px;padding:0 6px;font:11px "JetBrains Mono",ui-monospace,monospace;color:var(--muted);cursor:pointer;
   background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 16%,transparent) var(--f),transparent var(--f));border-left:2px solid transparent}
 .layers button+button{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.layers .persp{display:flex;border-bottom:1px solid var(--line)} .layers .persp button{flex:1;justify-content:center;border-left:0} .layers .persp button:disabled{opacity:.35;cursor:default} .layers .persp button.on{color:var(--on-sel,#fff);background:var(--accent)}
 .layers button:hover{color:var(--fg)} .layers button.on{color:var(--fg);border-left-color:var(--accent)}
 .layers button.mix i{color:var(--warn)}
 .layers i{font-style:normal;flex:none;width:12px;text-align:center;color:var(--fg);opacity:.8}
@@ -421,7 +422,7 @@ function decode(r){if(r.version!==2) return r;
     walk(b0,behaviours[b0].subject,1); return steps;};
   const tours=r.tours.map(col('tour')).map(t=>{const b=behaviours[t.behaviour]; const o={id:b.id,subject:b.subject,scenario:b.scenario,group:t.group};
     Object.defineProperty(o,'steps',{get(){return this._s||(this._s=expand(t.behaviour,12));}}); return o;});
-  return {nodes,world:r.world,lean_world:r.lean_world,titles:r.titles,tours,
+  return {nodes,world:r.world,lean_world:r.lean_world,titles:r.titles,tours,specs:(r.specs||[]).map(id).filter(Boolean),
     links:r.links.map(col('link')).map(l=>({from:id(l.from),to:id(l.to),kind:l.kind,count:l.count,multiplicity:l.multiplicity,sequences:l.behaviours.map(b=>behaviours[b]?behaviours[b].id:'')})),
     diagrams:r.diagrams.map(col('diagram')).map(d=>({name:d.name,kind:d.kind,nodes:d.nodes.map(id)})),
     ...trace(r,col,id),
@@ -436,6 +437,67 @@ function trace(r,col,id){if(!r.requirements) return {requirements:[],verificatio
 // ---- the scene, decoded: end ----
 const FOCUS=/*FOCUS*/;  // the identities a diagram shows: the page opens framed on them
 /* ---------- the scene, as the viewer reads it ---------- */
+// ---- the high level's perspectives (DS-952): several workspaces read together (DS-947), each apart or by its source ----
+// the perspective shown: the reader's pick, source until one is made; deploy is offered, not taken; one workspace as laid out
+function hldOf(stored,specs){return specs<2?'workspaces':stored==='workspaces'?'workspaces':'source';}
+// each workspace's root lies apart from the others, by 8% of the map's longer side and at least 240, as the layout set
+// them: side by side or one under the other; a box at the top of one workspace is not a workspace (REQ-01724-1)
+function apartRoots(scene){const ns=scene.nodes, byId={}; ns.forEach(s=>byId[s.id]=s); const roots=(scene.specs||[]).map(i=>byId[i]).filter(Boolean); if(roots.length<2) return;
+  const rootOf=s=>{while(s.parent&&byId[s.parent]) s=byId[s.parent]; return s.id;};
+  const order=w=>roots.slice().sort((a,b)=>a[w][0]-b[w][0]||a[w][1]-b[w][1]).map(r=>r.id);
+  ['full','lean'].forEach(w=>{const ws=w==='full'?'world':'lean_world'; if(!scene[ws]) return; const W0=scene[ws][2], H0=scene[ws][3], G=Math.max(240,.08*Math.max(W0,H0));
+    const wide=W0>=H0, k=new Map(order(w).map((id,i)=>[id,i]));
+    ns.forEach(s=>{if(!s[w]) return; const i=k.get(rootOf(s))||0; if(wide) s[w][0]+=i*G; else s[w][1]+=i*G;});
+    if(wide) scene[ws][2]+=(roots.length-1)*G; else scene[ws][3]+=(roots.length-1)*G;});}
+// the code by its source: a namespace at the top of two workspaces or more is one box, each workspace's part kept
+// together inside it (the parts returned, to be outlined); one of a single workspace stays its own; the roots give way
+// and a relation to a box merged follows it into the box that holds it; a box per language above, when the scene gives
+// languages; a box too small to say anything grows, its inside with it
+function bySource(scene){const ns=scene.nodes, byId={}; ns.forEach(x=>byId[x.id]=x); const areas=[];
+  const roots=(scene.specs||[]).map(i=>byId[i]).filter(Boolean); if(roots.length<2) return areas; const isRoot=new Set(roots.map(r=>r.id));
+  const rootOf=x=>{while(x.parent&&byId[x.parent]) x=byId[x.parent]; return x;};
+  const kids={}; ns.forEach(x=>{if(x.parent)(kids[x.parent]=kids[x.parent]||[]).push(x);});
+  const groups=new Map(); ns.filter(x=>isRoot.has(x.parent)).sort((a,b)=>a.full[0]-b.full[0]).forEach(x=>{(groups.get(x.label)||groups.set(x.label,[]).get(x.label)).push(x);});
+  const shift=(x,w,dx,dy)=>{if(x[w]){x[w][0]+=dx; x[w][1]+=dy;} (kids[x.id]||[]).forEach(k=>shift(k,w,dx,dy));};
+  const REMAP={}, gone=new Set(isRoot), made=[];
+  groups.forEach((ms,label)=>{if(ms.length<2){ms[0].parent=''; return;}
+    const g={id:'code:'+label,kind:'package',parent:'',label,stereotype:'namespace',visibility:'+',requirements:[],full:[0,0,0,0],lean:[0,0,0,0],members:ms};
+    ms.forEach(m=>{gone.add(m.id); REMAP[m.id]=g.id; (kids[m.id]||[]).forEach(k=>k.parent=g.id);}); made.push(g);});
+  const tops=[...made,...[...groups.values()].filter(ms=>ms.length<2).map(ms=>ms[0])];
+  // above the namespaces, the languages the scene gives: one box each, its namespaces packed inside; none given, none drawn
+  const langOf=x=>{for(let y=x;y;y=byId[y.parent]) if(y.language) return y.language; return '';};
+  const LNAME={cpp:'C++',python:'Python',javascript:'JavaScript',js:'JavaScript',c:'C',rust:'Rust',typescript:'TypeScript'};
+  const byLang=new Map(); tops.forEach(t=>{const l=langOf(t.members?t.members[0]:t); (byLang.get(l)||byLang.set(l,[]).get(l)).push(t);});
+  const langs=[...byLang.keys()].some(Boolean)?[...byLang.keys()].map(l=>({id:'lang:'+(l||'?'),kind:'package',parent:'',label:LNAME[l]||l||'?',stereotype:'language',visibility:'+',requirements:[],full:[0,0,0,0],lean:[0,0,0,0],key:l})):[];
+  langs.forEach(L=>byLang.get(L.key).forEach(t=>t.parent=L.id)); made.unshift(...langs);
+  // a box too small to say anything (only artefacts, as the grammar, or a few modules) is drawn bigger, its inside with
+  // it, towards 70% of the biggest; one with nothing drawn inside gets the room of a card, so it says what it holds
+  const grow=(x,w,o,k)=>{if(x[w]){x[w]=[o[0]+(x[w][0]-o[0])*k,o[1]+(x[w][1]-o[1])*k,x[w][2]*k,x[w][3]*k];} (kids[x.id]||[]).forEach(c=>grow(c,w,o,k));};
+  ['full','lean'].forEach(w=>{const ts=tops.filter(t=>!t.members&&t[w]); if(!ts.length) return; const bw=Math.max(...ts.map(t=>t[w][2])), bh=Math.max(...ts.map(t=>t[w][3]));
+    ts.forEach(t=>{if(!(kids[t.id]||[]).length){t[w][2]=Math.max(t[w][2],.5*bw); t[w][3]=Math.max(t[w][3],.5*bh); return;}
+      const k=Math.min(24,Math.max(1,Math.min(.7*bw/t[w][2],.7*bh/t[w][3]))); if(k>1) grow(t,w,t[w].slice(0,2),k);});});
+  ['full','lean'].forEach(w=>{const ws=w==='full'?'world':'lean_world'; if(!scene[ws]) return; const PX=60, PY=90, IN=160, G=320;
+    // a box's size, its members laid side by side inside it
+    const size=t=>{if(!t.members) return [t[w][2],t[w][3]]; let x=PX, h=0; t.members.forEach((m,i)=>{x+=(i?IN:0)+m[w][2]; h=Math.max(h,m[w][3]);}); return [x+PX,PY+h+PX];};
+    const place=(t,X,Y,[tw,th])=>{if(t.members){t[w]=[X,Y,tw,th]; let x=X+PX; t.members.forEach((m,j)=>{x+=j?IN:0; const r=m[w].slice(); shift(m,w,x-r[0],Y+PY-r[1]);
+          if(w==='full') areas.push({spec:rootOf(m).label,id:m.id,group:t.id,kids:(kids[m.id]||[]).map(k=>k.id)}); x+=m[w][2];});}
+      else shift(t,w,X-t[w][0],Y-t[w][1]);};
+    // shelves: a row as wide as the area asks, never narrower than its widest
+    const shelf=(ts,sz,ox,oy)=>{const area=sz.reduce((a,[x,y])=>a+x*y,0), rowW=Math.max(Math.sqrt(area)*1.4,...sz.map(z=>z[0])); let X=0,Y=0,rowH=0,maxX=0;
+      ts.forEach((t,i)=>{const [tw,th]=sz[i]; if(X>0&&X+tw>rowW){X=0; Y+=rowH+G; rowH=0;} place(t,ox+X,oy+Y,sz[i]); X+=tw+G; rowH=Math.max(rowH,th); maxX=Math.max(maxX,X-G);});
+      return [maxX,Y+rowH];};
+    if(!langs.length){const [iw,ih]=shelf(tops,tops.map(size),0,0); scene[ws]=[0,0,iw,ih]; return;}
+    let LX=0, LH=0; langs.forEach(L=>{const ts=byLang.get(L.key), sz=ts.map(size); const [iw,ih]=shelf(ts,sz,LX+PX,PY); L[w]=[LX,0,iw+2*PX,ih+PY+PX]; LX+=iw+2*PX+G; LH=Math.max(LH,ih+PY+PX);});
+    scene[ws]=[0,0,Math.max(0,LX-G),LH];});
+  scene.nodes=[...made.map(({members,key,...g})=>g),...ns.filter(x=>!gone.has(x.id))];
+  const re=i=>REMAP[i]||i; scene.links=(scene.links||[]).map(l=>({...l,from:re(l.from),to:re(l.to)})).filter(l=>l.from!==l.to&&!isRoot.has(l.from)&&!isRoot.has(l.to));
+  (scene.diagrams||[]).forEach(d=>{d.nodes=d.nodes.map(re);});
+  return areas;}
+// ---- the high level's perspectives: end ----
+const SPECS=SCENE.specs||[];
+const HLD=hldOf((()=>{try{return localStorage.getItem('ds-viewer-hld');}catch(e){return null;}})(),SPECS.length);
+if(HLD==='workspaces') apartRoots(SCENE);
+const REPOAREAS=HLD==='source'?bySource(SCENE):[];
 const N={}, ORDER=[], KIDS={};
 SCENE.nodes.forEach(s=>{const [x,y,w,h]=s.full; const n={id:s.id,kind:s.kind==='interface'?'iface':s.kind,parent:s.parent||null,x,y,w,h,label:s.label,st:s.stereotype,vis:s.visibility,reqs:s.requirements,lean:s.lean,full:s.full,op:s.stereotype==='operation'};
   N[n.id]=n; ORDER.push(n.id); (KIDS[n.parent]=KIDS[n.parent]||[]).push(n.id);});
@@ -544,6 +606,7 @@ function drawLayers(){const el=document.getElementById('layers'); if(!el) return
   const rows=[row('auto','◎','auto',1)];
   BYD.forEach((ids,d)=>rows.push(row('d'+d,d,names(ids),frac(ids))));
   rows.push(row('class','C','classes',frac(us))); rows.push(row('member','M','members',ABS==='member'?1:0));
+  if(SPECS.length>1) rows.unshift(`<div class="persp">${['workspaces','source','deploy'].map(p=>`<button data-hld="${p}" class="${HLD===p?'on':''}" ${p==='deploy'?'disabled':''}>${p}</button>`).join('')}</div>`);
   el.innerHTML=rows.join(''); const cs=getComputedStyle(mini); el.style.left=cs.left; el.style.width=mini.offsetWidth+'px'; el.style.bottom=(parseFloat(cs.bottom)+mini.offsetHeight)+'px';}
 addEventListener('resize',()=>{try{drawLayers();}catch(e){}});
 function setAbs(l){ABS=l; UOPEN.clear(); USHUT.clear(); if(!DM()){OPENED.clear(); SHUT.clear();} try{localStorage.setItem('ds-viewer-level',l);}catch(e){} computeClosed(); try{if(T.id){const cur=steps[T.idx]; buildSteps(); if(T.idx>=0) go(Math.max(0,steps.findIndex(x=>(x.orig||x)===(cur&&(cur.orig||cur)))));}}catch(e){} const b=document.getElementById('abs'); if(b){b.textContent=absName(l); b.setAttribute('aria-pressed',String(l!=='auto'));} loop();}
@@ -586,7 +649,9 @@ function btnBox(x,y,w,h,c,hot,r){ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h);
 const PORTC=new Map();
 function portsOf(id){let p=PORTC.get(id); if(p) return p; const inside=x=>x===id||anc(x).includes(id);
   const ifaceOf=x=>{let n=N[x]; while(n&&n.kind!=='iface') n=N[n.parent]; return n?n.id:null;};
-  const prov=ORDER.filter(i=>N[i].kind==='iface'&&!N[i].hidden&&inside(i));
+  // the doors someone outside asks for come first: a card shows only so many, and a wire must find its door (DS-952)
+  const asked=new Set(); LINKS.forEach(l=>{if(l.kind!=='consumes'&&l.kind!=='uses'&&l.kind!=='calls'||inside(l.from)) return; const f=ifaceOf(l.to); if(f&&inside(f)) asked.add(f);});
+  const prov=askedFirst(ORDER.filter(i=>N[i].kind==='iface'&&!N[i].hidden&&inside(i)),asked);
   const req=new Map(); LINKS.forEach(l=>{if(l.kind!=='consumes'&&l.kind!=='uses'&&l.kind!=='calls') return; if(!inside(l.from)) return; const f=ifaceOf(l.to); if(!f||inside(f)) return; req.set(f,(req.get(f)||0)+l.count);});
   p={prov,req:[...req.entries()].sort((a,c)=>c[1]-a[1]).map(([i])=>i)}; PORTC.set(id,p); return p;}
 const TRC=new Map();
@@ -622,7 +687,7 @@ function regionSummary(n,b){const g=regStat(n.id), u=cardUnit(n)*cam.s; ctx.save
     let i=0; for(const x of pt.prov){if(!port(x,'prov')) break; i++;} if(i<pt.prov.length&&py<=room+u){ctx.fillStyle=K.muted; ctx.textAlign='right'; ctx.fillText('+'+(pt.prov.length-i),ex-u*1.1,py); ctx.textAlign='left'; py+=u*1.35;}
     if(pt.req.length) py+=u*.5; let j=0; for(const x of pt.req){if(!port(x,'req')) break; j++;} if(j<pt.req.length&&py<=room+u){ctx.fillStyle=K.muted; ctx.textAlign='right'; ctx.fillText('+'+(pt.req.length-j),ex-u*1.1,py); ctx.textAlign='left';}}
   // header: the kind and the name, and a red count when something in it breaks a rule
-  const hp=u*1.7, kc=n.kind==='package'?'PKG':'MOD'; ctx.font=`700 ${u*.75}px ${K.mono}`; const kw=ctx.measureText(kc).width+u*.8;
+  const hp=u*1.7, kc=n.st==='language'?'LANG':n.st==='namespace'?'NS':n.kind==='package'?'PKG':'MOD'; ctx.font=`700 ${u*.75}px ${K.mono}`; const kw=ctx.measureText(kc).width+u*.8;
   ctx.fillStyle=K.mod; ctx.fillRect(X,y+hp/2-u*.6,kw,u*1.2); ctx.strokeStyle=K.muted; ctx.lineWidth=Math.max(1,u*.06); ctx.strokeRect(X,y+hp/2-u*.6,kw,u*1.2); ctx.fillStyle=K.muted; ctx.fillText(kc,X+u*.4,y+hp/2+u*.05);
   ctx.font=`700 ${hp*.78}px ${K.mono}`; ctx.fillStyle=K.fg; ctx.fillText(chainName(n.id),X+kw+u*.6,y+hp/2+u*.05);
   if(bad){const t='✗ '+bad; ctx.font=`700 ${u*.8}px ${K.mono}`; const w=ctx.measureText(t).width+u*.8; ctx.fillStyle=K.bad; ctx.fillRect(R-w,y+hp/2-u*.65,w,u*1.3); ctx.fillStyle=K.bg; ctx.fillText(t,R-w+u*.4,y+hp/2+u*.05);}
@@ -653,13 +718,40 @@ function regionSummary(n,b){const g=regStat(n.id), u=cardUnit(n)*cam.s; ctx.save
     own.forEach((o,i)=>{const cx=X+(i%cols)*cw, cy=y+Math.floor(i/cols)*rh; if(cy+rh/2>bottom) return; CARDHIT.push({x:cx,y:cy-rh/2,w:cw-u*.4,h:rh,act:'cls',arg:o.id,block:n.id}); ctx.fillStyle=K.kc[o.st]||K.muted; ctx.fillRect(cx,cy-u*.3,u*.6,u*.6);
       ctx.fillStyle=hasReq(o.id)?K.fg:K.warn; ctx.globalAlpha=.88; ctx.font=`${o.st==='abstract'?'italic ':''}600 ${u*.78}px ${K.mono}`; ctx.fillText(o.label,cx+u*.95,cy+u*.04); ctx.globalAlpha=1;});}
   ctx.restore();}
+// ---- doors and wires (DS-952): a card's doors, those asked for from outside first; a wire round the closed cards ----
+function askedFirst(prov,asked){return prov.map((i,k)=>[i,k]).sort((a,b)=>(asked.has(b[0])-asked.has(a[0]))||a[1]-b[1]).map(x=>x[0]);}
+// how many of the cards a path of straight segments crosses
+function crossings(q,obst){let n=0; for(let i=1;i<q.length;i++){const [x1,y1]=q[i-1],[x2,y2]=q[i], a={x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.abs(x2-x1),h:Math.abs(y2-y1)};
+    obst.forEach(r=>{const ix=Math.min(a.x+a.w,r.x+r.w-2)-Math.max(a.x,r.x+2), iy=Math.min(a.y+a.h,r.y+r.h-2)-Math.max(a.y,r.y+2); if(ix>=0&&iy>=0) n++;});} return n;}
+// a wire from S out to lx, then to E: straight if the way is free, else also over the top or under the bottom of the cards
+// in its way, its last leg in the gap before the card it reaches; the way crossing fewest cards, the shortest among equals
+function wirePath(S,E,lx,step,wi,obst){const wall=Math.min(lx,...obst.filter(r=>r.x>=E[0]-2).map(r=>r.x)), gx=E[0]+Math.min(step*(1.2+wi*.5),(wall-E[0])*(.3+.2*(wi%3)));
+  const pts=[[S,[lx,S[1]],[lx,E[1]],E]], inX=obst.filter(r=>r.x<lx&&r.x+r.w>gx);
+  if(inX.length){const top=Math.min(...inX.map(r=>r.y))-step*(1+wi*.5), bot=Math.max(...inX.map(r=>r.y+r.h))+step*(1+wi*.5);
+    pts.push([S,[lx,S[1]],[lx,top],[gx,top],[gx,E[1]],E],[S,[lx,S[1]],[lx,bot],[gx,bot],[gx,E[1]],E]);}
+  const len=q=>q.reduce((a,c,i)=>i?a+Math.abs(c[0]-q[i-1][0])+Math.abs(c[1]-q[i-1][1]):0,0);
+  return pts.map(q=>[q,crossings(q,obst),len(q)]).sort((a,b)=>a[1]-b[1]||a[2]-b[2])[0][0];}
+// ---- doors and wires: end ----
 function drawWires(){if(!DM()||!REL_ON.ports) return; const col=K.kc.interface; let WI=0; ctx.save(); ctx.lineCap='round';
+  const OBST=[...CLOSED].filter(i=>N[i]&&!N[i].hidden&&!INSIDE.has(i)).map(i=>scr(N[i])).filter(onScreen);   // the closed cards on screen
   PORTHIT.filter(p=>p.kind==='req').forEach(p=>{let tx,ty,side=1; const q=PORTHIT.find(o=>o.kind==='prov'&&o.id===p.id);
     if(q){tx=q.cx; ty=q.cy;} else {const a=anchorOf(p.id); if(!a||INSIDE.has(a.id)) return; const b=scr(a); tx=b.x+b.w; ty=b.y+Math.min(b.h/2,18);}
     const lw=Math.max(2,p.u*.22), dx=Math.max(40,Math.abs(ty-p.cy)*.35+30);
     const hot=SEL&&(SEL===p.block||(q&&SEL===q.block)||SEL===p.id); ctx.globalAlpha=SEL&&!hot?.25:.9; ctx.strokeStyle=col; ctx.lineWidth=hot?lw*1.6:lw;
-    const lx=Math.max(p.cx,tx)+dx*.6+WI*Math.max(lw*3,p.u*1.4); WI++; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(p.cx+p.u*.4,p.cy); ctx.lineTo(lx,p.cy); ctx.lineTo(lx,ty); ctx.lineTo(tx+p.u*.4,ty); ctx.stroke();
+    const step=Math.max(lw*3,p.u*1.4), lx=Math.max(p.cx,tx)+dx*.6+WI*step; WI++; ctx.lineJoin='round';
+    // around the cards, never over them (Owner, DS-952)
+    const path=wirePath([p.cx+p.u*.4,p.cy],[tx+p.u*.4,ty],lx,step,WI,OBST);
+    ctx.beginPath(); path.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke();
     ctx.fillStyle=col; ctx.beginPath(); ctx.arc(tx+p.u*.4,ty,lw*1.3,0,7); ctx.fill();});
+  ctx.restore();}
+// each workspace's part of a shared namespace, outlined and named (DS-952)
+function drawRepoAreas(){if(!REPOAREAS.length) return; ctx.save(); const u=Math.max(9,Math.min(15,13*cam.s*6));
+  REPOAREAS.forEach(a=>{if(closedOf(a.group)) return;   // a closed box shows its count, not its parts
+    const ks=a.kids.map(k=>N[k]).filter(n=>n&&!n.hidden); if(!ks.length) return;   // where its parts are now, whatever the layout did with them
+    const x0=Math.min(...ks.map(n=>n.x)), y0=Math.min(...ks.map(n=>n.y)), r=[x0,y0,Math.max(...ks.map(n=>n.x+n.w))-x0,Math.max(...ks.map(n=>n.y+n.h))-y0]; const x=sx(r[0]-24), y=sy(r[1]-24), w=(r[2]+48)*cam.s, h=(r[3]+48)*cam.s; if(w<30) return;
+    ctx.setLineDash([6,4]); ctx.lineWidth=1.4; ctx.strokeStyle=K.accent; ctx.globalAlpha=.75; ctx.strokeRect(x,y,w,h); ctx.setLineDash([]);
+    ctx.font=`600 ${u}px ${K.mono}`; const t=a.spec, tw=ctx.measureText(t).width+12; ctx.globalAlpha=1; ctx.fillStyle=K.bg; ctx.fillRect(x+w-tw-10,y-u*.7,tw,u*1.4);   // on the right: the box's own name keeps the left
+    ctx.fillStyle=K.accent; ctx.textBaseline='middle'; ctx.fillText(t,x+w-tw-4,y);});
   ctx.restore();}
 function rr(x,y,w,h,r){ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2))); else ctx.rect(x,y,w,h);}
 function text(t,x,y,px,color,weight=''){ctx.font=`${weight} ${px}px ${K.mono}`; ctx.fillStyle=color; ctx.fillText(t,x,y);}
@@ -726,6 +818,7 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
   ORDER.forEach(id=>{const n=N[id]; if(!mapNamed(id)) return; const b=scr(n); if(onScreen(b)){const card=CLOSED.has(id); if(!card||cardUnit(n)*cam.s<5) mapLabel(n,b); if(card) regionSummary(n,b);}});
   drawLinks();
   drawWires();
+  drawRepoAreas();
   drawPills();
   drawTour();
   drawMini(); crumbs(); try{mwPlace();}catch(e){}
@@ -1664,7 +1757,7 @@ function isolate(ids){
   try{computeClosed();}catch(e){} if(ISO.size) frameIds([...ISO]); loop(); return [...ISO];}
 function toggleIso(){if(!SEL&&REQSEL&&REQSEL.ids&&REQSEL.ids.length){const want=[...new Set(REQSEL.ids.map(unitOf).filter(i=>N[i]))]; const same=want.length===ISO.size&&want.every(i=>ISO.has(i)); return isolate(same?[]:want);}
   const id=SEL?unitOf(SEL):null; if(!id) return isolate([]); const next=new Set(ISO); if(next.has(id)) next.delete(id); else next.add(id); return isolate([...next]);}
-document.getElementById('layers').addEventListener('click',e=>{const b=e.target.closest('[data-l]'); if(!b) return; OPENED.clear(); SHUT.clear(); setAbs(b.dataset.l); if(touringNow()&&b.dataset.l!=='auto'){T.level=b.dataset.l; fillTlvl();}}); setTimeout(()=>setAbs(ABS),0);
+document.getElementById('layers').addEventListener('click',e=>{const h=e.target.closest('[data-hld]'); if(h){try{localStorage.setItem('ds-viewer-hld',h.dataset.hld);}catch(x){} location.reload(); return;} const b=e.target.closest('[data-l]'); if(!b) return; OPENED.clear(); SHUT.clear(); setAbs(b.dataset.l); if(touringNow()&&b.dataset.l!=='auto'){T.level=b.dataset.l; fillTlvl();}}); setTimeout(()=>setAbs(ABS),0);
 // back: every step that changes what is looked at (a selection, a level, a block opened, a drawing, a tour, isolating) is kept, and ← returns to the one before
 const NAV=[]; let NAVR=false, navBusy=true; setTimeout(()=>{navBusy=false;},1500); const backBtn=document.getElementById('back');
 const navSnap=()=>({cam:{x:cam.x,y:cam.y,s:cam.s},abs:ABS,opened:[...OPENED],shut:[...SHUT],uopen:[...UOPEN],ushut:[...USHUT],sel:SEL,draw:DV.name,walk:DW.walk?[DW.walk.name,DW.i]:null,req:REQSEL&&REQSEL.kind==='req'?REQSEL.id:null});
