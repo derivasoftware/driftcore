@@ -6,13 +6,16 @@ const WALKS=walkDecode(await unpack(PACKED));
 const DRAWN=await (async()=>{try{return JSON.parse(await new Response(new Blob([Uint8Array.from(atob(DRAWINGS),c=>c.charCodeAt(0))]).stream()
   .pipeThrough(new DecompressionStream('deflate'))).text());}catch(e){return {};}})();
 if(WALKS.length){
-const wkPlayer=walkPlayer({replays:s=>!!TBY[s.behaviour], replay:s=>playAt(s.behaviour,0)});
-wkPlayer.set(WALKS, DRAWN, (SCENE.diagrams||[]).map(d=>({name:d.name, kind:d.kind})));
-// the mode's button, beside tours and requirements
-const wkBtn=document.createElement('button'); wkBtn.id='walks'; wkBtn.textContent='walkthroughs'; wkBtn.title='a guided walk through the design, diagram by diagram';
+// a walkthrough plays in the viewer's own diagram view (scene.html, wkOpen); the drawings ride in the page, so it plays
+// without a server too
+DRAWNMAP=DRAWN; WALKS_=WALKS;
+WALKLIST=WALKS.map(w=>({name:w.name,title:w.title||w.name,steps:w.steps.length,nodes:[...new Set(w.steps.flatMap(x=>[x.focus,x.highlight,x.at].flat().filter(Boolean)))]})); try{drawPtabs(); tellPanel();}catch(e){}
+WALKOPEN=(name,k)=>wkOpen(name,k||0);
+// the mode's button, beside tours and requirements: the list, walkthroughs first
+const wkBtn=document.createElement('button'); wkBtn.id='walks'; wkBtn.textContent='walkthroughs';
 const reqBtn=document.getElementById('reqs'); if(reqBtn) reqBtn.after(wkBtn); else document.body.appendChild(wkBtn);
-wkBtn.onclick=()=>wkPlayer.open(0,0);
+wkBtn.onclick=()=>WALKS.length===1?wkOpen(WALKS[0].name,0):openReqs('dia');
 // a page opened on a walkthrough plays it: ds render <ws> WALK_X -f html, or ?walk=WALK_X&step=N
 const wkQ=new URLSearchParams(location.search), wkName=wkQ.get('walk')||(FOCUS.length===1&&WALKS.find(w=>'diagram:'+w.name===FOCUS[0])?FOCUS[0].slice(8):'');
-const wkK=WALKS.findIndex(w=>w.name===wkName); if(wkK>=0) wkPlayer.open(wkK,Math.max(0,(+wkQ.get('step')||1)-1));
+if(wkName) wkOpen(wkName,Math.max(0,(+wkQ.get('step')||1)-1));
 }

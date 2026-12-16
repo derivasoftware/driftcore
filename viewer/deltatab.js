@@ -13,7 +13,7 @@ const DT_KINDS=['added','changed','renamed','revised','merged','moved','removed'
 const DT_COL={added:'add',changed:'chg',renamed:'ren',revised:'rev',merged:'spl',moved:'mov',removed:'rem'};
 const dtTotal=c=>DT_KINDS.reduce((n,k)=>n+((c||{})[k]||0),0);
 // a version by its merge request when it names one, and by its revision
-const dtNamed=e=>(e.mr?'!'+e.mr+' ':'')+String(e.revision).slice(0,9);
+const dtNamed=e=>e.session?e.title:(e.mr?'!'+e.mr+' ':'')+String(e.revision).slice(0,9);
 // how a version that read was read, when the tool read it without a construct its language has retired (DS-1154): the
 // tool says what ("without extern (DS-18)"); "" for a version read as written or one that does not read
 const dtRead=e=>e&&e.step>=0&&e.read?'read '+e.read:'';
@@ -174,7 +174,8 @@ function chart(){
   const sv=$d('dtsv'), es=IDX.entries, W0=sv.clientWidth||1200, H0=sv.clientHeight||132, laid=dtBars(es,W0,H0); BW=laid.bw;
   const ns='http://www.w3.org/2000/svg', mk=(t,a)=>{const e=document.createElementNS(ns,t); for(const [k,v] of Object.entries(a)) e.setAttribute(k,v); return e;};
   sv.textContent=''; sv.setAttribute('viewBox',`0 0 ${W0} ${H0}`);
-  es.forEach((e,i)=>{const g=mk('g',{class:'bar'}), b=laid.bars[i], x=b.x; g.append(mk('rect',{class:'hit',x,y:0,width:BW,height:H0,fill:'transparent'}));
+  es.forEach((e,i)=>{const g=mk('g',{class:'bar'+(e.session?' session':'')}), b=laid.bars[i], x=b.x; g.append(mk('rect',{class:'hit',x,y:0,width:BW,height:H0,fill:'transparent'}));
+    if(e.session) g.append(mk('rect',{x:x+.5,y:4,width:Math.max(1,BW-1),height:H0-8,fill:'none',stroke:'var(--muted)','stroke-dasharray':'3 3'}));
     if(b.gap) g.append(mk('rect',{class:'gap',x:x+1,y:12,width:Math.max(1,BW-2),height:H0-20}));
     if(b.flat) g.append(mk('rect',{x:x+.5,y:H0-8,width:Math.max(1,BW-1),height:2,fill:'var(--line)'}));
     for(const r of b.rects) g.append(mk('rect',{x:x+.5,y:r.y,width:Math.max(1,BW-1),height:r.h,fill:`var(--d-${DT_COL[r.kind]})`}));

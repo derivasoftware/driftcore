@@ -12,10 +12,11 @@ const page = readFileSync(join(ROOT, 'viewer', 'scene.html'), 'utf8');
 const from = page.indexOf('// ---- relations at rest, decided (');
 const to = page.indexOf('// ---- relations at rest, decided: end ----');
 assert.ok(from >= 0 && to > from, 'the viewer marks the part that decides the relations at rest');
-const decided = new Function(`${page.slice(from, to)}\nreturn { REL_KINDS, relationsOn, restKindOf };`)() as {
+const decided = new Function(`${page.slice(from, to)}\nreturn { REL_KINDS, relationsOn, restKindOf, linkWanted };`)() as {
   REL_KINDS: string[];
   relationsOn: (saved: string | null) => Record<string, boolean>;
   restKindOf: (kind: string, perspective: string, inOneBox: boolean) => string;
+  linkWanted: (touched: boolean, lit: boolean, ownOn: boolean, restOn: boolean) => boolean;
 };
 const on = (saved: string | null): string[] => Object.entries(decided.relationsOn(saved)).filter(([, v]) => v).map(([k]) => k);
 
@@ -47,5 +48,18 @@ describe('the relations the map draws at rest', () => {
     assert.equal(decided.restKindOf('owns', 'structure', true), 'owns');
     assert.equal(decided.restKindOf('calls', 'behaviour', false), 'calls');
     assert.equal(decided.restKindOf('breaks', 'logic', false), 'breaks');
+  });
+});
+
+describe('the relations a selection lights (DS-1162)', () => {
+  test('a kind the reader turned off stays off on what the selection touches', () => {
+    assert.equal(decided.linkWanted(true, true, false, true), false, 'uses off: a selected module shows no uses arrows');
+    assert.equal(decided.linkWanted(true, true, true, false), true, 'uses on: they light though uses is off at rest elsewhere');
+    assert.equal(decided.linkWanted(true, false, true, true), false, 'what the perspective does not draw stays undrawn');
+  });
+
+  test('what the selection does not touch follows the kinds at rest', () => {
+    assert.equal(decided.linkWanted(false, true, true, false), false);
+    assert.equal(decided.linkWanted(false, false, false, true), true);
   });
 });

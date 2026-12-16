@@ -57,6 +57,12 @@ function dlHead(){if(!DL){dlHeadEl.hidden=true; return;} const a=DL.after||{}, b
   dlHeadEl.innerHTML=`<span class="t"><b>${esc(what)}</b> <span class="s">${who}${since}</span></span>${dlChips(a.counts)}`;
   dlHeadEl.hidden=false; dlPlace();}
 
+// ---- what a closed block shows of a change (DS-1162) ----
+// a block the reader's level keeps closed shows what changed inside it: framed in its own mark's colour, else in the
+// first of what changed inside by DL_ORDER, with a count of each; a block nothing touched shows nothing
+function dlBlock(inside,own){const parts=DL_ORDER.filter(k=>inside&&inside[k]); if(!parts.length&&!own) return null;
+  return {mark:own?own.mark:parts[0],parts:parts.map(k=>[k,inside[k]])};}
+// ---- what a closed block shows of a change: end ----
 // ---- on the canvas: marked boxes and rows tinted, a box too small to read says what changed inside, ghosts ----
 function dlDraw(){DLHIT=[]; if(!DL) return; ctx.save();
   ORDER.forEach(id=>{const n=N[id]; if(!n||n.hidden||!visible(n)) return; if(n.kind==='row'&&!visible(N[n.parent])) return;
@@ -65,10 +71,17 @@ function dlDraw(){DLHIT=[]; if(!DL) return; ctx.save();
         ctx.fillStyle=col; ctx.fillRect(b.x,b.y,3,b.h);}
       else {rr(b.x-3,b.y-3,b.w+6,b.h+6,8); ctx.globalAlpha=.1; ctx.fillStyle=col; ctx.fill(); ctx.globalAlpha=1; ctx.strokeStyle=col; ctx.lineWidth=2.4;
         if(m.proposed) ctx.setLineDash([6,4]); ctx.stroke(); ctx.setLineDash([]);}}
-    const inside=DLIN.get(id); if(inside&&n.kind!=='row'&&b.w>=70&&b.w<240){const parts=DL_ORDER.filter(k=>inside[k]);
+    const inside=DLIN.get(id); if(inside&&n.kind!=='row'&&b.w>=70&&b.w<240&&!(typeof CLOSED!=='undefined'&&CLOSED.has(id))){const parts=DL_ORDER.filter(k=>inside[k]);
       ctx.font=`600 10.5px ${K.mono}`; let x=b.x+b.w-6; const y=b.y+5;
       parts.slice().reverse().forEach(k=>{const t=DL_SIGN[k]+inside[k], w=ctx.measureText(t).width+10; x-=w+3; if(x<b.x+4) return;
         rr(x,y,w,16,8); ctx.fillStyle=dlCol(k); ctx.fill(); text(t,x+5,y+12,10.5,K.panel,'600');});}});
+  // a closed block (the viewer's levels) holds what changed inside it: its frame in the change's colour and its counts, sized to the block
+  if(typeof CLOSED!=='undefined') CLOSED.forEach(id=>{const n=N[id]; if(!n||INSIDE.has(id)) return; const k=dlBlock(DLIN.get(id),dlMarkOf(id)); if(!k) return; const b=scr(n); if(!onScreen(b)||b.w<12) return;
+    const inside=DLIN.get(id)||{}, parts=k.parts.map(x=>x[0]), col=dlCol(k.mark); ctx.strokeStyle=col; ctx.lineWidth=Math.max(2,Math.min(5,b.w*.006)); ctx.globalAlpha=.95;
+    ctx.strokeRect(b.x-2,b.y-2,b.w+4,b.h+4); ctx.globalAlpha=.07; ctx.fillStyle=col; ctx.fillRect(b.x,b.y,b.w,b.h); ctx.globalAlpha=1;
+    const px=Math.max(10,Math.min(26,b.w*.04)); if(b.w<px*4) return; ctx.font=`700 ${px}px ${K.mono}`; let x=b.x+b.w-px*.4; const y=b.y+px*.4, h=px*1.5;
+    parts.slice().reverse().forEach(k=>{const t=DL_SIGN[k]+inside[k], w=ctx.measureText(t).width+px*.9; x-=w+px*.25; if(x<b.x+4) return;
+      ctx.fillStyle=dlCol(k); ctx.fillRect(x,y,w,h); ctx.fillStyle=K.panel; ctx.textBaseline='middle'; ctx.fillText(t,x+px*.45,y+h/2); ctx.textBaseline='alphabetic';});});
   // what went, as dashed ghosts under the box that held it, no layout of their own: four, then a count
   DLGONE.forEach((list,p)=>{const n=N[p]; if(!n||n.hidden||!visible(n)) return; const b=scr(n); if(!onScreen(b)||b.w<80) return;
     ctx.font=`11px ${K.mono}`; const shown=list.slice(0,4); let y=b.y+b.h+6;
