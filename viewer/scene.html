@@ -436,6 +436,14 @@ function trace(r,col,id){if(!r.requirements) return {requirements:[],verificatio
 // ---- the scene, decoded: end ----
 const FOCUS=/*FOCUS*/;  // the identities a diagram shows: the page opens framed on them
 /* ---------- the scene, as the viewer reads it ---------- */
+// several workspaces read together (specs, DS-947) are its roots, laid side by side: room between them so each reads as its own (DS-952)
+(function apartSpecs(){const ns=SCENE.nodes, byId={}; ns.forEach(s=>byId[s.id]=s); const roots=ns.filter(s=>!s.parent||!byId[s.parent]); if(roots.length<2) return;
+  const rootOf=s=>{while(s.parent&&byId[s.parent]) s=byId[s.parent]; return s.id;};
+  const order=w=>roots.slice().sort((a,b)=>a[w][0]-b[w][0]||a[w][1]-b[w][1]).map(r=>r.id);
+  ['full','lean'].forEach(w=>{const ws=w==='full'?'world':'lean_world'; if(!SCENE[ws]) return; const W0=SCENE[ws][2], H0=SCENE[ws][3], G=Math.max(240,.08*Math.max(W0,H0));
+    const wide=W0>=H0, k=new Map(order(w).map((id,i)=>[id,i]));   // side by side or one under the other, as the layout set them
+    ns.forEach(s=>{if(!s[w]) return; const i=k.get(rootOf(s))||0; if(wide) s[w][0]+=i*G; else s[w][1]+=i*G;});
+    if(wide) SCENE[ws][2]+=(roots.length-1)*G; else SCENE[ws][3]+=(roots.length-1)*G;});})();
 const N={}, ORDER=[], KIDS={};
 SCENE.nodes.forEach(s=>{const [x,y,w,h]=s.full; const n={id:s.id,kind:s.kind==='interface'?'iface':s.kind,parent:s.parent||null,x,y,w,h,label:s.label,st:s.stereotype,vis:s.visibility,reqs:s.requirements,lean:s.lean,full:s.full,op:s.stereotype==='operation'};
   N[n.id]=n; ORDER.push(n.id); (KIDS[n.parent]=KIDS[n.parent]||[]).push(n.id);});
