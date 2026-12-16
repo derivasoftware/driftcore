@@ -108,6 +108,39 @@ class TestLiveUncommitted(unittest.TestCase):
         self.assertEqual(len(json.loads(line.answer_index())["entries"]), 1)
         self.assertIsNone(line.answer_step("1"))
 
+    def test_the_readers_signing_and_hooks_leave_the_step_as_it_is(self):
+        config = os.path.join(self.folder.dir.name, "gitconfig")
+        hooks = os.path.join(self.folder.dir.name, "hooks")
+        os.makedirs(hooks)
+        with open(os.path.join(hooks, "pre-commit"), "w") as f:
+            f.write("#!/bin/sh\nexit 1\n")
+        os.chmod(os.path.join(hooks, "pre-commit"), 0o755)
+        with open(config, "w") as f:
+            f.write(f"[commit]\n\tgpgsign = true\n[user]\n\tsigningkey = nobody\n[core]\n\thooksPath = {hooks}\n")
+        before = os.environ.get("GIT_CONFIG_GLOBAL")
+        os.environ["GIT_CONFIG_GLOBAL"] = config
+        try:
+            line = Line(self.folder.path)
+            ready(line)
+            self.folder.write("a.txt", "two")
+            line.session(self.files(), 2)
+            settled(line)
+            self.assertEqual(len(json.loads(line.answer_index())["entries"]), 2)
+        finally:
+            if before is None:
+                os.environ.pop("GIT_CONFIG_GLOBAL")
+            else:
+                os.environ["GIT_CONFIG_GLOBAL"] = before
+
+    def test_a_file_the_tool_names_outside_the_workspace_is_left_out(self):
+        line = Line(self.folder.path)
+        ready(line)
+        self.folder.write("a.txt", "two")
+        files = self.files() | {"/nowhere/else/a.txt": b"not here"}
+        line.session(files, 2)
+        settled(line)
+        self.assertEqual(json.loads(line.answer_step("1"))["files"], ["a.txt"])
+
     def test_a_workspace_outside_git_has_no_uncommitted_step(self):
         outside = Folder()
         engine.tool = Diffing

@@ -11,7 +11,7 @@ from drift_core.live import engine
 SHELL = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>driftspec live · __TITLE__</title>
 <style>
-/* theme: live — the viewer's own greys (DS-1162) */
+/* theme: live, written from the theme (DS-393): tools/theme.py --write */
 :root{--bg:#eeeeee;--panel:#ffffff;--fg:#1d1d1d;--muted:#6a6a6a;--line:#dcdcdc;--soft:#f2f2f2;--accent:#cf4a14;--ok:#168a4d;--err:#d1343f;--warn:#a47a00;--info:#1d5fbf;--sel:#6B3FB8;--on-sel:#fff;--agent:#4a4a4a;
  font-family:"Figtree",system-ui,"Segoe UI",sans-serif;font-size:13px;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171717;--panel:#202020;--fg:#e9e9e9;--muted:#929292;--line:#333333;--soft:#2a2a2a;--accent:#ff8552;--ok:#4fd08a;--err:#f0616d;--warn:#f0cd3c;--info:#8fbcff;--sel:#B79CF0;--on-sel:#171717;--agent:#d4d4d4;color-scheme:dark}}

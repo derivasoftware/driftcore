@@ -75,14 +75,14 @@ class Line:
             self.busy = True
         threading.Thread(target=self.read_session, args=(dict(files), version), daemon=True).start()
 
-    def within(self, name: str) -> str:
+    def within(self, name: str) -> str | None:
         """A file the tool read, relative to the workspace: the tool may name it absolute, from the current folder or
-        from the workspace."""
+        from the workspace; None when it lies under none of them."""
         for path in (name, os.path.join(os.getcwd(), name), os.path.join(self.workspace, name)):
             real = os.path.realpath(path)
             if os.path.isabs(path) and real.startswith(self.workspace + os.sep) and os.path.exists(real):
                 return os.path.relpath(real, self.workspace)
-        return os.path.basename(name)
+        return None
 
     def read_session(self, files: dict, version: int) -> None:
         while True:
@@ -94,17 +94,24 @@ class Line:
                 (files, version), self.pending = self.pending, None
 
     def read_one(self, after: dict, version: int) -> None:
-        """The uncommitted step for one version: the last commit and these files as two commits of a scratch
-        repository, the tool's line over them, kept unless a later version was asked meanwhile."""
+        """The uncommitted step for one version: the tool's files at the last commit and now, as two commits of a
+        scratch repository, the tool's line over them, kept unless a later version was asked meanwhile."""
         root = tempfile.mkdtemp(prefix="ds-session-")
         try:
-            head = self.last_commit(os.path.join(root, "ws"))
+            placed = {}
+            for name, text in after.items():
+                rel = self.within(name)
+                if rel is None:  # a file the tool names outside the workspace has no place in the step
+                    print(f"live: the uncommitted step leaves out {name}: not under the workspace", file=sys.stderr)
+                    continue
+                placed[rel] = text if isinstance(text, bytes) else str(text).encode()
+            head = self.last_commit(os.path.join(root, "ws"), sorted(placed))
             if head is None:  # a workspace outside git has no last commit: nothing is uncommitted
                 return
             self.commit(root, "HEAD")
-            shutil.rmtree(os.path.join(root, "ws"))
-            for name, text in after.items():
-                self.put(os.path.join(root, "ws", self.within(name)), text if isinstance(text, bytes) else str(text).encode())
+            shutil.rmtree(os.path.join(root, "ws"), ignore_errors=True)
+            for rel, data in placed.items():
+                self.put(os.path.join(root, "ws", rel), data)
             self.commit(root, "working tree")
             self.keep([t for t in engine.tool.line(os.path.join(root, "ws")) if t.strip()], head, version)
         except Exception as exc:  # a session step that does not read is left out, never raised into the server; said on stderr
@@ -112,18 +119,27 @@ class Line:
         finally:
             shutil.rmtree(root, ignore_errors=True)
 
-    def last_commit(self, ws: str) -> str | None:
-        """The workspace's files at its last commit, written under ws, one by one (git archive honours export-ignore,
-        which may leave the workspace out); its revision, or None outside git."""
-        inside = subprocess.run(["git", "-C", self.workspace, "rev-parse", "--show-prefix"], capture_output=True)
+    def last_commit(self, ws: str, rels: list[str]) -> str | None:
+        """The tool's files as the last commit holds them, written under ws, read in one git process; its revision,
+        or None outside git. A file the commit does not hold is left out (it is new)."""
+        inside = subprocess.run(["git", "-C", self.workspace, "rev-parse", "--show-prefix", "HEAD"], capture_output=True)
         if inside.returncode:
             return None
-        prefix = inside.stdout.decode().strip()
-        git = lambda *a: subprocess.run(["git", "-C", self.workspace, *a], capture_output=True, check=True).stdout
-        os.makedirs(ws)
-        for rel in filter(None, git("ls-tree", "-r", "-z", "--name-only", "HEAD", "--", ".").decode().split("\0")):
-            self.put(os.path.join(ws, rel), git("cat-file", "blob", f"HEAD:{prefix}{rel}"))
-        return git("rev-parse", "HEAD").decode().strip()
+        prefix, head = (inside.stdout.decode().split("\n") + ["", ""])[:2]
+        os.makedirs(ws, exist_ok=True)
+        asked = "".join(f"HEAD:{prefix}{rel}\n" for rel in rels).encode()
+        out = subprocess.run(["git", "-C", self.workspace, "cat-file", "--batch"], input=asked, capture_output=True, check=True).stdout
+        at = 0
+        for rel in rels:
+            end = out.index(b"\n", at)
+            header = out[at:end].split()
+            at = end + 1
+            if header[-1] == b"missing":
+                continue
+            size = int(header[2])
+            self.put(os.path.join(ws, rel), out[at:at + size])
+            at += size + 1
+        return head.strip()
 
     @staticmethod
     def put(path: str, data: bytes) -> None:
@@ -134,11 +150,13 @@ class Line:
     @staticmethod
     def commit(root: str, message: str) -> None:
         """What lies under root/ws, committed in root's scratch repository (made the first time)."""
-        git = lambda *a: subprocess.run(["git", "-C", root, *a], capture_output=True, check=True)
+        # the reader's own git settings stay out of the scratch repository: no signing, no hooks
+        git = lambda *a: subprocess.run(["git", "-C", root, "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *a],
+                                        capture_output=True, check=True)
         if not os.path.isdir(os.path.join(root, ".git")):
             git("init", "-q")
         git("add", "-A")
-        git("-c", "user.name=session", "-c", "user.email=session@local", "commit", "-q", "--allow-empty", "-m", message)
+        git("-c", "user.name=session", "-c", "user.email=session@local", "commit", "-q", "--no-verify", "--allow-empty", "-m", message)
 
     def keep(self, lines: list[str], head: str, version: int) -> None:
         """The tool's line over the two commits, kept as the uncommitted step; the same files as the last commit

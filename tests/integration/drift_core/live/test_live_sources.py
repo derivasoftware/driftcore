@@ -23,9 +23,9 @@ class Drawing(Notes):
 
     @staticmethod
     def render(workspace: str, name: str, form: str) -> str:
-        if name != "overview":
-            raise ValueError("no such diagram")
-        return "<svg>overview</svg>"
+        if name == "broken":
+            raise RuntimeError("the renderer failed")
+        return "<svg>overview</svg>" if name == "overview" else ""
 
 
 class TestLiveSources(unittest.TestCase):
@@ -47,6 +47,13 @@ class TestLiveSources(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as missing:
                 self.get("drawing?name=" + name)
             self.assertEqual(missing.exception.code, 404)
+
+    def test_the_tool_failing_to_draw_is_a_server_error_that_says_why(self):
+        engine.tool = Drawing
+        with self.assertRaises(urllib.error.HTTPError) as failed:
+            self.get("drawing?name=broken")
+        self.assertEqual(failed.exception.code, 500)
+        self.assertIn("the renderer failed", failed.exception.read().decode())
 
     def test_the_files_a_file_and_where_an_entity_is_written_are_read(self):
         self.assertEqual(json.load(self.get("source/files")), {"files": ["a.txt"]})

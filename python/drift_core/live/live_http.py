@@ -86,12 +86,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, step.encode(), "application/json")
 
     def drawing(self) -> None:
-        """One diagram of the workspace drawn as the tool draws it, in svg; none, or one the tool cannot draw, not found."""
+        """One diagram of the workspace drawn as the tool draws it, in svg. A name the tool draws nothing for ("") is not
+        found; the tool failing is a server error that says why."""
         name = parse_qs(urlparse(self.path).query).get("name", [""])[0]
         try:
-            svg = engine.tool.render(self.live.workspace, name, "svg")
-        except Exception as e:  # a kind of diagram the tool does not draw
-            self.send(404, str(e).encode(), "text/plain")
+            svg = engine.tool.render(self.live.workspace, name, "svg") if name else ""
+        except Exception as exc:  # the tool's own failure, answered as such: never read as "no such diagram"
+            self.send(500, f"the tool could not draw {name}: {exc}".encode(), "text/plain")
             return
         if not svg:
             self.send(404, b"no such diagram", "text/plain")

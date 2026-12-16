@@ -87,10 +87,10 @@ const char* const ViewerPalette::kViewerNight = R"CSS(:root {
 
 // python/drift_core/live/live_page.py: where each value of the page goes; the values are the theme's.
 const char* const ViewerPalette::kLivePage =
-    R"CSS(:root{--bg:{{bg}};--panel:{{panel}};--fg:{{fg}};--muted:{{muted}};--line:{{line}};--accent:{{accent}};--ok:{{ok}};--err:{{err}};--warn:{{warn}};--info:{{info}};--sel:{{sel}};--on-sel:{{on-sel}};
- font-family:system-ui,"Segoe UI",sans-serif;font-size:13px;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:{{bg:dark}};--panel:{{panel:dark}};--fg:{{fg:dark}};--muted:{{muted:dark}};--line:{{line:dark}};--accent:{{accent:dark}};--ok:{{ok:dark}};--err:{{err:dark}};--warn:{{warn:dark}};--info:{{info:dark}};--sel:{{sel:dark}};color-scheme:dark}}
-:root[data-theme="dark"]{--bg:{{bg:dark}};--panel:{{panel:dark}};--fg:{{fg:dark}};--muted:{{muted:dark}};--line:{{line:dark}};--accent:{{accent:dark}};--ok:{{ok:dark}};--err:{{err:dark}};--warn:{{warn:dark}};--info:{{info:dark}};--sel:{{sel:dark}};color-scheme:dark}
+    R"CSS(:root{--bg:{{bg}};--panel:{{panel}};--fg:{{fg}};--muted:{{muted}};--line:{{line}};--soft:{{soft}};--accent:{{accent}};--ok:{{ok}};--err:{{err}};--warn:{{warn}};--info:{{info}};--sel:{{sel}};--on-sel:{{on-sel}};--agent:{{agent}};
+ font-family:"Figtree",system-ui,"Segoe UI",sans-serif;font-size:13px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:{{bg:dark}};--panel:{{panel:dark}};--fg:{{fg:dark}};--muted:{{muted:dark}};--line:{{line:dark}};--soft:{{soft:dark}};--accent:{{accent:dark}};--ok:{{ok:dark}};--err:{{err:dark}};--warn:{{warn:dark}};--info:{{info:dark}};--sel:{{sel:dark}};--on-sel:{{on-sel:dark}};--agent:{{agent:dark}};color-scheme:dark}}
+:root[data-theme="dark"]{--bg:{{bg:dark}};--panel:{{panel:dark}};--fg:{{fg:dark}};--muted:{{muted:dark}};--line:{{line:dark}};--soft:{{soft:dark}};--accent:{{accent:dark}};--ok:{{ok:dark}};--err:{{err:dark}};--warn:{{warn:dark}};--info:{{info:dark}};--sel:{{sel:dark}};--on-sel:{{on-sel:dark}};--agent:{{agent:dark}};color-scheme:dark}
 )CSS";
 
 
@@ -183,20 +183,22 @@ std::map<std::string, std::vector<Token>> ViewerPalette::pages() {
            {"shadow-pop", "rgba(0,0,0,.2)", ""},
            {"shadow-soft", "rgba(0,0,0,.12)", ""},
        }},
-      {"live",
+      {"live",   // the viewer's greys, its accent the live page's own (DS-1162)
        {
-           {"bg", "#f4f6f8", "#12161b"},
-           {"panel", "#fff", "#1a2027"},
-           {"fg", "#1b2129", "#e4e9ef"},
-           {"muted", "#5a6573", "#9aa6b4"},
-           {"line", "#d5dbe2", "#2f3943"},
-           {"accent", "#d9822b", "#f0a35a"},
-           {"ok", "#2f8a4a", "#6cc68a"},
-           {"err", "#c2410c", "#f08a5d"},
-           {"warn", "#a16207", "#e3b341"},
-           {"info", "#0e7490", "#5cc8d9"},
-           {"sel", "#2f62c9", "#7aa2f2"},
-           {"on-sel", "#fff", ""},
+           {"bg", "#eeeeee", "#171717"},
+           {"panel", "#ffffff", "#202020"},
+           {"fg", "#1d1d1d", "#e9e9e9"},
+           {"muted", "#6a6a6a", "#929292"},
+           {"line", "#dcdcdc", "#333333"},
+           {"soft", "#f2f2f2", "#2a2a2a"},
+           {"accent", "#cf4a14", "#ff8552"},
+           {"ok", "#168a4d", "#4fd08a"},
+           {"err", "#d1343f", "#f0616d"},
+           {"warn", "#a47a00", "#f0cd3c"},
+           {"info", "#1d5fbf", "#8fbcff"},
+           {"sel", "#6B3FB8", "#B79CF0"},
+           {"on-sel", "#fff", "#171717"},
+           {"agent", "#4a4a4a", "#d4d4d4"},
        }},
   };
 }
