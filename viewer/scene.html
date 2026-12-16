@@ -170,6 +170,18 @@ body.touring .mini{opacity:1;pointer-events:auto}
 .dview .dsteps li.on .i{color:var(--accent)}
 .dview .dsteps li .t{font-size:12.5px;color:var(--fg)}
 .dview .dsteps li .d{font:10.5px var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a step on the map: the same card, over the canvas (DS-1162) */
+.mwalk{position:absolute;z-index:7;width:340px;max-width:calc(100% - 24px);display:flex;flex-direction:column;gap:8px;padding:11px 13px 10px;border:1px solid var(--accent);background:var(--panel);box-shadow:var(--shadow-pop);transition:left .45s ease,top .45s ease}
+.mwalk[hidden]{display:none}
+.mwalk .nub{position:absolute;width:12px;height:12px;background:var(--panel);border:1px solid var(--accent);transform:rotate(45deg)}
+.mwalk[data-side="right"] .nub{left:-7px;border-right:0;border-top:0} .mwalk[data-side="left"] .nub{right:-7px;border-left:0;border-bottom:0}
+.mwalk[data-side="below"] .nub{top:-7px;border-right:0;border-bottom:0} .mwalk[data-side="above"] .nub{bottom:-7px;border-left:0;border-top:0} .mwalk[data-side="none"] .nub{display:none}
+.mwalk .x b{display:block;font-size:13.5px;margin-bottom:3px} .mwalk .x p{margin:0;font-size:13px;line-height:1.45;opacity:.9}
+.mwalk .row{display:flex;align-items:center;gap:8px} .mwalk .n{font:700 11px var(--mono);color:var(--accent);white-space:nowrap;flex:1} .mwalk .nav{display:flex;gap:6px}
+.mwalk button{min-width:34px;height:28px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;font:12px var(--mono)}
+.mwalk button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)} .mwalk button:disabled{opacity:.35;cursor:default} .mwalk button.go{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.mwalk .wt{font:600 11px var(--mono);color:var(--muted);display:flex;gap:8px;align-items:center} .mwalk .wt span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:760px){.mwalk{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-width:none} .mwalk .nub{display:none}}
 /* a step's card: beside what it points at, its nub on that side (DS-1162) */
 .dview .dcap{position:absolute;z-index:5;left:0;top:0;width:340px;max-width:calc(100% - 24px);display:flex;flex-direction:column;gap:8px;padding:11px 13px 10px;border:1px solid var(--accent);background:var(--panel);box-shadow:var(--shadow-pop);transition:left .45s ease,top .45s ease}
 .dview .dcap .nub{position:absolute;width:12px;height:12px;background:var(--panel);border:1px solid var(--accent);transform:rotate(45deg)}
@@ -362,7 +374,7 @@ body.narrow.sheet .card:before{content:"";display:block;width:40px;height:4px;ba
 </style>
 </head>
 <body>
-<div class="stage" id="stage">
+<div class="stage" id="stage"><div class="dcap mwalk" id="mwalk" hidden></div>
   <div class="dview" id="dview" hidden><div class="dh"><span class="kchip" id="dkind"></span><b id="dname"></b><span class="sp"></span><button id="dmap" aria-label="On the map">⌖</button><button id="dfit" aria-label="Fit">⛶</button><button id="dclose" aria-label="Close">✕</button></div><div class="dmain"><ol class="dsteps" id="dsteps" hidden></ol><div class="db" id="dbody"></div><div class="dcap" id="dcap" hidden></div></div></div>
   <canvas class="main" id="cv" aria-label="/*TITLE*/: the whole model, zoomable"></canvas>
   <div class="crumbs" id="crumbs"></div>
@@ -716,7 +728,7 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
   drawWires();
   drawPills();
   drawTour();
-  drawMini(); crumbs();
+  drawMini(); crumbs(); try{mwPlace();}catch(e){}
 }
 
 /* ---------- relations, each in its notation, lifted to what can be seen ---------- */
@@ -1352,8 +1364,14 @@ function wkFit(focus,highlight,view){const pad=60, whole=Math.min(view.W/view.dw
   let v=fit(focus.length?focus:highlight); if(focus.length&&highlight.length){const both=fit(focus.concat(highlight)); if(both.s>=v.s*.55) v=both;}
   return {s:v.s,x:view.W/2-v.cx*v.s,y:view.seq?24-v.y0*v.s:view.H/2-v.cy*v.s};}
 // ---- a walkthrough step's frame: end ----
+// an element's box in the drawing's coordinates, through the transforms of the groups that hold it
+function wkRect(e){const svg=e.ownerSVGElement, r=e.getBBox(); let m=null; try{m=svg.getScreenCTM().inverse().multiply(e.getScreenCTM());}catch(x){}
+  if(!m) return {x:r.x-(DV.vx||0),y:r.y-(DV.vy||0),w:r.width,h:r.height};
+  const pt=(x,y)=>({x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f}), p=[pt(r.x,r.y),pt(r.x+r.width,r.y),pt(r.x,r.y+r.height),pt(r.x+r.width,r.y+r.height)];
+  const xs=p.map(q=>q.x), ys=p.map(q=>q.y), x0=Math.min(...xs), y0=Math.min(...ys);
+  return {x:x0-(DV.vx||0),y:y0-(DV.vy||0),w:Math.max(...xs)-x0,h:Math.max(...ys)-y0};}
 function wkFrame(){const pick=c=>[...dbody.querySelectorAll(c)].map(e=>e.classList.contains('pr-lifeline')?e.querySelector('.pr-lifeline-head')||e:e);
-  const f=pick('.wf'), h=pick('.wh'), rect=e=>{const r=e.getBBox(); return {x:r.x-(DV.vx||0),y:r.y-(DV.vy||0),w:r.width,h:r.height};};
+  const f=pick('.wf'), h=pick('.wh'), rect=wkRect;
   const W=dbody.clientWidth, H=dbody.clientHeight, room=W>760?Math.min(dcap.offsetWidth||340,W*.45)+40:0;  // the card's side kept free
   const v=wkFit(f.map(rect),h.map(rect),{W:W-room,H,dw:DV.w,dh:DV.h,seq:f.concat(h).every(e=>e.classList.contains('pr-lifeline-head'))});
   if(!v) return dvFit(); DV.s=v.s; DV.x=v.x; DV.y=v.y; dvApply();}
@@ -1362,14 +1380,14 @@ function wkPlace(){if(!DW.walk||dcap.hidden) return; const svg=dbody.querySelect
   const els=[...dbody.querySelectorAll('.wf')]; const all=els.length?els:[...dbody.querySelectorAll('.wh')];
   dcap.style.width=''; const W=dbody.clientWidth, H=dbody.clientHeight, off=dbody.offsetLeft, m=12; let cw=dcap.offsetWidth, ch=dcap.offsetHeight;
   if(!all.length||W<=760){dcap.dataset.side='none'; dcap.style.left=Math.max(m,off+W-cw-m)+'px'; dcap.style.top=m+'px'; return;}
-  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; all.forEach(e=>{const t=e.classList.contains('pr-lifeline')?e.querySelector('.pr-lifeline-head')||e:e; const r=t.getBBox();
-    x0=Math.min(x0,r.x-(DV.vx||0)); y0=Math.min(y0,r.y-(DV.vy||0)); x1=Math.max(x1,r.x+r.width-(DV.vx||0)); y1=Math.max(y1,r.y+r.height-(DV.vy||0));});
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; all.forEach(e=>{const t=e.classList.contains('pr-lifeline')?e.querySelector('.pr-lifeline-head')||e:e; const r=wkRect(t);
+    x0=Math.min(x0,r.x); y0=Math.min(y0,r.y); x1=Math.max(x1,r.x+r.w); y1=Math.max(y1,r.y+r.h);});
   const sx0=DV.x+x0*DV.s, sx1=DV.x+x1*DV.s, sy0=DV.y+y0*DV.s, sy1=DV.y+y1*DV.s, cy=Math.max(m,Math.min(H-m,(sy0+sy1)/2)), cx=Math.max(m,Math.min(W-m,(sx0+sx1)/2));
   // every marked thing on screen, so the card covers none of it if it can: the first side that keeps all clear, else the
   // side that covers least
-  const marks=[...dbody.querySelectorAll('.wf,.wh')].map(e=>{const t=e.classList.contains('pr-lifeline')?e.querySelector('.pr-lifeline-head')||e:e; const r=t.getBBox();
-    return {x:DV.x+(r.x-(DV.vx||0))*DV.s,y:DV.y+(r.y-(DV.vy||0))*DV.s,w:r.width*DV.s,h:r.height*DV.s};});
-  const lifelines=[...dbody.querySelectorAll('.pr-lifeline.wf>.pr-lifeline-line,.pr-lifeline.wh>.pr-lifeline-line')].map(e=>{const r=e.getBBox(); return {x:DV.x+(r.x-(DV.vx||0))*DV.s-6,y:0,w:r.width*DV.s+12,h:H};});
+  const marks=[...dbody.querySelectorAll('.wf,.wh')].map(e=>{const t=e.classList.contains('pr-lifeline')?e.querySelector('.pr-lifeline-head')||e:e; const r=wkRect(t);
+    return {x:DV.x+r.x*DV.s,y:DV.y+r.y*DV.s,w:r.w*DV.s,h:r.h*DV.s};});
+  const lifelines=[...dbody.querySelectorAll('.pr-lifeline.wf>.pr-lifeline-line,.pr-lifeline.wh>.pr-lifeline-line')].map(e=>{const r=wkRect(e); return {x:DV.x+r.x*DV.s-6,y:0,w:r.w*DV.s+12,h:H};});
   const seq=!!dbody.querySelector('.pr-lifeline.wf');  // in a sequence the card may also sit beside the focus's line, under its head
   const cover=(x,y)=>marks.concat(lifelines).reduce((a,r)=>a+Math.max(0,Math.min(x+cw,r.x+r.w)-Math.max(x,r.x))*Math.max(0,Math.min(y+ch,r.y+r.h)-Math.max(y,r.y)),0);
   // the card narrows, down to 240, when that is what keeps everything marked clear (a sequence's next lifeline)
@@ -1392,16 +1410,49 @@ function wkDraw(){const w=DW.walk, s=w.steps[DW.i], n=w.steps.length;
     (rp?`<button data-wk="replay" title="replay on the map">▶ replay</button>`:'')+
     `<button data-wk="prev" ${DW.i?'':'disabled'} aria-label="Previous">‹</button><button class="go" data-wk="next" ${DW.i<n-1?'':'disabled'} aria-label="Next">›</button></div></div>`;
   document.getElementById('dname').textContent=w.title||w.name; document.getElementById('dkind').textContent='walkthrough';}
-function wkGo(k){const w=DW.walk; if(!w) return; DW.i=Math.max(0,Math.min(w.steps.length-1,k)); const s=w.steps[DW.i]; wkDraw();
+// a step with no diagram plays on the map: the blocks opened down to it, framed, its card pointing at it (DS-1162)
+const mwalk=document.getElementById('mwalk'); let MW=null;
+function mwIds(v){return [v].flat().filter(Boolean).flatMap(x=>String(x).split(/\s*,\s*/)).filter(x=>N[x]);}
+function mwStep(){const w=DW.walk, s=w.steps[DW.i], n=w.steps.length;
+  if(!dview.hidden){dview.hidden=true; DV.name=null; dbody.innerHTML=''; document.body.classList.remove('drawing');}
+  const focus=mwIds(s.focus), high=mwIds(s.highlight); MW={focus,high};
+  light(focus.concat(high)); focus.forEach(f=>{const r=N[f].kind==='row'?N[f].parent:f; HLBOX.set(r,'uc');}); hoverIds(focus);
+  mwalk.innerHTML=`<span class="nub"></span><div class="wt"><span>${esc(w.title||w.name)}</span><button data-mw="end" aria-label="Close">✕</button></div><div class="x"><b>${esc(s.title||'')}</b><p>${esc(s.text||'')}</p></div>`+
+    `<div class="row"><span class="n">${DW.i+1} / ${n}</span><div class="nav"><button data-mw="prev" ${DW.i?'':'disabled'} aria-label="Previous">‹</button><button class="go" data-mw="next" ${DW.i<n-1?'':'disabled'} aria-label="Next">›</button></div></div>`;
+  mwalk.hidden=false;
+  // the frame: the focus, and the highlights while they keep the focus readable; room on one side for the card
+  const box=ids=>{const rs=ids.map(i=>repOf(N[i].kind==='row'?N[i].parent:i)).filter(Boolean); if(!rs.length) return null;
+    const x0=Math.min(...rs.map(r=>r.x)), y0=Math.min(...rs.map(r=>r.y)), x1=Math.max(...rs.map(r=>r.x+r.w)), y1=Math.max(...rs.map(r=>r.y+r.h)); return {x:x0,y:y0,w:x1-x0,h:y1-y0};};
+  const only=box(focus.length?focus:high), both=box(focus.concat(high)); if(!only){loop(); return;}
+  let t=fit(only,.5); if(both&&high.length){const tb=fit(both,.35); if(tb.s>=t.s*.4) t=tb;} t.s=Math.min(t.s,1.1);  // close enough to read, never closer
+  const room=W>760/U?(mwalk.offsetWidth+40)/U:0; t.x+=room/2/t.s; fly(t,700);}
+function mwPlace(){if(!MW||mwalk.hidden) return; const ids=MW.focus.length?MW.focus:MW.high; const rs=ids.map(i=>repOf(N[i].kind==='row'?N[i].parent:i)).filter(Boolean).map(scr);
+  const cw=mwalk.offsetWidth, ch=mwalk.offsetHeight, SW=W*U, SH=H*U, m=12; if(!rs.length||SW<=760){mwalk.dataset.side='none'; mwalk.style.left=(SW-cw-m)+'px'; mwalk.style.top=m+'px'; return;}
+  const x0=Math.min(...rs.map(r=>r.x))*U, y0=Math.min(...rs.map(r=>r.y))*U, x1=Math.max(...rs.map(r=>r.x+r.w))*U, y1=Math.max(...rs.map(r=>r.y+r.h))*U;
+  const cx=Math.max(m,Math.min(SW-m,(x0+x1)/2)), cy=Math.max(m,Math.min(SH-m,(y0+y1)/2));
+  const vy=Math.max(m,Math.min(SH-ch-m,cy-ch/2)), hx=Math.max(m,Math.min(SW-cw-m,cx-cw/2));
+  // the side that covers least of what the step marks, in that order of preference
+  const marks=MW.focus.concat(MW.high).map(i=>repOf(N[i].kind==='row'?N[i].parent:i)).filter(Boolean).map(scr).map(r=>({x:r.x*U,y:r.y*U,w:r.w*U,h:r.h*U}));
+  const cover=(x,y)=>marks.reduce((a,r)=>a+Math.max(0,Math.min(x+cw,r.x+r.w)-Math.max(x,r.x))*Math.max(0,Math.min(y+ch,r.y+r.h)-Math.max(y,r.y)),0);
+  const c=[['right',x1+18,vy],['left',x0-18-cw,vy],['below',hx,y1+18],['above',hx,y0-18-ch]].filter(([,x,y])=>x>=m&&x+cw<=SW-m&&y>=m&&y+ch<=SH-m)
+    .map(q=>[...q,cover(q[1],q[2])]).sort((a,b)=>a[3]-b[3])[0]||['none',SW-cw-m,m];
+  const [side,x,y]=c; mwalk.dataset.side=side; mwalk.style.left=x+'px'; mwalk.style.top=y+'px';
+  const nub=mwalk.querySelector('.nub'); if(nub){if(side==='right'||side==='left'){nub.style.top=Math.max(10,Math.min(ch-22,cy-y-6))+'px'; nub.style.left=side==='right'?'-7px':''; nub.style.right=side==='left'?'-7px':'';}
+    else {nub.style.left=Math.max(10,Math.min(cw-22,cx-x-6))+'px'; nub.style.top=side==='below'?'-7px':''; nub.style.right='';}}}
+function mwEnd(){if(!MW) return; MW=null; mwalk.hidden=true; mwalk.innerHTML=''; light([]); hoverIds([]); loop();}
+mwalk.addEventListener('click',e=>{const b=e.target.closest('[data-mw]'); if(!b) return; const a=b.dataset.mw;
+  if(a==='next') wkGo(DW.i+1); else if(a==='prev') wkGo(DW.i-1); else if(a==='end'){wkEnd();}});
+function wkGo(k){const w=DW.walk; if(!w) return; DW.i=Math.max(0,Math.min(w.steps.length-1,k)); const s=w.steps[DW.i];
+  if(!s.diagram){mwStep(); return;} if(MW){MW=null; mwalk.hidden=true; light([]);} wkDraw();
   if(DV.name===s.diagram&&dbody.querySelector('svg')){document.getElementById('dname').textContent=w.title||w.name; wkMark(); return;}
   openDrawing(s.diagram,true).then(()=>{if(DW.walk){document.getElementById('dname').textContent=w.title||w.name; document.getElementById('dkind').textContent='walkthrough';}});}
 function wkOpen(name,k){const w=WALKS_.find(x=>x.name===name); if(!w||!w.steps.length) return false; DW.walk=w; dview.classList.add('walking'); dsteps.hidden=false; dcap.hidden=false; wkGo(k||0); return true;}
-function wkEnd(){if(!DW.walk) return; DW.walk=null; dview.classList.remove('walking'); dsteps.hidden=true; dcap.hidden=true; dsteps.innerHTML=''; dcap.innerHTML='';}
+function wkEnd(){if(!DW.walk) return; mwEnd(); DW.walk=null; dview.classList.remove('walking'); dsteps.hidden=true; dcap.hidden=true; dsteps.innerHTML=''; dcap.innerHTML='';}
 dsteps.addEventListener('click',e=>{const li=e.target.closest('li[data-k]'); if(li) wkGo(+li.dataset.k);});
 dcap.addEventListener('click',e=>{const b=e.target.closest('[data-wk]'); if(!b) return; const a=b.dataset.wk;
   if(a==='next') wkGo(DW.i+1); else if(a==='prev') wkGo(DW.i-1); else if(a==='replay'){const s=DW.walk.steps[DW.i]; closeDrawing(); try{playAt(s.behaviour,0);}catch(e){}}});
-addEventListener('keydown',e=>{if(!DW.walk||dview.hidden||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
-  if(e.key==='ArrowRight'||e.key===' '){e.preventDefault(); wkGo(DW.i+1);} else if(e.key==='ArrowLeft'&&!e.altKey){e.preventDefault(); wkGo(DW.i-1);} else if(e.key==='Escape') closeDrawing();});
+addEventListener('keydown',e=>{if(!DW.walk||(dview.hidden&&!MW)||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+  if(e.key==='ArrowRight'||e.key===' '){e.preventDefault(); wkGo(DW.i+1);} else if(e.key==='ArrowLeft'&&!e.altKey){e.preventDefault(); wkGo(DW.i-1);} else if(e.key==='Escape'){if(MW) wkEnd(); else closeDrawing();}});
 (()=>{const root=document.documentElement, ls=(k,v)=>{try{if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null;}};
   const th=ls('ds-viewer-th'), cw=ls('ds-viewer-cw'); if(th) root.style.setProperty('--th',th+'px'); if(cw) root.style.setProperty('--cw',cw+'px');
   const drag=(id,f,key)=>{const g=document.getElementById(id); g.addEventListener('pointerdown',e=>{e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('on'); let last=null;
