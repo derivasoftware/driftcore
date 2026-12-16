@@ -442,6 +442,9 @@ package driftcore@drift {
       - callbacks_: FactsCallbacks
       - names_: std::vector<std::string>
       - ids_: std::unordered_map<std::string_view, std::uint32_t>
+      - byNameId_: std::vector<std::uint32_t>                  // by the id of a text in the base's names: its id here (DS-1208)
+      - owns expected_: driftcore@drift@core::memory::Bitset   // by id: an entity named somewhere and declared nowhere
+      - owns many flags_: std::unordered_map<std::string, driftcore@drift@core::memory::Bitset>   // a flag, to the ids that carry it, indexed once
       - others_: std::unordered_set<std::string>
       - owns many kinds_: std::vector<KindFacts>
       - kindIndex_: std::unordered_map<std::string, int>
