@@ -1082,6 +1082,13 @@ function anchor(){if(!SEL||card.hidden||!document.body.classList.contains('narro
   card.style.left=x+'px'; card.style.top=y+'px'; card.classList.toggle('up',up);
   const nub=card.querySelector('.nub'); if(nub) nub.style.left=Math.max(10,Math.min(cw-22,bx+Math.min(bw,120)/2-x))+'px';}
 const lastOf=id=>{let c=id; while(c&&onlyChild(c)) c=onlyChild(c); return c;};
+// a block or a class folded from its card, or everything inside it opened, down to the members (DS-1162)
+function foldBlock(id){const n=N[id]; if(!n) return;
+  if(n.kind==='unit'){UOPEN.delete(id); USHUT.add(id); drawLayers(); loop(); return;}
+  if(!DM()){computeClosed(); setAbs('d'+(MAXD+1));} OPENED.delete(id); SHUT.add(id); computeClosed(); try{if(T.id) buildSteps();}catch(e){} select(id); loop();}
+function unfoldAll(id){const n=N[id]; if(!n) return; if(!DM()){computeClosed(); setAbs('d'+(MAXD+1));}
+  const walk=x=>{const m=N[x]; if(!m) return; if(isRegion(m)){SHUT.delete(x); OPENED.add(x);} else if(m.kind==='unit'){USHUT.delete(x); UOPEN.add(x);} (KIDS[x]||[]).forEach(walk);};
+  walk(id); computeClosed(); drawLayers(); try{if(T.id) buildSteps();}catch(e){} select(id); fly(fit(N[id])); loop();}
 function dbl(id){const n=N[id]; if(!n) return false; const u=n.kind==='row'?n.parent:id, un=N[u];
   if(un.kind==='unit'){const k0=(KIDS[u]||[]).find(r=>!N[r].hidden); const on=!!k0&&visible(N[k0]); if(on){UOPEN.delete(u); USHUT.add(u);} else {USHUT.delete(u); UOPEN.add(u);} drawLayers(); if(!on){ const r0=k0&&N[k0]; if(r0&&r0.h*cam.s*.6<10) fly(fit(un,.6));} loop(); return true;}
   if(DM()&&isRegion(un)&&!CLOSED.has(u)){OPENED.delete(u); SHUT.add(u); computeClosed(); try{if(T.id) buildSteps();}catch(e){} if(SEL&&INSIDE.has(SEL)) select(u); loop(); return true;}
@@ -1131,7 +1138,7 @@ function select(id){if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&
     rules:()=>rulesIn.map(r=>{const bad=(r.breaches||[]).length; return `<div class="kr" style="--k:var(--k-abstract)"><span class="kchip">RULE</span><span class="nm">${esc(r.name||r.id)}</span><span class="tx"></span><span class="tx" style="flex:none;color:${bad?'var(--bad)':'var(--ok)'}">${bad?bad+' broken':'holds'}</span></div>`;}).join(''),
     tours:()=>inTours.map(([t,i])=>`<div class="kr" data-tour="${esc(t.id)}" data-i="${i}" style="--k:var(--r-calls)"><span class="kchip">▶</span><span class="tx" style="color:var(--fg)">${esc(tourName(t))}</span><span class="tx" style="flex:none">${i+1}</span></div>`).join(''),
     diagrams:()=>dg.map(d=>`<div class="kr" data-dia="${esc(d)}" style="--k:var(--r-uses);cursor:pointer"><span class="kchip">DIA</span><span class="nm">${esc(d)}</span></div>`).join('')};
-  const head=`<span class="nub"></span><div class="h2" style="--k:${kcol(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="acts"><button data-zoom="1" aria-label="Go to it">→</button><button data-iso="1" aria-label="Isolate">◎</button><button data-src="1" aria-label="Where it is written">✎</button><button data-sheet="1" class="nw" aria-label="Details">⇲</button><button data-close="1" aria-label="Close">✕</button></span></div><div class="path">${esc(where)}</div>`;
+  const head=`<span class="nub"></span><div class="h2" style="--k:${kcol(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="acts"><button data-zoom="1" aria-label="Go to it">→</button>${isRegion(n)||n.kind==='unit'?'<button data-fold="1" aria-label="Collapse">⊟</button><button data-unfold="1" aria-label="Expand everything inside">⊞</button>':''}<button data-iso="1" aria-label="Isolate">◎</button><button data-src="1" aria-label="Where it is written">✎</button><button data-sheet="1" class="nw" aria-label="Details">⇲</button><button data-close="1" aria-label="Close">✕</button></span></div><div class="path">${esc(where)}</div>`;
   const tabBar=`<div class="ktabs" role="tablist">`+tabs.map(([k,c,col])=>`<button role="tab" data-ktab="${k}" aria-selected="${k===CARDTAB}" class="${c?'':'none'}" style="--c:${col}"><i></i>${k}<em>${c}</em></button>`).join('')+`</div>`;
   const summary=`<div class="counts">`+tabs.map(([k,c,col])=>`<button data-ktab="${k}" data-open="1" style="--c:${c?col:'var(--muted)'}"><i></i>${k}<em>${c}</em></button>`).join('')+`</div>`+
     (reqs.length?`<div class="kbody">${body.reqs()}</div>`:'');
@@ -1147,6 +1154,8 @@ card.addEventListener('click',e=>{if(e.target.closest('[data-close]')) return se
   const kt=e.target.closest('[data-ktab]'); if(kt){CARDTAB=kt.dataset.ktab; if(kt.dataset.open) document.body.classList.add('sheet'); return select(SEL);}
   if(e.target.closest('[data-src]')){try{parent!==window&&parent.postMessage({ds:'source',id:SEL||(REQSEL&&REQSEL.id)},'*');}catch(x){} return;}
   if(e.target.closest('[data-sheet]')){document.body.classList.toggle('sheet'); return select(SEL);}
+  if(SEL&&e.target.closest('[data-fold]')){foldBlock(SEL); return;}
+  if(SEL&&e.target.closest('[data-unfold]')){unfoldAll(SEL); return;}
   if(e.target.closest('[data-iso]')){const b=document.getElementById('iso'); if(b) b.click(); return;}
   const li=e.target.closest('[data-light]'); if(li&&!e.target.closest('[data-node]')){if(e.detail>1){const x=li.dataset.light, u=N[x].kind==='row'?N[x].parent:x; select(u); fly(fit(N[u])); return;} ACTIVE=new Set([li.dataset.light]); loop(); return;}
   const q=e.target.closest('[data-req]'); if(q) return selectReq(q.dataset.req,true);
