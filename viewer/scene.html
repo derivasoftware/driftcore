@@ -614,7 +614,7 @@ function regionSummary(n,b){const g=regStat(n.id), u=cardUnit(n)*cam.s; ctx.save
     ctx.strokeStyle=K.line; ctx.lineWidth=Math.max(1,u*.06); ctx.beginPath(); ctx.moveTo(ex-pw,b.y+u*3.6); ctx.lineTo(ex-pw,b.y+b.h-u*.8); ctx.stroke();
     const port=(i,kind)=>{if(py>room) return false; const f=ifaceFacts(i), sq=u*.62, t0=N[i].label, cnt=f.ops.length?String(f.ops.length):'';
       ctx.font=`600 ${u*.72}px ${K.mono}`; const cw=cnt?ctx.measureText(cnt).width+u*.6:0; let t=t0; while(t.length>2&&ctx.measureText(t).width>pw-u*1.8-cw) t=t.slice(0,-2)+'…';
-      const ph={x:ex-pw+u*.5,y:py-u*.56,w:pw-u*.5+sq/2,h:u*1.12}, hot=PORTHOV===n.id+'>'+i; btnBox(ph.x,ph.y,ph.w-u*.2,ph.h,col,hot,u*.62);
+      const ph={x:ex-pw+u*.5,y:py-u*.56,w:pw-u*.5+sq/2,h:u*1.12}, hot=PORTHOV===n.id+'>'+i||HLBOX.has(i); btnBox(ph.x,ph.y,ph.w-u*.2,ph.h,col,hot,u*.62);
       ctx.textAlign='right'; ctx.fillStyle=K.muted; if(cnt) ctx.fillText(cnt,ex-u*1.0,py); ctx.fillStyle=K.fg; ctx.globalAlpha=.9; ctx.fillText(t,ex-u*1.0-cw,py); ctx.globalAlpha=1; ctx.textAlign='left';
       const sx=ex-sq/2, sy=py-sq/2; if(kind==='prov'){ctx.fillStyle=col; ctx.fillRect(sx,sy,sq,sq);} else {ctx.fillStyle=K.bg; ctx.fillRect(sx,sy,sq,sq); ctx.strokeStyle=col; ctx.lineWidth=Math.max(1.2,u*.1); ctx.strokeRect(sx,sy,sq,sq);}
       PORTHIT.push({x:ex-pw,y:py-u*.62,w:pw+sq,h:u*1.24,id:i,kind,block:n.id,cx:ex,cy:py,u}); py+=u*1.4; return true;};
@@ -1412,8 +1412,9 @@ function wkDraw(){const w=DW.walk, s=w.steps[DW.i], n=w.steps.length;
   document.getElementById('dname').textContent=w.title||w.name; document.getElementById('dkind').textContent='walkthrough';}
 // a step with no diagram plays on the map: the blocks opened down to it, framed, its card pointing at it (DS-1162)
 const mwalk=document.getElementById('mwalk'); let MW=null, MW_ABS0=null;
-function mwLevel(ids){if(!ids.length) return null; if(ids.some(i=>N[i].kind==='row'||N[i].kind==='unit')) return 'class';
-  const dof=i=>{let n=N[i]; while(n){if(DOF.has(n.id)) return DOF.get(n.id); n=N[n.parent];} return 0;}; return 'd'+Math.max(...ids.map(dof));}
+function mwLevel(ids){const at=ids.filter(i=>N[i].kind==='row'||N[i].kind==='unit'||isRegion(N[i])); if(!at.length) return null;   // a door is drawn on whatever box closes over it: it sets no level
+  if(at.some(i=>N[i].kind==='row'||N[i].kind==='unit')) return 'class';
+  const dof=i=>{let n=N[i]; while(n){if(DOF.has(n.id)) return DOF.get(n.id); n=N[n.parent];} return 0;}; return 'd'+Math.max(...at.map(dof));}
 function mwIds(v){return [v].flat().filter(Boolean).flatMap(x=>String(x).split(/\s*,\s*/)).filter(x=>N[x]);}
 function mwStep(){const w=DW.walk, s=w.steps[DW.i], n=w.steps.length;
   if(!dview.hidden){dview.hidden=true; DV.name=null; dbody.innerHTML=''; document.body.classList.remove('drawing');}
@@ -1423,7 +1424,8 @@ function mwStep(){const w=DW.walk, s=w.steps[DW.i], n=w.steps.length;
   // a step on members opens the classes that hold them, so the rows are there to point at
   const units=[...new Set(focus.concat(high).filter(i=>N[i].kind==='row').map(i=>N[i].parent))];
   if(units.length){units.forEach(u=>{USHUT.delete(u); UOPEN.add(u);}); drawLayers();}
-  light(focus.concat(high)); focus.forEach(f=>{const r=N[f].kind==='row'?N[f].parent:f; HLBOX.set(r,'uc'); if(r!==f) HLROW.set(f,'uc');}); hoverIds(focus);
+  const opens=i=>N[i].kind==='row'||N[i].kind==='unit'||isRegion(N[i]), doors=focus.concat(high).filter(i=>!opens(i));   // a door lights on the box that shows it: nothing opens for it
+  light(focus.concat(high).filter(opens)); doors.forEach(i=>HLBOX.set(i,'uc')); focus.forEach(f=>{const r=N[f].kind==='row'?N[f].parent:f; HLBOX.set(r,'uc'); if(r!==f) HLROW.set(f,'uc');}); hoverIds(focus);
   mwalk.innerHTML=`<span class="nub"></span><div class="wt"><span>${esc(w.title||w.name)}</span><button data-mw="end" aria-label="Close">✕</button></div><div class="x"><b>${esc(s.title||'')}</b><p>${esc(s.text||'')}</p></div>`+
     `<div class="row"><span class="n">${DW.i+1} / ${n}</span><div class="nav"><button data-mw="prev" ${DW.i?'':'disabled'} aria-label="Previous">‹</button><button class="go" data-mw="next" ${DW.i<n-1?'':'disabled'} aria-label="Next">›</button></div></div>`;
   mwalk.hidden=false;
