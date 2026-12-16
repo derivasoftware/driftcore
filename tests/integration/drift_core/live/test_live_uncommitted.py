@@ -108,6 +108,19 @@ class TestLiveUncommitted(unittest.TestCase):
         self.assertEqual(len(json.loads(line.answer_index())["entries"]), 1)
         self.assertIsNone(line.answer_step("1"))
 
+    def test_a_committed_file_deleted_since_is_shown_removed(self):
+        self.folder.write("b.txt", "kept")
+        git = lambda *a: subprocess.run(["git", "-C", self.folder.path, *a], capture_output=True, check=True)
+        git("add", "-A")
+        git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "two")
+        line = Line(self.folder.path)
+        ready(line)
+        os.remove(os.path.join(self.folder.path, "b.txt"))
+        line.session(self.files(), 2)
+        settled(line)
+        self.assertEqual(len(json.loads(line.answer_index())["entries"]), 2)
+        self.assertEqual(json.loads(line.answer_step("1"))["files"], ["b.txt"])
+
     def test_the_readers_signing_and_hooks_leave_the_step_as_it_is(self):
         config = os.path.join(self.folder.dir.name, "gitconfig")
         hooks = os.path.join(self.folder.dir.name, "hooks")

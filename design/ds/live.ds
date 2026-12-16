@@ -83,7 +83,8 @@ package driftcore@drift_core {
         by the tool's line hook, in the background and one at a time, the latest version winning. When they differ,
         the index served ends with one more entry, marked as the session's and titled uncommitted, and its record is
         served as the next step; each reload replaces it and none is left when the files match the last commit again.
-        Only the files the tool reads are compared, the last commit's read in one git process; a file the tool names
+        The files the tool reads are compared with the last commit's files of their kinds, read in one git process, so
+        a committed file deleted since shows removed; a file the tool names
         outside the workspace is left out and said on the server's error stream. The scratch commits ignore the
         reader's signing and hooks. A workspace outside git has no such step. A step the tool cannot read is left out
         and said on the server's error stream.
@@ -98,6 +99,7 @@ package driftcore@drift_core {
         tests:
           tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_work_not_committed_is_one_step_after_the_line_over_the_last_commit
           tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_each_reload_replaces_the_step_and_none_is_left_when_nothing_is_uncommitted
+          tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_a_committed_file_deleted_since_is_shown_removed
           tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_the_readers_signing_and_hooks_leave_the_step_as_it_is
           tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_a_file_the_tool_names_outside_the_workspace_is_left_out
           tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_a_workspace_outside_git_has_no_uncommitted_step

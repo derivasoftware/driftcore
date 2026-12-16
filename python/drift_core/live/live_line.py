@@ -121,12 +121,18 @@ class Line:
 
     def last_commit(self, ws: str, rels: list[str]) -> str | None:
         """The tool's files as the last commit holds them, written under ws, read in one git process; its revision,
-        or None outside git. A file the commit does not hold is left out (it is new)."""
+        or None outside git. A file the commit does not hold is left out (it is new); a committed file of the same
+        kind the tool no longer reads is written too, so the step shows it removed."""
         inside = subprocess.run(["git", "-C", self.workspace, "rev-parse", "--show-prefix", "HEAD"], capture_output=True)
         if inside.returncode:
             return None
         prefix, head = (inside.stdout.decode().split("\n") + ["", ""])[:2]
         os.makedirs(ws, exist_ok=True)
+        # the files the tool reads now, and those of their kinds the commit holds: one deleted since is shown removed
+        kinds = {os.path.splitext(rel)[1] for rel in rels}
+        listed = subprocess.run(["git", "-C", self.workspace, "ls-tree", "-r", "-z", "--name-only", "HEAD", "--", "."],
+                                capture_output=True, check=True).stdout.decode().split("\0")
+        rels = sorted(set(rels) | {rel for rel in listed if rel and os.path.splitext(rel)[1] in kinds})
         asked = "".join(f"HEAD:{prefix}{rel}\n" for rel in rels).encode()
         out = subprocess.run(["git", "-C", self.workspace, "cat-file", "--batch"], input=asked, capture_output=True, check=True).stdout
         at = 0
