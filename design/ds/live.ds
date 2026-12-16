@@ -73,6 +73,81 @@ package driftcore@drift_core {
       }
     }
 
+    requirement REQ-01703-1 {
+      tags: viewer, live, delta
+      status: draft
+      @refines REQ-01613-1
+      title: The core shall serve what is not yet committed in a live session's workspace as one step after the line, read by the tool's own hook over the last commit and refreshed on each reload
+      text:
+        On each version the session loads, the work not yet committed is compared with the workspace's last commit
+        by the tool's line hook, in the background and one at a time, the latest version winning. When they differ,
+        the index served ends with one more entry, marked as the session's and titled uncommitted, and its record is
+        served as the next step; each reload replaces it and none is left when the files match the last commit again.
+        A workspace outside git has no such step. A step the tool cannot read is left out and said on the server's
+        error stream.
+      rationale:
+        Owner, 2026-12-16 (DS-1162): the live page's history tab only listed reloads; "fundelo en el delta" and "un
+        paso es un MR": what is being changed is one step, as the merge request it will be.
+      verification VER-01703-1 {
+        status: draft
+        @requirement REQ-01703-1
+        title: Integration tests with a tool of the tests' own confirm uncommitted work is one step after the line, each reload replaces it, none is left when nothing is uncommitted and a workspace outside git has none
+        method: test
+        tests:
+          tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_work_not_committed_is_one_step_after_the_line_over_the_last_commit
+          tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_each_reload_replaces_the_step_and_none_is_left_when_nothing_is_uncommitted
+          tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_a_workspace_outside_git_has_no_uncommitted_step
+      }
+    }
+
+    requirement REQ-01704-1 {
+      tags: viewer, live
+      status: draft
+      @refines REQ-01316-1
+      title: The core shall serve to a live page one diagram of the workspace drawn by the tool by name, the workspace's files, one file with the entities written in it, and where an entity is written
+      text:
+        GET /drawing?name= answers the diagram drawn as the tool's render draws it in svg, or not found when there is
+        none or the tool cannot draw it. GET /source/files answers the workspace's files relative to it; GET
+        /source?file= one of them with its text and each entity written in it with its lines; GET /place?id= the
+        file and lines an entity is written at. A file the tool does not read, or one outside the workspace, is not
+        found. All four only read; the contract lists them.
+      rationale:
+        Owner, 2026-12-16 (DS-1162): diagrams and walkthroughs open in the work area, and the code panel reads the
+        source beside the map; the live page needs them from the session.
+      verification VER-01704-1 {
+        status: draft
+        @requirement REQ-01704-1
+        title: Integration tests confirm a diagram is drawn by name and one the tool does not draw is not found, and the files, a file with its entities and an entity's place are read, a file outside the workspace not found
+        method: test
+        tests:
+          tests/integration/drift_core/live/test_live_sources.py::TestLiveSources::test_a_diagram_is_drawn_by_name_and_one_the_tool_does_not_draw_is_not_found
+          tests/integration/drift_core/live/test_live_sources.py::TestLiveSources::test_the_files_a_file_and_where_an_entity_is_written_are_read
+      }
+    }
+
+    requirement REQ-01705-1 {
+      tags: viewer, live
+      status: draft
+      @refines REQ-01316-1
+      title: The live page shall show the scene's use cases, requirements, verifications, constraints, diagrams and tours, the conversation, the rules, the findings and the coverage each as a tab of its own, as one list where the tabs do not fit
+      text:
+        The live page's bottom bar has a tab per list, each counting what it holds and coloured by its kind
+        (requirements green, verifications blue, constraints yellow, use cases pink); a tab opens its list filtered
+        as the viewer's card asks. The bar and the side card are resized by their edges and keep the reader's size.
+        Where the tabs do not fit they are one list to pick from. Ctrl+K in the page opens the viewer's palette.
+      rationale:
+        Owner, 2026-12-16 (DS-1162): "las verificaciones, casos de uso, reqs y csts deben ser paneles diferentes
+        abajo"; the history tab went into delta (REQ-01703-1).
+      verification VER-01705-1 {
+        status: draft
+        @requirement REQ-01705-1
+        title: An integration test confirms the shell carries a tab per list, no history tab, the one list for narrow screens and the palette's key
+        method: test
+        tests:
+          tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_the_lists_are_tabs_of_their_own_and_the_palette_opens_from_the_shell
+      }
+    }
+
     // what the session asks the tool, set once by the tool (ds sets its module driftspec): engine.tool, with
     // files(workspace), read(workspace), Workspace(files) and severities()
     module engine {
@@ -242,6 +317,24 @@ package driftcore@drift_core {
       + read() -> None
       + answer_index() -> str
       + answer_step(k: str) -> str | None
+      + session_entries: list[dict]            // the uncommitted step's index entry, or none (DS-1162)
+      + session_steps: list[str]               // its record
+      + session_lock: threading.Lock
+      + wanted: int                            // the latest version asked
+      + busy: bool                             // a step is being read
+      + pending: tuple | None                  // the files and version asked while busy, read next
+      + session(files: dict, version: int) -> None {  // what is not yet committed, read in the background, one at a time
+        @requirement REQ-01703-1
+      }
+      + read_session(files: dict, version: int) -> None
+      + read_one(after: dict, version: int) -> None
+      + last_commit(ws: str) -> str | None
+      + static put(path: str, data: bytes) -> None
+      + static commit(root: str, message: str) -> None
+      + keep(lines: list[str], head: str, version: int) -> None {
+        @requirement REQ-01703-1
+      }
+      + within(name: str) -> str
     }
   }
 
@@ -313,6 +406,7 @@ package driftcore@drift_core {
 
     function shell(title: str, workspace: str) -> str {   // a finding clicked frames its subject; the selection filter keeps what is about it
       @requirement REQ-01316-1                 // a light or dark switch, the viewer following it
+      @requirement REQ-01705-1                 // a tab per list, one list where they do not fit, the palette's key
     }
   }
 
@@ -329,7 +423,16 @@ package driftcore@drift_core {
       + send(code: int, body: bytes, ctype: str) -> None
       + json(obj, code: int) -> None
       + do_GET()
+      + front() -> None                        // the shell around the viewer
       + page() -> None
+      + index() -> None                        // the Delta tab's line
+      + step(k: str) -> None
+      + drawing() -> None {                    // one diagram drawn by the tool, by name (DS-1162)
+        @requirement REQ-01704-1
+      }
+      + source() -> None {                     // the workspace's files, one of them, where an entity is written
+        @requirement REQ-01704-1
+      }
       + events() -> None                       // the events a page follows, until the session stops
       + stream(q: queue.Queue) -> None         // the next event, or a keep-alive
       + do_POST()

@@ -18,10 +18,11 @@ PORT = 4747
 STATE = ["contract", "workspace", "title", "version", "boot", "findings", "coverage", "counts", "history", "selection",
          "error", "notes", "highlights", "rules", "comments", "isolated"]
 
-VERSION = 6  # 6: the Delta tab's line, GET /delta/index and /delta/step/<k> (DS-1153); 5: the coverage, kept apart
+VERSION = 7  # 7: a diagram drawn by name, the workspace's files and where an entity is written, GET /drawing,
+# /source, /source/files and /place (DS-1162); 6: the Delta tab's line, GET /delta/index and /delta/step/<k> (DS-1153); 5: the coverage, kept apart
 # from the findings (DS-386); 4: what changed and the baseline left with ds diff (DS-277); 3: seen notes, comments, isolation
 
-TONES = ["accent", "info", "ok", "bad", "req", "you"]
+TONES = ["accent", "info", "ok", "warn", "bad", "req", "you", "set-1", "set-2", "set-3", "set-4", "set-5", "set-6"]
 
 
 @dataclass(frozen=True)
@@ -118,6 +119,10 @@ LIVE = Contract((
     Operation("GET", "/delta/index", "the workspace's line for the Delta tab (DS-1153): its index, read once in the background; "
               "until then {state, why}, and {offered: false} from a tool that reads none"),
     Operation("GET", "/delta/step/<k>", "the k-th step of the line: what it changed, its fields and its drawings"),
+    Operation("GET", "/drawing?name=<diagram>", "one diagram of the workspace drawn as the tool draws it, in svg (DS-1162)"),
+    Operation("GET", "/source/files", "the workspace's files, relative to it (DS-1162)"),
+    Operation("GET", "/source?file=<file>", "a file of the workspace, with the entities written in it and their lines (DS-1162)"),
+    Operation("GET", "/place?id=<identity>", "where an entity is written: its file and lines (DS-1162)"),
     Operation("POST", "/selection", "{id, label}: the reader selected an identity",
               lambda live, d: live.select(d.get("id"), d.get("label", "")) or {}),
     Operation("POST", "/focus", "{id, also}: take the reader to an identity",

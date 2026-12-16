@@ -351,6 +351,93 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01700-1 {
+    tags: viewer
+    status: draft
+    @refines REQ-01315-1
+    title: The viewer shall find, from one palette opened by typing, every entity, requirement, verification, diagram, walkthrough and tour of its scene and every level, view, panel and order of its own, and go to the one chosen
+    text:
+      Ctrl+K, or the search button beside back, opens the palette over the viewer; in the live page Ctrl+K opens it
+      from the shell too. What is typed is matched word by word against each item's name, where it sits and its
+      kind: an item whose name starts with the first word comes first, then one where a word of its name does, then
+      the rest, and the viewer's orders and the boxes before what lies in them. With nothing typed it offers the
+      orders. The arrows move along the list and Enter, or a click, takes the item: an entity is selected and framed,
+      a requirement or verification is shown, a diagram or walkthrough opens in the work area, a tour plays, a level,
+      view or panel is set. Escape closes it.
+    rationale:
+      Owner, 2026-12-16 (DS-1162, "la paleta de comandos?", consolidated with the viewer's rework): with thousands
+      of entities the map and the lists are not how a reader finds one thing.
+    verification VER-01700-1 {
+      status: draft
+      @requirement REQ-01700-1
+      title: Integration tests confirm the palette offers the orders when nothing is typed, keeps only items holding every word, ranks them by where the first word sits and by kind, and ignores case
+      method: test
+      tests:
+        tests/integration/viewer/palette.test.ts::with nothing typed it offers the orders alone
+        tests/integration/viewer/palette.test.ts::every word typed is found in the name, where it sits or its kind
+        tests/integration/viewer/palette.test.ts::a name starting with the first word comes first, then one where a word of it does, then the rest; a box before what it holds
+        tests/integration/viewer/palette.test.ts::case does not matter
+    }
+  }
+
+  requirement REQ-01701-1 {
+    tags: viewer, walkthrough
+    status: draft
+    @refines REQ-01315-1
+    title: The viewer shall play a walkthrough in the work area's diagram view, its steps listed beside the drawing and the step's words below it, each step drawing its diagram framed on what it focuses
+    text:
+      A walkthrough chosen from the diagrams' list, the palette or the page's address opens in the same view as any
+      diagram: its steps on the left (number, title, diagram), the step's title and text below with the previous
+      and next step, and a replay on the map when the step names a behaviour. Each step draws its diagram from the
+      drawings the page carries, else from the session, marks what it focuses and highlights (boxes; in a sequence
+      the lifelines and the calls to an operation), dims the rest, and frames the focus: what is highlighted joins
+      the frame while the focus keeps more than half its size, never smaller than the whole drawing nor closer than
+      1.5, a sequence's heads at the top. Back returns to the step the reader was on. On a narrow screen the steps'
+      list is left out.
+    rationale:
+      Owner, 2026-12-16 (DS-1162, "sí unifícalo"): the walkthrough player had a stage of its own beside the diagram
+      view, listing every diagram of the design instead of the walk's steps, and framed none of what a step pointed
+      at; one view for both.
+    verification VER-01701-1 {
+      status: draft
+      @requirement REQ-01701-1
+      title: Integration tests confirm a step's frame: the whole drawing when it points at nothing, the focus centred no closer than 1.5, a near highlight joined and a far one left out, never smaller than the whole, a sequence's heads at the top
+      method: test
+      tests:
+        tests/integration/viewer/walkframe.test.ts::a step that points at nothing in the drawing leaves the whole drawing fitted
+        tests/integration/viewer/walkframe.test.ts::the focus is framed in the middle of the view, no closer than 1.5
+        tests/integration/viewer/walkframe.test.ts::what is highlighted joins the frame while the focus keeps more than half its size
+        tests/integration/viewer/walkframe.test.ts::a highlight far from the focus is left out of the frame, which stays on the focus
+        tests/integration/viewer/walkframe.test.ts::never smaller than the whole drawing fitted
+        tests/integration/viewer/walkframe.test.ts::a sequence's heads sit at the top of the view, its calls under them
+    }
+  }
+
+  requirement REQ-01702-1 {
+    tags: viewer, delta
+    status: draft
+    @refines REQ-01483-2
+    title: The viewer's delta mode shall show on a block the reader's level keeps closed what changed inside it, the block framed in the change's colour with a count of each kind of change
+    text:
+      At any level, a closed block that holds marked entities, or is marked itself, is framed in its own mark's
+      colour, else in the colour of the first kind of change inside it by the mode's order (added, changed, renamed,
+      revised, merged, moved, removed), and carries a chip per kind with its count, sized to the block. A block
+      nothing touched shows nothing. The global map's replay steps through the line at the level the reader set.
+    rationale:
+      Owner, 2026-12-16 (DS-1162, "el replay no funciona bien con los niveles de abstracción"): marks were drawn
+      only on visible entities, so at module level a change inside a closed block showed nothing.
+    verification VER-01702-1 {
+      status: draft
+      @requirement REQ-01702-1
+      title: Integration tests confirm a closed block shows nothing when untouched, counts each kind of change inside it in the mode's order and wears the first, and wears its own mark when marked itself
+      method: test
+      tests:
+        tests/integration/viewer/deltablock.test.ts::a block nothing touched shows nothing
+        tests/integration/viewer/deltablock.test.ts::it counts each kind of change inside it, in the mode order, and wears the first
+        tests/integration/viewer/deltablock.test.ts::a block marked itself wears its own mark, with the counts of what is inside
+    }
+  }
+
   module scene {
     dataclass Node {
       @requirement REQ-01315-1
@@ -569,6 +656,8 @@ package driftcore@drift {
       @requirement REQ-01534-1   // the viewer's own code, tested by viewer-js (DS-1097)
       @requirement REQ-01536-1   // the viewer's own code, tested by viewer-js (DS-1097)
       @requirement REQ-01538-1   // the viewer's own code, tested by viewer-js (DS-1097)
+      @requirement REQ-01700-1   // the command palette, tested by viewer-js (DS-1162)
+      @requirement REQ-01701-1   // a walkthrough in the diagram view, tested by viewer-js (DS-1162)
       @requirement REQ-01318-1
       + static page() -> std::string
       + static walk() -> std::string
@@ -579,6 +668,7 @@ package driftcore@drift {
       }
       + static delta() -> std::string {        // viewer/delta.js: the delta's mode (DS-1081)
         @requirement REQ-01483-2
+        @requirement REQ-01702-1             // what a closed block shows of a change (DS-1162)
       }
       + static deltatab() -> std::string {     // viewer/deltatab.js: the Delta tab (DS-1153)
         @requirement REQ-01612-1

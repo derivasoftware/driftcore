@@ -24,8 +24,19 @@ class Report:
         self.findings, self.coverage, self.counts = [Finding(workspace)], [], {"entities": 1}
 
 
+class Entity:
+    """The one entity a version holds, a, written at line 3 of a.txt."""
+
+    def __init__(self, workspace: str):
+        self.id, self.kind, self.name = "a", "note", "a"
+        self.location = type("Location", (), {"file": os.path.join(workspace, "a.txt"), "line": 3, "end_line": 3})()
+
+
 class Model:
     entities, relations, breaches = {}, [], {}
+
+    def in_file(self, file: str) -> list:
+        return [Entity(Loaded.workspace)] if os.path.basename(file) == "a.txt" else []
 
 
 class Loaded:
@@ -44,6 +55,9 @@ class Loaded:
 
     def report(self):
         return Report(Loaded.workspace)
+
+    def find(self, identity: str):
+        return Entity(Loaded.workspace) if identity == "a" else None
 
 
 class Notes:
