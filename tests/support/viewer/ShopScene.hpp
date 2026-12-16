@@ -52,6 +52,8 @@ class ShopScene {
     unit("shop::IPayment", "IPayment", "interface", Box{40, 280, 280, 66}, {{"charge", "charge(amount: Money) -> bool"}}, "unit");
     unit("shop::Card", "Card", "class", Box{360, 280, 280, 66}, {{"charge", "charge(amount: Money) -> bool"}}, "unit");
     d.nodes[1].requirements = {"REQ-1"};
+    for (auto& n : d.nodes)  // each box says its language, one of another; a member row says none (DS-1264)
+      if (n.kind != "row") n.language = n.id == "shop::Card" ? "python" : "cpp";
     d.world = Box{0, 0, 960, 420};
     d.leanWorld = d.world;
     d.links = {{"shop::Cart::lines", "shop::Line", "owns", 1, "*", {}},

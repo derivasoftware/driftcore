@@ -34,6 +34,30 @@ describe('the scene the viewer reads', () => {
     assert.deepEqual(s.verifications.map((v: Scene) => [v.id, v.requirements]), [['VER-1', ['REQ-1']]]);
   });
 
+  test('each box reads its language by its name, a member row none', () => {
+    const s = decode(raw());
+    assert.deepEqual(s.nodes.filter((n: Scene) => n.kind !== 'row').map((n: Scene) => [n.id, n.language]), [
+      ['shop', 'cpp'], ['shop::Cart', 'cpp'], ['shop::Line', 'cpp'], ['shop::Money', 'cpp'], ['shop::IPayment', 'cpp'], ['shop::Card', 'python'],
+    ]);
+    assert.ok(s.nodes.filter((n: Scene) => n.kind === 'row').every((n: Scene) => n.language === ''));
+  });
+
+  test('a version-2 reader reads a scene with a column appended that it does not know, and one without the language as before', () => {
+    // a column is appended, never inserted (DS-1264): what a reader by the fields' names knows keeps its place
+    const known = (s: Scene) => s.nodes.map((n: Scene) => [n.id, n.kind, n.parent, n.label, n.stereotype, n.visibility, n.requirements, n.full, n.lean]);
+    const wider = raw();
+    wider.fields.node = [...wider.fields.node, 'later'];
+    wider.nodes = wider.nodes.map((row: Scene[]) => [...row, 'x']);
+    assert.equal(wider.version, 2);
+    assert.deepEqual(known(decode(wider)), known(decode(raw())));
+    const older = raw();
+    const at = older.fields.node.indexOf('language');
+    older.fields.node = older.fields.node.filter((_: string, i: number) => i !== at);
+    older.nodes = older.nodes.map((row: Scene[]) => row.filter((_: Scene, i: number) => i !== at));
+    assert.deepEqual(known(decode(older)), known(decode(raw())));
+    assert.ok(decode(older).nodes.every((n: Scene) => n.language === undefined));
+  });
+
   test('a scene of another version is read as it comes', () => {
     const other = { version: 1, nodes: [] };
     assert.equal(decode(other), other);

@@ -364,6 +364,7 @@ package driftcore@drift {
       + full: driftcore@drift@core::layout::Box              // its place with every member drawn
       + lean: bool = false                                   // whether it keeps a place when private members are hidden
       + leanBox: driftcore@drift@core::layout::Box           // its place with private members hidden
+      + language: std::string                                // the language its entity is written in, as the tool derives it; "" when none (DS-1264)
     }
 
     dataclass Link {
