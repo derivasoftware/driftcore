@@ -6,6 +6,7 @@
 
 // The live session's Python (python/drift_core/live), drawn as ds drew it.
 package driftcore@drift_core {
+  language: python                          // python/drift_core/live: not the root's cpp (hld.ds:11)
   // What it is to depend, for the rules of the live session: through a member or a behaviour (as ds's Python face
   // defines it).
   definition depends(a, b) {
