@@ -60,7 +60,7 @@ canvas.main{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .rail{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:2}
 .rail button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:16px;cursor:pointer}
 .rail .lvl{font-size:10.5px;color:var(--muted);text-align:center;width:62px;background:var(--panel);border-radius:6px;padding:3px 0;border:1px solid var(--line)}
-.mini{position:absolute;left:10px;bottom:10px;width:170px;height:120px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;z-index:2}
+.mini{position:absolute;left:10px;bottom:10px;width:200px;height:130px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;z-index:2}
 .card{position:absolute;right:62px;top:54px;width:min(330px,calc(100% - 80px));max-height:calc(100% - 120px);overflow:auto;background:var(--panel);border:1px solid var(--accent);border-radius:12px;box-shadow:0 8px 28px var(--shadow);padding:10px 12px;font-size:13px;z-index:4}
 .card[hidden],.pop[hidden]{display:none}
 .pop{position:absolute;width:min(340px,calc(100% - 20px));max-height:60%;overflow:auto;background:var(--panel);border:1px solid var(--accent);border-radius:12px;box-shadow:0 8px 28px var(--shadow-pop);padding:10px 12px;font-size:13px;z-index:5}
@@ -96,7 +96,7 @@ canvas.main{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .card .x{border:0;font-size:18px;color:var(--muted);padding:0 4px}
 /* the tour panel: beside the canvas on a wide screen, under it on a narrow one */
 /* the tour plays along the bottom, its controls in one row; the details of a box stay docked on the right */
-.tour{position:fixed;left:0;right:0;bottom:0;height:36%;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(220px,340px) 1fr minmax(160px,220px);grid-template-rows:auto 1fr;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+.tour{position:fixed;left:0;right:0;bottom:0;height:var(--th,36%);background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(220px,340px) 1fr minmax(160px,220px);grid-template-rows:auto 1fr;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
 .tour .tb{grid-column:1/-1;border-top:1px solid var(--line)}
 /* the bottom panel has two tabs: the tours, and the list of requirements */
 .tour .tabs{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none}
@@ -116,6 +116,10 @@ canvas.main{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .rtab td{padding:5px 8px;border-bottom:1px solid var(--soft);vertical-align:top}
 .rtab tr.r{cursor:pointer}.rtab tr.r:hover{background:var(--soft)}.rtab tr.on{background:var(--accent-soft)}
 .rtab .id{font-family:var(--mono);white-space:nowrap;color:var(--req)}
+:root{--c-req:var(--req);--c-ver:var(--r-uses);--c-cst:var(--warn);--c-uc:var(--k-interface)}
+.k-req{color:var(--c-req)!important} .k-ver{color:var(--c-ver)!important} .k-cst{color:var(--c-cst)!important} .k-uc{color:var(--c-uc)!important}
+.vchip.k-req{border-color:color-mix(in srgb,var(--c-req) 55%,transparent)} .vchip.k-ver{border-color:color-mix(in srgb,var(--c-ver) 55%,transparent)}
+.vchip.k-ver.untested{border-style:dashed;opacity:.75}
 .rtab .t{min-width:200px}.rtab .n{font-family:var(--mono);text-align:right;white-space:nowrap}
 .rtab .grp td{background:var(--bg);color:var(--muted);font-size:11.5px;font-weight:600;padding:4px 8px}
 .badge{display:inline-block;font-size:11px;border-radius:999px;padding:0 7px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
@@ -127,12 +131,125 @@ canvas.main{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .card .tests{font-family:var(--mono);font-size:11px;color:var(--muted);margin:2px 0 6px 12px;word-break:break-all}
 .tour .td{border-bottom:0!important;padding:8px 12px!important}
 .tour[hidden]{display:none}
-body.touring .stage{bottom:36%}
-body.touring .mini{opacity:0;pointer-events:none}  /* the step's caption needs the bottom of the canvas */
-body.carded.touring .tour{right:380px}
+body.touring .stage{bottom:var(--th,36%)}
+body.touring .mini{opacity:1;pointer-events:auto}
+.layers{position:absolute;left:10px;bottom:134px;width:170px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);z-index:2;max-height:40vh;overflow:auto;scrollbar-width:none}
+.layers button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;height:20px;padding:0 6px;font:11px "JetBrains Mono",ui-monospace,monospace;color:var(--muted);cursor:pointer;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 16%,transparent) var(--f),transparent var(--f));border-left:2px solid transparent}
+.layers button+button{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.layers button:hover{color:var(--fg)} .layers button.on{color:var(--fg);border-left-color:var(--accent)}
+.layers button.mix i{color:var(--warn)}
+.layers i{font-style:normal;flex:none;width:12px;text-align:center;color:var(--fg);opacity:.8}
+.layers span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.tplay{width:28px;height:24px;border:1px solid var(--accent);background:var(--panel);color:var(--accent);border-radius:6px;cursor:pointer;font-size:11px}
+.tplay:hover{background:var(--accent);color:var(--bg)}
+.rtab .vchip.lvl{cursor:pointer;margin-right:3px} .rtab .vchip.lvl b{font-weight:700}
+.rtab .vchip.lvl:hover{border-color:var(--accent);color:var(--accent)}
+@media (min-width:701px){
+  body.seqside .tour{top:0;bottom:0;left:auto;right:0;width:var(--qw,44%);height:auto;border-top:0;border-left:1px solid var(--line);display:flex;flex-direction:column}
+  body.seqside .tour>*{flex:none} body.seqside .tour .tb#tbody{flex:1;min-height:0} body.seqside .tour .td{border-bottom:1px solid var(--line)!important}
+  body.seqside .stage{bottom:0!important;right:var(--qw,44%)!important}
+  body.seqside #tgrip{display:none} body.seqside #cgrip{display:none!important} body.seqside.carded .card{display:none}
+  body.seqside .layers{bottom:134px}}
+.k-dia{color:#6fd6c4!important}
+.dview{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column}
+.dview[hidden]{display:none}
+.dview .dh{flex:none;display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel);font-size:13px}
+.dview .dh .kchip{font:700 10px var(--mono);padding:1px 5px;border:1px solid #6fd6c4;color:#6fd6c4;text-transform:uppercase}
+.dview .dh b{font-family:var(--mono)} .dview .dh .sp{flex:1}
+.dview .dh button{min-width:30px;height:26px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+.dview .dh button:hover{border-color:var(--accent);color:var(--accent)}
+.dview .dmain{flex:1;min-height:0;display:flex;position:relative}
+.dview .db{flex:1;min-width:0;min-height:0;overflow:hidden;position:relative;cursor:grab}
+.dview .dsteps{flex:none;width:240px;margin:0;padding:6px 0;list-style:none;overflow:auto;border-right:1px solid var(--line);background:var(--panel);counter-reset:st}
+.dview .dsteps[hidden]{display:none}
+.dview .dsteps li{display:grid;grid-template-columns:24px 1fr;gap:0 8px;padding:7px 12px 7px 10px;cursor:pointer;border-left:2px solid transparent}
+.dview .dsteps li:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.dview .dsteps li.on{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.dview .dsteps li .i{grid-row:span 2;font:700 11px var(--mono);color:var(--muted);padding-top:1px}
+.dview .dsteps li.on .i{color:var(--accent)}
+.dview .dsteps li .t{font-size:12.5px;color:var(--fg)}
+.dview .dsteps li .d{font:10.5px var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a step on the map: the same card, over the canvas (DS-1162) */
+.mwalk{position:absolute;z-index:7;width:340px;max-width:calc(100% - 24px);display:flex;flex-direction:column;gap:8px;padding:11px 13px 10px;border:1px solid var(--accent);background:var(--panel);box-shadow:var(--shadow-pop);transition:left .45s ease,top .45s ease}
+.mwalk[hidden]{display:none}
+.mwalk .nub{position:absolute;width:12px;height:12px;background:var(--panel);border:1px solid var(--accent);transform:rotate(45deg)}
+.mwalk[data-side="right"] .nub{left:-7px;border-right:0;border-top:0} .mwalk[data-side="left"] .nub{right:-7px;border-left:0;border-bottom:0}
+.mwalk[data-side="below"] .nub{top:-7px;border-right:0;border-bottom:0} .mwalk[data-side="above"] .nub{bottom:-7px;border-left:0;border-top:0} .mwalk[data-side="none"] .nub{display:none}
+.mwalk .x b{display:block;font-size:13.5px;margin-bottom:3px} .mwalk .x p{margin:0;font-size:13px;line-height:1.45;opacity:.9}
+.mwalk .row{display:flex;align-items:center;gap:8px} .mwalk .n{font:700 11px var(--mono);color:var(--accent);white-space:nowrap;flex:1} .mwalk .nav{display:flex;gap:6px}
+.mwalk button{min-width:34px;height:28px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;font:12px var(--mono)}
+.mwalk button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)} .mwalk button:disabled{opacity:.35;cursor:default} .mwalk button.go{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.mwalk .wt{font:600 11px var(--mono);color:var(--muted);display:flex;gap:8px;align-items:center} .mwalk .wt span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:760px){.mwalk{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-width:none} .mwalk .nub{display:none}}
+/* a step's card: beside what it points at, its nub on that side (DS-1162) */
+.dview .dcap{position:absolute;z-index:5;left:0;top:0;width:340px;max-width:calc(100% - 24px);display:flex;flex-direction:column;gap:8px;padding:11px 13px 10px;border:1px solid var(--accent);background:var(--panel);box-shadow:var(--shadow-pop);transition:left .45s ease,top .45s ease}
+.dview .dcap .nub{position:absolute;width:12px;height:12px;background:var(--panel);border:1px solid var(--accent);transform:rotate(45deg)}
+.dview .dcap[data-side="right"] .nub{left:-7px;border-right:0;border-top:0}
+.dview .dcap[data-side="left"] .nub{right:-7px;border-left:0;border-bottom:0}
+.dview .dcap[data-side="below"] .nub{top:-7px;border-right:0;border-bottom:0}
+.dview .dcap[data-side="above"] .nub{bottom:-7px;border-left:0;border-top:0}
+.dview .dcap[data-side="none"] .nub{display:none}
+.dview .dcap .row{display:flex;align-items:center;gap:8px}
+.dview.walking .db svg{transition:transform .45s ease}
+.dview .dcap[hidden]{display:none}
+.dview .dcap .n{font:700 11px var(--mono);color:var(--accent);white-space:nowrap;flex:1}
+.dview .dcap .x{flex:1;min-width:0}
+.dview .dcap .x b{display:block;font-size:13.5px;margin-bottom:3px}
+.dview .dcap .x p{margin:0;font-size:13px;line-height:1.45;color:var(--fg);opacity:.9}
+.dview .dcap .nav{display:flex;gap:6px;flex:none}
+.dview .dcap button{min-width:34px;height:28px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;font:12px var(--mono)}
+.dview .dcap button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.dview .dcap button:disabled{opacity:.35;cursor:default}
+.dview .dcap button.go{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.dview.walking .db .pr-box{opacity:.38;transition:opacity .2s}
+.dview.walking .db .pr-box.wf,.dview.walking .db .pr-box.wh,.dview.walking .db .pr-box:has(.wf,.wh){opacity:1}
+.dview .db .pr-box.wf>rect{stroke:var(--accent)!important;stroke-width:3!important}
+.dview .db .pr-container.wf>rect{stroke:var(--accent)!important;stroke-width:3!important}
+.dview .db .pr-container.wh>rect{stroke:var(--warn,#e0b341)!important;stroke-width:2.2!important;stroke-dasharray:5 3}
+.dview .db .pr-lifeline.wf .pr-lifeline-head rect{stroke:var(--accent)!important;stroke-width:3!important}
+.dview .db .pr-lifeline.wf>.pr-lifeline-line{stroke:var(--accent)!important;stroke-width:1.6!important}
+.dview .db .pr-lifeline.wh .pr-lifeline-head rect{stroke:var(--warn,#e0b341)!important;stroke-width:2.2!important;stroke-dasharray:5 3}
+.dview .db .pr-msg-group.wf text{fill:var(--accent)!important;font-weight:700}
+.dview .db .pr-msg-group.wf line,.dview .db .pr-msg-group.wf path{stroke:var(--accent)!important;stroke-width:2!important}
+.dview .db .pr-box.wh>rect{stroke:var(--warn,#e0b341)!important;stroke-width:2.2!important;stroke-dasharray:5 3}
+@media (max-width:760px){.dview .dsteps{display:none} .dview .dcap{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-width:none} .dview .dcap .nub{display:none}}
+.dview .db.drag{cursor:grabbing}
+.dview .db>svg{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none!important;height:auto}
+.dview .db .pr-box{cursor:pointer}
+.dview .db .pr-box.lit>rect,.dview .db .pr-box:hover>rect{stroke:var(--accent)!important;stroke-width:2.2!important}
+.tools .back{min-width:30px;font-size:14px;margin-right:6px} .tools .back:disabled{opacity:.35;cursor:default}
+.vgrip{position:fixed;z-index:9;display:none;touch-action:none}
+.vgrip:hover,.vgrip.on{background:var(--accent);opacity:.5}
+#tgrip{left:0;right:0;height:6px;cursor:ns-resize;bottom:calc(var(--th,36%) - 3px)}
+body.touring #tgrip{display:block} body.carded.touring #tgrip{right:var(--cw,380px)}
+#cgrip{top:0;bottom:0;width:6px;cursor:ew-resize;right:calc(var(--cw,380px) - 3px)}
+body.carded #cgrip{display:block}
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+::-webkit-scrollbar{width:8px;height:8px} ::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line);border:2px solid transparent;background-clip:padding-box;border-radius:6px} ::-webkit-scrollbar-thumb:hover{background-color:var(--muted)}
+.ptabs select.psel{display:none}
+@media (max-width:700px){#tgrip{bottom:calc(46% - 3px)} #cgrip{display:none!important} .ptabs>button[data-pane]{display:none} .ptabs select.psel{display:block;flex:1;min-width:0;background:var(--soft);color:var(--fg);border:1px solid var(--line);font:inherit;font-size:12px;padding:4px 6px}}
+.layers{border-bottom:0;box-shadow:0 -8px 24px rgba(0,0,0,.28);background:var(--panel);padding:4px 0 2px}
+.mini{border-radius:0!important;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 10px 24px rgba(0,0,0,.28)}
+.layers button{height:22px;padding:0 8px;gap:7px;background:none;border-left:0;position:relative;color:var(--muted)}
+.layers button+button{border-top:0}
+.layers button::after{content:'';position:absolute;left:8px;bottom:2px;height:2px;width:calc((100% - 16px) * var(--fv,0));background:color-mix(in srgb,var(--accent) 55%,transparent)}
+.layers button:hover{background:var(--soft);color:var(--fg)}
+.layers button.on{color:var(--fg);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.layers i{width:16px;height:16px;line-height:14px;box-sizing:border-box;border:1px solid var(--line);font-size:10px;font-weight:700;color:var(--muted);opacity:1}
+.layers button.on i{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.layers button.mix i{border-color:var(--warn);color:var(--warn)} .layers button.on.mix i{background:var(--warn);color:var(--bg)}
+.layers em{border-radius:0}
+.layers b.rs{flex:none;font-weight:700;color:var(--warn);padding:0 2px}
+.layers em{flex:none;font-style:normal;min-width:16px;height:14px;line-height:14px;padding:0 3px;text-align:center;font-size:10px;font-weight:700;background:var(--accent);color:var(--bg)}
+body.touring .layers{bottom:134px} .stage.quiet .layers{opacity:0;pointer-events:none}
+@media (max-width:900px){.layers{width:96px;bottom:82px} .layers span{display:none}}
+  /* the step's caption needs the bottom of the canvas */
+body.carded.touring .tour{right:var(--cw,380px)}
 /* the card of a box docks where the tour panel does: the canvas makes room instead of hiding under it */
-body.carded .stage{right:380px}
-body.carded .card{position:fixed;right:0;top:0;bottom:0;width:380px;max-height:none;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;padding:14px 16px 20px;z-index:6}
+body.carded .stage{right:var(--cw,380px)}
+body.carded .card{position:fixed;right:0;top:0;bottom:0;width:var(--cw,380px);max-height:none;border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;padding:14px 16px 20px;z-index:6}
 .tour .th{display:flex;gap:6px;align-items:center;padding:8px 10px 4px}
 .tour select{flex:1;min-width:0;font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
 .tour .tc{display:flex;gap:5px;align-items:center;padding:4px 10px}
@@ -173,6 +290,79 @@ body.carded .card{position:fixed;right:0;top:0;bottom:0;width:380px;max-height:n
   .mini{width:96px;height:68px}
   .card{left:8px;right:8px;width:auto;top:auto;bottom:10px;max-height:46%}
 }
+
+/* ===== the viewer, compact (DS-1162): square corners, one bar on top, the card in tabs ===== */
+.tools,.tools button,.crumbs button,.rail button,.rail .lvl,.mini,.card,.pop,.caption,.card button,.tour .tabs,.tour select,.tour .tc button,.tour .th button,.tour .rf input,.tour .rf .chips button,.badge,.vchip,.relmenu{border-radius:0!important}
+.tools .relmenu{position:fixed;top:34px;right:auto;z-index:60}
+@media (max-width:900px){.tools{overflow-x:auto;scrollbar-width:none}.tools button{padding:0 7px}}
+.relmenu label{border-radius:0!important}
+.tools{left:0;right:0;top:0;max-width:none;height:34px;padding:0 6px;gap:6px;align-items:center;justify-content:flex-start;flex-wrap:nowrap;background:var(--panel);border-bottom:1px solid var(--line);overflow:visible}
+.tools button{height:24px;padding:0 9px;font-size:12px}
+.tools .persp{margin-right:auto;border-radius:0!important;overflow:visible}
+.tools .persp button[aria-pressed=true]{background:var(--soft);color:var(--fg);box-shadow:inset 0 -2px 0 var(--accent)}
+.tools button[aria-pressed=true]{background:var(--soft);color:var(--fg);border-color:var(--accent)}
+.crumbs{top:42px;font-size:11px}.crumbs button{padding:1px 6px;opacity:.9}
+@media (pointer:fine){.rail{display:none}}
+.mini{width:200px;height:124px}
+/* the card: a kind chip, the name, the actions; then tabs of compact rows */
+.kchip{flex:none;display:inline-block;min-width:32px;text-align:center;font:700 9.5px/16px var(--mono);padding:0 3px;color:var(--k,var(--fg));background:color-mix(in srgb,var(--k,var(--fg)) 12%,transparent);border:1px solid color-mix(in srgb,var(--k,var(--fg)) 35%,transparent)}
+.card{padding:0!important;font-size:12.5px}
+.card .h2{display:flex;align-items:center;gap:7px;padding:8px 8px 0 12px}
+.card .h2 b{font-family:var(--mono);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .h2 .acts{margin-left:auto;display:flex;gap:4px}
+.card .h2 .acts button{min-width:26px;height:24px;padding:0 6px;font-size:12px}
+.card .path{padding:1px 12px 0;font:11px var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .ktabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:0;margin-top:6px;border-bottom:1px solid var(--line);padding:0 4px}
+.card .ktabs button{flex:none;border:0!important;background:transparent;padding:5px 5px 6px;font-size:12px;color:var(--muted);border-bottom:2px solid transparent!important;margin-bottom:-1px}
+.card .ktabs button i{display:inline-block;width:6px;height:6px;background:var(--c);margin-right:5px;vertical-align:1px}
+.card .ktabs button em{font:normal 10.5px var(--mono);margin-left:4px;color:var(--c)}
+.card .ktabs button[aria-selected=true]{color:var(--fg);font-weight:600;background:var(--soft);border-bottom-color:var(--c)!important}
+.card .ktabs button.none em{color:var(--muted)}
+.card .kbody{padding:2px 0 8px}
+.card .kr{display:flex;align-items:center;gap:7px;min-height:24px;padding:0 8px 0 12px;border-bottom:1px solid var(--soft);cursor:pointer}
+.card .kr:hover{background:var(--soft)}
+.card .kr .nm{flex:none;font:600 12px var(--mono);color:var(--k,var(--fg))}
+.card .kr .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
+.card .kr .go{flex:none;min-width:22px!important;height:20px!important;padding:0!important;font-size:11px!important;color:var(--muted)}
+.card .kr .vis{flex:none;width:6px;height:6px;border-radius:50%}
+.card .grp{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 12px 2px;display:flex;justify-content:space-between}
+.card .grp span{color:var(--c,var(--muted))}
+.card .kr.rel{border-radius:0;padding:0 8px 0 12px;box-shadow:inset 3px 0 0 var(--c)}
+.card .kr.rel .me{color:var(--c);font:600 12px var(--mono)}
+.card .more{padding:4px 12px;color:var(--muted);font-size:11.5px}
+.card .counts{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px}
+.card .counts button{border:1px solid var(--line);background:var(--bg);color:var(--muted);padding:1px 7px;font-size:11.5px}
+.card .counts button i{display:inline-block;width:6px;height:6px;background:var(--c);margin-right:5px;vertical-align:1px}
+.card .counts button em{font:normal 11px var(--mono);color:var(--c);margin-left:3px}
+.card .empty{padding:14px 12px;color:var(--muted)}
+.card:not(.box){padding:10px 12px!important}
+body:not(.narrow) .card .nw{display:none}
+body.narrow .card:not(.box){position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;height:58%;max-height:none;z-index:8}
+/* the panel form: the card where the box is, a sheet for the details */
+body.narrow .card{position:absolute;right:auto;width:min(440px,calc(100% - 16px));max-height:min(60%,420px);border:1px solid var(--line);box-shadow:0 10px 30px var(--shadow)}
+body.narrow .card .nub{position:absolute;width:12px;height:12px;background:var(--panel);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg);top:-7px}
+body.narrow .card.up .nub{top:auto;bottom:-7px;transform:rotate(225deg)}
+body.narrow.sheet .card{position:fixed;left:0!important;right:0;top:auto!important;bottom:0;width:auto;height:58%;max-height:none;border:0;border-top:1px solid var(--line);box-shadow:0 -10px 30px var(--shadow);z-index:8}
+body.narrow.sheet .card .nub{display:none}
+body.narrow.sheet .card:before{content:"";display:block;width:40px;height:4px;background:var(--line);margin:6px auto 0}
+.embedded .tour .tabs{display:none}
+/* the page's tabs, drawn on top of the viewer's lists so the bottom panel is one panel */
+.ptabs{position:absolute;left:0;right:0;top:0;height:32px;display:flex;align-items:center;padding:0 4px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;z-index:2}
+.ptabs[hidden]{display:none}
+.embedded .tour:has(.ptabs:not([hidden])){padding-top:32px}
+.ptabs button{flex:none;border:0;background:transparent;color:var(--muted);padding:0 8px;height:31px;font:12px var(--sans);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.ptabs button i{display:inline-block;width:6px;height:6px;background:var(--c);margin-right:5px;vertical-align:1px}
+.ptabs button em{font:normal 10.5px var(--mono);margin-left:4px;color:var(--c)}
+.ptabs button.on{color:var(--fg);font-weight:600;background:var(--soft);border-bottom-color:var(--c)}
+.ptabs .sp{flex:1}.ptabs .pf{display:flex;border:1px solid var(--line);border-left:0;flex:none}.ptabs .pf button{height:22px;padding:0 9px;border:0;border-left:1px solid var(--line);margin:0;color:var(--fg);font-size:11.5px}.ptabs .pf button.on{background:var(--fg);color:var(--bg);border-bottom:0}.ptabs .fold{width:28px;height:22px;border:1px solid var(--line);padding:0;color:var(--fg);margin:0 4px}
+.embedded .tour{border-top:1px solid var(--line)}
+/* a box under the pointer: what it is, at a glance */
+.hov{position:absolute;z-index:5;width:min(330px,calc(100% - 16px));background:var(--soft);border:1px solid var(--line);box-shadow:0 8px 24px var(--shadow-pop);padding:7px 10px;font-size:12px;pointer-events:none}
+.hov[hidden]{display:none}
+.hov .t{display:flex;align-items:center;gap:7px}.hov .t b{font:600 13px var(--mono);color:var(--k,var(--fg))}.hov .t .st{font:11.5px var(--mono);color:var(--muted)}
+.hov .d{margin-top:4px;line-height:1.4}
+.hov .c{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px 10px;font:11px var(--mono);color:var(--muted)}
+.hov .c .r{color:var(--req)}
 </style>
 <style id="theme">
 /* ds render --css: the reader's stylesheet goes here, after the viewer's, so it wins.
@@ -184,24 +374,28 @@ body.carded .card{position:fixed;right:0;top:0;bottom:0;width:380px;max-height:n
 </style>
 </head>
 <body>
-<div class="stage" id="stage">
+<div class="stage" id="stage"><div class="dcap mwalk" id="mwalk" hidden></div>
+  <div class="dview" id="dview" hidden><div class="dh"><span class="kchip" id="dkind"></span><b id="dname"></b><span class="sp"></span><button id="dmap" aria-label="On the map">⌖</button><button id="dfit" aria-label="Fit">⛶</button><button id="dclose" aria-label="Close">✕</button></div><div class="dmain"><ol class="dsteps" id="dsteps" hidden></ol><div class="db" id="dbody"></div><div class="dcap" id="dcap" hidden></div></div></div>
   <canvas class="main" id="cv" aria-label="/*TITLE*/: the whole model, zoomable"></canvas>
   <div class="crumbs" id="crumbs"></div>
   <div class="caption" id="caption" hidden></div>
-  <div class="tools"><span class="persp" role="group" aria-label="perspective"><button data-p="structure" aria-pressed="true" title="what there is: the boxes, what they hold, what derives from what">structure</button><button data-p="behaviour" aria-pressed="false" title="what happens: who calls whom, and the behaviours to replay">behaviour</button><button data-p="logic" aria-pressed="false" title="what holds: the rules, where they live and what breaks them; the requirements">logic</button></span><button id="tours" aria-pressed="false" title="replay the behaviour over the structure">tours</button><button id="reqs" aria-pressed="false" title="every requirement and constraint, what answers to it and what proves it">requirements</button><button data-fam="inheritance" aria-pressed="true" title="inheritance and realisation, always drawn as lines">inheritance</button><button id="iso" aria-pressed="false" title="show only the selected box (i adds or removes the selection, Esc with nothing selected shows everything); what it uses from outside stays as ghosts">isolate</button><button id="priv" aria-pressed="false">hide private</button><button id="fs">⛶</button><span class="rels"><button id="rels" aria-haspopup="true" aria-expanded="false" title="Relations">⤳</button><div class="relmenu" id="relmenu" role="menu" hidden></div></span><button id="mode" title="Theme">◐</button></div>
+  <div class="tools"><button id="back" class="back" aria-label="Back" disabled>←</button><span class="persp" role="group" aria-label="perspective"><button data-p="structure" aria-pressed="true" title="what there is: the boxes, what they hold, what derives from what">structure</button><button data-p="behaviour" aria-pressed="false" title="what happens: who calls whom, and the behaviours to replay">behaviour</button><button data-p="logic" aria-pressed="false" title="what holds: the rules, where they live and what breaks them; the requirements">logic</button></span><button id="tours" aria-pressed="false" title="replay the behaviour over the structure">tours</button><button id="reqs" aria-pressed="false" title="every requirement and constraint, what answers to it and what proves it">requirements</button><button data-fam="inheritance" aria-pressed="true" title="inheritance and realisation, always drawn as lines">inheritance</button><button id="iso" aria-pressed="false" title="show only the selected box (i adds or removes the selection, Esc with nothing selected shows everything); what it uses from outside stays as ghosts">isolate</button><button id="priv" aria-pressed="false">hide private</button><button id="fs">⛶</button><span class="rels"><button id="rels" aria-haspopup="true" aria-expanded="false" title="Relations">⤳</button><div class="relmenu" id="relmenu" role="menu" hidden></div></span><button id="mode" title="Theme">◐</button></div>
   <div class="pop" id="pop" hidden></div>
+  <div class="hov" id="hov" hidden></div>
   <div class="rail"><button id="up" aria-label="Up one level">▲</button><div class="lvl" id="lvl"></div><button id="down" aria-label="Go in">▼</button><button id="home" aria-label="See everything">⤢</button></div>
-  <canvas class="mini" id="mini" aria-label="Minimap"></canvas>
+  <div class="layers" id="layers" role="group" aria-label="Layers"></div><canvas class="mini" id="mini" aria-label="Minimap"></canvas>
   <div class="card" id="card" hidden></div>
 </div>
 <aside class="tour" id="tour" hidden aria-label="Tour">
+  <div class="ptabs" id="ptabs" role="tablist" hidden></div>
   <div class="th"><span class="tabs" role="tablist"><button data-tab="tours" role="tab" aria-selected="true">tours</button><button data-tab="reqs" role="tab" aria-selected="false">requirements</button></span><select id="tsel" aria-label="Tour"></select><button id="tclose" aria-label="Close">×</button></div>
   <div class="rf" id="rfilter"><input type="search" id="rq" placeholder="filter by id or title" aria-label="Filter requirements"><span class="chips"><button data-f="all" aria-pressed="true">all</button><button data-f="unverified" aria-pressed="false">unverified</button><button data-f="unlinked" aria-pressed="false">unlinked</button><button data-f="draft" aria-pressed="false">draft</button></span><span class="rn" id="rcount"></span></div>
   <div class="tc"><button id="tfirst" aria-label="To the start">⏮</button><button id="tprev" aria-label="Previous step">◀</button><button id="tplay" class="play" aria-label="Play">▶</button><button id="tnext" aria-label="Next step">▶|</button><input type="range" id="tscrub" min="0" max="0" value="0" aria-label="Step"><button class="follow" id="tfollow">follow</button></div>
-  <label class="td">depth <input type="range" id="tdepth" min="1" max="7" value="3"><b id="tdv">3</b></label>
+  <label class="td">level <select id="tlvl" aria-label="Tour level"></select></label><label class="td">calls <input type="range" id="tdepth" min="1" max="7" value="3"><b id="tdv">3</b></label>
   <div class="tb" id="tbody"></div>
   <div class="tb" id="rbody"></div>
 </aside>
+<div class="vgrip" id="tgrip"></div><div class="vgrip" id="cgrip"></div>
 <script>
 (async()=>{
 // the scene travels deflated and in base64; the browser inflates it with its own DecompressionStream
@@ -307,49 +501,205 @@ function member(label,x,y,px,vis,weight){const dot=vis==='-'?K.vpriv:vis==='#'?K
 function resize(){const r=stage.getBoundingClientRect(); DPR=devicePixelRatio||1; U=r.width<560?.6:(r.width<800?.8:1); W=r.width/U; H=r.height/U;
   cv.width=r.width*DPR; cv.height=r.height*DPR; const m=mini.getBoundingClientRect(); mini.width=Math.max(1,m.width*DPR); mini.height=Math.max(1,m.height*DPR); loop();}
 new ResizeObserver(resize).observe(stage);
+document.body.classList.toggle('narrow',innerWidth<900);
 const sx=x=>(x-cam.x)*cam.s+W/2, sy=y=>(y-cam.y)*cam.s+H/2, wx=X=>(X-W/2)/cam.s+cam.x, wy=Y=>(Y-H/2)/cam.s+cam.y;
 function fit(r,pad=.12){const s=Math.min((W-80)/(r.w*(1+pad)),(H-120)/(r.h*(1+pad)),8); return {x:r.x+r.w/2,y:r.y+r.h/2,s:Math.max(.03,s)};}
 function fly(t,ms=600){const a={...cam}, t0=performance.now(); anim={step(now){let k=Math.min(1,(now-t0)/ms); k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
   cam.s=Math.exp(Math.log(a.s)+(Math.log(t.s)-Math.log(a.s))*k); cam.x=a.x+(t.x-a.x)*k; cam.y=a.y+(t.y-a.y)*k; return k<1;}}; loop();}
-let raf=0; function loop(){if(raf) return; raf=requestAnimationFrame(t=>{raf=0; let more=false; if(lanim) more=lanim(t)||more; if(anim){const m=anim.step(t); if(!m) anim=null; more=m||more;} draw(); if(more) loop();});}
+let raf=0; function loop(){if(raf) return; raf=requestAnimationFrame(t=>{raf=0; let more=false; if(lanim) more=lanim(t)||more; if(anim){const m=anim.step(t); if(!m) anim=null; more=m||more;} draw(); if(typeof anchor==='function') anchor(); if(more) loop();});}
 
 /* ---------- what fits is shown ---------- */
 let SEL=null; let FORCED=new Set(), ACTIVE=new Set();
 const scr=n=>({x:sx(n.x),y:sy(n.y),w:n.w*cam.s,h:n.h*cam.s});
-const visible=n=>!n.hidden&&(FORCED.has(n.id)||(n.kind==='row'?(n.op||n.h*cam.s>=8.5):n.kind==='unit'?(n.w*cam.s>=70&&n.h*cam.s>=16):true));
+const UOPEN=new Set(), USHUT=new Set();
+const visible=n=>!n.hidden&&(FORCED.has(n.id)||(n.kind==='row'?(UOPEN.has(n.parent)?!INSIDE.has(n.parent):USHUT.has(n.parent)?false:ABS==='member'||(ABS==='auto'&&(n.op||n.h*cam.s>=12))):n.kind==='unit'?(UOPEN.has(n.id)&&!INSIDE.has(n.id))||(ABS==='auto'?(n.w*cam.s>=70&&n.h*cam.s>=16):!INSIDE.has(n.id)):!INSIDE.has(n.id)));
 const onScreen=b=>b.x<W&&b.y<H&&b.x+b.w>0&&b.y+b.h>0;
+// the depth of encapsulation: a closed block stands for all it holds; + and − open or close one block on its own
+let MAXD=0; const OPENED=new Set(), SHUT=new Set(); let CLOSED=new Set(), INSIDE=new Set(), BYD=[], DOF=new Map();
+const isRegion=n=>n&&HDR[n.kind]&&!n.hidden;
+const DM=()=>ABS[0]==='d', DEPTH=()=>+ABS.slice(1);
+// a block that only wraps one other block is the same level: driftspec › drift › ds is one step, named as a path
+const onlyChild=id=>null;  // every block is its own level, also one that only wraps another
+const wraps=id=>{const p=N[id]&&N[id].parent; return !!(p&&isRegion(N[p])&&onlyChild(p)===id);};
+const chainName=id=>{const names=[N[id].label]; let p=N[id].parent; while(p&&isRegion(N[p])&&onlyChild(p)===names.length&&false){} let c=id; while(wraps(c)){c=N[c].parent; names.unshift(N[c].label);} return names.join(' › ');};
+function computeClosed(){UNITC=new Map(); CLOSED=new Set(); INSIDE=new Set(); MAXD=0; BYD=[]; DOF=new Map();
+  const walk=(id,d,shut)=>{const n=N[id]; if(!n) return; if(shut){INSIDE.add(id);} const reg=isRegion(n);
+    const chain=reg&&onlyChild(id); if(reg&&!chain){MAXD=Math.max(MAXD,d); (BYD[d]=BYD[d]||[]).push(id); DOF.set(id,d);}
+    let close=false; if(reg&&!chain&&!shut&&DM()) close=SHUT.has(id)||(d>=DEPTH()&&!OPENED.has(id));
+    if(close) CLOSED.add(id); (KIDS[id]||[]).forEach(k=>walk(k,reg&&!chain?d+1:d,shut||close));};
+  ORDER.forEach(id=>{if(!N[id].parent||!N[N[id].parent]) walk(id,0,false);}); try{drawLayers();}catch(e){}}
+const ABSS_=()=>['auto'].concat(Array.from({length:MAXD+1},(_,i)=>'d'+i),['class','member']);
+const ABS_NAME={auto:'auto',class:'classes',member:'members'}, absName=l=>ABS_NAME[l]||('depth '+l.slice(1));
+const closedOf=id=>{let n=N[id]; while(n){if(CLOSED.has(n.id)) return n.id; n=N[n.parent];} return null;};
+let ABS=(()=>{try{const l=localStorage.getItem('ds-viewer-level'); return /^(auto|class|member|d\d+)$/.test(l||'')?l:'auto';}catch(e){return 'auto';}})();
+const layerOf=id=>{const n=N[id]; if(!n) return null; if(isRegion(n)){let c=id; while(c&&onlyChild(c)) c=onlyChild(c); return DOF.has(c)?'d'+DOF.get(c):null;} return n.kind==='row'?'member':'class';};
+const noteLayers=()=>{const m={}; NOTES.forEach(nt=>{if(nt.seen) return; const ids=idsOf(nt.id); const l=ids.length?layerOf(ids[0]):null; if(l) m[l]=(m[l]||0)+1;}); return m;};
+// a mark is shown where it belongs: at its own level a ring; lifted into a closed block only a small dot
+const lifted=id=>{const a=anchorOf(id); return !!a&&a.id!==id&&a.id!==(N[id]&&N[id].kind==='row'?N[id].parent:id);};
+function drawLayers(){const el=document.getElementById('layers'); if(!el) return; const us=UNITS.filter(u=>!N[u].hidden);
+  const frac=ids=>ids.length?ids.filter(i=>!INSIDE.has(i)).length/ids.length:0;
+  const names=ids=>{const t=ids.map(i=>chainName(i)); return t.slice(0,3).join(', ')+(t.length>3?` +${t.length-3}`:'');};
+  const NL=noteLayers(), mixed=OPENED.size+SHUT.size+UOPEN.size+USHUT.size>0;
+  const row=(l,num,label,f)=>{const on=ABS===l||(DM()&&DEPTH()>MAXD&&l==='d'+MAXD), mix=f>0&&f<1; const dd=l[0]==='d'?+l.slice(1):l==='class'?BYD.length:l==='member'?BYD.length+1:0; return `<button data-l="${l}" class="${on?'on':''} ${mix?'mix':''}" style="--fv:${mix?f.toFixed(3):0};--d:${Math.min(dd,6)}"><i>${num}</i><span>${esc(label)}</span>${NL[l]?`<em>${NL[l]}</em>`:''}${on&&mixed?'<b class="rs" title="reset">↺</b>':''}</button>`;};
+  const rows=[row('auto','◎','auto',1)];
+  BYD.forEach((ids,d)=>rows.push(row('d'+d,d,names(ids),frac(ids))));
+  rows.push(row('class','C','classes',frac(us))); rows.push(row('member','M','members',ABS==='member'?1:0));
+  el.innerHTML=rows.join(''); const cs=getComputedStyle(mini); el.style.left=cs.left; el.style.width=mini.offsetWidth+'px'; el.style.bottom=(parseFloat(cs.bottom)+mini.offsetHeight)+'px';}
+addEventListener('resize',()=>{try{drawLayers();}catch(e){}});
+function setAbs(l){ABS=l; UOPEN.clear(); USHUT.clear(); if(!DM()){OPENED.clear(); SHUT.clear();} try{localStorage.setItem('ds-viewer-level',l);}catch(e){} computeClosed(); try{if(T.id){const cur=steps[T.idx]; buildSteps(); if(T.idx>=0) go(Math.max(0,steps.findIndex(x=>(x.orig||x)===(cur&&(cur.orig||cur)))));}}catch(e){} const b=document.getElementById('abs'); if(b){b.textContent=absName(l); b.setAttribute('aria-pressed',String(l!=='auto'));} loop();}
+const stepAbs=d=>{computeClosed(); const L=ABSS_(); let i=L.indexOf(ABS); if(i<0) i=0; OPENED.clear(); SHUT.clear(); setAbs(L[(i+d+L.length)%L.length]);};
+function openOne(id,open){if(!DM()) return; let r=id; while(r&&!isRegion(N[r])) r=N[r].parent; if(!r) return;
+  if(open){const c=closedOf(r)||r; if(CLOSED.has(c)){SHUT.delete(c); OPENED.add(c);}}
+  else {let o=N[r]; while(o&&!isRegion(o)) o=N[o.parent]; if(CLOSED.has(o.id)){const p=N[o.parent]; if(p&&isRegion(p)) o=p; else return;} OPENED.delete(o.id); SHUT.add(o.id);}
+  computeClosed(); try{if(T.id) buildSteps();}catch(e){} loop();}
+let BADS=new Set(); const REG=new Map();
+function regStat(id){let g=REG.get(id); if(!g){const us=[]; const walk=x=>(KIDS[x]||[]).forEach(k=>{if(N[k].kind==='unit') us.push(k); else if(N[k].kind!=='row') walk(k);}); walk(id);
+  const by={}; us.forEach(u=>{const st=N[u].st||'class'; by[st]=(by[st]||0)+1;}); g={us,by,cov:us.length?us.filter(hasReq).length/us.length:0}; REG.set(id,g);} return g;}
+const LWC=new Map(); function lw(t,wt){const k=wt+'|'+t; let v=LWC.get(k); if(v==null){ctx.font=`${wt} 100px ${K.mono}`; v=ctx.measureText(t).width/100; LWC.set(k,v);} return v;}
+const fitPx=(t,wt,room)=>room/Math.max(1e-3,lw(t,wt));
+// semantic zoom: one level is named at a time, and its text grows with its box
+const HDR={package:90,module:46};
+const mapMode=n=>HDR[n.kind]&&(DM()||Math.min(HDR[n.kind]*cam.s*.45,fitPx(n.label,'700',n.w*cam.s-40))<9);
+const region=id=>anc(id).find(a=>N[a]&&HDR[N[a].kind]&&!N[a].hidden);
+const inMap=id=>{const r=region(id); return !!r&&mapMode(N[r]);};
+const mapPx=n=>{const b=scr(n); return b.w>=56&&b.h>=TABPX+12?TABPX:0;};
+const labelled=id=>{const n=N[id]; return HDR[n.kind]&&!n.hidden&&mapMode(n)&&mapPx(n)>=9;};
+const mapNamed=id=>DM()?(isRegion(N[id])&&!INSIDE.has(id)&&!onlyChild(id)&&scr(N[id]).w>=56):labelled(id)&&!(KIDS[id]||[]).some(labelled);
+// far off, a region is named the way a map names a frame: a small tab on its corner, the same size at every zoom
+const TABPX=11; let TABS=[];
+function mapLabel(n,b){const pkg=n.kind==='package', t=(DM()?chainName(n.id):n.label).toUpperCase(); ctx.save(); ctx.font=`600 ${TABPX}px ${K.mono}`; if('letterSpacing' in ctx) ctx.letterSpacing='1px';
+  let s2=t, w=ctx.measureText(s2).width; const room=b.w-16; if(w>room){while(s2.length>1&&ctx.measureText(s2+'…').width>room) s2=s2.slice(0,-1); s2+='…'; w=ctx.measureText(s2).width;}
+  let x=Math.max(b.x,0)+1; const y=Math.max(b.y,0)+1, h=TABPX+9; for(const t of TABS){if(y<t.y+t.h&&t.y<y+h&&x<t.x+t.w&&t.x<x+w+14) x=t.x+t.w+2;} TABS.push({x,y,w:w+14,h}); ctx.fillStyle=pkg?K.pkg:K.mod; ctx.fillRect(x,y,w+14,h);
+  ctx.strokeStyle=K.line; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x+w+14.5,y); ctx.lineTo(x+w+14.5,y+h+.5); ctx.lineTo(x,y+h+.5); ctx.stroke();
+  ctx.fillStyle=K.fg; ctx.globalAlpha=.78; ctx.textBaseline='middle'; ctx.fillText(s2,x+7,y+h/2+.5); ctx.restore();}
+// a closed block is a card of its own level: what it holds by kind, how much answers to a requirement, its rules,
+// the blocks inside it and what it offers; it shows as much as its size on screen lets it
+const KWORD={class:'classes',interface:'interfaces',dataclass:'data',enum:'enums',function:'functions',abstract:'abstract'};
+function subBlocks(id){const out=[]; (KIDS[id]||[]).forEach(k=>{let c=k; while(c&&isRegion(N[c])&&onlyChild(c)) c=onlyChild(c); if(c&&isRegion(N[c])) out.push(c);}); return out;}
+const IFC=new Map();
+function ifaceFacts(id){let f=IFC.get(id); if(f) return f; const ops=(KIDS[id]||[]).filter(k=>N[k].kind==='row').map(k=>N[k].label.replace(/^[+\-#~]\s*/,''));
+  const mine=x=>x===id||(N[x]&&N[x].parent===id), by=new Set(), users=new Set();
+  LINKS.forEach(l=>{if(l.kind==='realises'&&mine(l.to)) by.add(unitOf(l.from)); else if((l.kind==='consumes'||l.kind==='uses'||l.kind==='calls')&&mine(l.to)) users.add(unitOf(l.from));});
+  f={ops,by:[...by],users:[...users]}; IFC.set(id,f); return f;}
+let PORTHIT=[], CARDHIT=[], NOOPEN=false, CARDHOV='', PORTHOV=''; const hkey=h=>h?h.block+':'+h.act+':'+(h.arg||''):'';
+function btnBox(x,y,w,h,c,hot,r){ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.globalAlpha=hot?.22:.07; ctx.fillStyle=c; ctx.fill(); ctx.globalAlpha=hot?1:.45; ctx.strokeStyle=c; ctx.lineWidth=hot?1.6:1; ctx.stroke(); ctx.restore();} const cardAt=(X,Y)=>CARDHIT.find(p=>X>=p.x&&X<=p.x+p.w&&Y>=p.y&&Y<=p.y+p.h); const portAt=(X,Y)=>PORTHIT.find(p=>X>=p.x&&X<=p.x+p.w&&Y>=p.y&&Y<=p.y+p.h);
+const PORTC=new Map();
+function portsOf(id){let p=PORTC.get(id); if(p) return p; const inside=x=>x===id||anc(x).includes(id);
+  const ifaceOf=x=>{let n=N[x]; while(n&&n.kind!=='iface') n=N[n.parent]; return n?n.id:null;};
+  const prov=ORDER.filter(i=>N[i].kind==='iface'&&!N[i].hidden&&inside(i));
+  const req=new Map(); LINKS.forEach(l=>{if(l.kind!=='consumes'&&l.kind!=='uses'&&l.kind!=='calls') return; if(!inside(l.from)) return; const f=ifaceOf(l.to); if(!f||inside(f)) return; req.set(f,(req.get(f)||0)+l.count);});
+  p={prov,req:[...req.entries()].sort((a,c)=>c[1]-a[1]).map(([i])=>i)}; PORTC.set(id,p); return p;}
+const TRC=new Map();
+function traceOf(id){let t=TRC.get(id); if(t) return t; const g=regStat(id), inside=x=>x===id||anc(x).includes(id), reqs=new Set();
+  g.us.forEach(u2=>{(N[u2].reqs||[]).forEach(r=>reqs.add(r)); (KIDS[u2]||[]).forEach(k=>(N[k].reqs||[]).forEach(r=>reqs.add(r)));});
+  const vers=new Set(); reqs.forEach(r=>{const q=RBY[r]; (q&&q.vers||[]).forEach(v=>vers.add(v));});
+  const ucs=Object.values(RBY).filter(q=>q.kind==='usecase'&&reqNodes(q).some(inside)).length;
+  const dyn=TOURS.filter(tt=>tt.subject&&N[tt.subject]&&inside(tt.subject)).length;
+  t={reqs:reqs.size,vers:vers.size,ucs,dyn,rules:rulesIn(id)}; TRC.set(id,t); return t;}
+function rulesIn(id){let n=0,bad=0; try{RULES.forEach(r=>{if(r.kind!=='rule'||!N[r.scope]) return; if(r.scope===id||anc(r.scope).includes(id)){n++; if(r.breaches.length) bad++;}});}catch(e){} return {n,bad};}
+// a closed block is drawn as the card of a component, part of the drawing: it grows and shrinks with the zoom like any
+// box. Its header names it, a line says what it is made of, and its body shows its pieces: the blocks inside it as
+// tiles with their size, or, at the bottom of the nesting, its classes by kind. Too small to read: zoom in.
+// one type size for the cards of a level: the median of what each would take, so neighbours read alike
+const ownUnit=n=>Math.min(n.w/26,n.h/16); let UNITC=new Map();
+function cardUnit(n){const d=DOF.get(n.id); if(!UNITC.has(d)){const us=[...CLOSED].filter(i=>DOF.get(i)===d&&regStat(i).us.length>=4).map(i=>ownUnit(N[i])).sort((a,c)=>a-c); UNITC.set(d,us.length?us[Math.floor(us.length*.75)]:Infinity);} return Math.min(UNITC.get(d),ownUnit(n));}
+function regionSummary(n,b){const g=regStat(n.id), u=cardUnit(n)*cam.s; ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w+Math.max(0,u)*2.4,b.h); ctx.clip(); ctx.textBaseline='middle';
+  const bad=g.us.filter(u2=>BADS.has(u2)).length;
+  if(g.us.length){ctx.fillStyle=K.warn; ctx.globalAlpha=.45; ctx.fillRect(b.x+1,b.y+b.h-Math.max(3,u*.25),b.w-2,Math.max(3,u*.25)); ctx.globalAlpha=1; ctx.fillStyle=K.ok; ctx.fillRect(b.x+1,b.y+b.h-Math.max(3,u*.25),(b.w-2)*g.cov,Math.max(3,u*.25));}
+  if(u<5){if(bad){ctx.fillStyle=K.bad; ctx.fillRect(b.x+b.w-8,b.y+2,6,6);} ctx.restore(); return;}
+  const pt=portsOf(n.id), hasPorts=pt.prov.length||pt.req.length; ctx.font=`600 ${u*.75}px ${K.mono}`;
+  const pw=hasPorts?Math.min(b.w*.34,Math.max(...pt.prov.concat(pt.req).map(i=>ctx.measureText(N[i].label).width),u*4)+u*2.2):0;
+  const P=u*1.1, X=b.x+P, R=b.x+b.w-P-pw; let y=b.y+P;
+  if(hasPorts){const ex=b.x+b.w, col=K.kc.interface, rr2=u*.45; let py=b.y+u*4.5; const room=b.y+b.h-u*1.2;
+    ctx.strokeStyle=K.line; ctx.lineWidth=Math.max(1,u*.06); ctx.beginPath(); ctx.moveTo(ex-pw,b.y+u*3.6); ctx.lineTo(ex-pw,b.y+b.h-u*.8); ctx.stroke();
+    const port=(i,kind)=>{if(py>room) return false; const f=ifaceFacts(i), sq=u*.62, t0=N[i].label, cnt=f.ops.length?String(f.ops.length):'';
+      ctx.font=`600 ${u*.72}px ${K.mono}`; const cw=cnt?ctx.measureText(cnt).width+u*.6:0; let t=t0; while(t.length>2&&ctx.measureText(t).width>pw-u*1.8-cw) t=t.slice(0,-2)+'…';
+      const ph={x:ex-pw+u*.5,y:py-u*.56,w:pw-u*.5+sq/2,h:u*1.12}, hot=PORTHOV===n.id+'>'+i||HLBOX.has(i); btnBox(ph.x,ph.y,ph.w-u*.2,ph.h,col,hot,u*.62);
+      ctx.textAlign='right'; ctx.fillStyle=K.muted; if(cnt) ctx.fillText(cnt,ex-u*1.0,py); ctx.fillStyle=K.fg; ctx.globalAlpha=.9; ctx.fillText(t,ex-u*1.0-cw,py); ctx.globalAlpha=1; ctx.textAlign='left';
+      const sx=ex-sq/2, sy=py-sq/2; if(kind==='prov'){ctx.fillStyle=col; ctx.fillRect(sx,sy,sq,sq);} else {ctx.fillStyle=K.bg; ctx.fillRect(sx,sy,sq,sq); ctx.strokeStyle=col; ctx.lineWidth=Math.max(1.2,u*.1); ctx.strokeRect(sx,sy,sq,sq);}
+      PORTHIT.push({x:ex-pw,y:py-u*.62,w:pw+sq,h:u*1.24,id:i,kind,block:n.id,cx:ex,cy:py,u}); py+=u*1.4; return true;};
+    ctx.save(); ctx.restore();
+    let i=0; for(const x of pt.prov){if(!port(x,'prov')) break; i++;} if(i<pt.prov.length&&py<=room+u){ctx.fillStyle=K.muted; ctx.textAlign='right'; ctx.fillText('+'+(pt.prov.length-i),ex-u*1.1,py); ctx.textAlign='left'; py+=u*1.35;}
+    if(pt.req.length) py+=u*.5; let j=0; for(const x of pt.req){if(!port(x,'req')) break; j++;} if(j<pt.req.length&&py<=room+u){ctx.fillStyle=K.muted; ctx.textAlign='right'; ctx.fillText('+'+(pt.req.length-j),ex-u*1.1,py); ctx.textAlign='left';}}
+  // header: the kind and the name, and a red count when something in it breaks a rule
+  const hp=u*1.7, kc=n.kind==='package'?'PKG':'MOD'; ctx.font=`700 ${u*.75}px ${K.mono}`; const kw=ctx.measureText(kc).width+u*.8;
+  ctx.fillStyle=K.mod; ctx.fillRect(X,y+hp/2-u*.6,kw,u*1.2); ctx.strokeStyle=K.muted; ctx.lineWidth=Math.max(1,u*.06); ctx.strokeRect(X,y+hp/2-u*.6,kw,u*1.2); ctx.fillStyle=K.muted; ctx.fillText(kc,X+u*.4,y+hp/2+u*.05);
+  ctx.font=`700 ${hp*.78}px ${K.mono}`; ctx.fillStyle=K.fg; ctx.fillText(chainName(n.id),X+kw+u*.6,y+hp/2+u*.05);
+  if(bad){const t='✗ '+bad; ctx.font=`700 ${u*.8}px ${K.mono}`; const w=ctx.measureText(t).width+u*.8; ctx.fillStyle=K.bad; ctx.fillRect(R-w,y+hp/2-u*.65,w,u*1.3); ctx.fillStyle=K.bg; ctx.fillText(t,R-w+u*.4,y+hp/2+u*.05);}
+  y+=hp+u*.5; ctx.strokeStyle=K.line; ctx.lineWidth=Math.max(1,u*.06); ctx.beginPath(); ctx.moveTo(b.x,y); ctx.lineTo(b.x+b.w,y); ctx.stroke(); y+=u*.8;
+  // three numbers: what is static (its boxes), dynamic (the sequences that start in it), logical (the rules that live in it)
+  const tr=traceOf(n.id), css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()||K.fg;
+  const big=[['STATIC',g.us.length,css('--k-class')],['DYNAMIC',tr.dyn,css('--r-calls')],['LOGIC',tr.rules.n,css('--k-abstract')]];
+  const cw=Math.min((R-X)/3,u*9); big.forEach(([lab,v,c],i)=>{const x0=X+i*cw, hit={x:x0,y:y-u*.6,w:cw-u*.6,h:u*3,act:['static','dyn','logic'][i],block:n.id}, hot=hkey(hit)===CARDHOV; CARDHIT.push(hit);
+    btnBox(hit.x,hit.y,hit.w,hit.h,c,hot,u*.35); ctx.fillStyle=c; ctx.fillRect(x0,y-u*.6,u*.22,u*3);
+    ctx.font=`700 ${u*1.5}px ${K.mono}`; ctx.fillStyle=K.fg; ctx.fillText(String(v),x0+u*.7,y+u*.55); ctx.font=`600 ${u*.6}px ${K.mono}`; ctx.fillStyle=c; ctx.fillText(lab,x0+u*.7,y+u*1.75);
+    ctx.font=`700 ${u*.9}px ${K.mono}`; ctx.globalAlpha=hot?1:.55; ctx.textAlign='right'; ctx.fillText('›',hit.x+hit.w-u*.45,y+u*1.75); ctx.textAlign='left'; ctx.globalAlpha=1;});
+  y+=u*3.4;
+  // what traces it: requirements, verifications, use cases and the rules, holding or broken
+  const trc=[['REQ',tr.reqs,K.req],['VER',tr.vers,css('--r-uses')],['UC',tr.ucs,css('--k-interface')],[tr.rules.bad?'✗ RULES':'RULES',tr.rules.bad?`${tr.rules.bad}/${tr.rules.n}`:tr.rules.n,tr.rules.bad?K.bad:K.ok]];
+  ctx.font=`600 ${u*.78}px ${K.mono}`; let x=X; const pad=u*.55; trc.forEach(([lab,v,c])=>{const t1=lab+' ', t2=String(v), tw=ctx.measureText(t1+t2).width, w=tw+pad*2; if(x+w>R&&x>X){x=X; y+=u*1.9;}
+    const hit={x,y:y-u*.75,w,h:u*1.5,act:lab.replace('✗ ','').toLowerCase(),block:n.id}, hot=hkey(hit)===CARDHOV; CARDHIT.push(hit); btnBox(hit.x,hit.y,hit.w,hit.h,c,hot,u*.75);
+    ctx.fillStyle=c; ctx.fillText(t1,x+pad,y); ctx.fillStyle=K.fg; ctx.fillText(t2,x+pad+ctx.measureText(t1).width,y); x+=w+u*.7;});
+  y+=u*1.9;
+  // its pieces: the blocks inside as tiles, else its classes
+  const subs=subBlocks(n.id).map(k=>({k,c:regStat(k).us.length})).sort((a,c)=>c.c-a.c), bottom=b.y+b.h-P;
+  if(subs.length){const th=u*2.2; let tx=X, ty=y; ctx.font=`600 ${u*.8}px ${K.mono}`;
+    for(const s2 of subs){const nm=chainName(s2.k), w=ctx.measureText(nm+'  '+s2.c).width+u*1.4; if(tx+w>R&&tx>X){tx=X; ty+=th+u*.5;} if(ty+th>bottom) break;
+      const th0={x:tx,y:ty,w,h:th,act:'tile',arg:s2.k,block:n.id}, hotT=hkey(th0)===CARDHOV; CARDHIT.push(th0); ctx.fillStyle=hotT?K.soft||K.mod:K.mod; ctx.fillRect(tx,ty,w,th); ctx.strokeStyle=hotT?K.accent:K.line; ctx.lineWidth=Math.max(hotT?1.6:1,u*.06); ctx.strokeRect(tx,ty,w,th);
+      ctx.fillStyle=K.fg; ctx.globalAlpha=.9; ctx.fillText(nm,tx+u*.7,ty+th/2); ctx.globalAlpha=.5; ctx.fillText(String(s2.c),tx+u*.7+ctx.measureText(nm+'  ').width,ty+th/2); ctx.globalAlpha=1;
+      const sg=regStat(s2.k); ctx.fillStyle=K.ok; ctx.fillRect(tx,ty+th-u*.18,w*sg.cov,u*.18); tx+=w+u*.5;}}
+  else {const own=(KIDS[n.id]||[]).filter(k=>N[k].kind==='unit'&&!N[k].hidden).map(k=>N[k]); ctx.font=`600 ${u*.78}px ${K.mono}`;
+    const cw=Math.max(...own.map(o=>ctx.measureText(o.label).width),u*4)+u*2.2, cols=Math.max(1,Math.floor((R-X+u)/cw)), rh=u*1.25;
+    own.forEach((o,i)=>{const cx=X+(i%cols)*cw, cy=y+Math.floor(i/cols)*rh; if(cy+rh/2>bottom) return; CARDHIT.push({x:cx,y:cy-rh/2,w:cw-u*.4,h:rh,act:'cls',arg:o.id,block:n.id}); ctx.fillStyle=K.kc[o.st]||K.muted; ctx.fillRect(cx,cy-u*.3,u*.6,u*.6);
+      ctx.fillStyle=hasReq(o.id)?K.fg:K.warn; ctx.globalAlpha=.88; ctx.font=`${o.st==='abstract'?'italic ':''}600 ${u*.78}px ${K.mono}`; ctx.fillText(o.label,cx+u*.95,cy+u*.04); ctx.globalAlpha=1;});}
+  ctx.restore();}
+function drawWires(){if(!DM()||!REL_ON.ports) return; const col=K.kc.interface; let WI=0; ctx.save(); ctx.lineCap='round';
+  PORTHIT.filter(p=>p.kind==='req').forEach(p=>{let tx,ty,side=1; const q=PORTHIT.find(o=>o.kind==='prov'&&o.id===p.id);
+    if(q){tx=q.cx; ty=q.cy;} else {const a=anchorOf(p.id); if(!a||INSIDE.has(a.id)) return; const b=scr(a); tx=b.x+b.w; ty=b.y+Math.min(b.h/2,18);}
+    const lw=Math.max(2,p.u*.22), dx=Math.max(40,Math.abs(ty-p.cy)*.35+30);
+    const hot=SEL&&(SEL===p.block||(q&&SEL===q.block)||SEL===p.id); ctx.globalAlpha=SEL&&!hot?.25:.9; ctx.strokeStyle=col; ctx.lineWidth=hot?lw*1.6:lw;
+    const lx=Math.max(p.cx,tx)+dx*.6+WI*Math.max(lw*3,p.u*1.4); WI++; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(p.cx+p.u*.4,p.cy); ctx.lineTo(lx,p.cy); ctx.lineTo(lx,ty); ctx.lineTo(tx+p.u*.4,ty); ctx.stroke();
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(tx+p.u*.4,ty,lw*1.3,0,7); ctx.fill();});
+  ctx.restore();}
 function rr(x,y,w,h,r){ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2))); else ctx.rect(x,y,w,h);}
 function text(t,x,y,px,color,weight=''){ctx.font=`${weight} ${px}px ${K.mono}`; ctx.fillStyle=color; ctx.fillText(t,x,y);}
 function chip(reqs,xr,yb){const px=Math.min(11,Math.max(8,5*cam.s)); ctx.font=`${px}px ${K.mono}`; let x=xr;
   reqs.slice(0,3).reverse().forEach(r=>{const t=r.replace(/^(S?REQ|CST)-0*(\d+)-\d+$/,'$1-$2'); const w=ctx.measureText(t).width+8; x-=w+4; rr(x,yb-px,w,px+5,3); ctx.fillStyle=K.rs; ctx.fill(); ctx.fillStyle=K.req; ctx.fillText(t,x+4,yb+1);});}
-function draw(){
+function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
   ctx.setTransform(DPR*U,0,0,DPR*U,0,0); ctx.fillStyle=K.bg; ctx.fillRect(0,0,W,H);
   // packages and modules
   ORDER.forEach(id=>{const n=N[id]; if(n.kind!=='package'&&n.kind!=='module'||n.hidden) return; const b=scr(n); if(!onScreen(b)) return;
-    const pkg=n.kind==='package', sel=SEL===id||ACTIVE.has(id), hl=HLBOX.get(id); rr(b.x,b.y,b.w,b.h,pkg?8:6); ctx.fillStyle=pkg?K.pkg:K.mod; ctx.fill(); ctx.strokeStyle=sel?K.accent:hl?K.rc[hl]:K.line; ctx.lineWidth=sel||hl?2.6:pkg?1.4:1.1; ctx.stroke();
-    const px=Math.min(pkg?18:16,Math.max(11,(pkg?30:22)*cam.s)); const room=(pkg?90:46)*cam.s;
-    if(room<px+10||b.w<170){ctx.font=`700 ${px}px ${K.mono}`; const tw=ctx.measureText(n.label).width; rr(b.x+2,b.y-px-6,tw+10,px+6,4); ctx.fillStyle=pkg?K.pkg:K.mod; ctx.fill(); text(n.label,b.x+7,b.y-5,px,K.muted,'700'); return;}
+    if(INSIDE.has(id)) return; const shut=CLOSED.has(id);
+    const pkg=n.kind==='package', sel=SEL===id||ACTIVE.has(id), hl=HLBOX.get(id); rr(b.x,b.y,b.w,b.h,pkg?8:6); ctx.fillStyle=shut?K.panel:pkg?K.pkg:K.mod; ctx.fill(); if(shut){ctx.fillStyle=K.fg; ctx.globalAlpha=.035; ctx.fill(); ctx.globalAlpha=1;} ctx.strokeStyle=sel?K.accent:hl?K.rc[hl]:K.line; ctx.lineWidth=sel||hl?2.6:pkg?1.4:1.1; ctx.stroke();
+    if(mapMode(n)) return; const px=Math.min(HDR[n.kind]*cam.s*.45,fitPx(n.label,'700',b.w-40),40);
     ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
     const br=px*.42; badge(b.x+10+br,b.y+px*.64+8,br,K.muted,LETTER[n.kind]); text(n.label,b.x+10+2*br+px*.4,b.y+px+8,px,K.muted,'700'); ctx.restore();});
   // units with their rows
-  UNITS.forEach(id=>{const n=N[id], b=scr(n); if(n.hidden||!onScreen(b)||b.w<3) return; const lab=visible(n); const dim=(SEL||REQSEL)&&SEL!==id&&!(SEL&&anc(id).includes(SEL))&&!RELATED.has(id);
+  try{BADS=new Set(RULES.flatMap(r=>(r.breaches||[]).map(x=>N[x.node]?unitOf(x.node):null)).filter(Boolean));}catch(e){}
+  UNITS.forEach(id=>{const n=N[id], b=scr(n); if(n.hidden||!onScreen(b)||b.w<3) return; if(INSIDE.has(id)) return; const lab=visible(n); const dim=(SEL||REQSEL)&&SEL!==id&&!(SEL&&anc(id).includes(SEL))&&!RELATED.has(id);
     ctx.globalAlpha=(lab?1:.55)*(dim?.35:1)*(GHOST.has(id)?.38:1); rr(b.x,b.y,b.w,b.h,Math.min(4,b.w/8)); ctx.fillStyle=K.panel; ctx.fill();
     const hl=HLBOX.get(id); if(hl){ctx.globalAlpha=.13; ctx.fillStyle=K.rc[hl]; ctx.fill(); ctx.globalAlpha=(lab?1:.55)*(dim?.35:1)*(GHOST.has(id)?.38:1);}
     ctx.setLineDash(GHOST.has(id)?[3,3]:n.vis==='-'?[5,3]:[]); ctx.strokeStyle=(SEL===id||ACTIVE.has(id))?K.accent:hl?K.rc[hl]:(n.vis==='-'?K.priv:K.rule); ctx.lineWidth=SEL===id?3:ACTIVE.has(id)?2.2:hl?2.6:(lab?1:.6); ctx.stroke(); ctx.setLineDash([]);
     const kc=K.kc[n.st]||K.muted, sw=Math.max(2.5,Math.min(6,5*cam.s));
+    const k0=(KIDS[id]||[]).find(r=>!N[r].hidden), rowsOn=!!(lab&&k0&&visible(N[k0]));
     const kid=(KIDS[id]||[]).find(r=>visible(N[r])), hh=Math.max(0,Math.min((kid?scr(N[kid]).y:b.y+b.h)-b.y,b.h));
-    if(hh>1&&hh<b.h){ctx.strokeStyle=kc; ctx.lineWidth=Math.max(1,Math.min(2.5,2*cam.s)); ctx.beginPath(); ctx.moveTo(b.x+.5,b.y+hh); ctx.lineTo(b.x+b.w-.5,b.y+hh); ctx.stroke();}
-    else if(!lab){ctx.fillStyle=kc; ctx.fillRect(b.x+1,b.y+1,Math.max(1,b.w-2),Math.max(1,Math.min(sw,b.h-2)));}
+    if(rowsOn&&hh>1&&hh<b.h){ctx.strokeStyle=kc; ctx.lineWidth=Math.max(1,Math.min(2.5,2*cam.s)); ctx.beginPath(); ctx.moveTo(b.x+.5,b.y+hh); ctx.lineTo(b.x+b.w-.5,b.y+hh); ctx.stroke();}
+    else {const a0=ctx.globalAlpha; ctx.globalAlpha=a0*.13; ctx.fillStyle=kc; ctx.fillRect(b.x+1,b.y+1,Math.max(1,b.w-2),Math.max(1,b.h-2)); ctx.globalAlpha=a0; ctx.fillRect(b.x+1,b.y+1,Math.max(1,b.w-2),Math.max(1,Math.min(sw,b.h-2)));}
+    if(BADS.has(id)&&!rowsOn){ctx.strokeStyle=K.bad; ctx.lineWidth=1.6; ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);}
     const dr=Math.max(2.5,Math.min(5.5,4.5*cam.s)); if(b.w>16&&b.h>12){rr(b.x+b.w-2*dr-4,b.y+4,2*dr,2*dr,dr*.35); ctx.fillStyle=hasReq(id)?K.ok:K.warn; ctx.fill();}
-    if(!lab){ctx.globalAlpha=1; return;}
+    if(!rowsOn){if(b.w>24){const map=inMap(id), px=map?10:Math.min(b.h*.42,fitPx(n.label,'700',b.w-14),28);
+        if(map?(b.w>=44&&b.h>=16):px>=7){ctx.save(); ctx.font=`${n.st==='abstract'?'italic ':''}${map?600:700} ${px}px ${K.mono}`; let t=n.label; const room=b.w-12;
+          if(ctx.measureText(t).width>room){while(t.length>1&&ctx.measureText(t+'…').width>room) t=t.slice(0,-1); t+='…';}
+          ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=map?K.muted:K.fg; ctx.fillText(t,b.x+b.w/2,b.y+b.h/2+Math.min(sw,b.h/4)/2+1); ctx.restore();}}
+      ctx.globalAlpha=1; return;}
     ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
-    const px=Math.min(14,Math.max(9,12*cam.s)), hy=b.y+Math.min(px+4,17*cam.s+3); const br=px*.5; badge(b.x+5+br,hy-px*.34,br,kc,LETTER[n.st]||'C');
+    const hdr=(N[k0].y-n.y)*cam.s, px=Math.max(8,Math.min(hdr*.5,fitPx(n.label,'700',b.w-hdr*.9-20))), hy=b.y+hdr*.5+px*.36; const br=px*.5; badge(b.x+5+br,hy-px*.34,br,kc,LETTER[n.st]||'C');
     const st=n.vis==='-'?'− ':''; ctx.font=`${px*.72}px ${K.mono}`; const off=2*br+9+ctx.measureText(st).width; text(st,b.x+2*br+9,hy,px*.72,K.priv);
     ctx.font=`${n.st==='abstract'?'italic ':''}700 ${px}px ${K.mono}`; ctx.fillStyle=K.fg; ctx.fillText(n.label,b.x+off,hy);
     if(BASE_FAR[id]){ctx.font=`700 ${px}px ${K.mono}`; const lw=ctx.measureText(n.label).width; text(' ◁ '+BASE_FAR[id].join(', '),b.x+off+lw,hy,px*.85,K.muted);}
     if(n.reqs.length&&cam.s>2) chip(n.reqs,b.x+b.w-2*dr-12,hy);
     (KIDS[id]||[]).forEach(rid=>{const r=N[rid]; if(!visible(r)) return; const rb=scr(r); if(rb.y>H||rb.y+rb.h<0) return;
-      const f=FORCED.has(rid), rpx=f?Math.max(9.5,Math.min(13,r.h*cam.s*.78)):Math.min(13,r.h*cam.s*.78);
+      const f=FORCED.has(rid), rpx=f?Math.max(9.5,r.h*cam.s*.6):r.h*cam.s*.6;
       if(ACTIVE.has(rid)){ctx.fillStyle=K.as; ctx.fillRect(rb.x+1,rb.y,rb.w-2,Math.max(rb.h,rpx+4));}
       const rh=HLROW.get(rid); if(rh&&!ACTIVE.has(rid)){const hh=Math.max(rb.h,rpx+4); ctx.globalAlpha=.2; ctx.fillStyle=K.rc[rh]; ctx.fillRect(rb.x+1,rb.y,rb.w-2,hh); ctx.globalAlpha=1; ctx.fillStyle=K.rc[rh]; ctx.fillRect(rb.x+rb.w-5,rb.y+1,4,hh-2);}
       member(r.label,rb.x+6,rb.y+Math.max(rb.h,rpx+4)/2+rpx*.36,rpx,r.vis,(ACTIVE.has(rid)||HLROW.has(rid))?'700':'');
@@ -357,20 +707,28 @@ function draw(){
         if(r.reqs.length){ctx.fillStyle=K.ok; ctx.fill();} else {ctx.strokeStyle=K.line; ctx.lineWidth=1.2; ctx.stroke();}}
       if(r.reqs.length&&cam.s>2.6) chip(r.reqs,rb.x+rb.w-18,rb.y+rb.h/2+rpx*.36);});
     ctx.restore(); ctx.globalAlpha=1;});
-  // interfaces, on their package's border
-  ORDER.forEach(id=>{const n=N[id]; if(n.kind!=='iface'||n.hidden) return; const b=scr(n); if(!onScreen(b)) return;
-    const ihl=HLBOX.get(id); rr(b.x,b.y,b.w,b.h,8); ctx.fillStyle=K.ifc; ctx.fill(); ctx.strokeStyle=ihl?K.rc[ihl]:SEL===id?K.accent:K.rule; ctx.lineWidth=SEL===id||ihl?3:1; ctx.stroke();
-    const px=Math.min(15,Math.max(10,20*cam.s)); ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
-    const ihy=b.y+px*1.35+8, ibr=px*.5; badge(b.x+10+ibr,ihy-px*.34,ibr,K.kc.interface,'I'); ctx.font=`italic 700 ${px}px ${K.mono}`; ctx.fillStyle=K.fg; ctx.fillText(n.label,b.x+14+2*ibr,ihy);
-    const ifk=(KIDS[id]||[]).find(r=>!N[r].hidden); if(ifk){const ly=(scr(N[ifk]).y+ihy+px*.3)/2; ctx.strokeStyle=K.kc.interface; ctx.lineWidth=Math.max(1,Math.min(2.5,2*cam.s)); ctx.beginPath(); ctx.moveTo(b.x+.5,ly); ctx.lineTo(b.x+b.w-.5,ly); ctx.stroke();}
-    (KIDS[id]||[]).forEach(rid=>{const r=N[rid]; if(r.hidden) return; const rb=scr(r); if(rb.h<6) return; const rpx=Math.max(9,Math.min(13,r.h*cam.s*.55));
-      const orh=HLROW.get(rid); rr(rb.x,rb.y,rb.w,rb.h,4); ctx.fillStyle=K.panel; ctx.fill(); if(orh){ctx.globalAlpha=.2; ctx.fillStyle=K.rc[orh]; ctx.fill(); ctx.globalAlpha=1;} ctx.strokeStyle=orh?K.rc[orh]:K.line; ctx.lineWidth=orh?2:1; ctx.stroke(); text(r.label,rb.x+8,rb.y+rb.h/2+rpx*.36,rpx,K.fg,orh?'700':'');
-      const ps=Math.max(5,rb.h*.45); ctx.fillStyle=K.kc.interface; ctx.fillRect(rb.x+rb.w+10*cam.s-ps/2,rb.y+rb.h/2-ps/2,ps,ps);});
-    ctx.restore();});
+  // interfaces, on their package's border: a port card — a stripe of its colour, its name, and its operations when
+  // they can be read, else how many it has
+  ORDER.forEach(id=>{const n=N[id]; if(n.kind!=='iface'||n.hidden||INSIDE.has(id)) return; const b=scr(n); if(!onScreen(b)||b.w<4) return;
+    const ihl=HLBOX.get(id), col=K.kc.interface, sel=SEL===id||ACTIVE.has(id); ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
+    ctx.fillStyle=K.panel; ctx.fillRect(b.x,b.y,b.w,b.h); if(ihl){ctx.globalAlpha=.15; ctx.fillStyle=K.rc[ihl]; ctx.fillRect(b.x,b.y,b.w,b.h); ctx.globalAlpha=1;}
+    const sw=Math.max(2,Math.min(5,b.w*.04)); ctx.fillStyle=col; ctx.fillRect(b.x,b.y,sw,b.h);
+    const ops=(KIDS[id]||[]).filter(r=>!N[r].hidden), rh=ops.length?N[ops[0]].h*cam.s:0, rowsOn=rh>=12&&b.w>=60;
+    const hh=rowsOn?(scr(N[ops[0]]).y-b.y):Math.min(b.h,Math.max(14,b.h)), px=Math.max(7,Math.min(rowsOn?hh*.5:Math.min(b.h*.38,12),fitPx(n.label,'700',b.w-sw-10)));
+    if(px>=7&&b.w>=24){let t=n.label; ctx.font=`italic 700 ${px}px ${K.mono}`; const room=b.w-sw-10; if(ctx.measureText(t).width>room){while(t.length>1&&ctx.measureText(t+'…').width>room) t=t.slice(0,-1); t+='…';}
+      ctx.fillStyle=K.fg; ctx.textBaseline='middle'; const ty=rowsOn?b.y+hh/2:b.y+Math.min(b.h/2,px*1.1+4); ctx.fillText(t,b.x+sw+6,ty);
+      if(!rowsOn&&ops.length&&b.h>=px*2.6+8){ctx.font=`600 ${px*.75}px ${K.mono}`; ctx.fillStyle=K.muted; ctx.fillText(`${ops.length} ${ops.length===1?'op':'ops'}`,b.x+sw+6,ty+px*1.2);} ctx.textBaseline='alphabetic';}
+    if(rowsOn){ctx.strokeStyle=col; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(b.x+sw,b.y+hh); ctx.lineTo(b.x+b.w,b.y+hh); ctx.stroke();
+      ops.forEach(rid=>{const r=N[rid], rb=scr(r); if(rb.y>H||rb.y+rb.h<0) return; const rpx=Math.max(8,Math.min(r.h*cam.s*.6,14)), orh=HLROW.get(rid);
+        if(orh){ctx.globalAlpha=.2; ctx.fillStyle=K.rc[orh]; ctx.fillRect(b.x+sw,rb.y,b.w-sw,rb.h); ctx.globalAlpha=1;}
+        text(r.label.replace(/^[+\-#~]\s*/,''),b.x+sw+8,rb.y+rb.h/2+rpx*.36,rpx,K.fg,orh?'700':'');});}
+    ctx.restore(); ctx.strokeStyle=ihl?K.rc[ihl]:sel?K.accent:K.line; ctx.lineWidth=sel||ihl?2.4:1; ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);});
+  ORDER.forEach(id=>{const n=N[id]; if(!mapNamed(id)) return; const b=scr(n); if(onScreen(b)){const card=CLOSED.has(id); if(!card||cardUnit(n)*cam.s<5) mapLabel(n,b); if(card) regionSummary(n,b);}});
   drawLinks();
+  drawWires();
   drawPills();
   drawTour();
-  drawMini(); crumbs();
+  drawMini(); crumbs(); try{mwPlace();}catch(e){}
 }
 
 /* ---------- relations, each in its notation, lifted to what can be seen ---------- */
@@ -387,8 +745,12 @@ function relationsOn(saved){const on={}; REL_KINDS.forEach(k=>{on[k]=k==='inheri
   let kept=null; try{kept=JSON.parse(saved||'null');}catch(e){} if(Array.isArray(kept)) REL_KINDS.forEach(k=>{on[k]=kept.includes(k);}); return on;}
 // the kind a relation is drawn as at rest: across two boxes in structure, what is not inheritance is the boxes' dependency
 function restKindOf(kind,perspective,inOneBox){return perspective==='structure'&&kind!=='inherits'&&kind!=='realises'&&kind!=='breaks'&&!inOneBox?'depends':kind;}
+// a relation the selection touches is drawn as its own kind, so the menu's switch for that kind governs it too; one it
+// does not touch shows when its kind at rest is on (DS-1162)
+function linkWanted(touched,lit,ownOn,restOn){return touched?lit&&ownOn:restOn;}
 // ---- relations at rest, decided: end ----
 const REL_ON=relationsOn((()=>{try{return localStorage.getItem('ds-viewer-relations');}catch(e){return null;}})());
+REL_ON.ports=(()=>{try{return localStorage.getItem('ds-viewer-ports')!=='0';}catch(e){return true;}})();
 const restKind=(l,inBox)=>restKindOf(l.kind,PERSP,inBox(l));
 function repOf(id){let n=N[id]; while(n&&(n.hidden||!visible(n)||(n.kind==='row'&&!visible(N[n.parent])))) n=N[n.parent]; return n;}
 function drawLinks(){drawn=[]; WANTED=new Set(); if(T.idx>=0&&!SEL) return;  // a tour playing: only its own arrows
@@ -401,7 +763,7 @@ function drawLinks(){drawn=[]; WANTED=new Set(); if(T.idx>=0&&!SEL) return;  // 
   // touches lights as it always did (DS-504)
   const before=l=>PERSP!=='logic'&&((FAMILY[l.kind]&&touched(l))||shown(l));
   const on=l=>REL_ON[restKind(l,inBox)];
-  const list=LINKS.filter(l=>((touched(l)&&before(l))||on(l))&&isoBoth(l)).concat(RLINKS.filter(l=>(PERSP==='logic'||REL_ON.breaks)&&on(l)&&isoBoth(l)));
+  const list=LINKS.filter(l=>linkWanted(!!touched(l),before(l),!!REL_ON[l.kind],on(l))&&isoBoth(l)).concat(RLINKS.filter(l=>(PERSP==='logic'||REL_ON.breaks)&&on(l)&&isoBoth(l)));
   const agg=new Map();
   const keepRows=SEL&&N[SEL].kind==='unit';  // a class selected keeps its own members; everything else is lifted to its class
   list.forEach(l=>{const inSel=x=>SEL&&unitOf(x)===SEL;
@@ -409,16 +771,20 @@ function drawLinks(){drawn=[]; WANTED=new Set(); if(T.idx>=0&&!SEL) return;  // 
     // structure: what crosses two boxes is one dependency between the boxes, as a component diagram draws it
     const cross=PERSP==='structure'&&!inBox(l)&&!(SEL&&touched(l))&&!FAMILY[l.kind];  // inheritance stays inheritance (DS-504)
     const coarse=cross||(!SEL&&(['module','package','iface'].includes(A.kind)||['module','package','iface'].includes(B.kind)));
-    if(coarse){const a=boxOf(l.from), b=boxOf(l.to); if(!a||!b||a===b) return; A=N[a]; B=N[b];}  // far away: one arrow per pair of boxes
+    if(coarse){const a=closedOf(l.from)||boxOf(l.from), b=closedOf(l.to)||boxOf(l.to); if(!a||!b||a===b) return; A=N[a]; B=N[b];}  // far away: one arrow per pair of boxes
     if(A===B||anc(A.id).includes(B.id)||anc(B.id).includes(A.id)) return;
-    const kind=cross?'depends':coarse&&!KEEP[l.kind]&&!FAMILY[l.kind]?'*':l.kind, k=A.id+'>'+B.id+'>'+kind;
+    // between closed blocks there is one relation, the dependency, and the menu's depends governs it, selected or not
+    const blocks=CLOSED.has(A.id)||CLOSED.has(B.id); if(blocks&&!REL_ON.depends) return;
+    const kind=blocks?'depends':cross?'depends':coarse&&!KEEP[l.kind]&&!FAMILY[l.kind]?'*':l.kind, k=A.id+'>'+B.id+'>'+kind;
     if(!agg.has(k)) agg.set(k,{A,B,kind,n:0,links:[]}); const g=agg.get(k); g.n+=l.count; g.links.push(l);});
   // each perspective has its stroke: structure is built at right angles, behaviour flows in curves
   const flow=PERSP==='behaviour';
   agg.forEach(g=>{g.curve=flow; if(flow){g.route=null; g.lane=null; return;}
     const tr=(g.kind==='inherits'||g.kind==='realises')&&g.A.kind==='unit'&&g.B.kind==='unit';
     const a=g.A.kind==='row'?N[g.A.parent]:g.A, b=g.B.kind==='row'?N[g.B.parent]:g.B;
-    g.route=tr?null:(routed(a,b)||elbow(a,b));});
+    g.route=tr?null:CLOSED.has(a.id)||CLOSED.has(b.id)?elbow(a,b):(routed(a,b)||elbow(a,b));});
+  const selB=SEL&&N[SEL]&&isRegion(N[SEL])?SEL:null, mineB=x=>x.id===selB||anc(x.id).includes(selB);
+  if(selB) [...agg.keys()].forEach(k=>{const g=agg.get(k); if(g.kind!=='depends') return; const o=mineB(g.A), i=mineB(g.B); if(!o&&!i){agg.delete(k); return;} g.dir=o?'out':'in';});
   spreadLanes([...agg.values()]);
   agg.forEach(g=>{const geo=edge(g,!!SEL&&g.links.some(l=>unitOf(l.from)===SEL||unitOf(l.to)===SEL)); if(geo) drawn.push({...geo,g});});}
 // a related box out of sight: a pill on the edge of the screen, in its colour, that flies there
@@ -564,8 +930,8 @@ function poly(g,pts,emph,st){const P=pts.map(p=>[sx(p[0]),sy(p[1])]);
   if(g.lane){const gap=k=>laneGap(g.lane[k],cam.s);
     const dx=new Array(P.length).fill(0), dy=new Array(P.length).fill(0);
     g.lane.forEach((l,k)=>{if(!l) return; const o=gap(k); if(l.v){dx[k]=o; dx[k+1]=o;} else {dy[k]=o; dy[k+1]=o;}});
-    P.forEach((p,k)=>{p[0]+=dx[k]; p[1]+=dy[k];});} const col=st.bad?K.bad:st.accent?K.accent:st.muted?K.muted:K.rule;
-  ctx.globalAlpha=emph?1:(g.kind==='*'?(cam.s<.6?.4:.3):.65); ctx.strokeStyle=col; ctx.lineWidth=emph?1.5:1; ctx.setLineDash(st.dash);
+    P.forEach((p,k)=>{p[0]+=dx[k]; p[1]+=dy[k];});} const col=g.dir==='out'?K.accent:g.dir==='in'?css('--r-uses'):st.bad?K.bad:st.accent?K.accent:st.muted?K.muted:K.rule;
+  ctx.globalAlpha=g.dir?1:emph?1:(g.kind==='*'?(cam.s<.6?.4:.3):.65); ctx.strokeStyle=col; ctx.lineWidth=g.dir?Math.min(7,1.5+Math.log2(g.n)):emph?1.5:1; ctx.setLineDash(st.dash);
   ctx.lineJoin='miter'; ctx.beginPath(); ctx.moveTo(P[0][0],P[0][1]);
   for(let k=1;k<P.length;k++) ctx.lineTo(P[k][0],P[k][1]); ctx.stroke(); ctx.setLineDash([]);
   const L=P.length, endA=Math.atan2(P[L-1][1]-P[L-2][1],P[L-1][0]-P[L-2][0]), startA=Math.atan2(P[1][1]-P[0][1],P[1][0]-P[0][0]);
@@ -588,7 +954,7 @@ function edge(g,emph){const A=g.A,B=g.B,st=STYLE[g.kind]||STYLE['*'];
   else {x1=a1; x2=b2; const d=Math.max(30,(x1-x2)/2); c1=[x1-d,y1]; c2=[x2+d,y2];}
   const col=st.bad?K.bad:st.accent?K.accent:st.muted?K.muted:K.rule;
   ctx.globalAlpha=emph?1:(g.kind==='*'?(cam.s<.6?.4:.25):.6); ctx.strokeStyle=col; ctx.lineWidth=emph?1.5:1; ctx.setLineDash(st.dash);
-  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.bezierCurveTo(c1[0],c1[1],c2[0],c2[1],x2,y2); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(c1[0],y1); ctx.lineTo(c1[0],y2); ctx.lineTo(x2,y2); ctx.stroke(); ctx.setLineDash([]);
   const endA=Math.atan2(y2-c2[1],x2-c2[0]), startA=Math.atan2(c1[1]-y1,c1[0]-x1);
   if(st.end==='tri') triangle(x2,y2,endA,col); else if(st.end==='open') openArrow(x2,y2,endA,col); else if(st.end==='arrow') arrow(x2,y2,endA,col);
   if(st.start) diamond(x1,y1,startA,col,st.start==='hollow');
@@ -624,11 +990,41 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons||pop
   cv.style.cursor=d?'pointer':''; if(d) showPop(d.g,(e.clientX-r.left)/U,(e.clientY-r.top)/U); else hidePop();});
 document.querySelector('.tools').addEventListener('click',e=>{const b=e.target.closest('[data-fam]'); if(!b) return; FAM[b.dataset.fam]=!FAM[b.dataset.fam]; b.setAttribute('aria-pressed',String(FAM[b.dataset.fam])); loop();});
 
+let HOVERED=[];
+function hoverIds(ids){HOVERED=[...new Set([].concat(ids||[]).flatMap(x=>N[x]?[x]:idsOf(x)).filter(i=>N[i]))]; ACTIVE=new Set(HOVERED.flatMap(x=>[x,unitOf(x)])); loop();}
 function drawMini(){const mw=mini.width/DPR, mh=mini.height/DPR; if(mw<5) return; mctx.setTransform(DPR,0,0,DPR,0,0); mctx.clearRect(0,0,mw,mh);
   const k=Math.min(mw/WORLD.w,mh/WORLD.h), ox=(mw-WORLD.w*k)/2, oy=(mh-WORLD.h*k)/2, m=(x,y)=>[ox+(x-WORLD.x)*k,oy+(y-WORLD.y)*k];
-  ORDER.forEach(id=>{const n=N[id]; if(!['package','module','iface'].includes(n.kind)) return; const [x,y]=m(n.x,n.y); mctx.strokeStyle=K.muted; mctx.lineWidth=.7; mctx.strokeRect(x,y,n.w*k,n.h*k);});
-  const [vx,vy]=m(wx(0),wy(0)); mctx.fillStyle=K.accent; mctx.globalAlpha=.15; mctx.fillRect(vx,vy,W/cam.s*k,H/cam.s*k); mctx.globalAlpha=1; mctx.strokeStyle=K.accent; mctx.strokeRect(vx,vy,W/cam.s*k,H/cam.s*k);
+  ORDER.forEach(id=>{const n=N[id]; if(!['package','module','iface'].includes(n.kind)||n.hidden||INSIDE.has(id)) return; const [x,y]=m(n.x,n.y);
+    const d=DOF.has(id)?DOF.get(id):3; if(CLOSED.has(id)){mctx.fillStyle=SHUT.has(id)?K.warn:K.fg; mctx.globalAlpha=.2; mctx.fillRect(x,y,n.w*k,n.h*k); mctx.globalAlpha=1;}
+    else {mctx.fillStyle=K.fg; mctx.globalAlpha=.035; mctx.fillRect(x,y,n.w*k,n.h*k); mctx.globalAlpha=1;}
+    mctx.strokeStyle=n.kind==='iface'?K.kc.interface:K.fg; mctx.globalAlpha=n.kind==='iface'?.6:Math.max(.18,.55-d*.1); mctx.lineWidth=d<2?1:.7; mctx.strokeRect(x+.5,y+.5,n.w*k-1,n.h*k-1); mctx.globalAlpha=1;});
+  const [vx,vy]=m(wx(0),wy(0)); mctx.fillStyle=K.accent; mctx.globalAlpha=.1; mctx.fillRect(vx,vy,W/cam.s*k,H/cam.s*k); mctx.globalAlpha=1; mctx.strokeStyle=K.accent; mctx.lineWidth=1.5; mctx.strokeRect(vx,vy,W/cam.s*k,H/cam.s*k);
+  HOVERED.forEach(id=>{let n=N[id]; while(n&&n.hidden&&n.parent) n=N[n.parent]; if(!n) return; const [x,y]=m(n.x,n.y), w=Math.max(4,n.w*k), h=Math.max(4,n.h*k);
+    mctx.fillStyle=K.accent; mctx.globalAlpha=.55; mctx.fillRect(x,y,w,h); mctx.globalAlpha=1; mctx.strokeStyle=K.fg; mctx.lineWidth=1; mctx.strokeRect(x-1,y-1,w+2,h+2);});
   mini._m={k,ox,oy};}
+
+
+/* ---------- a box under the pointer: a card with what it is ---------- */
+const hov=document.getElementById('hov'); let hovT=0, hovId=null;
+function showHov(id,X,Y,port){const n=N[id]; if(!n) return;
+  if(n.kind==='iface'){const f=ifaceFacts(id), nm=x=>esc(N[x]?N[x].label:x), list=(xs,k)=>xs.slice(0,k).map(nm).join(', ')+(xs.length>k?` +${xs.length-k}`:'');
+    hov.innerHTML=`<div class="t" style="--k:var(--k-interface)">${kchip(n)}<b>${esc(n.label)}</b><span class="st">${port?(port.kind==='prov'?'offered by ':'used by ')+esc(chainName(port.block)):esc((N[n.parent]||{}).label||'')}</span></div>`+
+      (f.ops.length?`<div class="c" style="flex-direction:column;align-items:flex-start;gap:2px">${f.ops.slice(0,8).map(o=>`<span style="font-family:var(--mono)">${esc(o)}</span>`).join('')}${f.ops.length>8?`<span>+${f.ops.length-8}</span>`:''}</div>`:'')+
+      `<div class="c">${f.by.length?`<span>realised by ${list(f.by,3)}</span>`:''}${f.users.length?`<span>used by ${f.users.length}</span>`:''}</div>`;
+    hov.hidden=false; const CW=W*U, CH=H*U, hw=hov.offsetWidth, hh=hov.offsetHeight; let x=X*U+14, y=Y*U-hh-14; if(x+hw>CW-8) x=X*U-hw-14; if(y<40) y=Y*U+18;
+    hov.style.left=Math.max(8,x)+'px'; hov.style.top=Math.max(8,Math.min(CH-hh-8,y))+'px'; return;} const rows=(KIDS[id]||[]).map(k=>N[k]).filter(k=>k.kind==='row'), boxes=(KIDS[id]||[]).map(k=>N[k]).filter(k=>k.kind!=='row'&&!k.hidden);
+  const ops=rows.filter(r=>r.label.includes('(')).length, fields=rows.length-ops, reqs=[...new Set(n.reqs||[])];
+  const c=[]; if(boxes.length) c.push(`${boxes.length} boxes`); if(fields) c.push(`${fields} fields`); if(ops) c.push(`${ops} ops`);
+  reqs.slice(0,3).forEach(r=>c.push(`<span class="r">${esc(r)}</span>`)); if(reqs.length>3) c.push(`+${reqs.length-3}`);
+  const up=(n.parent&&N[n.parent])?N[n.parent].label:'';
+  hov.innerHTML=`<div class="t" style="--k:${kcol(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="st">${esc(up)}</span></div>`+(n.doc?`<div class="d">${esc(n.doc)}</div>`:'')+(c.length?`<div class="c">${c.join('')}</div>`:'');
+  hov.hidden=false; const CW=W*U, CH=H*U, hw=hov.offsetWidth, hh=hov.offsetHeight; let x=X*U+14, y=Y*U-hh-14; if(x+hw>CW-8) x=X*U-hw-14; if(y<40) y=Y*U+18;
+  hov.style.left=Math.max(8,x)+'px'; hov.style.top=Math.max(8,Math.min(CH-hh-8,y))+'px';}
+function hideHov(){clearTimeout(hovT); hov.hidden=true; hovId=null;}
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons){hideHov(); return;} const r=cv.getBoundingClientRect(), X=(e.clientX-r.left)/U, Y=(e.clientY-r.top)/U;
+  if(!pop.hidden){hideHov(); return;} {const ch=cardAt(X,Y), k=hkey(ch), po=portAt(X,Y), pk=po?po.block+'>'+po.id:''; if(k!==CARDHOV||pk!==PORTHOV){CARDHOV=k; PORTHOV=pk; loop();} cv.style.cursor=ch||portAt(X,Y)?'pointer':'';} const pa=portAt(X,Y); if(pa){if(hovId!==pa.id){hideHov(); hovId=pa.id; hovT=setTimeout(()=>showHov(pa.id,X,Y,pa),250);} return;} let id=hit(X,Y); if(id&&N[id].kind==='row') id=N[id].parent; if(!id||N[id].kind==='package'){hideHov(); return;}
+  if(id===hovId){if(!hov.hidden) showHov(id,X,Y); return;} hideHov(); hovId=id; hovT=setTimeout(()=>showHov(id,X,Y),350);});
+cv.addEventListener('pointerleave',()=>{hideHov(); if(CARDHOV||PORTHOV){CARDHOV=''; PORTHOV=''; loop();}}); cv.addEventListener('pointerdown',hideHov);
 
 /* ---------- where am I ---------- */
 const LEVEL={package:'package',module:'module',iface:'interface',unit:'class'};
@@ -638,6 +1034,11 @@ function crumbs(){const f=focus(); const el=document.getElementById('crumbs');
   const html=f?anc(f).reverse().map((id,i)=>`${i?'<span>›</span>':''}<button data-go="${esc(id)}">${esc(N[id].label)}</button>`).join(''):`<button data-go="">/*TITLE*/</button>`;
   if(el._h!==html){el.innerHTML=html; el._h=html;}
   let lvl=f?LEVEL[N[f].kind]:'all'; if(f&&N[f].kind==='unit'&&11*cam.s>=8.5) lvl='members'; document.getElementById('lvl').textContent=lvl;}
+document.getElementById('crumbs').addEventListener('dblclick',e=>{const b=e.target.closest('[data-go]'); if(!b) return; const id=b.dataset.go;
+  if(!id||!N[id]){setAbs('d0'); fly(fit(WORLD,.02)); return;}
+  if(N[id].kind==='unit'){UOPEN.delete(id); USHUT.add(id); drawLayers(); loop(); return;}
+  if(!DM()){computeClosed(); setAbs('d'+(MAXD+1));} OPENED.delete(id); SHUT.add(id); computeClosed(); try{if(T.id) buildSteps();}catch(x){}
+  if(SEL&&INSIDE.has(SEL)) select(id); fly(fit(N[id])); loop();});
 document.getElementById('crumbs').onclick=e=>{const b=e.target.closest('[data-go]'); if(b) fly(b.dataset.go?fit(N[b.dataset.go]):fit(WORLD,.02));};
 document.getElementById('up').onclick=()=>{const f=focus(); const p=f&&N[f].parent?N[N[f].parent]:null; fly(p?fit(p):fit(WORLD,.02));};
 document.getElementById('down').onclick=()=>{const f=focus(); const cx=wx(W/2), cy=wy(H/2); const ks=(KIDS[f]||[]).filter(id=>BOXES.includes(id)&&!N[id].hidden);
@@ -663,10 +1064,18 @@ cv.addEventListener('wheel',e=>{e.preventDefault(); anim=null; if(T.idx>=0) rele
   const wmx=wx(mx), wmy=wy(my); cam.s=Math.max(.03,Math.min(10,cam.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0012)))); cam.x=wmx-(mx-W/2)/cam.s; cam.y=wmy-(my-H/2)/cam.s; loop();},{passive:false});
 function hit(X,Y){const x=wx(X), y=wy(Y); let best=null;
   ORDER.forEach(id=>{const n=N[id]; if(n.hidden||!(x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h)) return; if(!visible(n)) return; if(!best||anc(id).length>=anc(best).length) best=id;}); return best;}
-function tap(X,Y){const pl=pills.find(p=>X>=p.x&&X<=p.x+p.w&&Y>=p.y&&Y<=p.y+p.h); if(pl&&!SEL){fly(fit(N[pl.id],.6)); return;} if(pl){fly(fit({x:Math.min(N[pl.id].x,N[SEL].x),y:Math.min(N[pl.id].y,N[SEL].y),w:Math.max(N[pl.id].x+N[pl.id].w,N[SEL].x+N[SEL].w)-Math.min(N[pl.id].x,N[SEL].x),h:Math.max(N[pl.id].y+N[pl.id].h,N[SEL].y+N[SEL].h)-Math.min(N[pl.id].y,N[SEL].y)})); return;}
-  const d=edgeAt(X,Y); if(d){showPop(d.g,X,Y,true); return;} hidePop(); const id=hit(X,Y); if(!id||N[id].kind==='package'){select(null); return;} const box=N[id].kind==='row'?N[id].parent:id;
+function cardAct(h){const sel=x=>{NOOPEN=true; try{select(x);}finally{NOOPEN=false;}}; const post=m=>{try{parent!==window&&parent.postMessage(m,'*');}catch(e){}};
+  if(h.act==='tile'){sel(h.arg); return;} if(h.act==='cls'){select(h.arg); return;}
+  sel(h.block); const scoped=()=>{setPfilter('selection'); post({ds:'filter',f:'selection'});};
+  if(h.act==='static'){CARDTAB='contents'; select(h.block); return;}
+  if(h.act==='req'||h.act==='ver'||h.act==='uc'){scoped(); openReqs(h.act); return;}
+  if(h.act==='dyn'){scoped(); openTours(); return;}
+  if(h.act==='logic'||h.act==='rules'){scoped(); closeTours(); post({ds:'pane',p:'rules'}); return;}}
+function tap(X,Y){const ch=cardAt(X,Y); if(ch){cardAct(ch); return;} const pa=portAt(X,Y); if(pa){NOOPEN=true; try{select(pa.id);}finally{NOOPEN=false;} return;}
+const pl=pills.find(p=>X>=p.x&&X<=p.x+p.w&&Y>=p.y&&Y<=p.y+p.h); if(pl&&!SEL){fly(fit(N[pl.id],.6)); return;} if(pl){fly(fit({x:Math.min(N[pl.id].x,N[SEL].x),y:Math.min(N[pl.id].y,N[SEL].y),w:Math.max(N[pl.id].x+N[pl.id].w,N[SEL].x+N[SEL].w)-Math.min(N[pl.id].x,N[SEL].x),h:Math.max(N[pl.id].y+N[pl.id].h,N[SEL].y+N[SEL].h)-Math.min(N[pl.id].y,N[SEL].y)})); return;}
+  const d=edgeAt(X,Y); if(d){showPop(d.g,X,Y,true); return;} hidePop(); const id=hit(X,Y); if(!id||(N[id].kind==='package'&&!CLOSED.has(id))){select(null); return;} const box=N[id].kind==='row'?N[id].parent:id;
   if(SEL===box) fly(fit(N[box])); else select(box);}
-cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect(); const id=hit((e.clientX-r.left)/U,(e.clientY-r.top)/U); if(id) fly(fit(N[N[id].kind==='row'?N[id].parent:id]));});
+cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect(); const id=hit((e.clientX-r.left)/U,(e.clientY-r.top)/U); if(id&&CLOSED.has(id)){openOne(id,true); return;} if(id&&dbl(id)) return; if(id) fly(fit(N[N[id].kind==='row'?N[id].parent:id]));});
 
 /* ---------- the card of a selected box ---------- */
 const card=document.getElementById('card');
@@ -680,44 +1089,98 @@ const SECTIONS=[
 const qual=x=>{const n=N[x]; if(!n) return x; if(n.kind!=='row') return n.label; const p=N[n.parent]; return (p?p.label+'.':'')+short(x)+(n.label.includes('(')?'()':'');};
 const memberOf=x=>N[x]&&N[x].kind==='row'?short(x)+(N[x].label.includes('(')?'()':''):'';
 function dock(on){if(document.body.classList.contains('carded')===on) return; document.body.classList.toggle('carded',on); setTimeout(()=>{resize(); if(on&&SEL){const b=scr(N[SEL]); if(!onScreen(b)) fly(fit(N[SEL],.6));}},30);}
-function select(id){SEL=id; REQSEL=null; markRow(); RELATED=new Set(); HLBOX=new Map(); HLROW=new Map(); if(!id){card.hidden=true; dock(false); loop(); return;} const n=N[id];
+
+const KCODE={class:'CLS',interface:'INT',dataclass:'DAT',enum:'ENM',function:'FN',abstract:'ABS',package:'PKG',module:'MOD'};
+const kcol=n=>({class:'var(--k-class)',interface:'var(--k-interface)',dataclass:'var(--k-dataclass)',enum:'var(--k-enum)',function:'var(--k-function)',abstract:'var(--k-abstract)'}[n.st]||'var(--fg)');
+const kchip=n=>`<span class="kchip" style="--k:${kcol(n)}">${KCODE[n.st]||(n.kind==='iface'?'INT':(n.st||n.kind||'').slice(0,3).toUpperCase())}</span>`;
+let CARDTAB=null, CARDKEY=null;
+// the panel form: narrower than this, the card opens where the box is and its details as a sheet
+const NARROW=900;
+function narrowCheck(){const on=innerWidth<NARROW; if(document.body.classList.contains('narrow')!==on){document.body.classList.toggle('narrow',on); document.body.classList.remove('sheet'); if(on) dock(false); if(SEL) select(SEL);}}
+addEventListener('resize',narrowCheck);
+function anchor(){if(!SEL||card.hidden||!document.body.classList.contains('narrow')||document.body.classList.contains('sheet')) return;
+  const b=scr(N[SEL]), CW=W*U, CH=H*U, cw=card.offsetWidth, ch=card.offsetHeight, bx=b.x*U, by=b.y*U, bw=b.w*U, bh=b.h*U;
+  let x=Math.max(8,Math.min(CW-cw-8,bx+Math.min(bw,120)/2-40)), y=by+bh+10, up=false;
+  if(y+ch>CH-8&&by-ch-10>8){y=by-ch-10; up=true;} y=Math.max(42,Math.min(CH-ch-8,y));
+  card.style.left=x+'px'; card.style.top=y+'px'; card.classList.toggle('up',up);
+  const nub=card.querySelector('.nub'); if(nub) nub.style.left=Math.max(10,Math.min(cw-22,bx+Math.min(bw,120)/2-x))+'px';}
+const lastOf=id=>{let c=id; while(c&&onlyChild(c)) c=onlyChild(c); return c;};
+// a block or a class folded from its card, or everything inside it opened, down to the members (DS-1162)
+function foldBlock(id){const n=N[id]; if(!n) return;
+  if(n.kind==='unit'){UOPEN.delete(id); USHUT.add(id); drawLayers(); loop(); return;}
+  if(!DM()){computeClosed(); setAbs('d'+(MAXD+1));} OPENED.delete(id); SHUT.add(id); computeClosed(); try{if(T.id) buildSteps();}catch(e){} select(id); loop();}
+function unfoldAll(id){const n=N[id]; if(!n) return; if(!DM()){computeClosed(); setAbs('d'+(MAXD+1));}
+  const walk=x=>{const m=N[x]; if(!m) return; if(isRegion(m)){SHUT.delete(x); OPENED.add(x);} else if(m.kind==='unit'){USHUT.delete(x); UOPEN.add(x);} (KIDS[x]||[]).forEach(walk);};
+  walk(id); computeClosed(); drawLayers(); try{if(T.id) buildSteps();}catch(e){} select(id); fly(fit(N[id])); loop();}
+function dbl(id){const n=N[id]; if(!n) return false; const u=n.kind==='row'?n.parent:id, un=N[u];
+  if(un.kind==='unit'){const k0=(KIDS[u]||[]).find(r=>!N[r].hidden); const on=!!k0&&visible(N[k0]); if(on){UOPEN.delete(u); USHUT.add(u);} else {USHUT.delete(u); UOPEN.add(u);} drawLayers(); if(!on){ const r0=k0&&N[k0]; if(r0&&r0.h*cam.s*.6<10) fly(fit(un,.6));} loop(); return true;}
+  if(DM()&&isRegion(un)&&!CLOSED.has(u)){OPENED.delete(u); SHUT.add(u); computeClosed(); try{if(T.id) buildSteps();}catch(e){} if(SEL&&INSIDE.has(SEL)) select(u); loop(); return true;}
+  return false;}
+function openTo(id){if(!DM()||!N[id]) return; for(let i=0;i<40;i++){const c=closedOf(id); if(!c||c===id) break; OPENED.add(c); SHUT.delete(c); computeClosed();}}
+function select(id){if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&&closedOf(id)) openTo(id); SEL=id; if(PFILTER==='selection'){setTimeout(()=>{buildTsel(); if(!tourEl.hidden&&tourEl.classList.contains('listing')) listReqs();},0);} REQSEL=null; markRow(); RELATED=new Set(); HLBOX=new Map(); HLROW=new Map(); if(!id){card.hidden=true; document.body.classList.remove('sheet'); dock(false); loop(); return;} const n=N[id];
   const isUnit=n.kind==='unit'||n.kind==='iface', inside=x=>isUnit?unitOf(x)===id:anc(x).includes(id);
   const mark=(m,k,g)=>{if(!m.has(k)||GROUP_RANK[g]<GROUP_RANK[m.get(k)]) m.set(k,g);};
   const entries=[];
   linksOf(id).forEach(l=>{if(unitOf(l.from)===unitOf(l.to)) return; const out=inside(l.from), mine=out?l.from:l.to, far=out?l.to:l.from, other=unitOf(far);
     RELATED.add(other); anc(other).forEach(a=>RELATED.add(a));
-    const g=GROUP[l.kind]; if(g){mark(HLBOX,other,g); [l.from,l.to].forEach(x=>{if(N[x]&&N[x].kind==='row') mark(HLROW,x,g);});}
+    const g=GROUP[l.kind]; if(g&&REL_ON[l.kind]){mark(HLBOX,other,g);  // lit, and its pill off screen, only when its kind is on (DS-1162)
+      [l.from,l.to].forEach(x=>{if(N[x]&&N[x].kind==='row') mark(HLROW,x,g);});}
     entries.push({l,out,mine,far,other});});
   const rows=(KIDS[id]||[]).map(k=>N[k]).filter(k=>k.kind==='row'), boxes=(KIDS[id]||[]).map(k=>N[k]).filter(k=>k.kind!=='row');
   const reqs=[...new Set([...n.reqs,...rows.flatMap(r=>r.reqs)])];
   const where=anc(id).slice(1).reverse().map(a=>N[a].label).join(' › ');
   const priv=rows.filter(r=>r.vis==='-').length;
-  let h=`<div class="hd"><div><div class="st">«${esc(n.st)}» · ${esc(where)}</div><b>${esc(n.label)}</b>`+
-    `<div class="sum">${rows.length?`${rows.length} ${n.kind==='iface'?'operations':'members'}${priv?`, ${priv} private`:''}`:''}${boxes.length?`${boxes.length} boxes`:''}`+
-    ` · <span class="${reqs.length?'ok':'warn'}">${reqs.length?reqs.length+' requirement'+(reqs.length>1?'s':''):'no requirement'}</span></div></div>`+
-    `<span class="acts"><button data-zoom="1">zoom in</button><button class="x" data-close="1" aria-label="Close">×</button></span></div>`;
   const sev=entries.length;
-  SECTIONS.forEach(sec=>{const es=entries.filter(e=>sec.kinds.includes(e.l.kind)); if(!es.length) return;
-    const col=sec.key==='tax'?'var(--fg)':`var(--r-${sec.key})`;
-    const half=dir=>{const xs=es.filter(e=>e.out===dir); if(!xs.length) return '';
-      const by={}; xs.forEach(e=>{const verb=(dir?sec.out:sec.in)[e.l.kind]; (by[verb]=by[verb]||[]).push(e);});
-      return Object.entries(by).map(([verb,list])=>`<div class="verb">${esc(verb)}</div>`+list.sort((a,b)=>b.l.count-a.l.count).slice(0,14).map(e=>{
-        const mine=memberOf(e.mine), far=qual(e.far), mult=e.l.multiplicity?` <span class="n">[${esc(e.l.multiplicity)}]</span>`:'', cnt=e.l.count>1?` <span class="n">×${e.l.count}</span>`:'';
-        const line=dir?(mine?`<span class="me">${esc(mine)}</span> → `:'')+`<span class="far">${esc(far)}</span>`
-                      :`<span class="far">${esc(far)}</span>`+(mine?` → <span class="me">${esc(mine)}</span>`:'');
-        return `<div class="rel" data-sel="${esc(e.other)}" data-rows="${esc([e.mine,e.far].join('|'))}">${line}${mult}${cnt}<span class="mod">${esc((N[boxOf(e.other)]||{}).label||'')}</span></div>`;}).join('')+(list.length>14?`<div class="n">and ${list.length-14} more</div>`:'')).join('');};
-    h+=`<section style="--c:${col}"><h4>${esc(sec.title)} <span class="n">${es.length}</span></h4>${half(true)}${half(false)}</section>`;});
-  if(!sev) h+=`<section><h4>Relations</h4><div class="n">none outside the box</div></section>`;
-  if(reqs.length) h+=`<section class="rqs"><h4>Requirements <span class="n">${reqs.length}</span></h4>`+reqs.map(r=>`<div class="rq rel" data-req="${esc(r)}"><span><b>${esc(r)}</b>${TITLES[r]?` ${esc(TITLES[r])}`:''}</span></div>`).join('')+`</section>`;
   const inTours=TOURS.map(t=>[t,t.steps.findIndex(s=>!s.ret&&(inside(s.f)||inside(s.t)))]).filter(([,i])=>i>=0);
-  if(inTours.length) h+=`<section><h4>Tours <span class="n">${inTours.length}</span></h4>`+inTours.slice(0,8).map(([t,i])=>`<div class="rel" data-tour="${esc(t.id)}" data-i="${i}">▶ ${esc(tourName(t))}<span class="mod">step ${i+1}</span></div>`).join('')+(inTours.length>8?`<div class="n">and ${inTours.length-8} more</div>`:'')+`</section>`;
   const dg=DIAGS.filter(d=>d.nodes.includes(id)).map(d=>d.name);
-  if(dg.length) h+=`<section><h4>Diagrams <span class="n">${dg.length}</span></h4>`+dg.map(d=>`<span class="tag">${esc(d)}</span>`).join('')+`</section>`;
-  card.innerHTML=h; card.hidden=false; dock(true); loop();}
+  const kids=[...boxes.filter(k=>!k.hidden),...rows];
+  const rulesIn=(SCENE.rules||[]).filter(r=>r.scope===id||anc(r.scope).includes(id));
+  const PT=isRegion(n)?portsOf(id):{prov:[],req:[]};
+  const tabs=[['ports',PT.prov.length+PT.req.length,'var(--k-interface)'],['contents',kids.length,'var(--k-class)'],['relations',sev,'var(--r-agg)'],['reqs',reqs.length,'var(--req)'],['rules',rulesIn.length,'var(--k-abstract)'],['tours',inTours.length,'var(--r-calls)'],['diagrams',dg.length,'var(--r-uses)']];
+  if(!CARDTAB||!tabs.some(t=>t[0]===CARDTAB&&t[1])) CARDTAB=(tabs.find(t=>t[1])||tabs[0])[0];
+  const go=x=>`<button class="go" data-node="${esc(x)}" aria-label="Go to it">→</button>`;
+  const body={
+    contents:()=>kids.map(k=>k.kind==='row'
+      ?`<div class="kr" data-light="${esc(k.id)}"><span class="vis" style="background:${k.vis==='-'?'var(--v-priv)':k.vis==='#'?'var(--v-prot)':'var(--v-pub)'}"></span><span class="tx" style="font-family:var(--mono);color:${k.vis==='-'?'var(--priv)':'var(--fg)'}">${esc(k.label.replace(/^[+\-#~]\s*/,''))}</span></div>`
+      :`<div class="kr" data-light="${esc(k.id)}" style="--k:${kcol(k)}">${kchip(k)}<span class="nm">${esc(isRegion(k)?chainName(lastOf(k.id)):k.label)}</span><span class="tx">${isRegion(k)?`<span>${regStat(lastOf(k.id)).us.length}</span>`:(k.reqs||[]).length?`<span style="color:var(--req)">${k.reqs.length} req</span>`:''}</span>${go(isRegion(k)?lastOf(k.id):k.id)}</div>`).join(''),
+    ports:()=>{const row=(i,k)=>{const f=ifaceFacts(i); return `<div class="kr" data-sel="${esc(i)}" style="--k:var(--k-interface)"><span class="kchip" style="${k==='req'?'background:transparent':''}">${k==='prov'?'OFFERS':'USES'}</span><span class="nm">${esc(N[i].label)}</span><span class="tx">${f.ops.length} ${f.ops.length===1?"op":"ops"}${k==='prov'&&f.users.length?' · '+f.users.length+' users':''}</span></div>`;};
+      return (PT.prov.length?`<div class="grp" style="--c:var(--k-interface)">offers<span>${PT.prov.length}</span></div>`+PT.prov.map(i=>row(i,'prov')).join(''):'')+(PT.req.length?`<div class="grp" style="--c:var(--k-interface)">uses<span>${PT.req.length}</span></div>`+PT.req.map(i=>row(i,'req')).join(''):'');},
+    relations:()=>SECTIONS.map(sec=>{const es=entries.filter(e=>sec.kinds.includes(e.l.kind)); if(!es.length) return '';
+      const col=sec.key==='tax'?'var(--r-inherits)':`var(--r-${sec.key})`;
+      const half=dir=>{const xs=es.filter(e=>e.out===dir); if(!xs.length) return '';
+        const by={}; xs.forEach(e=>{const verb=(dir?sec.out:sec.in)[e.l.kind]; (by[verb]=by[verb]||[]).push(e);});
+        return Object.entries(by).map(([verb,list0])=>{const ag=new Map(); list0.forEach(e=>{const t=(anchorOf(e.other)||N[e.other]).id, lifted=t!==e.other, k=lifted?t:e.mine+'>'+e.far;
+            let a=ag.get(k); if(!a){a={e,t,lifted,count:0,rows:[]}; ag.set(k,a);} a.count+=e.l.count; a.rows.push(e.mine,e.far);});
+          const list=[...ag.values()].sort((a,b)=>b.count-a.count);
+          return `<div class="grp" style="--c:${col}">${esc(verb)}<span>${list.length}</span></div>`+list.slice(0,10).map(a=>{const e=a.e;
+          if(a.lifted) return `<div class="kr rel" style="--c:${col}" data-sel="${esc(a.t)}" data-rows="${esc(a.t)}">${kchip(N[a.t])}<span class="nm">${esc(chainName(a.t))}</span><span class="tx">${a.count>1?'×'+a.count:''}</span></div>`;
+          const mine=memberOf(e.mine), far=qual(e.far), cnt=e.l.count>1?` ×${e.l.count}`:'';
+          return `<div class="kr rel" style="--c:${col}" data-sel="${esc(e.other)}" data-rows="${esc([e.mine,e.far].join('|'))}">${mine?`<span class="me">${esc(mine)}</span>`:''}<span class="nm">${esc(far)}</span><span class="tx">${esc(cnt)}</span><span class="tx" style="flex:none">${esc((N[boxOf(e.other)]||{}).label||'')}</span></div>`;}).join('')+(list.length>10?`<div class="more">+${list.length-10}</div>`:'');}).join('');};
+      return half(true)+half(false);}).join(''),
+    reqs:()=>reqs.map(r=>`<div class="kr" data-req="${esc(r)}" style="--k:var(--req)"><span class="kchip">REQ</span><span class="nm">${esc(r)}</span><span class="tx">${esc(TITLES[r]||'')}</span></div>`).join(''),
+    rules:()=>rulesIn.map(r=>{const bad=(r.breaches||[]).length; return `<div class="kr" style="--k:var(--k-abstract)"><span class="kchip">RULE</span><span class="nm">${esc(r.name||r.id)}</span><span class="tx"></span><span class="tx" style="flex:none;color:${bad?'var(--bad)':'var(--ok)'}">${bad?bad+' broken':'holds'}</span></div>`;}).join(''),
+    tours:()=>inTours.map(([t,i])=>`<div class="kr" data-tour="${esc(t.id)}" data-i="${i}" style="--k:var(--r-calls)"><span class="kchip">▶</span><span class="tx" style="color:var(--fg)">${esc(tourName(t))}</span><span class="tx" style="flex:none">${i+1}</span></div>`).join(''),
+    diagrams:()=>dg.map(d=>`<div class="kr" data-dia="${esc(d)}" style="--k:var(--r-uses);cursor:pointer"><span class="kchip">DIA</span><span class="nm">${esc(d)}</span></div>`).join('')};
+  const head=`<span class="nub"></span><div class="h2" style="--k:${kcol(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="acts"><button data-zoom="1" aria-label="Go to it">→</button>${isRegion(n)||n.kind==='unit'?'<button data-fold="1" aria-label="Collapse">⊟</button><button data-unfold="1" aria-label="Expand everything inside">⊞</button>':''}<button data-iso="1" aria-label="Isolate">◎</button><button data-src="1" aria-label="Where it is written">✎</button><button data-sheet="1" class="nw" aria-label="Details">⇲</button><button data-close="1" aria-label="Close">✕</button></span></div><div class="path">${esc(where)}</div>`;
+  const tabBar=`<div class="ktabs" role="tablist">`+tabs.map(([k,c,col])=>`<button role="tab" data-ktab="${k}" aria-selected="${k===CARDTAB}" class="${c?'':'none'}" style="--c:${col}"><i></i>${k}<em>${c}</em></button>`).join('')+`</div>`;
+  const summary=`<div class="counts">`+tabs.map(([k,c,col])=>`<button data-ktab="${k}" data-open="1" style="--c:${c?col:'var(--muted)'}"><i></i>${k}<em>${c}</em></button>`).join('')+`</div>`+
+    (reqs.length?`<div class="kbody">${body.reqs()}</div>`:'');
+  const narrowCard=document.body.classList.contains('narrow')&&!document.body.classList.contains('sheet');
+  let h=head+(narrowCard?summary:tabBar+`<div class="kbody">${body[CARDTAB]()||`<div class="empty">—</div>`}</div>`);
+  CARDKEY=id;
+  card.innerHTML=h; card.hidden=false; card.classList.add('box'); if(document.body.classList.contains('narrow')){anchor();} else dock(true); loop();}
 // hovering a relation marks its members on the canvas
-card.addEventListener('pointerover',e=>{const r=e.target.closest('[data-rows]'); ACTIVE=new Set(r?r.dataset.rows.split('|').filter(x=>N[x]).flatMap(x=>[x,unitOf(x)]):[]); loop();});
-card.addEventListener('pointerleave',()=>{if(T.idx<0){ACTIVE=new Set(); loop();}});
-card.addEventListener('click',e=>{if(e.target.closest('[data-close]')) return select(null);
+card.addEventListener('pointerover',e=>{const r=e.target.closest('[data-rows]'); if(r){hoverIds(r.dataset.rows.split('|').filter(x=>N[x])); return;}
+  const o=e.target.closest('[data-light],[data-req]'); hoverIds(o?[o.dataset.light||o.dataset.req]:[]);});
+card.addEventListener('pointerleave',()=>{if(T.idx<0) hoverIds([]);});
+card.addEventListener('click',e=>{if(e.target.closest('[data-close]')) return select(null); {const dd=e.target.closest('[data-dia]'); if(dd){openDrawing(dd.dataset.dia); return;}}
+  const kt=e.target.closest('[data-ktab]'); if(kt){CARDTAB=kt.dataset.ktab; if(kt.dataset.open) document.body.classList.add('sheet'); return select(SEL);}
+  if(e.target.closest('[data-src]')){try{parent!==window&&parent.postMessage({ds:'source',id:SEL||(REQSEL&&REQSEL.id)},'*');}catch(x){} return;}
+  if(e.target.closest('[data-sheet]')){document.body.classList.toggle('sheet'); return select(SEL);}
+  if(SEL&&e.target.closest('[data-fold]')){foldBlock(SEL); return;}
+  if(SEL&&e.target.closest('[data-unfold]')){unfoldAll(SEL); return;}
+  if(e.target.closest('[data-iso]')){const b=document.getElementById('iso'); if(b) b.click(); return;}
+  const li=e.target.closest('[data-light]'); if(li&&!e.target.closest('[data-node]')){if(e.detail>1){const x=li.dataset.light, u=N[x].kind==='row'?N[x].parent:x; select(u); fly(fit(N[u])); return;} ACTIVE=new Set([li.dataset.light]); loop(); return;}
   const q=e.target.closest('[data-req]'); if(q) return selectReq(q.dataset.req,true);
   const v=e.target.closest('[data-ver]'); if(v) return selectVer(v.dataset.ver);
   const nd=e.target.closest('[data-node]'); if(nd){const id=nd.dataset.node, u=N[id].kind==='row'?N[id].parent:id; select(u); fly(fit(N[u])); return;}
@@ -739,7 +1202,7 @@ function selectUseCase(id){const q=RBY[id], chain=ucChain(id); SEL=null;
   REQSEL={kind:'uc',id,ids:via.map(v=>v.op)}; markRow();
   const reqs=[...new Set(chain.flatMap(u=>RBY[u].binds))];
   const sig=chain.map(u=>RBY[u].signature).find(Boolean);
-  let h=`<div class="hd"><div><div class="st">«use case»${reqWhere(q)?' · '+esc(reqWhere(q)):''}</div><b>${esc(q.id)}</b>`+
+  let h=`<div class="hd"><div><div class="st">«use case»${reqWhere(q)?' · '+esc(reqWhere(q)):''}</div><b class="${q.kind==='usecase'?'k-uc':q.kind==='constraint'?'k-cst':'k-req'}">${esc(q.id)}</b>`+
     `<div class="sum"><span class="badge ${esc(q.status)}">${esc(q.status||'no status')}</span> · ${via.length?via.length+' realisation'+(via.length>1?'s':''):'<span class="warn">nothing realises it</span>'}</div></div>`+
     `<span class="acts">${via.length?'<button data-zoom="1">frame</button>':''}<button class="x" data-close="1" aria-label="Close">×</button></span></div>`;
   h+=`<p class="says"><b>${esc(q.title)}</b></p>`+(sig?`<p class="says" style="font-family:var(--mono)">${esc(sig)}</p>`:'');
@@ -754,24 +1217,24 @@ function selectUseCase(id){const q=RBY[id], chain=ucChain(id); SEL=null;
   if(chain.length>1) h+=`<section><h4>Specialises</h4>${chain.slice(1).map(reqLine).join('')}</section>`;
   const spec=ucSpecific(id); if(spec.length) h+=`<section><h4>Specialised by <span class="n">${spec.length}</span></h4>${spec.map(reqLine).join('')}</section>`;
   h+=`<section style="--c:var(--req)"><h4>Bound by <span class="n">${reqs.length}</span></h4>${reqs.length?reqs.map(reqLine).join(''):'<div class="miss">no requirement binds it</div>'}</section>`;
-  card.innerHTML=h; card.hidden=false; dock(true); frameReq(); loop();}
+  card.classList.remove('box'); card.innerHTML=h; card.hidden=false; dock(true); frameReq(); loop();}
 
 /* ---------- requirements: the list in the bottom panel, the card, what lights up ---------- */
 const reqWhere=q=>q.scope&&N[q.scope]?anc(q.scope).reverse().map(a=>N[a].label).join(' › '):'';
 const reqNodes=q=>q.nodes.filter(id=>N[id]);
-function light(ids){HLBOX=new Map(); HLROW=new Map(); RELATED=new Set();
+function light(ids){if(DM()&&!touringNow()){[].concat(ids||[]).forEach(i=>{if(N[i]) openTo(i);}); try{if(T.id) buildSteps();}catch(e){}}HLBOX=new Map(); HLROW=new Map(); RELATED=new Set();
   ids.forEach(id=>{const n=N[id]; if(!n) return; if(n.kind==='row'){HLROW.set(id,'req'); HLBOX.set(n.parent,'req');} else HLBOX.set(id,'req');
     anc(n.kind==='row'?n.parent:id).forEach(a=>RELATED.add(a));});}
 function frameReq(){const ids=(REQSEL&&REQSEL.ids||[]).map(id=>N[id].kind==='row'?N[id].parent:id); if(!ids.length) return;
   const x0=Math.min(...ids.map(i=>N[i].x)), y0=Math.min(...ids.map(i=>N[i].y)), x1=Math.max(...ids.map(i=>N[i].x+N[i].w)), y1=Math.max(...ids.map(i=>N[i].y+N[i].h));
   fly(fit({x:x0,y:y0,w:x1-x0,h:y1-y0},.35));}
 const nodeLine=id=>{const n=N[id], u=n.kind==='row'?N[n.parent]:n; return `<div class="rel" data-node="${esc(id)}"><span class="far">${esc(n.kind==='row'?qual(id):n.label)}</span><span class="mod">${esc(n.kind==='row'||n.kind==='unit'?(N[boxOf(id)]||{}).label||'':(LEVEL[n.kind]||n.kind))}</span></div>`;};
-const reqLine=id=>{const q=RBY[id]; return `<div class="rel" data-req="${esc(id)}"><span><b class="rid">${esc(id)}</b> ${esc(q?q.title:'')}</span></div>`;};
-const verLine=id=>{const v=VBY[id]; return `<div class="rel" data-ver="${esc(id)}"><span><b class="rid">${esc(id)}</b> ${esc(v.method||'')} <span class="badge ${esc(v.status)}">${esc(v.status||'no status')}</span></span></div>`+
+const reqLine=id=>{const q=RBY[id]; return `<div class="rel" data-req="${esc(id)}"><span><b class="rid ${q&&q.kind==='usecase'?'k-uc':q&&q.kind==='constraint'?'k-cst':'k-req'}">${esc(id)}</b> ${esc(q?q.title:'')}</span></div>`;};
+const verLine=id=>{const v=VBY[id]; return `<div class="rel" data-ver="${esc(id)}"><span><b class="rid k-ver">${esc(id)}</b> ${esc(v.method||'')} <span class="badge ${esc(v.status)}">${esc(v.status||'no status')}</span></span></div>`+
   (v.tests.length?`<div class="tests">${v.tests.map(t=>esc(t.replace(/^.*\//,''))).join('<br>')}</div>`:`<div class="tests miss">no tests named</div>`);};
 function selectReq(id,frame){const q=RBY[id]; if(!q) return; if(q.kind==='usecase') return selectUseCase(id); SEL=null; const ids=reqNodes(q); REQSEL={kind:'req',id,ids}; light(ids); markRow();
   const verified=q.vers.length;
-  let h=`<div class="hd"><div><div class="st">«${esc(q.kind)}»${reqWhere(q)?' · '+esc(reqWhere(q)):''}</div><b>${esc(q.id)}</b>`+
+  let h=`<div class="hd"><div><div class="st">«${esc(q.kind)}»${reqWhere(q)?' · '+esc(reqWhere(q)):''}</div><b class="${q.kind==='usecase'?'k-uc':q.kind==='constraint'?'k-cst':'k-req'}">${esc(q.id)}</b>`+
     `<div class="sum"><span class="badge ${esc(q.status)}">${esc(q.status||'no status')}</span> · ${ids.length} linked · <span class="${verified?'ok':'warn'}">${verified?verified+' verification'+(verified>1?'s':''):'not verified'}</span></div></div>`+
     `<span class="acts">${ids.length?'<button data-zoom="1">frame</button>':''}<button class="x" data-close="1" aria-label="Close">×</button></span></div>`;
   h+=`<p class="says"><b>${esc(q.title)}</b></p>`+(q.text?q.text.split(/\n\s*\n/).map(par=>`<p class="says">${esc(par.replace(/\s*\n\s*/g,' ').trim())}</p>`).join(''):'');
@@ -780,18 +1243,18 @@ function selectReq(id,frame){const q=RBY[id]; if(!q) return; if(q.kind==='usecas
   const ucs=REQS.filter(u=>u.kind==='usecase'&&u.binds.includes(q.id)).map(u=>u.id);
   if(ucs.length) h+=`<section style="--c:var(--accent)"><h4>Use cases it binds <span class="n">${ucs.length}</span></h4>${ucs.map(reqLine).join('')}</section>`;
   h+=`<section style="--c:var(--req)"><h4>Answered by <span class="n">${ids.length}</span></h4>${ids.length?ids.map(nodeLine).join(''):'<div class="miss">nothing in the design links it</div>'}</section>`;
-  h+=`<section style="--c:var(--ok)"><h4>Verified by <span class="n">${verified}</span></h4>${verified?q.vers.map(verLine).join(''):'<div class="miss">no verification proves it</div>'}</section>`;
-  card.innerHTML=h; card.hidden=false; dock(true); if(frame) frameReq(); loop();}
+  h+=`<section style="--c:var(--c-ver)"><h4>Verified by <span class="n">${verified}</span></h4>${verified?q.vers.map(verLine).join(''):'<div class="miss">no verification proves it</div>'}</section>`;
+  card.classList.remove('box'); card.innerHTML=h; card.hidden=false; dock(true); if(frame) frameReq(); loop();}
 function selectVer(id){const v=VBY[id]; if(!v) return; SEL=null; const ids=[...new Set(v.requirements.flatMap(r=>RBY[r]?reqNodes(RBY[r]):[]))]; REQSEL={kind:'ver',id,ids}; light(ids); markRow();
-  let h=`<div class="hd"><div><div class="st">«verification»</div><b>${esc(v.id)}</b><div class="sum"><span class="badge ${esc(v.status)}">${esc(v.status||'no status')}</span> · ${esc(v.method||'no method')} · ${v.tests.length} test${v.tests.length===1?'':'s'}</div></div>`+
+  let h=`<div class="hd"><div><div class="st">«verification»</div><b class="k-ver">${esc(v.id)}</b><div class="sum"><span class="badge ${esc(v.status)}">${esc(v.status||'no status')}</span> · ${esc(v.method||'no method')} · ${v.tests.length} test${v.tests.length===1?'':'s'}</div></div>`+
     `<span class="acts">${ids.length?'<button data-zoom="1">frame</button>':''}<button class="x" data-close="1" aria-label="Close">×</button></span></div>`;
   h+=`<p class="says"><b>${esc(v.title)}</b></p>`;
   h+=`<section style="--c:var(--req)"><h4>Proves <span class="n">${v.requirements.length}</span></h4>${v.requirements.map(reqLine).join('')}</section>`;
   h+=`<section style="--c:var(--ok)"><h4>Tests <span class="n">${v.tests.length}</span></h4>${v.tests.length?`<div class="tests" style="margin-left:0">${v.tests.map(esc).join('<br>')}</div>`:'<div class="miss">no tests named</div>'}</section>`;
-  card.innerHTML=h; card.hidden=false; dock(true); frameReq(); loop();}
+  card.classList.remove('box'); card.innerHTML=h; card.hidden=false; dock(true); frameReq(); loop();}
 
 // the list: a tree of requirements by what they refine, then the constraints
-const R={filter:'all',q:''}; const rbody=document.getElementById('rbody');
+const R={filter:'all',q:'',kind:'req'}; const RKINDS=[['uc','use cases','--k-interface'],['req','requirements','--req'],['ver','verifications','--r-uses'],['cst','constraints','--warn'],['dia','diagrams','--r-agg']]; const rbody=document.getElementById('rbody');
 function reqRows(){const out=[], seen=new Set();
   const walk=(q,depth)=>{if(seen.has(q.id)) return; seen.add(q.id); out.push([q,depth]); q.kids.slice().sort().forEach(k=>walk(RBY[k],depth+1));};
   REQS.filter(q=>q.kind==='requirement'&&!RBY[q.parent]).sort((a,b)=>a.id.localeCompare(b.id)).forEach(q=>walk(q,0));
@@ -800,23 +1263,44 @@ function reqRows(){const out=[], seen=new Set();
   const ucs=[], done=new Set(); const uwalk=(q,depth)=>{if(done.has(q.id)) return; done.add(q.id); ucs.push([q,depth]); ucSpecific(q.id).sort().forEach(k=>uwalk(RBY[k],depth+1));};
   REQS.filter(q=>q.kind==='usecase'&&!(RBY[q.parent]&&RBY[q.parent].kind==='usecase')).sort((a,b)=>a.id.localeCompare(b.id)).forEach(q=>uwalk(q,0));
   return {reqs:out,cs,ucs};}
-function keep(q){const t=R.q.toLowerCase(); if(t&&!(q.id.toLowerCase().includes(t)||q.title.toLowerCase().includes(t))) return false;
+let PFILTER='all';
+const underSel=id=>!!SEL&&!!N[id]&&(id===SEL||anc(id).includes(SEL));
+const brokenNodes=()=>{const b=new Set(); (SCENE.rules||[]).forEach(r=>(r.breaches||[]).forEach(x=>{if(x.node) b.add(x.node); if(x.to) b.add(x.to);})); return b;};
+function pkeep(q){if(PFILTER==='selection') return reqNodes(q).some(underSel)||(q.kind==='usecase'&&ucSpecific(q.id).some(u=>reqNodes(RBY[u]).some(underSel)));
+  if(PFILTER==='broken'){const b=brokenNodes(); return !q.vers.length||!reqNodes(q).length||reqNodes(q).some(x=>b.has(x));} return true;}
+function keep(q){if(!pkeep(q)) return false; const t=R.q.toLowerCase(); if(t&&!(q.id.toLowerCase().includes(t)||q.title.toLowerCase().includes(t))) return false;
   if(q.kind==='usecase'&&(R.filter==='unverified'||R.filter==='unlinked')) return !q.nodes.length&&!ucSpecific(q.id).length;  // a use case is checked by what realises it
   if(R.filter==='unverified') return !q.vers.length; if(R.filter==='unlinked') return !reqNodes(q).length; if(R.filter==='draft') return q.status!=='approved'; return true;}
-function listReqs(){const {reqs,cs,ucs}=reqRows(); let shown=0;
-  const row=(q,depth)=>{if(!keep(q)) return ''; shown++; const ln=reqNodes(q).length;
-    return `<tr class="r" data-req="${esc(q.id)}"><td class="id" style="padding-left:${8+depth*16}px">${depth?'↳ ':''}${esc(q.id)}</td><td class="t">${esc(q.title)}</td>`+
-      `<td class="st"><span class="badge ${esc(q.status)}">${esc(q.status||'—')}</span></td>`+
-      `<td>${q.kind==='usecase'?ucOutcomes(q.id).map(o=>`<span class="vchip ${o.name==='default'?'test':''}" title="${esc(o.text)}">${o.name==='default'?'✓':'↯'} ${esc(o.name)}</span>`).join(''):q.vers.length?q.vers.map(v=>`<span class="vchip ${VBY[v].method==='test'&&VBY[v].tests.length?'test':''}" data-ver="${esc(v)}" title="${esc(VBY[v].title)}">${esc(v)}</span>`).join(''):'<span class="miss">none</span>'}</td>`+
-      `<td class="n">${ln?ln:'<span class="miss">0</span>'}</td></tr>`;};
-  let h=`<table class="rtab"><thead><tr><th>id</th><th>title</th><th class="st">status</th><th>verified by</th><th class="n">linked</th></tr></thead><tbody>`;
-  const uq=ucs.map(([q,d])=>row(q,d)).join(''); if(uq) h+=`<tr class="grp"><td colspan="5">Use cases</td></tr>`+uq;
-  const rq=reqs.map(([q,d])=>row(q,d)).join(''); if(rq) h+=`<tr class="grp"><td colspan="5">Requirements</td></tr>`+rq;
-  const cq=cs.map(q=>row(q,0)).join(''); if(cq) h+=`<tr class="grp"><td colspan="5">Constraints</td></tr>`+cq;
+rbody.addEventListener('pointerover',e=>{const r=e.target.closest('tr[data-req]'); const t=e.target.closest('tr[data-tour]'); const wr=e.target.closest('tr[data-walk]'); if(wr){const w=WALKLIST.find(x=>x.name===wr.dataset.walk); hoverIds(w?w.nodes.filter(i=>N[i]):[]); return;} const dr=e.target.closest('tr[data-dia]'); if(dr){const d=DIAGS.find(x=>x.name===dr.dataset.dia); hoverIds(d?d.nodes:[]); return;} hoverIds(r?[r.dataset.req]:t?[...new Set(TBY[t.dataset.tour].steps.flatMap(x=>[unitOf(x.f),unitOf(x.t)]))]:[]);});
+rbody.addEventListener('pointerleave',()=>hoverIds([]));
+function listVers(){let shown=0; const t=R.q.toLowerCase();
+  const keepV=v=>{const qs=v.requirements.map(r=>RBY[r]).filter(Boolean); if(PFILTER!=='all'&&!qs.some(pkeep)) return false; if(t&&!(v.id.toLowerCase().includes(t)||(v.title||'').toLowerCase().includes(t))) return false;
+    if(R.filter==='unverified') return !v.tests.length; if(R.filter==='unlinked') return !qs.length; if(R.filter==='draft') return v.status!=='approved'; return true;};
+  let h=`<table class="rtab"><thead><tr><th>id</th><th>title</th><th class="st">status</th><th>proves</th><th class="n">tests</th></tr></thead><tbody>`;
+  VERS.slice().sort((a,b)=>a.id.localeCompare(b.id)).forEach(v=>{if(!keepV(v)) return; shown++;
+    h+=`<tr class="r" data-ver="${esc(v.id)}"><td class="id k-ver">${esc(v.id)}</td><td class="t">${esc(v.title||'')}</td><td class="st"><span class="badge ${esc(v.status)}">${esc(v.status||'—')}</span></td>`+
+      `<td>${v.requirements.slice(0,3).map(r=>`<span class="vchip ${RBY[r]&&RBY[r].kind==='constraint'?'k-cst':'k-req'}" data-req="${esc(r)}">${esc(r)}</span>`).join('')}${v.requirements.length>3?` +${v.requirements.length-3}`:''}</td><td class="n">${v.tests.length?v.tests.length:'<span class="miss">0</span>'}</td></tr>`;});
   if(!shown) h+=`<tr><td colspan="5" class="miss" style="padding:14px 8px">nothing matches</td></tr>`;
-  rbody.innerHTML=h+'</tbody></table>'; document.getElementById('rcount').textContent=`${shown} of ${REQS.length}`; markRow();}
+  rbody.innerHTML=h+'</tbody></table>'; document.getElementById('rcount').textContent=`${shown} of ${VERS.length}`;}
+function listDiagrams(){const t0=R.q.toLowerCase(); let shown=0; const ds=DIAGS.filter(d=>(PFILTER!=='selection'||d.nodes.some(underSel))&&(!t0||d.name.toLowerCase().includes(t0)));
+  let h=`<table class="rtab"><thead><tr><th></th><th>diagram</th><th>kind</th><th class="n">entities</th></tr></thead><tbody>`;
+  WALKLIST.filter(w=>!t0||w.title.toLowerCase().includes(t0)||w.name.toLowerCase().includes(t0)).forEach(w=>{shown++; h+=`<tr class="r" data-walk="${esc(w.name)}"><td style="width:34px"><button class="tplay" data-walk="${esc(w.name)}" aria-label="Play">▶</button></td><td class="t k-dia">${esc(w.title)}</td><td><span class="vchip" style="border-color:var(--accent);color:var(--accent)">walkthrough</span></td><td class="n">${w.steps} steps</td></tr>`;});
+  ds.forEach(d=>{shown++; h+=`<tr class="r" data-dia="${esc(d.name)}"><td style="width:34px"><button class="tplay" data-dia="${esc(d.name)}" aria-label="Show">◧</button></td><td class="t k-dia">${esc(d.name)}</td><td><span class="vchip">${esc(d.kind||'')}</span></td><td class="n">${d.nodes.length}</td></tr>`;});
+  if(!shown) h+=`<tr><td colspan="4" class="miss" style="padding:14px 8px">nothing matches</td></tr>`;
+  rbody.innerHTML=h+'</tbody></table>'; document.getElementById('rcount').textContent=`${shown} of ${DIAGS.length+WALKLIST.length}`;}
+function listReqs(){if(R.kind==='dia') return listDiagrams(); if(R.kind==='tours') return listTours(); if(R.kind==='ver') return listVers(); const {reqs,cs,ucs}=reqRows(); let shown=0;
+  const row=(q,depth)=>{if(!keep(q)) return ''; shown++; const ln=reqNodes(q).length;
+    return `<tr class="r" data-req="${esc(q.id)}"><td class="id ${q.kind==='usecase'?'k-uc':q.kind==='constraint'?'k-cst':'k-req'}" style="padding-left:${8+depth*16}px">${depth?'↳ ':''}${esc(q.id)}</td><td class="t">${esc(q.title)}</td>`+
+      `<td class="st"><span class="badge ${esc(q.status)}">${esc(q.status||'—')}</span></td>`+
+      `<td>${q.kind==='usecase'?ucOutcomes(q.id).map(o=>`<span class="vchip ${o.name==='default'?'test':''}" title="${esc(o.text)}">${o.name==='default'?'✓':'↯'} ${esc(o.name)}</span>`).join(''):q.vers.length?q.vers.map(v=>`<span class="vchip k-ver ${VBY[v].method==='test'&&VBY[v].tests.length?'':'untested'}" data-ver="${esc(v)}" title="${esc(VBY[v].title)}">${esc(v)}</span>`).join(''):'<span class="miss">none</span>'}</td>`+
+      `<td class="n">${ln?ln:'<span class="miss">0</span>'}</td></tr>`;};
+  let h=`<table class="rtab"><thead><tr><th>id</th><th>title</th><th class="st">status</th><th>${R.kind==='uc'?'outcomes':'verified by'}</th><th class="n">linked</th></tr></thead><tbody>`;
+  if(R.kind==='uc') h+=ucs.map(([q,d])=>row(q,d)).join(''); else if(R.kind==='cst') h+=cs.map(q=>row(q,0)).join(''); else h+=reqs.map(([q,d])=>row(q,d)).join('');
+  const total=R.kind==='uc'?ucs.length:R.kind==='cst'?cs.length:reqs.length;
+  if(!shown) h+=`<tr><td colspan="5" class="miss" style="padding:14px 8px">nothing matches</td></tr>`;
+  rbody.innerHTML=h+'</tbody></table>'; document.getElementById('rcount').textContent=`${shown} of ${total}`; markRow();}
 function markRow(){rbody.querySelectorAll('tr.on').forEach(t=>t.classList.remove('on')); if(REQSEL&&(REQSEL.kind==='req'||REQSEL.kind==='uc')){const t=rbody.querySelector(`tr[data-req="${CSS.escape(REQSEL.id)}"]`); if(t) t.classList.add('on');}}
-rbody.addEventListener('click',e=>{const v=e.target.closest('[data-ver]'); if(v){selectVer(v.dataset.ver); return;} const t=e.target.closest('tr[data-req]'); if(t) selectReq(t.dataset.req,true);});
+rbody.addEventListener('click',e=>{const wk=e.target.closest('[data-walk]'); if(wk&&WALKOPEN){closeTours(); WALKOPEN(wk.dataset.walk); return;} const dd=e.target.closest('[data-dia]'); if(dd){openDrawing(dd.dataset.dia); return;} const pl=e.target.closest('[data-play]'); if(pl){playTour(pl.dataset.play,pl.dataset.l); return;} const tr=e.target.closest('tr[data-tour]'); if(tr){playTour(tr.dataset.tour); return;} const q=e.target.closest('.vchip[data-req]'); if(q){selectReq(q.dataset.req,true); return;} const v=e.target.closest('[data-ver]'); if(v){selectVer(v.dataset.ver); return;} const t=e.target.closest('tr[data-req]'); if(t) selectReq(t.dataset.req,true);});
 document.getElementById('rq').oninput=e=>{R.q=e.target.value; listReqs();};
 document.querySelector('#rfilter .chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]'); if(!b) return; R.filter=b.dataset.f;
   document.querySelectorAll('#rfilter .chips button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); listReqs();});
@@ -824,9 +1308,183 @@ document.querySelector('#rfilter .chips').addEventListener('click',e=>{const b=e
 function tab(name){const list=name==='reqs'; tourEl.classList.toggle('listing',list); document.body.classList.toggle('listed',list);
   document.querySelectorAll('.tour .tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===name)));
   document.getElementById('tours').setAttribute('aria-pressed',String(!tourEl.hidden&&!list)); document.getElementById('reqs').setAttribute('aria-pressed',String(!tourEl.hidden&&list));
-  if(list){play(false); T.idx=-1; ACTIVE=new Set(); FORCED=new Set(); caption.hidden=true; listReqs(); loop();} else seq();}
+  if(list){play(false); T.idx=-1; ACTIVE=new Set(); FORCED=new Set(); caption.hidden=true; listReqs(); loop();} else seq(); tellPanel();}
 document.querySelector('.tour .tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]'); if(!b) return; if(b.dataset.tab==='tours') openTours(); else openReqs();});
-function openReqs(){document.body.classList.add('touring'); tourEl.hidden=false; tab('reqs'); setTimeout(resize,30);}
+// the page around the viewer owns the bottom panel's tabs (DS-1162): it is told which list is open and asks for one
+function panelNow(){return tourEl.classList.contains('listing')?(R.kind==='tours'?'tours':'reqs:'+R.kind):'tours';}
+function tellPanel(){if(typeof drawPtabs==='function') drawPtabs(); try{parent!==window&&parent.postMessage({ds:'panel',open:tourEl.hidden?null:(panelNow()),counts:{uc:REQS.filter(q=>q.kind==='usecase').length,req:REQS.filter(q=>q.kind==='requirement').length,ver:VERS.length,cst:REQS.filter(q=>q.kind==='constraint').length,dia:DIAGS.length+WALKLIST.length},tours:TOURS.length},'*');}catch(e){}}
+let PTABS=[];
+// a diagram drawn as the tool draws it, in the work area: it pans and zooms, its boxes light the map and open their card
+var WALKOPEN=null, WALKLIST=[];
+const DV={name:null,s:1,x:0,y:0,w:0,h:0}; const dview=document.getElementById('dview'), dbody=document.getElementById('dbody');
+function dvApply(){const svg=dbody.querySelector('svg'); if(svg) svg.style.transform=`translate(${DV.x}px,${DV.y}px) scale(${DV.s})`; if(typeof DW!=='undefined'&&DW.walk) wkPlace();}
+function dvFit(){const W2=dbody.clientWidth, H2=dbody.clientHeight; if(!DV.w) return; DV.s=Math.min(W2/DV.w,H2/DV.h)*.94; DV.x=(W2-DV.w*DV.s)/2; DV.y=(H2-DV.h*DV.s)/2; dvApply();}
+async function openDrawing(name,keep){const d=DIAGS.find(x=>x.name===name); if(d&&d.kind==='walkthrough'&&WALKOPEN&&WALKOPEN(name)) return; if(!keep) wkEnd(); DV.name=name; document.getElementById('dname').textContent=name; document.getElementById('dkind').textContent=d?d.kind||'':'';
+  dview.hidden=false; dbody.innerHTML=''; document.body.classList.add('drawing'); hoverIds(d?d.nodes:[]);
+  let svg=DRAWNMAP[name]||''; if(!svg) try{const r=await fetch('/drawing?name='+encodeURIComponent(name)); if(r.ok) svg=await r.text();}catch(e){}
+  if(DV.name!==name) return; if(!svg){dbody.innerHTML='<div class="miss" style="padding:20px">—</div>'; return;}
+  dbody.innerHTML=svg; const el=dbody.querySelector('svg'); const vb=(el.getAttribute('viewBox')||'0 0 800 600').split(/\s+/).map(Number); DV.w=vb[2]; DV.h=vb[3];
+  DV.vx=vb[0]; DV.vy=vb[1]; el.setAttribute('width',DV.w); el.setAttribute('height',DV.h); el.style.width=DV.w+'px'; dvFit(); if(DW.walk) wkMark();}
+function closeDrawing(){wkEnd(); dview.hidden=true; DV.name=null; dbody.innerHTML=''; document.body.classList.remove('drawing'); hoverIds([]); loop();}
+document.getElementById('dclose').onclick=closeDrawing; document.getElementById('dfit').onclick=dvFit;
+document.getElementById('dmap').onclick=()=>{const d=DIAGS.find(x=>x.name===DV.name); closeDrawing(); if(d&&d.nodes.length){const ids=d.nodes.filter(i=>N[i]); if(DM()) ids.forEach(i=>openTo(i)); REQSEL={kind:'dia',id:d.name,ids}; light(ids); try{DS_VIEW.frame(ids);}catch(e){}}};
+dbody.addEventListener('wheel',e=>{e.preventDefault(); const r=dbody.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top, k=Math.exp(-e.deltaY*.0015), ns=Math.max(.05,Math.min(8,DV.s*k));
+  DV.x=mx-(mx-DV.x)*ns/DV.s; DV.y=my-(my-DV.y)*ns/DV.s; DV.s=ns; dvApply();},{passive:false});
+dbody.addEventListener('pointerdown',e=>{if(e.target.closest('.pr-box')) return; const x0=e.clientX-DV.x, y0=e.clientY-DV.y; dbody.classList.add('drag'); dbody.setPointerCapture(e.pointerId);
+  const mv=ev=>{DV.x=ev.clientX-x0; DV.y=ev.clientY-y0; dvApply();}, up=()=>{dbody.classList.remove('drag'); dbody.removeEventListener('pointermove',mv); dbody.removeEventListener('pointerup',up);};
+  dbody.addEventListener('pointermove',mv); dbody.addEventListener('pointerup',up);});
+dbody.addEventListener('pointerover',e=>{const b=e.target.closest('.pr-box[data-id]'); hoverIds(b?[b.dataset.id]:(()=>{const d=DIAGS.find(x=>x.name===DV.name); return d?d.nodes:[];})());});
+dbody.addEventListener('click',e=>{const b=e.target.closest('.pr-box[data-id]'); if(!b) return; dbody.querySelectorAll('.pr-box.lit').forEach(x=>x.classList.remove('lit')); b.classList.add('lit'); if(N[b.dataset.id]){NOOPEN=true; try{select(b.dataset.id);}finally{NOOPEN=false;}}});
+new ResizeObserver(()=>{if(!dview.hidden){if(DW.walk) wkFrame(); else dvFit();}}).observe(dbody);
+// ---- a walkthrough plays in the same diagram view: its steps on the left, the step's words below, each step framing what it points at ----
+var DRAWNMAP={}, WALKS_=[], DW={walk:null,i:0};
+const dsteps=document.getElementById('dsteps'), dcap=document.getElementById('dcap');
+const wkIds=s=>[s.focus,s.highlight,s.at].flat().filter(Boolean).flatMap(x=>String(x).split(/\s*,\s*/)).filter(Boolean);
+// a box, else the container a module or package is drawn as, else the nearest enclosing one that is drawn
+function wkBox(id){const q=x=>dbody.querySelector(`.pr-box[data-id="${CSS.escape(x)}"]`)||dbody.querySelector(`.pr-container[data-id="${CSS.escape(x)}"]`);
+  let b=q(id), x=id; while(!b&&/::|@/.test(x)){x=x.replace(/(::|@)[^:@]*$/,''); b=q(x);} return b;}
+// what an identity is in a drawing: its box; in a sequence its lifeline and, for an operation, the messages that call it
+function wkEls(id){const b=wkBox(id); if(b) return [b]; let x=id, out=[];
+  const life=c=>[...dbody.querySelectorAll('.pr-lifeline[data-id]')].filter(l=>l.dataset.id===c||l.dataset.id.startsWith(c+'|'));
+  out=life(x); if(!out.length&&/::[^:]+$/.test(x)){const c=x.replace(/::[^:]+$/,''), op=x.split('::').pop(); out=life(c);
+    dbody.querySelectorAll('.pr-msg-group[data-to]').forEach(g=>{if(g.dataset.to.split('|')[0]===c&&!g.classList.contains('pr-msg-return')&&(g.textContent||'').includes(op)) out.push(g);});}
+  return out;}
+function wkMark(){const s=DW.walk&&DW.walk.steps[DW.i]; if(!s) return; dbody.querySelectorAll('.wf,.wh').forEach(x=>x.classList.remove('wf','wh'));
+  const one=v=>[v].flat().filter(Boolean).flatMap(x=>String(x).split(/\s*,\s*/)).filter(Boolean);
+  one(s.highlight).forEach(i=>wkEls(i).forEach(b=>b.classList.add('wh'))); one(s.focus).forEach(i=>wkEls(i).forEach(b=>{b.classList.remove('wh'); b.classList.add('wf');}));
+  hoverIds(wkIds(s).filter(i=>N[i])); wkFrame();}
+// ---- a walkthrough step's frame (DS-1162) ----
+// where the drawing sits for a step: rects of what the step focuses and highlights, in the drawing's pixels, framed
+// in a view W×H showing a drawing dw×dh. The focus is framed; the highlights join it while the focus keeps more than
+// half its size; never smaller than the whole drawing, never past 1.5. A sequence's heads sit at the top.
+function wkFit(focus,highlight,view){const pad=60, whole=Math.min(view.W/view.dw,view.H/view.dh)*.94;
+  if(!focus.length&&!highlight.length) return null;
+  const fit=rs=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; rs.forEach(r=>{x0=Math.min(x0,r.x); y0=Math.min(y0,r.y); x1=Math.max(x1,r.x+r.w); y1=Math.max(y1,r.y+r.h);});
+    return {s:Math.max(whole,Math.min(1.5,view.W/(x1-x0+pad*2),view.H/(y1-y0+pad*2))),cx:(x0+x1)/2,cy:(y0+y1)/2,y0};};
+  let v=fit(focus.length?focus:highlight); if(focus.length&&highlight.length){const both=fit(focus.concat(highlight)); if(both.s>=v.s*.55) v=both;}
+  return {s:v.s,x:view.W/2-v.cx*v.s,y:view.seq?24-v.y0*v.s:view.H/2-v.cy*v.s};}
+// ---- a walkthrough step's frame: end ----
+// an element's box in the drawing's coordinates, through the transforms of the groups that hold it
+function wkRect(e){const svg=e.ownerSVGElement, r=e.getBBox(); let m=null; try{m=svg.getScreenCTM().inverse().multiply(e.getScreenCTM());}catch(x){}
+  if(!m) return {x:r.x-(DV.vx||0),y:r.y-(DV.vy||0),w:r.width,h:r.height};
+  const pt=(x,y)=>({x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f}), p=[pt(r.x,r.y),pt(r.x+r.width,r.y),pt(r.x,r.y+r.height),pt(r.x+r.width,r.y+r.height)];
+  const xs=p.map(q=>q.x), ys=p.map(q=>q.y), x0=Math.min(...xs), y0=Math.min(...ys);
+  return {x:x0-(DV.vx||0),y:y0-(DV.vy||0),w:Math.max(...xs)-x0,h:Math.max(...ys)-y0};}
+function wkFrame(){const pick=c=>[...dbody.querySelectorAll(c)].map(e=>e.classList.contains('pr-lifeline')?e.querySelector('.pr-lifeline-head')||e:e);
+  const f=pick('.wf'), h=pick('.wh'), rect=wkRect;
+  const W=dbody.clientWidth, H=dbody.clientHeight, room=W>760?Math.min(dcap.offsetWidth||340,W*.45)+40:0;  // the card's side kept free
+  const v=wkFit(f.map(rect),h.map(rect),{W:W-room,H,dw:DV.w,dh:DV.h,seq:f.concat(h).every(e=>e.classList.contains('pr-lifeline-head'))});
+  if(!v) return dvFit(); DV.s=v.s; DV.x=v.x; DV.y=v.y; dvApply();}
+// the card beside what the step points at: the focus, else its highlights, on the side with room, its nub on that point
+function wkPlace(){if(!DW.walk||dcap.hidden) return; const svg=dbody.querySelector('svg'); if(!svg) return;
+  const els=[...dbody.querySelectorAll('.wf')]; const all=els.length?els:[...dbody.querySelectorAll('.wh')];
+  dcap.style.width=''; const W=dbody.clientWidth, H=dbody.clientHeight, off=dbody.offsetLeft, m=12; let cw=dcap.offsetWidth, ch=dcap.offsetHeight;
+  if(!all.length||W<=760){dcap.dataset.side='none'; dcap.style.left=Math.max(m,off+W-cw-m)+'px'; dcap.style.top=m+'px'; return;}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; all.forEach(e=>{const t=e.classList.contains('pr-lifeline')?e.querySelector('.pr-lifeline-head')||e:e; const r=wkRect(t);
+    x0=Math.min(x0,r.x); y0=Math.min(y0,r.y); x1=Math.max(x1,r.x+r.w); y1=Math.max(y1,r.y+r.h);});
+  const sx0=DV.x+x0*DV.s, sx1=DV.x+x1*DV.s, sy0=DV.y+y0*DV.s, sy1=DV.y+y1*DV.s, cy=Math.max(m,Math.min(H-m,(sy0+sy1)/2)), cx=Math.max(m,Math.min(W-m,(sx0+sx1)/2));
+  // every marked thing on screen, so the card covers none of it if it can: the first side that keeps all clear, else the
+  // side that covers least
+  const marks=[...dbody.querySelectorAll('.wf,.wh')].map(e=>{const t=e.classList.contains('pr-lifeline')?e.querySelector('.pr-lifeline-head')||e:e; const r=wkRect(t);
+    return {x:DV.x+r.x*DV.s,y:DV.y+r.y*DV.s,w:r.w*DV.s,h:r.h*DV.s};});
+  const lifelines=[...dbody.querySelectorAll('.pr-lifeline.wf>.pr-lifeline-line,.pr-lifeline.wh>.pr-lifeline-line')].map(e=>{const r=wkRect(e); return {x:DV.x+r.x*DV.s-6,y:0,w:r.w*DV.s+12,h:H};});
+  const seq=!!dbody.querySelector('.pr-lifeline.wf');  // in a sequence the card may also sit beside the focus's line, under its head
+  const cover=(x,y)=>marks.concat(lifelines).reduce((a,r)=>a+Math.max(0,Math.min(x+cw,r.x+r.w)-Math.max(x,r.x))*Math.max(0,Math.min(y+ch,r.y+r.h)-Math.max(y,r.y)),0);
+  // the card narrows, down to 240, when that is what keeps everything marked clear (a sequence's next lifeline)
+  const tryAt=()=>{const vy=Math.max(m,Math.min(H-ch-m,cy-ch/2)), hx=Math.max(m,Math.min(W-cw-m,cx-cw/2));
+    return [['right',sx1+18,vy],['left',sx0-18-cw,vy],['below',hx,sy1+18],['above',hx,sy0-18-ch]].concat(seq?[['rline',cx+16,sy1+28],['lline',cx-16-cw,sy1+28]]:[])
+      .filter(([,x,y])=>x>=m&&x+cw<=W-m&&y>=m&&y+ch<=H-m).map(([sd,x,y])=>({sd,x,y,c:cover(x,y),w:cw,h:ch})).sort((a,b)=>a.c-b.c)[0];};
+  let best=tryAt(), wide=best;
+  for(const w of [290,240]){if(best&&best.c===0) break; dcap.style.width=w+'px'; cw=dcap.offsetWidth; ch=dcap.offsetHeight; const b=tryAt(); if(b&&(!best||b.c<best.c)) best=b;}
+  if(!best||best===wide) dcap.style.width=''; else dcap.style.width=best.w+'px'; cw=dcap.offsetWidth; ch=dcap.offsetHeight;
+  best=best||{sd:'none',x:W-cw-m,y:m};
+  const along=best.sd==='rline'||best.sd==='lline', side=along?(best.sd==='rline'?'right':'left'):best.sd, x=best.x, y=best.y;
+  dcap.dataset.side=side; dcap.style.left=(off+x)+'px'; dcap.style.top=y+'px';
+  const nub=dcap.querySelector('.nub'); if(nub){if(side==='right'||side==='left'){nub.style.top=(along?14:Math.max(10,Math.min(ch-22,cy-y-6)))+'px'; nub.style.left=side==='right'?'-7px':''; nub.style.right=side==='left'?'-7px':'';}
+    else {nub.style.left=Math.max(10,Math.min(cw-22,cx-x-6))+'px'; nub.style.top=side==='below'?'-7px':''; nub.style.right='';}}}
+function wkDraw(){const w=DW.walk, s=w.steps[DW.i], n=w.steps.length;
+  dsteps.innerHTML=w.steps.map((x,k)=>`<li data-k="${k}" class="${k===DW.i?'on':''}"><span class="i">${k+1}</span><span class="t">${esc(x.title||'')}</span><span class="d">${esc(x.diagram||'')}</span></li>`).join('');
+  const on=dsteps.querySelector('li.on'); if(on) on.scrollIntoView({block:'nearest'});
+  const rp=s.behaviour&&typeof TBY!=='undefined'&&TBY[s.behaviour];
+  dcap.innerHTML=`<span class="nub"></span><div class="x"><b>${esc(s.title||'')}</b><p>${esc(s.text||'')}</p></div><div class="row"><span class="n">${DW.i+1} / ${n}</span><div class="nav">`+
+    (rp?`<button data-wk="replay" title="replay on the map">▶ replay</button>`:'')+
+    `<button data-wk="prev" ${DW.i?'':'disabled'} aria-label="Previous">‹</button><button class="go" data-wk="next" ${DW.i<n-1?'':'disabled'} aria-label="Next">›</button></div></div>`;
+  document.getElementById('dname').textContent=w.title||w.name; document.getElementById('dkind').textContent='walkthrough';}
+// a step with no diagram plays on the map: the blocks opened down to it, framed, its card pointing at it (DS-1162)
+const mwalk=document.getElementById('mwalk'); let MW=null, MW_ABS0=null;
+function mwLevel(ids){const at=ids.filter(i=>N[i].kind==='row'||N[i].kind==='unit'||isRegion(N[i])); if(!at.length) return null;   // a door is drawn on whatever box closes over it: it sets no level
+  if(at.some(i=>N[i].kind==='row'||N[i].kind==='unit')) return 'class';
+  const dof=i=>{let n=N[i]; while(n){if(DOF.has(n.id)) return DOF.get(n.id); n=N[n.parent];} return 0;}; return 'd'+Math.max(...at.map(dof));}
+function mwIds(v){return [v].flat().filter(Boolean).flatMap(x=>String(x).split(/\s*,\s*/)).filter(x=>N[x]);}
+function mwStep(){const w=DW.walk, s=w.steps[DW.i], n=w.steps.length;
+  if(!dview.hidden){dview.hidden=true; DV.name=null; dbody.innerHTML=''; document.body.classList.remove('drawing');}
+  const focus=mwIds(s.focus), high=mwIds(s.highlight); MW={focus,high};
+  // the map at the step's level of abstraction: the deepest thing it marks, shown closed (the reader's own level comes back at the end)
+  if(MW_ABS0===null) MW_ABS0=ABS; const lv=mwLevel(focus.concat(high)); if(lv&&lv!==ABS) setAbs(lv);
+  // a step on members opens the classes that hold them, so the rows are there to point at
+  const units=[...new Set(focus.concat(high).filter(i=>N[i].kind==='row').map(i=>N[i].parent))];
+  if(units.length){units.forEach(u=>{USHUT.delete(u); UOPEN.add(u);}); drawLayers();}
+  const opens=i=>N[i].kind==='row'||N[i].kind==='unit'||isRegion(N[i]), doors=focus.concat(high).filter(i=>!opens(i));   // a door lights on the box that shows it: nothing opens for it
+  light(focus.concat(high).filter(opens)); doors.forEach(i=>HLBOX.set(i,'uc')); focus.forEach(f=>{const r=N[f].kind==='row'?N[f].parent:f; HLBOX.set(r,'uc'); if(r!==f) HLROW.set(f,'uc');}); hoverIds(focus);
+  mwalk.innerHTML=`<span class="nub"></span><div class="wt"><span>${esc(w.title||w.name)}</span><button data-mw="end" aria-label="Close">✕</button></div><div class="x"><b>${esc(s.title||'')}</b><p>${esc(s.text||'')}</p></div>`+
+    `<div class="row"><span class="n">${DW.i+1} / ${n}</span><div class="nav"><button data-mw="prev" ${DW.i?'':'disabled'} aria-label="Previous">‹</button><button class="go" data-mw="next" ${DW.i<n-1?'':'disabled'} aria-label="Next">›</button></div></div>`;
+  mwalk.hidden=false;
+  // the frame: the focus, and the highlights while they keep the focus readable; room on one side for the card
+  const box=ids=>{const rs=ids.map(i=>N[i].kind==='row'&&visible(N[i])?N[i]:repOf(N[i].kind==='row'?N[i].parent:i)).filter(Boolean); if(!rs.length) return null;
+    const x0=Math.min(...rs.map(r=>r.x)), y0=Math.min(...rs.map(r=>r.y)), x1=Math.max(...rs.map(r=>r.x+r.w)), y1=Math.max(...rs.map(r=>r.y+r.h)); return {x:x0,y:y0,w:x1-x0,h:y1-y0};};
+  const only=box(focus.length?focus:high), both=box(focus.concat(high)); if(!only){loop(); return;}
+  let t=fit(only,.5); if(both&&high.length){const tb=fit(both,.35); if(tb.s>=t.s*.4) t=tb;} t.s=Math.min(t.s,1.1);  // close enough to read, never closer
+  const room=W>760/U?(mwalk.offsetWidth+40)/U:0; t.x+=room/2/t.s; fly(t,700);}
+function mwPlace(){if(!MW||mwalk.hidden) return; const ids=MW.focus.length?MW.focus:MW.high; const rs=ids.map(i=>(N[i].kind==='row'&&visible(N[i])?N[i]:repOf(N[i].kind==='row'?N[i].parent:i))).filter(Boolean).map(scr);
+  const cw=mwalk.offsetWidth, ch=mwalk.offsetHeight, SW=W*U, SH=H*U, m=12; if(!rs.length||SW<=760){mwalk.dataset.side='none'; mwalk.style.left=(SW-cw-m)+'px'; mwalk.style.top=m+'px'; return;}
+  const x0=Math.min(...rs.map(r=>r.x))*U, y0=Math.min(...rs.map(r=>r.y))*U, x1=Math.max(...rs.map(r=>r.x+r.w))*U, y1=Math.max(...rs.map(r=>r.y+r.h))*U;
+  const cx=Math.max(m,Math.min(SW-m,(x0+x1)/2)), cy=Math.max(m,Math.min(SH-m,(y0+y1)/2));
+  const vy=Math.max(m,Math.min(SH-ch-m,cy-ch/2)), hx=Math.max(m,Math.min(SW-cw-m,cx-cw/2));
+  // the side that covers least of what the step marks, in that order of preference
+  const marks=MW.focus.concat(MW.high).map(i=>(N[i].kind==='row'&&visible(N[i])?N[i]:repOf(N[i].kind==='row'?N[i].parent:i))).filter(Boolean).map(scr).map(r=>({x:r.x*U,y:r.y*U,w:r.w*U,h:r.h*U}));
+  const cover=(x,y)=>marks.reduce((a,r)=>a+Math.max(0,Math.min(x+cw,r.x+r.w)-Math.max(x,r.x))*Math.max(0,Math.min(y+ch,r.y+r.h)-Math.max(y,r.y)),0);
+  const c=[['right',x1+18,vy],['left',x0-18-cw,vy],['below',hx,y1+18],['above',hx,y0-18-ch]].filter(([,x,y])=>x>=m&&x+cw<=SW-m&&y>=m&&y+ch<=SH-m)
+    .map(q=>[...q,cover(q[1],q[2])]).sort((a,b)=>a[3]-b[3])[0]||['none',SW-cw-m,m];
+  const [side,x,y]=c; mwalk.dataset.side=side; mwalk.style.left=x+'px'; mwalk.style.top=y+'px';
+  const nub=mwalk.querySelector('.nub'); if(nub){if(side==='right'||side==='left'){nub.style.top=Math.max(10,Math.min(ch-22,cy-y-6))+'px'; nub.style.left=side==='right'?'-7px':''; nub.style.right=side==='left'?'-7px':'';}
+    else {nub.style.left=Math.max(10,Math.min(cw-22,cx-x-6))+'px'; nub.style.top=side==='below'?'-7px':''; nub.style.right='';}}}
+function mwEnd(){const a0=MW_ABS0; MW_ABS0=null; if(a0!==null&&a0!==ABS) setAbs(a0); if(!MW) return; MW=null; mwalk.hidden=true; mwalk.innerHTML=''; light([]); hoverIds([]); loop();}
+mwalk.addEventListener('click',e=>{const b=e.target.closest('[data-mw]'); if(!b) return; const a=b.dataset.mw;
+  if(a==='next') wkGo(DW.i+1); else if(a==='prev') wkGo(DW.i-1); else if(a==='end'){wkEnd();}});
+function wkGo(k){const w=DW.walk; if(!w) return; DW.i=Math.max(0,Math.min(w.steps.length-1,k)); const s=w.steps[DW.i];
+  if(!s.diagram){mwStep(); return;} if(MW){MW=null; mwalk.hidden=true; light([]);} wkDraw();
+  if(DV.name===s.diagram&&dbody.querySelector('svg')){document.getElementById('dname').textContent=w.title||w.name; wkMark(); return;}
+  openDrawing(s.diagram,true).then(()=>{if(DW.walk){document.getElementById('dname').textContent=w.title||w.name; document.getElementById('dkind').textContent='walkthrough';}});}
+function wkOpen(name,k){const w=WALKS_.find(x=>x.name===name); if(!w||!w.steps.length) return false; DW.walk=w; dview.classList.add('walking'); dsteps.hidden=false; dcap.hidden=false; wkGo(k||0); return true;}
+function wkEnd(){if(!DW.walk) return; mwEnd(); DW.walk=null; dview.classList.remove('walking'); dsteps.hidden=true; dcap.hidden=true; dsteps.innerHTML=''; dcap.innerHTML='';}
+dsteps.addEventListener('click',e=>{const li=e.target.closest('li[data-k]'); if(li) wkGo(+li.dataset.k);});
+dcap.addEventListener('click',e=>{const b=e.target.closest('[data-wk]'); if(!b) return; const a=b.dataset.wk;
+  if(a==='next') wkGo(DW.i+1); else if(a==='prev') wkGo(DW.i-1); else if(a==='replay'){const s=DW.walk.steps[DW.i]; closeDrawing(); try{playAt(s.behaviour,0);}catch(e){}}});
+addEventListener('keydown',e=>{if(!DW.walk||(dview.hidden&&!MW)||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+  if(e.key==='ArrowRight'||e.key===' '){e.preventDefault(); wkGo(DW.i+1);} else if(e.key==='ArrowLeft'&&!e.altKey){e.preventDefault(); wkGo(DW.i-1);} else if(e.key==='Escape'){if(MW) wkEnd(); else closeDrawing();}});
+(()=>{const root=document.documentElement, ls=(k,v)=>{try{if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null;}};
+  const th=ls('ds-viewer-th'), cw=ls('ds-viewer-cw'); if(th) root.style.setProperty('--th',th+'px'); if(cw) root.style.setProperty('--cw',cw+'px');
+  const drag=(id,f,key)=>{const g=document.getElementById(id); g.addEventListener('pointerdown',e=>{e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('on'); let last=null;
+    const mv=ev=>{last=f(ev); resize(); loop();}; const up=()=>{g.classList.remove('on'); g.removeEventListener('pointermove',mv); g.removeEventListener('pointerup',up); if(last!=null) ls(key,String(last));};
+    g.addEventListener('pointermove',mv); g.addEventListener('pointerup',up);});};
+  drag('tgrip',ev=>{const h=Math.round(Math.max(120,Math.min(innerHeight-140,innerHeight-ev.clientY))); root.style.setProperty('--th',h+'px'); return h;},'ds-viewer-th');
+  drag('cgrip',ev=>{const w=Math.round(Math.max(260,Math.min(innerWidth-320,innerWidth-ev.clientX))); root.style.setProperty('--cw',w+'px'); return w;},'ds-viewer-cw');})();
+function drawPtabs(){const el=document.getElementById('ptabs'); if(!PTABS.length){el.hidden=true; return;} el.hidden=false;
+  const now=tourEl.hidden?null:(panelNow());
+  const cnt={uc:REQS.filter(q=>q.kind==='usecase').length,req:REQS.filter(q=>q.kind==='requirement').length,ver:VERS.length,cst:REQS.filter(q=>q.kind==='constraint').length,dia:DIAGS.length+WALKLIST.length};
+  el.innerHTML=PTABS.flatMap(t=>t.pane!=='reqs'?[t]:RKINDS.filter(([k])=>cnt[k]).map(([k,l,c])=>({pane:'reqs:'+k,label:l,c:`var(${c})`,n:cnt[k]}))).map(t=>{const on=t.pane===now;
+    return `<button data-pane="${esc(t.pane)}" class="${on?'on':''}" style="--c:${esc(t.c)}"><i></i>${esc(t.label)}<em>${esc(t.n||'')}</em></button>`;}).join('')+
+    `<select class="psel" aria-label="Pane">${PTABS.map(t=>`<option value="${esc(t.pane)}"${t.pane===now?' selected':''}>${esc(t.label)}${t.n?' · '+esc(t.n):''}</option>`).join('')}</select>`+'<span class="sp"></span><span class="pf">'+['all','broken','selection'].map(f=>`<button data-pf="${f}" class="${f===PFILTER?'on':''}">${f}</button>`).join('')+'</span><button class="fold" data-fold="1" aria-label="Fold">▾</button>';}
+document.getElementById('ptabs').addEventListener('change',e=>{if(!e.target.classList.contains('psel')) return; const p=e.target.value; if(p==='tours') openTours(); else if(p.startsWith('reqs')) openReqs(p.split(':')[1]); else {closeTours(); try{parent.postMessage({ds:'pane',p},'*');}catch(x){}}});
+document.getElementById('ptabs').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.fold){closeTours(); return;} if(b.dataset.pf){setPfilter(b.dataset.pf); try{parent.postMessage({ds:'filter',f:b.dataset.pf},'*');}catch(e){} return;} const p=b.dataset.pane;
+  if(p==='tours') openTours(); else if(p.startsWith('reqs')) openReqs(p.split(':')[1]); else {closeTours(); try{parent.postMessage({ds:'pane',p},'*');}catch(e){}}});
+function setPfilter(f){if(f===PFILTER) return; PFILTER=f; buildTsel(); if(!tourEl.hidden&&tourEl.classList.contains('listing')) listReqs(); drawPtabs();}
+addEventListener('message',e=>{if(e.data&&e.data.ds==='tabs'){PTABS=e.data.tabs||[]; if(e.data.filter) setPfilter(e.data.filter); drawPtabs();}});
+addEventListener('message',e=>{if(!e.data||e.data.ds!=='panel-open') return; const w=e.data.open, now=tourEl.hidden?null:(panelNow());
+  if(w===now) return; if(w==='tours') openTours(); else if(w&&w.startsWith('reqs')) openReqs(w.split(':')[1]); else closeTours();});
+if(parent!==window) document.documentElement.classList.add('embedded');
+function openReqs(k){if(k) R.kind=k; document.body.classList.remove('seqside'); if(tourEl.classList.contains('listing')===false) play(false); document.body.classList.add('touring'); tourEl.hidden=false; tab('reqs'); setTimeout(resize,30);}
 document.getElementById('reqs').onclick=()=>(!tourEl.hidden&&tourEl.classList.contains('listing'))?closeTours():openReqs();
 window.dsViewer={box:id=>N[id]&&{...scr(N[id]),U},select,selectReq,selectVer};  // where a box is on screen, for tests and for a host page
 
@@ -846,11 +1504,13 @@ document.getElementById('priv').onclick=e=>{showPriv=!showPriv; e.target.setAttr
     st.end==='open'?`<path d="M33 1.5 L40 5 L33 8.5" fill="none" stroke="${c}"/>`:'';
   const tail=(st,c)=>st.start==='diamond'?`<path d="M0 5 L5 2 L10 5 L5 8 Z" fill="${c}" stroke="${c}"/>`:st.start==='hollow'?`<path d="M0 5 L5 2 L10 5 L5 8 Z" fill="var(--panel)" stroke="${c}"/>`:'';
   const swatch=k=>{const st=STYLE[k], c=tone(st); return `<svg width="40" height="10" viewBox="0 0 40 10" aria-hidden="true"><line x1="${st.start?10:0}" y1="5" x2="${st.end==='tri'?31:38}" y2="5" stroke="${c}" stroke-width="1.2"${st.dash.length?` stroke-dasharray="${st.dash.join(' ')}"`:''}/>${tail(st,c)}${tip(st,c)}</svg>`;};
-  menu.innerHTML=REL_KINDS.map(k=>`<label><input type="checkbox" data-rel="${k}"${REL_ON[k]?' checked':''}>${swatch(k)}<span>${k}</span></label>`).join('');
-  btn.onclick=e=>{e.stopPropagation(); menu.hidden=!menu.hidden; btn.setAttribute('aria-expanded',String(!menu.hidden));};
+  menu.innerHTML=`<label><input type="checkbox" data-rel="ports"${REL_ON.ports?' checked':''}><svg width="40" height="10" viewBox="0 0 40 10" aria-hidden="true"><rect x="0" y="2" width="6" height="6" fill="var(--k-interface)"/><path d="M6 5 H20 V5 H34" stroke="var(--k-interface)" stroke-width="2.4" fill="none"/><rect x="34" y="2" width="6" height="6" fill="none" stroke="var(--k-interface)"/></svg><span>ports</span></label>`+
+    REL_KINDS.map(k=>`<label><input type="checkbox" data-rel="${k}"${REL_ON[k]?' checked':''}>${swatch(k)}<span>${k}</span></label>`).join('');
+  btn.onclick=e=>{e.stopPropagation(); menu.hidden=!menu.hidden; btn.setAttribute('aria-expanded',String(!menu.hidden));
+    if(!menu.hidden){const r=btn.getBoundingClientRect(); menu.style.left=Math.max(6,Math.min(innerWidth-menu.offsetWidth-6,r.right-menu.offsetWidth))+'px'; menu.style.top=(r.bottom+4)+'px';}};
   menu.addEventListener('click',e=>e.stopPropagation());
   menu.addEventListener('change',e=>{const k=e.target.dataset.rel; if(!k) return; REL_ON[k]=e.target.checked; FAM.inheritance=REL_ON.inherits||REL_ON.realises;
-    try{localStorage.setItem('ds-viewer-relations',JSON.stringify(REL_KINDS.filter(x=>REL_ON[x])));}catch(err){} ROUTES=new Map(); RQ=new Map(); loop();});
+    try{localStorage.setItem('ds-viewer-relations',JSON.stringify(REL_KINDS.filter(x=>REL_ON[x]))); localStorage.setItem('ds-viewer-ports',REL_ON.ports?'1':'0');}catch(err){} ROUTES=new Map(); RQ=new Map(); if(SEL&&N[SEL]) select(SEL); loop();});
   document.addEventListener('click',()=>{if(!menu.hidden){menu.hidden=true; btn.setAttribute('aria-expanded','false');}});}
 // light or dark, as the playground switches it; kept by the viewer (the colours follow at once: css() watches data-theme)
 document.getElementById('mode').onclick=()=>{const r=document.documentElement; r.dataset.theme=r.dataset.theme==='light'?'dark':'light';
@@ -863,18 +1523,45 @@ function focusBox(){const ids=new Set(FOCUS); const hit=ORDER.filter(id=>ids.has
   return {x:x0,y:y0,w:x1-x0,h:y1-y0};}
 /* ---------- tours: a behaviour replayed over the structure ---------- */
 const TOURS=SCENE.tours||[], TBY={}; TOURS.forEach(t=>TBY[t.id]=t);
-const T={id:null,depth:3,idx:-1,playing:false,follow:true}; let steps=[], lanes=[], timer=0;
+const T={id:null,depth:3,idx:-1,playing:false,follow:true,level:(()=>{try{return localStorage.getItem('ds-viewer-tour-level')||'class';}catch(e){return 'class';}})()}; let steps=[], lanes=[], timer=0;
 const tourEl=document.getElementById('tour'), tsel=document.getElementById('tsel'), scrub=document.getElementById('tscrub'), depthEl=document.getElementById('tdepth');
 const caption=document.getElementById('caption'), playBtn=document.getElementById('tplay'), followBtn=document.getElementById('tfollow');
 function tourName(t){const s=N[t.subject]; const own=s&&s.kind==='row'&&N[s.parent].kind==='unit'?N[s.parent].label+'.':s&&s.kind==='row'&&N[s.parent].kind==='iface'?N[s.parent].label+' ':'';
   return own+t.subject.split('::').pop().replace('#sig','')+(t.scenario?' / '+t.scenario:'');}
-tsel.innerHTML=[['interface','interfaces'],['method','methods and functions']].map(([g,l])=>{const ts=TOURS.filter(t=>t.group===g); return ts.length?`<optgroup label="${l}">`+ts.map(t=>`<option value="${esc(t.id)}">${esc(tourName(t))} · ${t.steps.length} steps</option>`).join('')+'</optgroup>':'';}).join('');
+function tourKeep(t){if(PFILTER==='all') return true; const units=new Set(); t.steps.forEach(st=>[st.f,st.t].forEach(x=>units.add(unitOf(x))));
+  if(PFILTER==='selection') return [...units].some(underSel); const b=brokenNodes(); return [...units].some(u=>b.has(u));}
+function buildTsel(){const keepId=tsel.value; tsel.innerHTML=[['interface','interfaces'],['method','methods and functions']].map(([g,l])=>{const ts=TOURS.filter(t=>t.group===g&&tourKeep(t)); return ts.length?`<optgroup label="${l}">`+ts.map(t=>`<option value="${esc(t.id)}">${esc(tourName(t))} · ${t.steps.length} steps</option>`).join('')+'</optgroup>':'';}).join('')||'<option value="">no tour</option>';
+  if(keepId&&[...tsel.options].some(o=>o.value===keepId)) tsel.value=keepId; else if(tsel.options.length&&tsel.value&&!tourEl.hidden&&T.id!==tsel.value) setTour(tsel.value);}
+buildTsel();
+function liftD(id,d){for(const a of anc(id)){if(DOF.get(a)===d) return a;} return unitOf(id);}
+function stepsAt(t,l){const all=t.steps; if(l==='class'||l==='member') return all.length; const d=+l.slice(1); let n=0, last=null;
+  all.forEach(s=>{const f=liftD(s.f,d), to=liftD(s.t,d); if(f===to) return; const k=f+'>'+to; if(k===last) return; last=k; n++;}); return n;}
+const TLV=new Map();
+function tourLevels(t){let r=TLV.get(t.id); if(r) return r; r=[]; for(let d=1;d<=MAXD;d++){const n=stepsAt(t,'d'+d); if(n) r.push({l:'d'+d,n});} r.push({l:'class',n:t.steps.length}); TLV.set(t.id,r); return r;}
+function playTour(id,l){if(l){T.level=l; try{localStorage.setItem('ds-viewer-tour-level',l);}catch(e){}} tourEl.classList.remove('listing'); openTours(id); fillTlvl(); tourLevel(); buildSteps(); go(-1); play(true);}
+function listTours(){const t0=R.q.toLowerCase(); let shown=0; const ts=TOURS.filter(t=>tourKeep(t)&&(!t0||tourName(t).toLowerCase().includes(t0)));
+  const lname=l=>l==='class'?'C':l.slice(1);
+  let h=`<table class="rtab"><thead><tr><th></th><th>tour</th><th>where</th><th>levels · steps</th></tr></thead><tbody>`;
+  ts.forEach(t=>{shown++; const lv=tourLevels(t), s=N[t.subject]; const where=s?anc(t.subject).reverse().filter(a=>isRegion(N[a])).slice(-2).map(a=>N[a].label).join(' › '):'';
+    h+=`<tr class="r" data-tour="${esc(t.id)}"><td style="width:34px"><button class="tplay" data-play="${esc(t.id)}" aria-label="Play">▶</button></td><td class="t">${esc(tourName(t))}</td><td class="id" style="color:var(--muted)">${esc(where)}</td>`+
+      `<td>${lv.map(x=>`<span class="vchip lvl${x.l===T.level?' test':''}" data-play="${esc(t.id)}" data-l="${x.l}" title="${x.l==='class'?'classes':'depth '+x.l.slice(1)}">${lname(x.l)} <b>${x.n}</b></span>`).join('')}</td></tr>`;});
+  if(!shown) h+=`<tr><td colspan="4" class="miss" style="padding:14px 8px">nothing matches</td></tr>`;
+  rbody.innerHTML=h+'</tbody></table>'; document.getElementById('rcount').textContent=`${shown} of ${TOURS.length}`;}
 function buildSteps(){const t=TBY[T.id]; steps=t?t.steps.filter(s=>s.d<=T.depth):[]; lanes=[];
+  if(DM()){const out=[]; steps.forEach(s=>{const F=closedOf(s.f), G=closedOf(s.t); if(!F&&!G){out.push(s); return;} const f=F||s.f, to=G||s.t; if(f===to) return;
+      const last=out[out.length-1]; if(last&&last.f===f&&last.t===to){last.n=(last.n||1)+1; return;} out.push({...s,f,t:to,orig:s});}); steps=out;}
   steps.forEach(s=>[s.f,s.t].forEach(n=>{const u=unitOf(n); if(!lanes.includes(u)) lanes.push(u);})); scrub.max=Math.max(0,steps.length-1);}
-function setTour(id){T.id=id; tsel.value=id; const mx=Math.max(1,...TBY[id].steps.map(s=>s.d)); depthEl.max=mx; if(T.depth>mx) T.depth=mx; depthEl.value=T.depth; document.getElementById('tdv').textContent=T.depth; buildSteps();}
-function openTours(id){document.body.classList.add('touring'); tourEl.hidden=false; tab('tours'); if(id||!T.id) setTour(id||(TOURS.find(t=>t.group==='interface')||TOURS[0]).id); setTimeout(resize,30); go(T.idx);}
-function closeTours(){play(false); document.body.classList.remove('touring'); tourEl.hidden=true; document.getElementById('tours').setAttribute('aria-pressed','false'); document.getElementById('reqs').setAttribute('aria-pressed','false'); document.body.classList.remove('listed'); T.idx=-1; ACTIVE=new Set(); FORCED=new Set(); caption.hidden=true; setTimeout(resize,30); loop();}
-function playAt(id,i){openTours(id); const st=TBY[id].steps[i]; if(st.d>T.depth){T.depth=st.d; depthEl.value=st.d; document.getElementById('tdv').textContent=st.d; buildSteps();} lock(); go(steps.indexOf(st));}
+const tlvl=document.getElementById('tlvl');
+function fillTlvl(){computeClosed(); const ls=[]; for(let d=0;d<=MAXD;d++) ls.push(['d'+d,(BYD[d]||[]).slice(0,3).map(i=>N[i].label).join(', ')||('depth '+d)]); ls.push(['class','classes'],['member','members']);
+  if(!ls.some(([l])=>l===T.level)) T.level='class'; tlvl.innerHTML=ls.map(([l,t])=>`<option value="${l}"${l===T.level?' selected':''}>${l[0]==='d'?l.slice(1)+' · ':''}${esc(t)}</option>`).join('');}
+function tourLevel(){OPENED.clear(); SHUT.clear(); TOURLOCK=true; try{setAbs(T.level);}finally{TOURLOCK=false;} drawLayers();
+  if(DM()){T.follow=false; fly(fit(WORLD,.02),500); T.depth=+depthEl.max; depthEl.value=T.depth; document.getElementById('tdv').textContent=T.depth;} }
+tlvl.onchange=()=>{T.level=tlvl.value; try{localStorage.setItem('ds-viewer-tour-level',T.level);}catch(e){} const cur=steps[T.idx]; tourLevel(); buildSteps(); go(cur?Math.max(0,steps.findIndex(x=>(x.orig||x)===(cur.orig||cur))):-1);};
+let TOURLOCK=false; const touringNow=()=>!tourEl.hidden&&!tourEl.classList.contains('listing');
+function setTour(id){T.id=id; tsel.value=id; const mx=Math.max(1,...TBY[id].steps.map(s=>s.d)); depthEl.max=mx; if(T.depth>mx||T.level[0]==='d') T.depth=mx; depthEl.value=T.depth; document.getElementById('tdv').textContent=T.depth; buildSteps();}
+function openTours(id){if(!id){openReqs('tours'); return;} document.body.classList.add('seqside');const was=!tourEl.hidden&&!tourEl.classList.contains('listing'); document.body.classList.add('touring'); tourEl.hidden=false; tab('tours'); if(id||!T.id) setTour(id||(TOURS.find(t=>t.group==='interface')||TOURS[0]).id); if(!was){fillTlvl(); tourLevel(); buildSteps();} setTimeout(resize,30); go(T.idx);}
+function closeTours(){play(false); document.body.classList.remove('seqside'); document.body.classList.remove('touring'); tourEl.hidden=true; document.getElementById('tours').setAttribute('aria-pressed','false'); document.getElementById('reqs').setAttribute('aria-pressed','false'); document.body.classList.remove('listed'); T.idx=-1; ACTIVE=new Set(); FORCED=new Set(); caption.hidden=true; setTimeout(resize,30); loop(); tellPanel();}
+function playAt(id,i){openTours(id); const st=TBY[id].steps[i]; if(st.d>T.depth){T.depth=st.d; depthEl.value=st.d; document.getElementById('tdv').textContent=st.d; buildSteps();} lock(); let k=steps.findIndex(x=>(x.orig||x)===st); if(k<0){const F=closedOf(st.f), G=closedOf(st.t); k=steps.findIndex(x=>x.f===(F||st.f)&&x.t===(G||st.t));} go(k);}
 const focusRect=id=>{const n=N[id]; return n.kind==='row'?N[n.parent]:n;};
 function union(a,b){const x=Math.min(a.x,b.x), y=Math.min(a.y,b.y); return {x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y};}
 function camFor(s){const A=focusRect(s.f), B=focusRect(s.t); let c=fit(union(A,B),.25);
@@ -882,13 +1569,13 @@ function camFor(s){const A=focusRect(s.f), B=focusRect(s.t); let c=fit(union(A,B
   if(c.s<minS){const m=boxOf(B.id); const bx=m?fit(N[m],.1):null; const only=(bx&&bx.s>=minS*.55)?bx:fit(B,.6); c=only.s>c.s?only:c;}
   c.s=Math.min(c.s,1.4); return c;}
 function go(i){T.idx=Math.max(-1,Math.min(steps.length-1,i)); const s=steps[T.idx]; ACTIVE=new Set(); FORCED=new Set();
-  if(s){[s.f,s.t].forEach(id=>anc(id).forEach(a=>{ACTIVE.add(a); FORCED.add(a);})); if(T.follow) fly(camFor(s),600);
+  if(s){[s.f,s.t].forEach(id=>anc(id).forEach(a=>{ACTIVE.add(a); FORCED.add(a);})); if(T.follow&&!DM()) fly(camFor(s),600);
     caption.innerHTML=`${T.idx+1}/${steps.length} · ${esc(short(s.f))} → ${esc(s.m)}<span class="z">depth ${s.d} · ${esc(anc(s.t).reverse().slice(1).map(a=>short(a)).join(' › '))}</span>`; caption.hidden=false;}
   else caption.hidden=true;
   scrub.value=Math.max(0,T.idx); seq(); loop();}
 function release(){if(T.follow){T.follow=false; followBtn.classList.add('on');}}
 function lock(){T.follow=true; followBtn.classList.remove('on');}
-function play(on){T.playing=on; playBtn.textContent=on?'❚❚':'▶'; clearTimeout(timer); stage.classList.toggle('quiet',on); if(on){if(T.idx>=steps.length-1) T.idx=-1; lock(); tick();}}
+function play(on){T.playing=on; playBtn.textContent=on?'❚❚':'▶'; clearTimeout(timer); stage.classList.toggle('quiet',on); if(on){if(T.idx>=steps.length-1) T.idx=-1; if(!DM()) lock(); tick();}}
 function tick(){if(!T.playing) return; if(T.idx>=steps.length-1){play(false); return;} go(T.idx+1); timer=setTimeout(tick,1250);}
 playBtn.onclick=()=>play(!T.playing);
 document.getElementById('tnext').onclick=()=>{play(false); lock(); go(T.idx+1);};
@@ -899,7 +1586,7 @@ followBtn.onclick=()=>{lock(); if(steps[T.idx]) fly(camFor(steps[T.idx]));};
 tsel.onchange=()=>{play(false); setTour(tsel.value); go(-1);};
 depthEl.oninput=()=>{const cur=steps[T.idx]; T.depth=+depthEl.value; document.getElementById('tdv').textContent=T.depth; buildSteps();
   let i=cur?steps.indexOf(cur):-1; if(cur&&i<0){const all=TBY[T.id].steps; for(let j=all.indexOf(cur);j>=0;j--){i=steps.indexOf(all[j]); if(i>=0) break;}} go(i);};
-document.getElementById('tours').onclick=()=>(tourEl.hidden||tourEl.classList.contains('listing'))?openTours():closeTours();
+document.getElementById('tours').onclick=()=>(tourEl.hidden||(tourEl.classList.contains('listing')&&R.kind!=='tours'))?openTours():closeTours();
 document.getElementById('tclose').onclick=closeTours;
 addEventListener('keydown',e=>{if(tourEl.hidden||['INPUT','SELECT'].includes(e.target.tagName)) return; if(e.key===' '){e.preventDefault(); play(!T.playing);} if(e.key==='ArrowRight'){play(false); lock(); go(T.idx+1);} if(e.key==='ArrowLeft'){play(false); lock(); go(T.idx-1);}});
 function drawTour(){if(T.idx<0) return;
@@ -911,7 +1598,7 @@ function stepEdge(A,B,alpha,lw,ret,label){
   if(A===B||(b1<a2-4&&b2>a1+4)){const o=Math.max(24,30*cam.s); x1=a2; x2=b2; if(A===B){y1-=4; y2+=6;} c1=[x1+o,y1]; c2=[x2+o,y2];}
   else if(b1>=a2){x1=a2; x2=b1; const d=Math.max(30,(x2-x1)/2); c1=[x1+d,y1]; c2=[x2-d,y2];}
   else {x1=a1; x2=b2; const d=Math.max(30,(x1-x2)/2); c1=[x1-d,y1]; c2=[x2+d,y2];}
-  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.bezierCurveTo(c1[0],c1[1],c2[0],c2[1],x2,y2); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(c1[0],y1); ctx.lineTo(c1[0],y2); ctx.lineTo(x2,y2); ctx.stroke(); ctx.setLineDash([]);
   arrow(x2,y2,Math.atan2(y2-c2[1],x2-c2[0]),K.accent);
   if(label){const t=.55, bz=(p0,p1,p2,p3)=>(1-t)**3*p0+3*(1-t)**2*t*p1+3*(1-t)*t*t*p2+t**3*p3;
     ctx.font=`12px ${K.mono}`; const m=label.m.length>40?label.m.slice(0,39)+'…':label.m; const bw=ctx.measureText(m).width+36;
@@ -934,6 +1621,8 @@ function seq(){const body=document.getElementById('tbody'); if(tourEl.hidden) re
       s+=`<text x="${Math.min(x1,x2)+6}" y="${y-4}" style="fill:${col}">${esc(st.m.slice(0,Math.max(8,Math.floor(Math.abs(x2-x1)/6.6))))}</text>`;}
     s+=`<text x="3" y="${y+4}" style="fill:var(--muted);font-size:9px">${i+1}</text></g>`;});
   body.innerHTML=s+'</svg>';
+  body.querySelector('svg').onpointerover=e=>{const g=e.target.closest('[data-i]'); const st=g&&steps[+g.dataset.i]; hoverIds(st?[st.f,st.t]:[]);};
+  body.querySelector('svg').onpointerleave=()=>hoverIds([]);
   body.querySelector('svg').onclick=e=>{const g=e.target.closest('[data-i]'); if(g){play(false); lock(); go(+g.dataset.i);}};
   if(T.idx>=0){const y=(top+T.idx*RH)*SU; if(y<body.scrollTop+20||y>body.scrollTop+body.clientHeight-40) body.scrollTop=y-body.clientHeight/2;
     const a=lanes.indexOf(unitOf(steps[T.idx].t)), x=(40+Math.max(0,a)*gap)*SU; if(x<body.scrollLeft+20||x>body.scrollLeft+body.clientWidth-40) body.scrollLeft=x-body.clientWidth/2;}}
@@ -972,11 +1661,31 @@ function isolate(ids){
   else GLINKS=[];
   const b=document.getElementById('iso'); if(b){b.setAttribute('aria-pressed',String(ISO.size>0)); b.textContent=ISO.size?`isolated ${ISO.size} ×`:'isolate';}
   try{parent!==window&&parent.postMessage({ds:'isolate',ids:[...ISO]},'*');}catch(e){}
-  if(ISO.size) frameIds([...ISO]); loop(); return [...ISO];}
-function toggleIso(){const id=SEL?unitOf(SEL):null; if(!id) return isolate([]); const next=new Set(ISO); if(next.has(id)) next.delete(id); else next.add(id); return isolate([...next]);}
-document.getElementById('iso').onclick=()=>{if(!SEL&&ISO.size) isolate([]); else toggleIso();};
+  try{computeClosed();}catch(e){} if(ISO.size) frameIds([...ISO]); loop(); return [...ISO];}
+function toggleIso(){if(!SEL&&REQSEL&&REQSEL.ids&&REQSEL.ids.length){const want=[...new Set(REQSEL.ids.map(unitOf).filter(i=>N[i]))]; const same=want.length===ISO.size&&want.every(i=>ISO.has(i)); return isolate(same?[]:want);}
+  const id=SEL?unitOf(SEL):null; if(!id) return isolate([]); const next=new Set(ISO); if(next.has(id)) next.delete(id); else next.add(id); return isolate([...next]);}
+document.getElementById('layers').addEventListener('click',e=>{const b=e.target.closest('[data-l]'); if(!b) return; OPENED.clear(); SHUT.clear(); setAbs(b.dataset.l); if(touringNow()&&b.dataset.l!=='auto'){T.level=b.dataset.l; fillTlvl();}}); setTimeout(()=>setAbs(ABS),0);
+// back: every step that changes what is looked at (a selection, a level, a block opened, a drawing, a tour, isolating) is kept, and ← returns to the one before
+const NAV=[]; let NAVR=false, navBusy=true; setTimeout(()=>{navBusy=false;},1500); const backBtn=document.getElementById('back');
+const navSnap=()=>({cam:{x:cam.x,y:cam.y,s:cam.s},abs:ABS,opened:[...OPENED],shut:[...SHUT],uopen:[...UOPEN],ushut:[...USHUT],sel:SEL,draw:DV.name,walk:DW.walk?[DW.walk.name,DW.i]:null,req:REQSEL&&REQSEL.kind==='req'?REQSEL.id:null});
+const navSame=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function navPush(){if(NAVR||navBusy) return; navBusy=true; setTimeout(()=>{navBusy=false;},350); const s=navSnap(); if(NAV.length&&navSame(NAV[NAV.length-1],s)) return; NAV.push(s); if(NAV.length>60) NAV.shift(); backBtn.disabled=false;}
+function navBack(){const s=NAV.pop(); backBtn.disabled=!NAV.length; if(!s) return; NAVR=true;
+  try{ABS=s.abs; OPENED.clear(); s.opened.forEach(x=>OPENED.add(x)); SHUT.clear(); s.shut.forEach(x=>SHUT.add(x)); UOPEN.clear(); s.uopen.forEach(x=>UOPEN.add(x)); USHUT.clear(); s.ushut.forEach(x=>USHUT.add(x));
+    computeClosed(); drawLayers(); if(s.walk) wkOpen(s.walk[0],s.walk[1]); else if(s.draw) openDrawing(s.draw); else if(DV.name) closeDrawing();
+    if(s.req) selectReq(s.req,false); else {NOOPEN=true; try{select(s.sel||null);}finally{NOOPEN=false;}} fly(s.cam,350);}
+  finally{setTimeout(()=>{NAVR=false;},400);} loop();}
+backBtn.onclick=navBack;
+[['select',x=>select=x,()=>select],['setAbs',x=>setAbs=x,()=>setAbs],['openOne',x=>openOne=x,()=>openOne],['dbl',x=>dbl=x,()=>dbl],['toggleIso',x=>toggleIso=x,()=>toggleIso],
+ ['openDrawing',x=>openDrawing=x,()=>openDrawing],['closeDrawing',x=>closeDrawing=x,()=>closeDrawing],['playTour',x=>playTour=x,()=>playTour],['selectReq',x=>selectReq=x,()=>selectReq]]
+  .forEach(([,set,get])=>{const f=get(); set(function(...a){navPush(); return f.apply(this,a);});});
+document.getElementById('crumbs').addEventListener('click',navPush,true);
+addEventListener('pointerup',e=>{if(e.button===3){e.preventDefault(); navBack();}});
+addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return; if((e.altKey&&e.key==='ArrowLeft')||(e.key==='Backspace'&&!e.ctrlKey&&!e.metaKey)){e.preventDefault(); navBack();}});
+addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey) return; if(e.key==='l'||e.key==='L') stepAbs(e.key==='L'?-1:1); if((e.key==='+'||e.key==='=')&&SEL) openOne(SEL,true); if((e.key==='-'||e.key==='_')&&SEL) openOne(SEL,false);});
+document.getElementById('iso').onclick=()=>{if(!SEL&&!REQSEL&&ISO.size) isolate([]); else toggleIso();};
 addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
-  if(e.key==='i'&&SEL) toggleIso(); if(e.key==='Escape'&&!SEL&&ISO.size) isolate([]);},{capture:true});
+  if(e.key==='i'&&(SEL||REQSEL)) toggleIso(); if(e.key==='Escape'&&!SEL&&ISO.size) isolate([]);},{capture:true});
 // notes (DS-102): open, folded to a dot, or seen (dimmed and folded); they keep out of each other's way
 function noteBox(b,txt,col,placed,seen){const pad=8, maxW=280, px=12.5; ctx.font=`${px}px ${K.mono}`;
   const words=String(txt).split(/\s+/), lines=[]; let line=''; words.forEach(w=>{const t=line?line+' '+w:w; if(ctx.measureText(t).width>maxW&&line){lines.push(line); line=w;} else line=t;}); if(line) lines.push(line);
@@ -985,23 +1694,23 @@ function noteBox(b,txt,col,placed,seen){const pad=8, maxW=280, px=12.5; ctx.font
   const hits=r=>placed.some(p=>r.x<p.x+p.w+4&&r.x+r.w+4>p.x&&r.y<p.y+p.h+4&&r.y+r.h+4>p.y);
   for(let k=0;k<12&&hits({x,y,w,h});k++){const p=placed.find(q=>x<q.x+q.w+4&&x+w+4>q.x&&y<q.y+q.h+4&&y+h+4>q.y); y=p.y-h-8;}
   if(y<8){below=true; y=b.y+b.h+14; for(let k=0;k<12&&hits({x,y,w,h});k++){const p=placed.find(q=>x<q.x+q.w+4&&x+w+4>q.x&&y<q.y+q.h+4&&y+h+4>q.y); y=p.y+p.h+8;}}
-  ctx.save(); ctx.shadowColor=K.shadow; ctx.shadowBlur=10; rr(x,y,w,h,8); ctx.fillStyle=K.panel; ctx.fill(); ctx.restore();
-  rr(x,y,w,h,8); ctx.strokeStyle=col; ctx.lineWidth=2; ctx.stroke();
+  ctx.save(); ctx.shadowColor=K.shadow; ctx.shadowBlur=10; rr(x,y,w,h,0); ctx.fillStyle=K.panel; ctx.fill(); ctx.restore();
+  rr(x,y,w,h,0); ctx.strokeStyle=col; ctx.lineWidth=2; ctx.stroke();
   const ax=Math.max(x+12,Math.min(x+w-12,ax0+14)), ty=below?b.y+b.h:b.y; ctx.beginPath(); ctx.strokeStyle=col; ctx.lineWidth=1.6;
   ctx.moveTo(ax,below?y:y+h); ctx.lineTo(Math.max(b.x+4,Math.min(b.x+b.w-4,ax)),ty); ctx.stroke();
   lines.forEach((l,i)=>text(l,x+pad,y+pad+px+i*(px+5)-2,px,K.fg));
   const cx=x+w-16, cy=y+5; rr(cx,cy,12,12,3); ctx.strokeStyle=seen?K.ok:K.muted; ctx.lineWidth=1.3; ctx.stroke(); if(seen) text('✓',cx+1.5,cy+10.5,11,K.ok,'700');
   return {x,y,w,h,check:{x:cx-3,y:cy-3,w:18,h:18}};}
-function noteDot(b,col,n){const x=Math.max(8,Math.min(W-8,b.x+Math.min(b.w-12,Math.max(12,b.w*.55)))), y=Math.max(10,b.y-2);
-  ctx.beginPath(); ctx.arc(x,y,9,0,7); ctx.fillStyle=col; ctx.fill(); ctx.strokeStyle=K.panel; ctx.lineWidth=2; ctx.stroke();
-  text(n>1?String(n):'…',x-(n>1?3.5:5),y+4,11,K.panel,'700'); return {x:x-10,y:y-10,w:20,h:20};}
+function noteDot(b,col,n,label){const x=Math.max(8,Math.min(W-20,b.x+b.w-4)), y=Math.max(4,b.y-14), w=Math.max(15,String(label).length*7+6);
+  ctx.fillStyle=K.bg; ctx.fillRect(x-2,y-2,w+4,19); ctx.fillStyle=col; ctx.fillRect(x,y,w,15);
+  text(String(label),x+(w-String(label).length*6.6)/2,y+11.5,10.5,K.bg,'700'); return {x:x-2,y:y-2,w:w+4,h:19};}
 function drawNotes(){NOTEHIT=[]; const placed=[], dots=new Map();
   NOTES.forEach(nt=>{const ids=idsOf(nt.id); if(ISO.size&&ids.length&&ids.every(i=>N[i].hidden)) return; const n=ids.length?anchorOf(ids[0]):null; if(!n) return; const b=scr(n); if(!onScreen(b)) return;
     const col=TONE()[nt.tone]||K.accent; ctx.save(); if(nt.seen) ctx.globalAlpha=.5;
-    if(nt.folded){const d=dots.get(n.id)||{b,col,ids:[]}; d.ids.push(nt.id); dots.set(n.id,d);}
+    if(nt.folded||lifted(ids[0])){const d=dots.get(n.id)||{b,col,ids:[],nums:[]}; d.ids.push(nt.id); if(nt.num) d.nums.push(nt.num); dots.set(n.id,d);}
     else {const r=noteBox(b,nt.text,col,placed,nt.seen); placed.push(r); NOTEHIT.push({id:nt.id,act:'seen',...r.check}); NOTEHIT.push({id:nt.id,act:'fold',x:r.x,y:r.y,w:r.w,h:r.h});}
     ctx.restore();});
-  dots.forEach(d=>{const all=NOTES.filter(x=>d.ids.includes(x.id)); ctx.save(); if(all.every(x=>x.seen)) ctx.globalAlpha=.5; const r=noteDot(d.b,d.col,d.ids.length); ctx.restore();
+  dots.forEach(d=>{const all=NOTES.filter(x=>d.ids.includes(x.id)); ctx.save(); if(all.every(x=>x.seen)) ctx.globalAlpha=.5; const r=noteDot(d.b,d.col,d.ids.length,d.nums.length?(d.nums.length>1?d.nums[0]+'+':d.nums[0]):(d.ids.length>1?d.ids.length:'…')); ctx.restore();
     d.ids.forEach(id=>NOTEHIT.push({id,act:'unfold',...r}));});}
 const tapBase=tap;
 tap=function(X,Y){const g=GHOSTHIT.find(r=>X>=r.x&&X<=r.x+r.w&&Y>=r.y&&Y<=r.y+r.h); if(g){isolate([...ISO,g.id]); return;}
@@ -1009,8 +1718,10 @@ tap=function(X,Y){const g=GHOSTHIT.find(r=>X>=r.x&&X<=r.x+r.w&&Y>=r.y&&Y<=r.y+r.
   if(h){const ids=h.act==='unfold'?NOTEHIT.filter(r=>r.act==='unfold'&&r.x===h.x&&r.y===h.y).map(r=>r.id):[h.id];
     try{parent!==window&&parent.postMessage({ds:'note',ids,act:h.act},'*');}catch(e){} return;}
   tapBase(X,Y);};
-const TONE=()=>({accent:K.accent,info:K.ifc||K.accent,ok:K.ok,bad:K.bad,req:K.req,you:K.you});
-const anchorOf=id=>{let n=N[id]; if(n&&n.hidden&&n.parent) n=N[n.parent]; return n||null;};
+const TONE=()=>({accent:K.rc.uses,info:K.rc.uses,ok:K.ok,warn:K.warn,bad:K.bad,req:K.req,you:K.you,'set-1':'#8fbcff','set-2':'#ffd166','set-3':'#6fd6c4','set-4':'#ff8552','set-5':'#f9a8d4','set-6':'#c9a8ff'});
+// what a mark on an entity lands on: the entity if it is drawn, else the closed block that holds it, else what is drawn around it
+const anchorOf=id=>{let n=N[id]; if(!n) return null; const c=closedOf(id); if(c) return N[c];
+  while(n.parent&&(n.hidden||(n.kind==='row'&&!visible(n)))) n=N[n.parent]; return n;};
 function idsOf(id){ // an identity of any perspective, as the boxes it lights: a node, a requirement's nodes, a tour's units
   if(N[id]) return [id]; if(RBY[id]) return reqNodes(RBY[id]).filter(i=>N[i]);
   const t=TBY[id]||TOURS.find(t=>t.subject===id); if(t){const s=new Set(); t.steps.forEach(st=>[st.f,st.t].forEach(x=>s.add(unitOf(x)))); return [...s].filter(i=>N[i]);}
@@ -1034,7 +1745,7 @@ const shortId=s=>String(s).replace(/^.*?::sequence::/,'call ').split(/[@:]+/).sl
 const said=b=>b.bindings.concat(b.witness).map(p=>p[0]+' = '+(N[p[1]]||/[@:]/.test(p[1])?shortId(p[1]):p[1])).join(', ');
 // one rule lit: the box it lives in, what breaks it ringed with its answer, framed
 function lightRule(id){RULE_ON=RULE_ON===id?null:id; const r=RULES.find(x=>x.id===RULE_ON);
-  if(r){const ids=[r.scope].concat(r.breaches.map(b=>b.node)).filter(Boolean); if(ids.length) frameIds(ids);} loop(); return RULE_ON;}
+  if(r){const ids=[r.scope].concat(r.breaches.map(b=>b.node)).filter(Boolean); if(DM()) ids.forEach(i=>{if(N[i]) openTo(i);}); if(ids.length) frameIds(ids);} loop(); return RULE_ON;}
 function setPersp(p){if(!['structure','behaviour','logic'].includes(p)) return; PERSP=p;
   document.querySelectorAll('.persp button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===p)));
   if(p==='behaviour') openTours(); else if(p==='logic') openReqs(); else closeTours();
@@ -1075,8 +1786,9 @@ function drawLogic(){if(PERSP!=='logic'||!RULES.length) return; const home=new M
   if(on){const seen=new Set(); on.breaches.forEach(b=>{const n=anchorOf(b.node); if(!n||seen.has(n.id)) return; seen.add(n.id); bubble(n,'✗ '+on.name+': '+said(b),K.bad);});}}
 const drawBase=draw;
 draw=function(){drawBase(); drawLogic();
-  if(HILITE.size){ctx.save(); HILITE.forEach((tone,id)=>{const n=anchorOf(id); if(!n) return; const b=scr(n); if(!onScreen(b)) return; const col=TONE()[tone]||K.accent;
-    rr(b.x-5,b.y-5,b.w+10,b.h+10,9); ctx.globalAlpha=.16; ctx.fillStyle=col; ctx.fill(); ctx.globalAlpha=1; ctx.strokeStyle=col; ctx.lineWidth=3.2; ctx.stroke();}); ctx.restore();}
+  if(HILITE.size){ctx.save(); const done=new Set(); HILITE.forEach((tone,id)=>{const n=anchorOf(id); if(!n||done.has(n.id)) return; done.add(n.id); const b=scr(n); if(!onScreen(b)) return; const col=TONE()[tone]||K.accent;
+    if(lifted(id)){ctx.fillStyle=col; ctx.fillRect(b.x+b.w-9,b.y+b.h-9,6,6); return;}
+    rr(b.x-4,b.y-4,b.w+8,b.h+8,0); ctx.globalAlpha=.16; ctx.fillStyle=col; ctx.fill(); ctx.globalAlpha=1; ctx.strokeStyle=col; ctx.lineWidth=3.2; ctx.stroke();}); ctx.restore();}
   if(CHANGED.size){const age=(performance.now()-MARKED_AT)/1000, a=age<6?1:Math.max(.35,1-(age-6)/10);
     ctx.save(); ctx.globalAlpha=a; ctx.strokeStyle=K.warn||K.accent; ctx.lineWidth=3; ctx.setLineDash([7,4]);
     CHANGED.forEach(id=>{const n=N[id]; if(!n||n.hidden) return; const b=scr(n); if(!onScreen(b)) return; rr(b.x-4,b.y-4,b.w+8,b.h+8,8); ctx.stroke();});
@@ -1097,15 +1809,94 @@ window.DS_VIEW={
     if(RBY[id]){openReqs(); selectReq(id,true); return 'requirement';}
     const t=TBY[id]||TOURS.find(t=>t.subject===id); if(t){openTours(t.id); return 'tour';} return '';},
   highlight(list){HILITE=new Map(); (list||[]).forEach(h=>idsOf(h.id).forEach(i=>HILITE.set(i,h.tone||'accent'))); loop(); return HILITE.size;},
-  notes(list){NOTES=(list||[]).slice(); loop(); return NOTES.length;},
+  notes(list){NOTES=(list||[]).slice(); try{drawLayers();}catch(e){} loop(); return NOTES.length;},
   isolate(ids){return isolate(ids);}, get isolated(){return [...ISO];},
+  hover(ids){hoverIds(ids);},
+  at(X,Y){const r=cv.getBoundingClientRect(); return hit((X-r.left)/U,(Y-r.top)/U);},
+  nodesNear(X,Y,d){const r=cv.getBoundingClientRect(), x=wx((X-r.left)/U), y=wy((Y-r.top)/U), e=d/cam.s; return ORDER.filter(id=>{const n=N[id]; return !n.hidden&&x>=n.x-e&&x<=n.x+n.w+e&&y>=n.y-e&&y<=n.y+n.h+e;}).map(id=>id+'|'+N[id].kind+'|'+INSIDE.has(id)+'|'+Math.round(N[id].w*cam.s)+'x'+Math.round(N[id].h*cam.s)).filter(s=>!s.includes('|true|'));},
+  get cardHits(){draw(); return CARDHIT.map(p=>({...p,x:p.x*U,y:p.y*U,w:p.w*U,h:p.h*U}));},
+  get ports(){draw(); return PORTHIT.map(p=>({...p,x:p.x*U,y:p.y*U,w:p.w*U,h:p.h*U}));},
+  get drawnLinks(){draw(); return drawn.map(d=>[d.g.A.id,d.g.B.id,d.g.kind,d.g.n]);},
+  // from a line of the source: the box it is in, framed with what is around it, and the member lit
+  reveal(id){if(!N[id]) return this.show(id); const u=N[id].kind==='row'?N[id].parent:id; select(u); const p=N[u].parent&&N[N[u].parent]; fly(fit(p&&p.kind!=='package'?p:N[u],.25)); hoverIds(N[id].kind==='row'?[id]:[]); return 'node';},
   frameAny(ids){const all=[].concat(ids).flatMap(idsOf); return frameIds(all);},
   known(id){return !!(N[id]||RBY[id]||TBY[id]||TOURS.find(t=>t.subject===id));},
   get perspective(){return PERSP;}, perspective_(p){setPersp(p);}, lightRule(id){return lightRule(id);}, get rule(){return RULE_ON;},
   get rules(){return RULES.map(r=>({id:r.id,breaches:r.breaches.length}));}};
-setRules(SCENE.rules);
+setRules(SCENE.rules); setTimeout(tellPanel,0);
 resize(); const fb=focusBox(); Object.assign(cam,fb?fit(fb,.15):fit(WORLD,.02)); loop();
 try{parent!==window&&parent.postMessage({ds:'ready'},'*');}catch(e){}
+
+// ---- command palette (Ctrl+K): every entity, requirement, verification, diagram, tour and order, found by typing ----
+const palCss=document.createElement('style'); palCss.textContent=`
+#pal{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+#pal[hidden]{display:none}
+#pal .box{width:min(640px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.45);font-family:var(--mono)}
+#pal input{width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);font:14px var(--mono);padding:13px 14px;outline:none}
+#pal ul{list-style:none;margin:0;padding:4px 0;max-height:min(56vh,460px);overflow:auto}
+#pal li{display:flex;align-items:baseline;gap:10px;padding:6px 14px;cursor:pointer;font-size:12.5px;color:var(--text);white-space:nowrap}
+#pal li .k{flex:0 0 64px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+#pal li .n{overflow:hidden;text-overflow:ellipsis}
+#pal li .w{margin-left:auto;padding-left:12px;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+#pal li.on{background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 2px 0 0 var(--accent)}
+#pal li b{color:var(--accent);font-weight:600}
+#pal .miss{padding:12px 14px;color:var(--muted);font-size:12px}
+#palbtn{min-width:30px}`;
+document.head.appendChild(palCss);
+const palEl=document.createElement('div'); palEl.id='pal'; palEl.hidden=true;
+palEl.innerHTML='<div class="box" role="dialog" aria-label="Command palette"><input id="palq" autocomplete="off" spellcheck="false" placeholder="go to…"><ul id="pall"></ul></div>';
+document.body.appendChild(palEl);
+const palQ=document.getElementById('palq'), palL=document.getElementById('pall');
+let PALIX=null, PALHIT=[], PALON=0;
+const palKind={unit:'class',iface:'interface',row:'member'};
+function palIndex(){const xs=[];
+  const lv=l=>l==='auto'?'auto':l==='class'?'classes':l==='member'?'members':'depth '+l.slice(1);
+  ABSS_().forEach(l=>xs.push({k:'level',n:'level · '+lv(l),run:()=>setAbs(l)}));
+  ['structure','behaviour','logic'].forEach(p=>xs.push({k:'view',n:p,run:()=>{const b=document.querySelector(`.persp [data-p="${p}"]`); b?b.click():setPersp(p);}}));
+  if(document.querySelector('[data-p=delta]')) xs.push({k:'view',n:'delta',run:()=>document.querySelector('[data-p=delta]').click()});
+  RKINDS.forEach(([k,label,c])=>xs.push({k:'panel',n:label,cls:'k-'+k,run:()=>openReqs(k)}));
+  xs.push({k:'panel',n:'tours',run:()=>openTours()});
+  xs.push({k:'order',n:'back',run:()=>navBack()},{k:'order',n:'isolate selection',run:()=>toggleIso()},{k:'order',n:'fit everything',run:()=>{try{fitRoom();}catch(e){frameIds(ORDER.filter(i=>N[i]&&!N[i].parent));}}});
+  WALKLIST.forEach(w=>xs.push({k:'walk',n:w.title,cls:'k-dia',run:()=>WALKOPEN&&WALKOPEN(w.name)}));
+  DIAGS.forEach(d=>xs.push({k:'diagram',n:d.name,w:d.kind||'',cls:'k-dia',run:()=>openDrawing(d.name)}));
+  TOURS.forEach(t=>xs.push({k:'tour',n:tourName(t),run:()=>playTour(t.id)}));
+  REQS.forEach(q=>{const uc=q.kind==='usecase'; xs.push({k:uc?'use case':'req',n:q.id+' '+(q.title||''),cls:uc?'k-uc':q.kind==='constraint'?'k-cst':'k-req',run:()=>selectReq(q.id)});});
+  VERS.forEach(v=>xs.push({k:'ver',n:v.id+' '+(v.title||''),cls:'k-ver',run:()=>selectVer(v.id)}));
+  ORDER.forEach(id=>{const n=N[id]; if(!n||n.hidden||String(id).endsWith('#sig')) return; const k=palKind[n.kind]||(isRegion(n)?'module':n.kind);
+    const where=anc(id).slice(1).reverse().filter(a=>N[a]&&isRegion(N[a])).slice(-2).map(a=>N[a].label).join(' › ');
+    xs.push({k,n:qual(id),w:where,run:()=>{select(id); setTimeout(()=>frameIds([id]),40);}});});
+  xs.forEach(x=>x.h=(x.n+' '+(x.w||'')+' '+x.k).toLowerCase());
+  return xs;}
+// ---- the palette's match (DS-1162) ----
+// what the palette offers for what is typed: every word found in an item's name, where it sits or its kind; the item
+// whose name starts with the first word first, then one where a word of its name does, then the rest; orders and
+// boxes before what lies in them; with nothing typed, the orders alone
+const PAL_RANK={level:0,view:0,panel:0,order:0,module:1,class:2,interface:2,walk:3,diagram:3,tour:3,'use case':4,req:4,ver:4,member:5};
+function palMatch(items,q){q=String(q||'').trim().toLowerCase(); if(!q) return items.filter(x=>PAL_RANK[x.k]===0).slice(0,40);
+  const ws=q.split(/\s+/), out=[];
+  for(const x of items){const h=x.h||(x.n+' '+(x.w||'')+' '+x.k).toLowerCase(); if(!ws.every(w=>h.includes(w))) continue; const nl=x.n.toLowerCase(), i=nl.indexOf(ws[0]);
+    const sc=(i===0?0:i>0&&/[\s.:@›_-]/.test(nl[i-1])?1:i>0?2:3)*10+(PAL_RANK[x.k]??3)+nl.length/200; out.push([sc,x]); if(out.length>4000) break;}
+  return out.sort((a,b)=>a[0]-b[0]).slice(0,60).map(a=>a[1]);}
+// ---- the palette's match: end ----
+function palFind(q){if(!PALIX) PALIX=palIndex(); return palMatch(PALIX,q);}
+function palHl(t,q){const w=q.trim().toLowerCase().split(/\s+/)[0]; const e=esc(t); if(!w) return e; const i=t.toLowerCase().indexOf(w); if(i<0) return e;
+  return esc(t.slice(0,i))+'<b>'+esc(t.slice(i,i+w.length))+'</b>'+esc(t.slice(i+w.length));}
+function palDraw(){const q=palQ.value; PALHIT=palFind(q); PALON=Math.min(PALON,Math.max(0,PALHIT.length-1));
+  palL.innerHTML=PALHIT.length?PALHIT.map((x,i)=>`<li data-i="${i}" class="${i===PALON?'on':''}"><span class="k">${esc(x.k)}</span><span class="n ${x.cls||''}">${palHl(x.n,q)}</span>${x.w?`<span class="w">${esc(x.w)}</span>`:''}</li>`).join(''):'<div class="miss">nothing matches</div>';
+  const on=palL.querySelector('li.on'); if(on) on.scrollIntoView({block:'nearest'});}
+function palOpen(){PALIX=null; palEl.hidden=false; palQ.value=''; PALON=0; palDraw(); palQ.focus();}
+function palClose(){palEl.hidden=true;}
+function palRun(i){const x=PALHIT[i]; if(!x) return; palClose(); try{x.run();}catch(e){console.warn(e);}}
+palQ.addEventListener('input',()=>{PALON=0; palDraw();});
+palQ.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault(); PALON=Math.min(PALHIT.length-1,PALON+1); palDraw();}
+  else if(e.key==='ArrowUp'){e.preventDefault(); PALON=Math.max(0,PALON-1); palDraw();}
+  else if(e.key==='Enter'){e.preventDefault(); palRun(PALON);} else if(e.key==='Escape'){e.preventDefault(); e.stopPropagation(); palClose();}});
+palL.addEventListener('mousemove',e=>{const li=e.target.closest('li'); if(li&&+li.dataset.i!==PALON){PALON=+li.dataset.i; palL.querySelectorAll('li').forEach(l=>l.classList.toggle('on',+l.dataset.i===PALON));}});
+palL.addEventListener('click',e=>{const li=e.target.closest('li'); if(li) palRun(+li.dataset.i);});
+palEl.addEventListener('mousedown',e=>{if(e.target===palEl) palClose();});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K')){e.preventDefault(); palEl.hidden?palOpen():palClose();}},true);
+{const b=document.createElement('button'); b.id='palbtn'; b.textContent='⌕'; b.setAttribute('aria-label','Search'); b.onclick=palOpen; const t=document.querySelector('.tools'), bk=document.getElementById('back'); if(t) bk&&bk.nextSibling?t.insertBefore(b,bk.nextSibling):t.appendChild(b);}
+window.addEventListener('message',e=>{if(e.data&&e.data.ds==='palette') palOpen();});
 })();
 </script>
 </body>

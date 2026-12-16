@@ -254,6 +254,7 @@ class Live:
             model = loaded.model()
             page = loaded.page(self.title, [], line=True) if self.line.offered() else loaded.page(self.title, [])
             report = loaded.report()
+            self.line.session(files, self.version + 1)
         except Exception as exc:  # a half-written file must not stop the session
             self.error = str(exc)
             self.events.broadcast("error", {"message": self.error})
