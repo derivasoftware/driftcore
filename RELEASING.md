@@ -8,6 +8,11 @@ GitHub holds a public mirror of the sources, github.com/derivasoftware/driftcore
 cannot (CST-00852-1, VER-00852-1, DS-913). The mirror is pushed by hand, with a commit already green on GitLab; it
 publishes no package, and GitLab's tag does not wait for its run.
 
+Nothing goes to GitHub until the Owner says so (the Owner, 2026-12-15): no push to the mirror, no tag, no workflow
+run. The `github` remote's push URL is disabled in the fleet's checkouts. So, until he does, a release is built and
+tested on Linux only, by the fleet's runners, and its notes say so. The run on Windows and macOS waits for his OK
+(DS-924).
+
 ## Versions
 
 - `version.json` holds the version, `{"version": "x.y.z"}`, which CMake reads too.
@@ -67,9 +72,15 @@ the copy the others take), carries cases 1 and 4; ci-templates' `fleet-pins` hol
    unchanged. Write the pin as `third_party(driftcore VERSION <v> ARCHIVE driftcore-<v>.tar.gz SHA256 <hash>
    ORIGIN <the registry URL above>)`.
 
-**Open, for the first release:** `third_party()` looks in `FLEET_REGISTRY` (ci-templates' registry) before ORIGIN,
-and driftcore's releases live in this project's. Either a release is mirrored there too, or a consumer's release
-build leaves `FLEET_REGISTRY` unset for driftcore. To be decided with DriftSpec 0.3's release, not before.
+**How DriftSpec's release takes driftcore today** (decided with the release candidate of 2026-12-19; code-f3 for
+the Owner, 2026-12-16): case 1. DriftSpec's sdist is its own sources, and its build takes driftcore from the git pin
+in its `CMakeLists.txt`. A release is cut only from a pin that is the commit of a driftcore tag (`v<v>`), never a
+commit between tags; the release's inventory names the tag at each consumer's pin and stops at a pin with none. A
+pin to a tag is reproducible, and no archive is involved.
+
+**When a consumer's release takes driftcore as an archive (case 4)** (code-f3, 2026-12-15): it takes driftcore's
+from this project's registry, by version and SHA-256, with `FLEET_REGISTRY` unset for driftcore, so `third_party()`
+goes to ORIGIN. Nothing is mirrored into ci-templates' registry. DriftSpec moves to this after the release (DS-1225).
 
 ## Going public
 
