@@ -133,6 +133,12 @@ package driftcore@drift {
         (53M); the core's fill a base and index it (68M + 89M). By the Owner's ruling of 2026-12-15, the cost target is
         set at the end of the consolidation (DS-1208) and cost gates nothing until then. (An earlier +0.80% measured ds's
         index from scratch, 148.5M, which a check never pays.)
+        After DS-1208 (closed 2026-12-16; driftcore v0.2.116 builds the facts once, v0.2.117 reads values in place,
+        driftspec and driftdomain pin v0.2.117): on driftspec's design 1,478.1M -> 1,390.2M (-87.9M, -5.95%), on
+        flipped-design 2,841.2M -> 2,707.1M (-4.72%), over 83 workspaces -4.34%; allocations on design 1,063,024 ->
+        943,727 blocks; every output the same (82 workspaces, 14,296 outputs). The rules-only fill, -0.66% more, was
+        not carried (DS-1259). The remaining cost against ds's own facts is not measured again: ds no longer has
+        them. The target is the Owner's to set.
       note: 2026-12-15: measured +9.5% (design) / +8.6% (flipped) on ds check; Owner's ruling: performance gates nothing until the end of the consolidation, where its target is set (DS-1208).
     }
 
