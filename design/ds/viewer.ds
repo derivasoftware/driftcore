@@ -508,12 +508,12 @@ package driftcore@drift {
       title: Integration tests confirm a shared namespace is one box with each workspace's part, a namespace of one workspace stays its own, relations follow the merged boxes, languages are boxes above when given and none when not, and small boxes grow
       method: test
       tests:
-        tests/integration/viewer/perspectives.test.ts::a namespace two workspaces share is one box holding each one's part, named after its workspace
+        tests/integration/viewer/perspectives.test.ts::a namespace two workspaces share is one box holding the part of each, named after its workspace
         tests/integration/viewer/perspectives.test.ts::a namespace of one workspace stays a box of its own and the roots give way
         tests/integration/viewer/perspectives.test.ts::a relation to a box merged into another touches the box that holds it
         tests/integration/viewer/perspectives.test.ts::with languages given, a box per language holds its namespaces above them
         tests/integration/viewer/perspectives.test.ts::with no language given, the namespaces are the top
-        tests/integration/viewer/perspectives.test.ts::a box too small to say anything grows with its inside, one with nothing inside gets a card's shape
+        tests/integration/viewer/perspectives.test.ts::a box too small to say anything grows with its inside, one with nothing inside gets the shape of a card
     }
   }
 

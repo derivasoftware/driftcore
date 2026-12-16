@@ -104,7 +104,7 @@ describe("the high level's perspectives", () => {
 });
 
 describe('the source perspective', () => {
-  test('a namespace two workspaces share is one box holding each one\'s part, named after its workspace', () => {
+  test('a namespace two workspaces share is one box holding the part of each, named after its workspace', () => {
     const s = twoWorkspaces(false);
     const areas = bySource(s);
     const n = byId(s);
@@ -162,7 +162,7 @@ describe('the source perspective', () => {
     assert.deepEqual(s.nodes.filter((x) => !x.parent).map((x) => x.id).sort(), ['code:drift', 'ds@grammar']);
   });
 
-  test('a box too small to say anything grows with its inside, one with nothing inside gets a card\'s shape', () => {
+  test('a box too small to say anything grows with its inside, one with nothing inside gets the shape of a card', () => {
     const s = twoWorkspaces(false);
     s.nodes.push(box('dc@tools', 'dc', 'tools', [600, 720, 100, 60]), box('dc@tools::run', 'dc@tools', 'run', [610, 730, 40, 20]));
     bySource(s);
