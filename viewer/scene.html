@@ -722,6 +722,9 @@ function relationsOn(saved){const on={}; REL_KINDS.forEach(k=>{on[k]=k==='inheri
   let kept=null; try{kept=JSON.parse(saved||'null');}catch(e){} if(Array.isArray(kept)) REL_KINDS.forEach(k=>{on[k]=kept.includes(k);}); return on;}
 // the kind a relation is drawn as at rest: across two boxes in structure, what is not inheritance is the boxes' dependency
 function restKindOf(kind,perspective,inOneBox){return perspective==='structure'&&kind!=='inherits'&&kind!=='realises'&&kind!=='breaks'&&!inOneBox?'depends':kind;}
+// a relation the selection touches is drawn as its own kind, so the menu's switch for that kind governs it too; one it
+// does not touch shows when its kind at rest is on (DS-1162)
+function linkWanted(touched,lit,ownOn,restOn){return touched?lit&&ownOn:restOn;}
 // ---- relations at rest, decided: end ----
 const REL_ON=relationsOn((()=>{try{return localStorage.getItem('ds-viewer-relations');}catch(e){return null;}})());
 REL_ON.ports=(()=>{try{return localStorage.getItem('ds-viewer-ports')!=='0';}catch(e){return true;}})();
@@ -737,7 +740,7 @@ function drawLinks(){drawn=[]; WANTED=new Set(); if(T.idx>=0&&!SEL) return;  // 
   // touches lights as it always did (DS-504)
   const before=l=>PERSP!=='logic'&&((FAMILY[l.kind]&&touched(l))||shown(l));
   const on=l=>REL_ON[restKind(l,inBox)];
-  const list=LINKS.filter(l=>((touched(l)&&before(l))||on(l))&&isoBoth(l)).concat(RLINKS.filter(l=>(PERSP==='logic'||REL_ON.breaks)&&on(l)&&isoBoth(l)));
+  const list=LINKS.filter(l=>linkWanted(!!touched(l),before(l),!!REL_ON[l.kind],on(l))&&isoBoth(l)).concat(RLINKS.filter(l=>(PERSP==='logic'||REL_ON.breaks)&&on(l)&&isoBoth(l)));
   const agg=new Map();
   const keepRows=SEL&&N[SEL].kind==='unit';  // a class selected keeps its own members; everything else is lifted to its class
   list.forEach(l=>{const inSel=x=>SEL&&unitOf(x)===SEL;
@@ -1090,7 +1093,8 @@ function select(id){if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&
   const entries=[];
   linksOf(id).forEach(l=>{if(unitOf(l.from)===unitOf(l.to)) return; const out=inside(l.from), mine=out?l.from:l.to, far=out?l.to:l.from, other=unitOf(far);
     RELATED.add(other); anc(other).forEach(a=>RELATED.add(a));
-    const g=GROUP[l.kind]; if(g){mark(HLBOX,other,g); [l.from,l.to].forEach(x=>{if(N[x]&&N[x].kind==='row') mark(HLROW,x,g);});}
+    const g=GROUP[l.kind]; if(g&&REL_ON[l.kind]){mark(HLBOX,other,g);  // lit, and its pill off screen, only when its kind is on (DS-1162)
+      [l.from,l.to].forEach(x=>{if(N[x]&&N[x].kind==='row') mark(HLROW,x,g);});}
     entries.push({l,out,mine,far,other});});
   const rows=(KIDS[id]||[]).map(k=>N[k]).filter(k=>k.kind==='row'), boxes=(KIDS[id]||[]).map(k=>N[k]).filter(k=>k.kind!=='row');
   const reqs=[...new Set([...n.reqs,...rows.flatMap(r=>r.reqs)])];
@@ -1397,7 +1401,7 @@ document.getElementById('priv').onclick=e=>{showPriv=!showPriv; e.target.setAttr
     if(!menu.hidden){const r=btn.getBoundingClientRect(); menu.style.left=Math.max(6,Math.min(innerWidth-menu.offsetWidth-6,r.right-menu.offsetWidth))+'px'; menu.style.top=(r.bottom+4)+'px';}};
   menu.addEventListener('click',e=>e.stopPropagation());
   menu.addEventListener('change',e=>{const k=e.target.dataset.rel; if(!k) return; REL_ON[k]=e.target.checked; FAM.inheritance=REL_ON.inherits||REL_ON.realises;
-    try{localStorage.setItem('ds-viewer-relations',JSON.stringify(REL_KINDS.filter(x=>REL_ON[x]))); localStorage.setItem('ds-viewer-ports',REL_ON.ports?'1':'0');}catch(err){} ROUTES=new Map(); RQ=new Map(); loop();});
+    try{localStorage.setItem('ds-viewer-relations',JSON.stringify(REL_KINDS.filter(x=>REL_ON[x]))); localStorage.setItem('ds-viewer-ports',REL_ON.ports?'1':'0');}catch(err){} ROUTES=new Map(); RQ=new Map(); if(SEL&&N[SEL]) select(SEL); loop();});
   document.addEventListener('click',()=>{if(!menu.hidden){menu.hidden=true; btn.setAttribute('aria-expanded','false');}});}
 // light or dark, as the playground switches it; kept by the viewer (the colours follow at once: css() watches data-theme)
 document.getElementById('mode').onclick=()=>{const r=document.documentElement; r.dataset.theme=r.dataset.theme==='light'?'dark':'light';
