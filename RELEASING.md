@@ -74,7 +74,9 @@ the copy the others take), carries cases 1 and 4; ci-templates' `fleet-pins` hol
 
 **How DriftSpec's release takes driftcore today** (decided with the release candidate of 2026-12-19; code-f3 for
 the Owner, 2026-12-16): case 1. DriftSpec's sdist is its own sources, and its build takes driftcore from the git pin
-in its `CMakeLists.txt`, at a released tag of driftcore. A pin to a tag is reproducible, and no archive is involved.
+in its `CMakeLists.txt`. A release is cut only from a pin that is the commit of a driftcore tag (`v<v>`), never a
+commit between tags; the release's inventory names the tag at each consumer's pin and stops at a pin with none. A
+pin to a tag is reproducible, and no archive is involved.
 
 **When a consumer's release takes driftcore as an archive (case 4)** (code-f3, 2026-12-15): it takes driftcore's
 from this project's registry, by version and SHA-256, with `FLEET_REGISTRY` unset for driftcore, so `third_party()`
