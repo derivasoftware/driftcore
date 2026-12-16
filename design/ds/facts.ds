@@ -283,7 +283,7 @@ package driftcore@drift {
       + parentKey(entity: std::uint32_t) -> std::string_view                  // as written; empty at the top
       + parentOf(entity: std::uint32_t) -> std::uint32_t                      // its entity row, none when it holds none
       + children(entity: std::uint32_t) -> driftcore@drift@core::memory::CsrRange
-      + values(entity: std::uint32_t) -> std::vector<std::pair<std::uint32_t, std::string_view>>   // (field, text), in the order written
+      + values(entity: std::uint32_t) -> Values   // (field, text), in the order written, read in place (DS-1208)
       + valueOf(entity: std::uint32_t, field: std::string_view) -> std::optional<std::string_view>
       + relations() -> std::uint32_t
       + relationKindOf(relation: std::uint32_t) -> std::uint32_t
@@ -321,6 +321,36 @@ package driftcore@drift {
       - static setRow(out_byName: driftcore@drift@core::memory::Column<std::uint32_t>, name: std::uint32_t, row: std::uint32_t) -> void   // grows with none
       - static refused(what: const char*, name: std::string_view) -> std::invalid_argument   // the error that names it
       - range(index: driftcore@drift@core::memory::Csr, relationKind: std::uint32_t, name: std::uint32_t) -> driftcore@drift@core::memory::CsrRange   // one kind's rows among a name's
+    }
+
+    // An entity's fields as (field, text), in the order written: a view over a sealed FactBase, read in place, valid
+    // as long as the base (DS-1208).
+    class Values {
+      @requirement REQ-01304-1
+      - rows_: driftcore@drift@core::memory::CsrRange                          // the entity's value rows
+      - field_: const driftcore@drift@core::memory::Column<std::uint32_t>*   // the base's field of each value row
+      - text_: const driftcore@drift@core::memory::Column<std::uint32_t>*    // the base's text of each value row
+      - names_: const driftcore@drift@core::memory::Strings*                 // the base's texts
+      + Values(rows: driftcore@drift@core::memory::CsrRange, field: driftcore@drift@core::memory::Column<std::uint32_t>, text: driftcore@drift@core::memory::Column<std::uint32_t>, names: driftcore@drift@core::memory::Strings)
+      + size() -> std::uint32_t
+      + empty() -> bool
+      operator [](i: std::uint32_t) -> std::pair<std::uint32_t, std::string_view>
+      + begin() -> ValueIterator
+      + end() -> ValueIterator
+    }
+
+    // Walks an entity's values in a sealed FactBase, making each (field, text) when it is read (DS-1208).
+    class ValueIterator {
+      @requirement REQ-01304-1
+      - at_: const std::uint32_t*                                             // the value row it is at
+      - field_: const driftcore@drift@core::memory::Column<std::uint32_t>*
+      - text_: const driftcore@drift@core::memory::Column<std::uint32_t>*
+      - names_: const driftcore@drift@core::memory::Strings*
+      + ValueIterator(at: const std::uint32_t*, field: driftcore@drift@core::memory::Column<std::uint32_t>, text: driftcore@drift@core::memory::Column<std::uint32_t>, names: driftcore@drift@core::memory::Strings)
+      operator *() -> std::pair<std::uint32_t, std::string_view>
+      operator ++() -> ValueIterator&
+      operator ==(other: ValueIterator) -> bool
+      operator !=(other: ValueIterator) -> bool
     }
   }
   }

@@ -12,6 +12,7 @@
 #include "drift/core/facts/FieldClass.hpp"
 #include "drift/core/facts/Frame.hpp"
 #include "drift/core/facts/Perspective.hpp"
+#include "drift/core/facts/Values.hpp"
 #include "drift/core/memory/Column.hpp"
 #include "drift/core/memory/Csr.hpp"
 #include "drift/core/memory/CsrRange.hpp"
@@ -102,8 +103,8 @@ class FactBase {
   std::uint32_t parentOf(std::uint32_t entity) const;
   /// The entities inside it, in the order they were written.
   drift::core::memory::CsrRange children(std::uint32_t entity) const;
-  /// Its fields as (field, text), in the order written.
-  std::vector<std::pair<std::uint32_t, std::string_view>> values(std::uint32_t entity) const;
+  /// Its fields as (field, text), in the order written: read in place, nothing copied (DS-1208).
+  Values values(std::uint32_t entity) const;
   std::optional<std::string_view> valueOf(std::uint32_t entity, std::string_view field) const;
 
   std::uint32_t relations() const noexcept { return relationKind_.size(); }
