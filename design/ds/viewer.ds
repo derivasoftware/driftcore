@@ -59,6 +59,8 @@ package driftcore@drift {
       tests:
         tests/integration/viewer/scene.test.ts::its records come back named by their columns, and what an index named by its identity
         tests/integration/viewer/scene.test.ts::a scene of another version is read as it comes
+        tests/integration/viewer/scene.test.ts::each box reads its language by its name, a member row none
+        tests/integration/viewer/scene.test.ts::a version-2 reader reads a scene with a column appended that it does not know, and one without the language as before
         tests/integration/viewer/scene.test.ts::a call goes on into the behaviour the tool says, one level deeper, and its answer comes back
         tests/integration/viewer/scene.test.ts::a call that goes on into nothing stops there, and a named path is a tour of its own
         tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheViewerTestsSceneIsWhatTheCoreWrites
@@ -451,6 +453,7 @@ package driftcore@drift {
       + full: driftcore@drift@core::layout::Box              // its place with every member drawn
       + lean: bool = false                                   // whether it keeps a place when private members are hidden
       + leanBox: driftcore@drift@core::layout::Box           // its place with private members hidden
+      + language: std::string                                // the language its entity is written in, as the tool derives it; "" when none (DS-1264)
     }
 
     dataclass Link {
