@@ -278,11 +278,9 @@ drift::core::memory::CsrRange FactBase::children(std::uint32_t entity) const {
   return children_.targets(entity);
 }
 
-std::vector<std::pair<std::uint32_t, std::string_view>> FactBase::values(std::uint32_t entity) const {
+Values FactBase::values(std::uint32_t entity) const {
   memory::Misuse::expect(sealed_, "FactBase::values", "a read before seal");
-  std::vector<std::pair<std::uint32_t, std::string_view>> out;
-  for (const std::uint32_t v : valuesOf_.targets(entity)) out.emplace_back(valueField_[v], names_.view(valueText_[v]));
-  return out;
+  return Values(valuesOf_.targets(entity), valueField_, valueText_, names_);
 }
 
 std::optional<std::string_view> FactBase::valueOf(std::uint32_t entity, std::string_view field) const {
