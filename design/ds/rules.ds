@@ -629,6 +629,8 @@ package driftcore@drift {
       - evaluateRule(id: std::string, formula: Formula) -> void
       - claimDrives(id: std::string, formula: Formula) -> bool
       - breakers(id: std::string, formula: Formula, variables: Variables) -> std::vector<std::vector<const std::string*>>
+      - whereDrives(id: std::string, formula: Formula, where: std::vector<Literal>, driven: std::vector<bool>) -> bool
+      - fromWhere(id: std::string, formula: Formula, where: std::vector<Literal>, variables: Variables, driven: std::vector<bool>) -> std::vector<std::vector<const std::string*>>
       - tabulate(id: std::string, formula: Formula) -> void
       - equalTo(range: Range, scope: std::string, filter: std::vector<Literal>) -> std::vector<const std::string*>*
       - decided(rule: std::string) -> bool
