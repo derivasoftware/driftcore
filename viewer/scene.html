@@ -939,11 +939,16 @@ function drainRoutes(){rqTimer=0; const t0=performance.now(); let any=false;
   if(RQ.size) rqTimer=setTimeout(drainRoutes,0);
   if(any) loop();}
 // ---- routes outside the frame: end ----
+// ---- a route around the boxes (DS-1249; tests/integration/viewer runs this part as it is) ----
+// route()'s search arrays, kept between routes and grown to the largest grid routed (DS-1249): every entry is at rest
+// (no cost, no step before) between two routes
+const ROUTE_SCRATCH={size:0,cost:null,prev:null,wrote:[]};
+function routeScratch(size){const R=ROUTE_SCRATCH; if(size>R.size){R.size=size; R.cost=new Float64Array(size).fill(Infinity); R.prev=new Int32Array(size).fill(-1);} return R;}
 function route(A,B){const key=routeKey(A,B);
   if(ROUTES.has(key)) return ROUTES.get(key);
   const m=routeMargin, obs=obstaclesFor(A,B).map(o=>({x0:o.x-m,y0:o.y-m,x1:o.x+o.w+m,y1:o.y+o.h+m}));
   const ca=anc(A.id).slice(1), cb=anc(B.id).slice(1), own=ca.filter(x=>!cb.includes(x)).concat(cb.filter(x=>!ca.includes(x))).map(id=>N[id]);
-  const toll=(x,y)=>own.reduce((t,o)=>t+(x>o.x&&x<o.x+o.w&&y>o.y&&y<o.y+o.h?2:0),1);  // 1 outside, 3 inside one, 5 inside two
+  const toll=(x,y)=>{let t=1; for(const o of own) if(x>o.x&&x<o.x+o.w&&y>o.y&&y<o.y+o.h) t+=2; return t;};  // 1 outside, 3 inside one, 5 inside two
   const ports=n=>[[n.x-m,n.y+n.h/2,'w'],[n.x+n.w+m,n.y+n.h/2,'e'],[n.x+n.w/2,n.y-m,'n'],[n.x+n.w/2,n.y+n.h+m,'s']];
   const pa=ports(A), pb=ports(B);
   const xs=new Set(), ys=new Set(); obs.forEach(o=>{xs.add(o.x0); xs.add(o.x1); ys.add(o.y0); ys.add(o.y1);});
@@ -971,24 +976,37 @@ function route(A,B){const key=routeKey(A,B);
   if(!starts.length||!goals.size){ROUTES.set(key,null); return null;}
   // A*: length plus a price for every bend; a segment between two grid lines is free when its middle is
   const bend=(B.w+A.w+B.h+A.h)/8, gx=pb.reduce((s,p)=>s+p[0],0)/4, gy=pb.reduce((s,p)=>s+p[1],0)/4;
-  const cost=new Map(), prev=new Map(), open=[];
+  // the cost and the step before of every state (cell, direction) the search reached: arrays kept between routes and
+  // reset where this route wrote, in place of two Maps (DS-1249: the Maps were a quarter of the routing time)
+  const R=routeScratch(nx*ny*4), cost=R.cost, prev=R.prev, wrote=R.wrote; wrote.length=0;
   // the open steps as they always were, a list from which the cheapest is taken (between equals, the one nearest the
-  // front) and the last put in its place; a tree over the list's places finds it without reading the whole list (DS-495)
-  let cap=1024, tree=new Int32Array(2*cap).fill(-1);
-  const better=(a,b)=>a<0||a>=open.length?(b>=open.length?-1:b):b<0||b>=open.length?a:(open[b][0]<open[a][0]||(open[b][0]===open[a][0]&&b<a))?b:a;
-  const set=k=>{let t=cap+k; tree[t]=k<open.length?k:-1; for(t>>=1;t>=1;t>>=1) tree[t]=better(tree[2*t],tree[2*t+1]);};
-  const push=(s,c,f)=>{open.push([f,s,c]); if(open.length>cap){cap*=2; tree=new Int32Array(2*cap).fill(-1);
-    for(let k=0;k<open.length;k++) tree[cap+k]=k; for(let t=cap-1;t>=1;t--) tree[t]=better(tree[2*t],tree[2*t+1]);} else set(open.length-1);};
-  starts.forEach(([i,j])=>{for(let d=0;d<4;d++){const s=(j*nx+i)*4+d; cost.set(s,0); push(s,0,Math.abs(X[i]-gx)+Math.abs(Y[j]-gy));}});
-  const D=[[1,0],[-1,0],[0,1],[0,-1]]; let end=-1, guard=0;
-  while(open.length&&guard++<400000){const bi=tree[1]; const [,s,c]=open[bi]; open[bi]=open[open.length-1]; open.pop(); set(open.length); set(bi);
-    if(c>cost.get(s)) continue; const cell=s>>2, d=s&3; if(goals.has(cell)){end=s; break;} const i=cell%nx, j=(cell/nx)|0;
+  // front) and the last put in its place. Which one that is depends only on the list: the least (estimate, place). A heap
+  // ordered by that pair finds it, as the tree over the list's places did (DS-495), and a step pushed costs nothing
+  // more than its place in the heap; the last, moved to a lower place, only rises (DS-1249). The list is three columns,
+  // its estimate, its state and its cost.
+  const of=[], os=[], oc=[]; let n=0;
+  let heap=new Int32Array(1024), at_=new Int32Array(1024), hn=0;
+  const less=(a,b)=>of[a]<of[b]||(of[a]===of[b]&&a<b);
+  const up=h=>{const k=heap[h]; while(h>0){const p=(h-1)>>1, q=heap[p]; if(!less(k,q)) break; heap[h]=q; at_[q]=h; h=p;} heap[h]=k; at_[k]=h;};
+  const down=h=>{const k=heap[h]; for(;;){let c=2*h+1; if(c>=hn) break; if(c+1<hn&&less(heap[c+1],heap[c])) c++; const q=heap[c]; if(!less(q,k)) break; heap[h]=q; at_[q]=h; h=c;} heap[h]=k; at_[k]=h;};
+  const push=(s,c,f)=>{if(n===heap.length){const h2=new Int32Array(2*n); h2.set(heap); heap=h2; const a2=new Int32Array(2*n); a2.set(at_); at_=a2;}
+    of[n]=f; os[n]=s; oc[n]=c; heap[hn++]=n; n++; up(hn-1);};
+  const pop=()=>{const bi=heap[0]; hn--; if(hn>0){heap[0]=heap[hn]; down(0);} n--;
+    if(bi!==n){of[bi]=of[n]; os[bi]=os[n]; oc[bi]=oc[n]; const h=at_[n]; heap[h]=bi; up(h);} return bi;};
+  // whatever happens in the search, the arrays are left at rest for the next route
+  const pts=[]; let end=-1;
+  try{
+  starts.forEach(([i,j])=>{for(let d=0;d<4;d++){const s=(j*nx+i)*4+d; cost[s]=0; wrote.push(s); push(s,0,Math.abs(X[i]-gx)+Math.abs(Y[j]-gy));}});
+  const D=[[1,0],[-1,0],[0,1],[0,-1]]; let guard=0;
+  while(n&&guard++<400000){const t=heap[0], s=os[t], c=oc[t]; pop();
+    if(c>cost[s]) continue; const cell=s>>2, d=s&3; if(goals.has(cell)){end=s; break;} const i=cell%nx, j=(cell/nx)|0;
     for(let e=0;e<4;e++){const ni=i+D[e][0], nj=j+D[e][1]; if(ni<0||nj<0||ni>=nx||nj>=ny||!free[nj*nx+ni]) continue;
       if(!stepFree(i,j,e)) continue;
       const nc=c+(Math.abs(X[ni]-X[i])+Math.abs(Y[nj]-Y[j]))*toll((X[i]+X[ni])/2,(Y[j]+Y[nj])/2)+(e===d?0:bend), ns=(nj*nx+ni)*4+e;
-      if(nc<(cost.has(ns)?cost.get(ns):Infinity)){cost.set(ns,nc); prev.set(ns,s); push(ns,nc,nc+Math.abs(X[ni]-gx)+Math.abs(Y[nj]-gy));}}}
+      if(nc<cost[ns]){if(cost[ns]===Infinity) wrote.push(ns); cost[ns]=nc; prev[ns]=s; push(ns,nc,nc+Math.abs(X[ni]-gx)+Math.abs(Y[nj]-gy));}}}
+  if(end>=0){for(let s=end;s>=0;s=prev[s]){const cell=s>>2; pts.push([X[cell%nx],Y[(cell/nx)|0]]);} pts.reverse();}
+  } finally {for(const s of wrote){cost[s]=Infinity; prev[s]=-1;}}
   if(end<0){ROUTES.set(key,null); return null;}
-  const pts=[]; for(let s=end;s!==undefined;s=prev.get(s)){const cell=s>>2; pts.push([X[cell%nx],Y[(cell/nx)|0]]);} pts.reverse();
   const clean=pts.filter((p,k)=>k===0||k===pts.length-1||!((pts[k-1][0]===p[0]&&p[0]===pts[k+1][0])||(pts[k-1][1]===p[1]&&p[1]===pts[k+1][1])));
   const dedup=clean.filter((p,k)=>k===0||p[0]!==clean[k-1][0]||p[1]!==clean[k-1][1]);
   // from the box's border to the port, and from the last port into the other box
@@ -998,6 +1016,7 @@ function route(A,B){const key=routeKey(A,B);
 // one point per corner: consecutive segments that run the same way are one segment, and nothing is oblique
 function straight(pts){const q=pts.filter((p,k)=>k===0||Math.abs(p[0]-pts[k-1][0])>.01||Math.abs(p[1]-pts[k-1][1])>.01);
   return q.filter((p,k)=>k===0||k===q.length-1||!((Math.abs(q[k-1][0]-p[0])<.01&&Math.abs(p[0]-q[k+1][0])<.01)||(Math.abs(q[k-1][1]-p[1])<.01&&Math.abs(p[1]-q[k+1][1])<.01)));}
+// ---- a route around the boxes: end ----
 // no route around the boxes: still right angles, out of one side and into the other
 function elbow(A,B){const a={x:A.x+A.w/2,y:A.y+A.h/2}, b={x:B.x+B.w/2,y:B.y+B.h/2};
   if(Math.abs(b.x-a.x)>=Math.abs(b.y-a.y)){const x1=b.x>a.x?A.x+A.w:A.x, x2=b.x>a.x?B.x:B.x+B.w, mx=(x1+x2)/2; return straight([[x1,a.y],[mx,a.y],[mx,b.y],[x2,b.y]]);}
