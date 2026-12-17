@@ -32,10 +32,25 @@ bool Timeline::append(std::string revision, FactBase next) {
 }
 
 bool Timeline::append(std::string revision, FactBase next, std::optional<Correspondence>& out_pairs) {
+  return step(std::move(revision), nullptr, next, nullptr, out_pairs);
+}
+
+bool Timeline::append(std::string revision, const LadderSide* last, const LadderSide& next,
+                      std::optional<Correspondence>& out_pairs) {
+  if (ladder_ == nullptr) throw std::invalid_argument("Timeline::append: sides handed to a timeline with no ladder");
+  if (last == nullptr && !steps_.empty()) throw std::invalid_argument("Timeline::append: no side for the last version");
+  return step(std::move(revision), last, next.facts(), &next, out_pairs);
+}
+
+bool Timeline::step(std::string revision, const LadderSide* lastSide, const FactBase& next, const LadderSide* nextSide,
+                    std::optional<Correspondence>& out_pairs) {
   out_pairs.reset();
   if (!next.sealed()) throw std::invalid_argument("Timeline::append: a version not sealed");
-  FactBase last;  // the last version written out only while the next patch is taken
-  tip_.write(names_, last);
+  // the last version: the caller's, held since it handed it in (DS-1280); else written out from the ids only while the
+  // next patch is taken
+  FactBase written;
+  if (lastSide == nullptr) tip_.write(names_, written);
+  const FactBase& last = lastSide != nullptr ? lastSide->facts() : written;
   Patch patch = Patch::of(last, next, names_);
   if (!steps_.empty() && patch.empty()) {
     revisions_.back().push_back(std::move(revision));
@@ -43,7 +58,7 @@ bool Timeline::append(std::string revision, FactBase next, std::optional<Corresp
   }
   tip_.advance(patch);
   if (ladder_ != nullptr && !steps_.empty()) {
-    out_pairs.emplace(ladder_->match(last, next));
+    out_pairs.emplace(lastSide != nullptr && nextSide != nullptr ? ladder_->matchSides(*lastSide, *nextSide) : ladder_->match(last, next));
     keepPairs(*out_pairs);
   }
   pairEnd_.push_back(static_cast<std::uint32_t>(pairFrom_.size()));

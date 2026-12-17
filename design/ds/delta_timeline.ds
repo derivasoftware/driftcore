@@ -132,6 +132,7 @@ package driftcore@drift {
         tests:
           tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AKeysHistoryGoesOnUnderTheKeyTheLadderPairsItWith
           tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AStepHandsOutTheLaddersPairsOfItsTwoVersions
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.ATimelineHandedTheCallersSidesIsTheTimelineHandedTheFacts
       }
     }
 
@@ -429,6 +430,13 @@ package driftcore@drift {
       + append(revision: std::string, next: driftcore@drift@core::facts::FactBase, out_pairs: std::optional<Correspondence>) -> bool fails InvalidArgument {
         @requirement REQ-01314-1
       }
+      // the same from the caller's sides, the last version held by it: no version written out, no side built twice (DS-1280)
+      + append(revision: std::string, last: LadderSide, next: LadderSide, out_pairs: std::optional<Correspondence>) -> bool fails InvalidArgument {
+        @requirement REQ-01314-1
+      }
+      - step(revision: std::string, lastSide: LadderSide, next: driftcore@drift@core::facts::FactBase, nextSide: LadderSide, out_pairs: std::optional<Correspondence>) -> bool fails InvalidArgument {
+        @requirement REQ-01314-1
+      }
       + steps() -> std::uint32_t
       + revisions(step: std::uint32_t) -> std::vector<std::string> fails InvalidArgument
       + stepOf(revision: std::string_view) -> std::uint32_t   // none() when it names none
@@ -450,14 +458,33 @@ package driftcore@drift {
     }
 
     sequence Timeline::append(std::string, driftcore@drift@core::facts::FactBase, std::optional<Correspondence>) {
-      -> tip_.write(names_, last)
+      -> step(revision, none, next, none, out_pairs) -> stepped
+    }
+
+    sequence Timeline::append(std::string, LadderSide, LadderSide, std::optional<Correspondence>) {
+      local nextFacts: driftcore@drift@core::facts::FactBase   // the next side's facts
+      -> step(revision, last, nextFacts, next, out_pairs) -> stepped   // the sides the caller holds (DS-1280)
+    }
+
+    sequence Timeline::step {
+      local lastSide: LadderSide
+      local nextSide: LadderSide
+      local last: driftcore@drift@core::facts::FactBase
+      local next: driftcore@drift@core::facts::FactBase
+      opt the caller holds no side for the last version / held {
+        -> tip_.write(names_, last)
+      }
       -> Patch.of(last, next, names_) -> patch
       alt equal / differs {
         // its revision another name of the last step
       } else {
         -> tip_.advance(patch)
         opt [a ladder] / none {
-          -> Ladder.match(last, next) -> correspondence
+          alt the caller handed in both sides / sides {
+            -> Ladder.matchSides(lastSide, nextSide) -> correspondence
+          } else {
+            -> Ladder.match(last, next) -> correspondence
+          }
           -> keepPairs(correspondence)
           // the correspondence handed out too, to a caller that asks for it (DS-1279)
         }

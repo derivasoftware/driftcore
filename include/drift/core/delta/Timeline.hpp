@@ -44,6 +44,11 @@ class Timeline {
   /// does not match the two again (DS-1279): set when the version is a step after the first and there is a ladder,
   /// none otherwise.
   bool append(std::string revision, drift::core::facts::FactBase next, std::optional<Correspondence>& out_pairs);
+  /// The same from sides the caller built with this timeline's ladder and holds (DS-1280): `next` is the next version,
+  /// and `last` the side it handed in as `next` for the last step, still held unchanged; none for the first version.
+  /// The timeline then neither writes the last version out from its ids nor builds a side twice. Sides handed to a
+  /// timeline with no ladder, or none for the last version after the first, are std::invalid_argument.
+  bool append(std::string revision, const LadderSide* last, const LadderSide& next, std::optional<Correspondence>& out_pairs);
   std::uint32_t steps() const noexcept { return static_cast<std::uint32_t>(steps_.size()); }
   /// The revisions a step answers for, its own first.
   const std::vector<std::string>& revisions(std::uint32_t step) const;
@@ -78,6 +83,10 @@ class Timeline {
   static bool cosmetic(const std::vector<FieldWord>& words, std::uint32_t kind, std::uint32_t field);
   /// Whether a kind's field is restated: never a change of its own nor a move (DS-1206).
   static bool restated(const std::vector<FieldWord>& words, std::uint32_t kind, std::uint32_t field);
+  /// One append: the last version from `lastSide` when the caller holds it, else written out from the ids; matched
+  /// from the sides when both are handed in.
+  bool step(std::string revision, const LadderSide* lastSide, const drift::core::facts::FactBase& next,
+            const LadderSide* nextSide, std::optional<Correspondence>& out_pairs);
   /// The pairs a step keeps: those whose keys differ, from the ladder's correspondence, as ids.
   void keepPairs(const Correspondence& correspondence);
   /// The row of a step's pair from (to) a key; none() when it has none.
