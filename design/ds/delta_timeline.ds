@@ -131,6 +131,7 @@ package driftcore@drift {
         method: test
         tests:
           tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AKeysHistoryGoesOnUnderTheKeyTheLadderPairsItWith
+          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AStepHandsOutTheLaddersPairsOfItsTwoVersions
       }
     }
 
@@ -424,6 +425,10 @@ package driftcore@drift {
       + Timeline()
       + Timeline(ladder: Ladder)
       + append(revision: std::string, next: driftcore@drift@core::facts::FactBase) -> bool fails InvalidArgument   // false when equal to the last: no step
+      // the same, handing out the ladder's pairs of the step, so its caller does not match the two again (DS-1279)
+      + append(revision: std::string, next: driftcore@drift@core::facts::FactBase, out_pairs: std::optional<Correspondence>) -> bool fails InvalidArgument {
+        @requirement REQ-01314-1
+      }
       + steps() -> std::uint32_t
       + revisions(step: std::uint32_t) -> std::vector<std::string> fails InvalidArgument
       + stepOf(revision: std::string_view) -> std::uint32_t   // none() when it names none
@@ -440,7 +445,11 @@ package driftcore@drift {
       - pairTo(step: std::uint32_t, key: std::uint32_t) -> std::uint32_t
     }
 
-    sequence Timeline::append {
+    sequence Timeline::append(std::string, driftcore@drift@core::facts::FactBase) {
+      -> append(revision, next, unread) -> stepped   // the pairs asked for and left unread (DS-1279)
+    }
+
+    sequence Timeline::append(std::string, driftcore@drift@core::facts::FactBase, std::optional<Correspondence>) {
       -> tip_.write(names_, last)
       -> Patch.of(last, next, names_) -> patch
       alt equal / differs {
@@ -450,6 +459,7 @@ package driftcore@drift {
         opt [a ladder] / none {
           -> Ladder.match(last, next) -> correspondence
           -> keepPairs(correspondence)
+          // the correspondence handed out too, to a caller that asks for it (DS-1279)
         }
       }
     }

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -371,6 +372,36 @@ TEST(TestTimeline, AKeysHistoryGoesOnUnderTheKeyTheLadderPairsItWith) {
   asWritten.append("r2", revised("shop::REQ-00004-1", "t", "approved", "shop::Cart"));
   asWritten.append("r3", revised("shop::REQ-00004-2", "t", "approved", "shop::Cart"));
   EXPECT_EQ(asWritten.history("shop::REQ-00004-1").events.back().happened, Happened::Removed);
+}
+
+/// The pairs a step hands out are the ladder's between the last version and this one, so a caller reading the step
+/// does not match the two again (DS-1279); none for the first version, for one equal to the last, or with no ladder.
+TEST(TestTimeline, AStepHandsOutTheLaddersPairsOfItsTwoVersions) {
+  const LineageHints hints;
+  const auto executor = drift::core::exec::ExecutorFactory::of(1);
+  const Ladder ladder(*executor, hints);
+  const auto written = [](const drift::core::delta::Correspondence& pairs) {
+    drift::core::emit::JsonSink sink(false);
+    pairs.emit(sink);
+    return sink.result();
+  };
+  Timeline timeline(ladder);
+  std::optional<drift::core::delta::Correspondence> pairs;
+  EXPECT_TRUE(timeline.append("r0", revised("shop::REQ-00004-1", "The cart shall total", "draft", "shop::Cart"), pairs));
+  EXPECT_FALSE(pairs.has_value());  // the first version: nothing before it
+  EXPECT_TRUE(timeline.append("r1", revised("shop::REQ-00004-2", "The cart shall total, taxed", "draft", "shop::Basket"), pairs));
+  ASSERT_TRUE(pairs.has_value());
+  const auto asked = ladder.match(revised("shop::REQ-00004-1", "The cart shall total", "draft", "shop::Cart"),
+                                  revised("shop::REQ-00004-2", "The cart shall total, taxed", "draft", "shop::Basket"));
+  EXPECT_EQ(written(*pairs), written(asked));
+  EXPECT_EQ(pairs->afterOf("shop::REQ-00004-1"), std::optional<std::string_view>("shop::REQ-00004-2"));
+  EXPECT_FALSE(timeline.append("r2", revised("shop::REQ-00004-2", "The cart shall total, taxed", "draft", "shop::Basket"), pairs));
+  EXPECT_FALSE(pairs.has_value());  // equal to the last: no step, no pairs
+
+  Timeline asWritten;  // no ladder: a step, and no pairs
+  asWritten.append("r0", revised("shop::REQ-00004-1", "t", "draft", "shop::Cart"), pairs);
+  EXPECT_TRUE(asWritten.append("r1", revised("shop::REQ-00004-2", "t", "draft", "shop::Cart"), pairs));
+  EXPECT_FALSE(pairs.has_value());
 }
 
 /// Version n of a churning model: three packages; the classes 0 to 39 + n, but those with e % 7 == n % 7, so each step

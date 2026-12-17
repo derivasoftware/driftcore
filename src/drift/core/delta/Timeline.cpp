@@ -27,6 +27,12 @@ Timeline::Timeline() = default;
 Timeline::Timeline(const Ladder& ladder) : ladder_(&ladder) {}
 
 bool Timeline::append(std::string revision, FactBase next) {
+  std::optional<Correspondence> unread;
+  return append(std::move(revision), std::move(next), unread);
+}
+
+bool Timeline::append(std::string revision, FactBase next, std::optional<Correspondence>& out_pairs) {
+  out_pairs.reset();
   if (!next.sealed()) throw std::invalid_argument("Timeline::append: a version not sealed");
   FactBase last;  // the last version written out only while the next patch is taken
   tip_.write(names_, last);
@@ -36,7 +42,10 @@ bool Timeline::append(std::string revision, FactBase next) {
     return false;
   }
   tip_.advance(patch);
-  if (ladder_ != nullptr && !steps_.empty()) keepPairs(ladder_->match(last, next));
+  if (ladder_ != nullptr && !steps_.empty()) {
+    out_pairs.emplace(ladder_->match(last, next));
+    keepPairs(*out_pairs);
+  }
   pairEnd_.push_back(static_cast<std::uint32_t>(pairFrom_.size()));
   steps_.push_back(patch.fitted());
   revisions_.push_back({std::move(revision)});

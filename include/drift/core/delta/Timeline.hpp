@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -39,6 +40,10 @@ class Timeline {
   /// The next version, sealed, as a step; false when it equals the last, which then answers for its revision too. A
   /// version not sealed is std::invalid_argument.
   bool append(std::string revision, drift::core::facts::FactBase next);
+  /// The same, handing out the ladder's pairs between the last version and this one, so a caller that reads the step
+  /// does not match the two again (DS-1279): set when the version is a step after the first and there is a ladder,
+  /// none otherwise.
+  bool append(std::string revision, drift::core::facts::FactBase next, std::optional<Correspondence>& out_pairs);
   std::uint32_t steps() const noexcept { return static_cast<std::uint32_t>(steps_.size()); }
   /// The revisions a step answers for, its own first.
   const std::vector<std::string>& revisions(std::uint32_t step) const;
