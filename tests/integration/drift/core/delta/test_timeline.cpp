@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -422,6 +424,56 @@ FactBase churning(std::uint32_t n) {
   }
   facts.seal();
   return facts;
+}
+
+/// A timeline handed the caller's sides (DS-1280), each version's side held until the next step, as a line's walk holds
+/// the version before, is the timeline handed the facts: the same pairs at every step, the same lives, the same delta
+/// between any two steps; a version equal to the last keeps the side the caller held. Sides handed to a timeline with no
+/// ladder, or none for the last version after the first, are refused.
+TEST(TestTimeline, ATimelineHandedTheCallersSidesIsTheTimelineHandedTheFacts) {
+  const LineageHints hints;
+  const auto executor = drift::core::exec::ExecutorFactory::of(1);
+  const Ladder ladder(*executor, hints);
+  const auto written = [](const drift::core::delta::Correspondence& pairs) {
+    drift::core::emit::JsonSink sink(false);
+    pairs.emit(sink);
+    return sink.result();
+  };
+  Timeline byFacts(ladder);
+  Timeline bySides(ladder);
+  std::unique_ptr<FactBase> heldFacts;  // the version before, as the caller holds it
+  std::unique_ptr<drift::core::delta::LadderSide> heldSide;
+  const std::vector<std::uint32_t> versions{0, 1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};  // 2 twice: no step
+  for (std::size_t i = 0; i < versions.size(); ++i) {
+    const std::string revision = "r" + std::to_string(i);
+    std::optional<drift::core::delta::Correspondence> one;
+    std::optional<drift::core::delta::Correspondence> two;
+    const bool stepped = byFacts.append(revision, churning(versions[i]), one);
+    auto facts = std::make_unique<FactBase>(churning(versions[i]));
+    auto side = ladder.side(*facts, drift::core::delta::Side::After);
+    EXPECT_EQ(bySides.append(revision, heldSide.get(), *side, two), stepped) << revision;
+    ASSERT_EQ(one.has_value(), two.has_value()) << revision;
+    if (one) EXPECT_EQ(written(*one), written(*two)) << revision;
+    if (stepped) {  // the side first: it reads the facts it replaces until it goes
+      heldSide = std::move(side);
+      heldFacts = std::move(facts);
+    }
+  }
+  ASSERT_EQ(bySides.steps(), byFacts.steps());
+  const auto livesOf = [](const Timeline& timeline) {
+    drift::core::emit::JsonSink sink(false);
+    timeline.lives({"package", "class"}).write(sink);
+    return sink.result();
+  };
+  EXPECT_EQ(livesOf(bySides), livesOf(byFacts));
+  EXPECT_EQ(json(bySides.between(0, bySides.steps() - 1).delta), json(byFacts.between(0, byFacts.steps() - 1).delta));
+  EXPECT_EQ(bySides.revisions(2), byFacts.revisions(2));
+
+  std::optional<drift::core::delta::Correspondence> pairs;
+  Timeline noLadder;
+  const auto first = ladder.side(*heldFacts, drift::core::delta::Side::After);
+  EXPECT_THROW(noLadder.append("r0", nullptr, *first, pairs), std::invalid_argument);
+  EXPECT_THROW(bySides.append("r99", nullptr, *first, pairs), std::invalid_argument);
 }
 
 TEST(TestTimeline, ABoxesLivesMatchEveryVersionWrittenWhole) {
