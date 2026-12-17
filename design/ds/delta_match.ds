@@ -398,6 +398,13 @@ package driftcore@drift {
       - refs hints_: IMatchHints
       + Ladder(executor: driftcore@drift@core::exec::IExecutor, hints: IMatchHints)
       + match(before: driftcore@drift@core::facts::FactBase, after: driftcore@drift@core::facts::FactBase) -> Correspondence
+      // one version as the ladder reads it, built once: a line's walk hands it to two matches (DS-1280)
+      + side(facts: driftcore@drift@core::facts::FactBase, side: Side) -> std::unique_ptr<LadderSide> {
+        @requirement REQ-01470-1
+      }
+      + matchSides(before: LadderSide, after: LadderSide) -> Correspondence {   // the same correspondence, from sides built already
+        @requirement REQ-01470-1
+      }
     }
   }
   }
