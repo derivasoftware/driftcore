@@ -108,7 +108,7 @@ class Evaluator {
   /// and the claim solved as one body.
   std::vector<std::vector<const std::string*>> breakers(const std::string& id, const Formula& formula, const Variables& variables);
   /// Which ranges a rule's or a table's where binds, so that solving the where binds them instead of walking them (DS-1273):
-  /// a range whose variable a relation or call literal of the where, not negated, binds. Whether that is cheaper: two such
+  /// a range whose variable a relation or call literal of the where, not negated, binds. Whether that is cheaper: one such
   /// range or more, and the fewest facts one of those literals answers from fewer than the bindings walking them makes.
   bool whereDrives(const std::string& id, const Formula& formula, const std::vector<Literal>& where, std::vector<bool>& driven) const;
   /// The bindings walking the ranges and solving `where` makes, found from the where's side (DS-1273): the ranges not
