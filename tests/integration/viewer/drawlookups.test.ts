@@ -64,13 +64,13 @@ describe('a label too long for its room', () => {
   const proportional = (t: string) => [...t].reduce((w, c) => w + (narrow.includes(c) ? 3.1 : wide.includes(c) ? 11.4 : c === '…' ? 9 : 6.6), 0);
   const labels = ['x', 'ab', 'drift::core::workspace::Root', 'IncrementalRepository', 'iiiiMMMMllllWWWW', 'route(A, B): Point[] | null', 'π·ñandú'];
 
-  for (const [name, measure] of [['monospace', mono], ['proportional', proportional]] as const) {
-    test(`cuts at the same place the trim a character at a time does, at every room (${name})`, () => {
-      const { fitted } = fittedWith(measure);
-      for (const label of labels) for (let room = -5; room <= measure(label) + 20; room += 0.5)
-        if (measure(label) > room) assert.equal(fitted(label, room), trimmed(measure, label, room), `${label} in ${room}`);
-    });
-  }
+  const sameCut = (measure: (t: string) => number) => {
+    const { fitted } = fittedWith(measure);
+    for (const label of labels) for (let room = -5; room <= measure(label) + 20; room += 0.5)
+      if (measure(label) > room) assert.equal(fitted(label, room), trimmed(measure, label, room), `${label} in ${room}`);
+  };
+  test('cuts at the same place the trim a character at a time does, at every room (monospace)', () => sameCut(mono));
+  test('cuts at the same place the trim a character at a time does, at every room (proportional)', () => sameCut(proportional));
 
   test('measures a long label a handful of times, not once per character', () => {
     const { fitted, calls } = fittedWith(mono);
