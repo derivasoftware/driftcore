@@ -135,6 +135,7 @@ package driftcore@drift {
         tests/integration/viewer/routeworker.test.ts::the lines the Worker draws are the ones route() draws on the page
         tests/integration/viewer/routeworker.test.ts::an answer for a cache the page has since forgotten is dropped, and the pair asked again is answered anew
         tests/integration/viewer/routeworker.test.ts::a Worker that fails hands its pairs back, and the page routes them a slice at a time as it does without one
+        tests/integration/viewer/routeworker.test.ts::asking the Worker is sliced too: a drain asks for a few milliseconds and leaves the rest to the next
         tests/integration/viewer/routeworker.test.ts::without a Worker the page routes the pairs itself, the same lines
     }
   }

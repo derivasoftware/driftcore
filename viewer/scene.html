@@ -948,8 +948,10 @@ function routeWorker(){if(RW!==null) return RW; RW=false;
     RW=w;}catch(e){RW=false;}
   return RW;}
 function drainRoutes(){rqTimer=0; const t0=performance.now(); let any=false; const w=routeWorker();
-  if(w){for(const [key,[A,B]] of RQ){RQ.delete(key);
-      if(WANTED.has(key)&&!ROUTES.has(key)&&!rwWaits(key)&&routeKey(A,B)===key){const n=++RWN; RWAIT.set(n,[ROUTES,key,A,B]); RWKEY.set(key,n); w.postMessage([n,routeAsk(A,B)]);}}
+  if(w){for(const [key,[A,B]] of RQ){RQ.delete(key);  // asking is work too (the boxes gathered and copied): a slice at a time
+      if(WANTED.has(key)&&!ROUTES.has(key)&&!rwWaits(key)&&routeKey(A,B)===key){const n=++RWN; RWAIT.set(n,[ROUTES,key,A,B]); RWKEY.set(key,n); w.postMessage([n,routeAsk(A,B)]);}
+      if(performance.now()-t0>=ROUTE_SLICE) break;}
+    if(RQ.size) rqTimer=setTimeout(drainRoutes,0);
     return;}
   for(const [key,[A,B]] of RQ){RQ.delete(key);
     if(WANTED.has(key)&&!ROUTES.has(key)&&routeKey(A,B)===key){route(A,B); any=true;}  // a pair no longer drawn, or moved, is dropped

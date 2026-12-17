@@ -41,14 +41,14 @@ class StandInBlob { text: string; constructor(parts: string[]) { this.text = par
 const StandInURL = { createObjectURL: (b: StandInBlob) => { const u = `blob:${blobs.size + 1}`; blobs.set(u, b.text); return u; } };
 
 // a viewer of the routing scene with both parts; worker: a Worker the page can start, or none
-const viewer = (worker: boolean) => {
+const viewer = (worker: boolean, now: () => number = () => 0) => {
   StandIn.made = [];
   const sc = routingScene();
   let redraws = 0, timers: (() => void)[] = [];
   const env: Record<string, unknown> = {
     N: sc.N, BOXES: sc.BOXES, anc: sc.anc, obstaclesFor: sc.obstaclesFor, ROUTES: new Map(), showPriv: true, routeMargin: 10,
     loop: () => { redraws++; }, setTimeout: (f: () => void) => { timers.push(f); return timers.length; },
-    performance: { now: () => 0 }, Worker: worker ? StandIn : undefined, Blob: StandInBlob, URL: StandInURL,
+    performance: { now }, Worker: worker ? StandIn : undefined, Blob: StandInBlob, URL: StandInURL,
   };
   const names = Object.keys(env);
   const v = new Function(...names, `${part('routes outside the frame')}\n${part('a route around the boxes')}
@@ -109,6 +109,17 @@ describe('the routes in a Worker', () => {
     assert.ok(t.worker().dead, 'the failed Worker is ended');
     while (t.v.cache().size < pinned.pairs.length) t.timer();
     pinned.pairs.forEach((p, k) => assert.deepEqual(t.ask(k), pinned.routes[k], p.join(' to ')));
+  });
+
+  test('asking the Worker is sliced too: a drain asks for a few milliseconds and leaves the rest to the next', () => {
+    let clock = 0;
+    const t = viewer(true, () => (clock += 3));   // every look at the clock costs 3 ms
+    pinned.pairs.forEach((_, k) => t.ask(k));
+    t.timer();
+    const first = t.worker().inbox.length;
+    assert.ok(first > 0 && first < pinned.pairs.length, `one drain asked ${first} of ${pinned.pairs.length}`);
+    while (t.worker().inbox.length < pinned.pairs.length) t.timer();
+    assert.equal(t.worker().inbox.length, pinned.pairs.length, 'the next drains ask the rest, each once');
   });
 
   test('without a Worker the page routes the pairs itself, the same lines', () => {
