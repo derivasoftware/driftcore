@@ -519,7 +519,10 @@ REQS.forEach(q=>{RBY[q.id]=q; q.kids=[]; q.vers=[];}); REQS.forEach(q=>{if(RBY[q
 VERS.forEach(v=>{VBY[v.id]=v; v.requirements.forEach(r=>{if(RBY[r]) RBY[r].vers.push(v.id);});});
 const KIND_EN={depends:'depends on',breaks:'breaks a rule through',inherits:'inherits from',realises:'realises',owns:'composes',shares:'shares',refs:'refers to',uses:'uses',consumes:'uses the interface',calls:'calls','*':'relates to'};
 const unitOf=id=>N[id]&&N[id].kind==='row'?N[id].parent:id;
-const boxOf=id=>{let n=N[id]; while(n&&!['module','iface','package'].includes(n.kind)) n=N[n.parent]; return n?n.id:null;};
+// ---- a node's box (tests/integration/viewer runs this part as it is: keep it free of the page) ----
+const BOXOF=new Map();  // the tree is fixed once N is built, and so is each node's box: found once, asked every frame (DS-1281)
+const boxOf=id=>{let r=BOXOF.get(id); if(r!==undefined) return r; let n=N[id]; while(n&&!['module','iface','package'].includes(n.kind)) n=N[n.parent]; r=n?n.id:null; BOXOF.set(id,r); return r;};
+// ---- a node's box: end ----
 const short=id=>{const n=N[id]; return n?n.label.replace(/^[+-] /,'').split(/[(:]/)[0].trim():id;};
 function linksOf(id){const n=N[id]; if(!n) return []; if(n.kind==='unit'||n.kind==='iface') return LINKS.filter(l=>unitOf(l.from)===id||unitOf(l.to)===id);
   const inside=x=>anc(x).includes(id); return LINKS.filter(l=>inside(l.from)!==inside(l.to));}
@@ -592,7 +595,11 @@ function computeClosed(){UNITC=new Map(); CLOSED=new Set(); INSIDE=new Set(); MA
   ORDER.forEach(id=>{if(!N[id].parent||!N[N[id].parent]) walk(id,0,false);}); try{drawLayers();}catch(e){}}
 const ABSS_=()=>['auto'].concat(Array.from({length:MAXD+1},(_,i)=>'d'+i),['class','member']);
 const ABS_NAME={auto:'auto',class:'classes',member:'members'}, absName=l=>ABS_NAME[l]||('depth '+l.slice(1));
-const closedOf=id=>{let n=N[id]; while(n){if(CLOSED.has(n.id)) return n.id; n=N[n.parent];} return null;};
+// ---- a node's closed block (tests/integration/viewer runs this part as it is: keep it free of the page) ----
+let CLOSEDOF=new Map(), CLOSEDOF_OF=null;  // each node's closed block, for as long as CLOSED is the same set: computeClosed makes a new one (DS-1281)
+const closedOf=id=>{if(CLOSEDOF_OF!==CLOSED){CLOSEDOF=new Map(); CLOSEDOF_OF=CLOSED;} let r=CLOSEDOF.get(id); if(r!==undefined) return r;
+  r=null; let n=N[id]; while(n){if(CLOSED.has(n.id)){r=n.id; break;} n=N[n.parent];} CLOSEDOF.set(id,r); return r;};
+// ---- a node's closed block: end ----
 let ABS=(()=>{try{const l=localStorage.getItem('ds-viewer-level'); return /^(auto|class|member|d\d+)$/.test(l||'')?l:'auto';}catch(e){return 'auto';}})();
 const layerOf=id=>{const n=N[id]; if(!n) return null; if(isRegion(n)){let c=id; while(c&&onlyChild(c)) c=onlyChild(c); return DOF.has(c)?'d'+DOF.get(c):null;} return n.kind==='row'?'member':'class';};
 const noteLayers=()=>{const m={}; NOTES.forEach(nt=>{if(nt.seen) return; const ids=idsOf(nt.id); const l=ids.length?layerOf(ids[0]):null; if(l) m[l]=(m[l]||0)+1;}); return m;};
@@ -618,6 +625,11 @@ function openOne(id,open){if(!DM()) return; let r=id; while(r&&!isRegion(N[r])) 
 let BADS=new Set(); const REG=new Map();
 function regStat(id){let g=REG.get(id); if(!g){const us=[]; const walk=x=>(KIDS[x]||[]).forEach(k=>{if(N[k].kind==='unit') us.push(k); else if(N[k].kind!=='row') walk(k);}); walk(id);
   const by={}; us.forEach(u=>{const st=N[u].st||'class'; by[st]=(by[st]||0)+1;}); g={us,by,cov:us.length?us.filter(hasReq).length/us.length:0}; REG.set(id,g);} return g;}
+// ---- a label, fitted (tests/integration/viewer runs this part as it is: keep it free of the page) ----
+// a label cut to fit `room` at the context's font: the longest prefix (one at least) whose width with '…' fits, as
+// trimming a character at a time finds it; the width grows with the prefix, so halving finds the same one (DS-1281)
+function fitted(t,room){let lo=1, hi=t.length; while(lo<hi){const m=(lo+hi+1)>>1; if(ctx.measureText(t.slice(0,m)+'…').width>room) hi=m-1; else lo=m;} return t.slice(0,lo)+'…';}
+// ---- a label, fitted: end ----
 const LWC=new Map(); function lw(t,wt){const k=wt+'|'+t; let v=LWC.get(k); if(v==null){ctx.font=`${wt} 100px ${K.mono}`; v=ctx.measureText(t).width/100; LWC.set(k,v);} return v;}
 const fitPx=(t,wt,room)=>room/Math.max(1e-3,lw(t,wt));
 // semantic zoom: one level is named at a time, and its text grows with its box
@@ -631,7 +643,7 @@ const mapNamed=id=>DM()?(isRegion(N[id])&&!INSIDE.has(id)&&!onlyChild(id)&&scr(N
 // far off, a region is named the way a map names a frame: a small tab on its corner, the same size at every zoom
 const TABPX=11; let TABS=[];
 function mapLabel(n,b){const pkg=n.kind==='package', t=(DM()?chainName(n.id):n.label).toUpperCase(); ctx.save(); ctx.font=`600 ${TABPX}px ${K.mono}`; if('letterSpacing' in ctx) ctx.letterSpacing='1px';
-  let s2=t, w=ctx.measureText(s2).width; const room=b.w-16; if(w>room){while(s2.length>1&&ctx.measureText(s2+'…').width>room) s2=s2.slice(0,-1); s2+='…'; w=ctx.measureText(s2).width;}
+  let s2=t, w=ctx.measureText(s2).width; const room=b.w-16; if(w>room){s2=fitted(s2,room); w=ctx.measureText(s2).width;}
   let x=Math.max(b.x,0)+1; const y=Math.max(b.y,0)+1, h=TABPX+9; for(const t of TABS){if(y<t.y+t.h&&t.y<y+h&&x<t.x+t.w&&t.x<x+w+14) x=t.x+t.w+2;} TABS.push({x,y,w:w+14,h}); ctx.fillStyle=pkg?K.pkg:K.mod; ctx.fillRect(x,y,w+14,h);
   ctx.strokeStyle=K.line; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x+w+14.5,y); ctx.lineTo(x+w+14.5,y+h+.5); ctx.lineTo(x,y+h+.5); ctx.stroke();
   ctx.fillStyle=K.fg; ctx.globalAlpha=.78; ctx.textBaseline='middle'; ctx.fillText(s2,x+7,y+h/2+.5); ctx.restore();}
@@ -781,7 +793,7 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
     const dr=Math.max(2.5,Math.min(5.5,4.5*cam.s)); if(b.w>16&&b.h>12){rr(b.x+b.w-2*dr-4,b.y+4,2*dr,2*dr,dr*.35); ctx.fillStyle=hasReq(id)?K.ok:K.warn; ctx.fill();}
     if(!rowsOn){if(b.w>24){const map=inMap(id), px=map?10:Math.min(b.h*.42,fitPx(n.label,'700',b.w-14),28);
         if(map?(b.w>=44&&b.h>=16):px>=7){ctx.save(); ctx.font=`${n.st==='abstract'?'italic ':''}${map?600:700} ${px}px ${K.mono}`; let t=n.label; const room=b.w-12;
-          if(ctx.measureText(t).width>room){while(t.length>1&&ctx.measureText(t+'…').width>room) t=t.slice(0,-1); t+='…';}
+          if(ctx.measureText(t).width>room) t=fitted(t,room);
           ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=map?K.muted:K.fg; ctx.fillText(t,b.x+b.w/2,b.y+b.h/2+Math.min(sw,b.h/4)/2+1); ctx.restore();}}
       ctx.globalAlpha=1; return;}
     ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
@@ -807,7 +819,7 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
     const sw=Math.max(2,Math.min(5,b.w*.04)); ctx.fillStyle=col; ctx.fillRect(b.x,b.y,sw,b.h);
     const ops=(KIDS[id]||[]).filter(r=>!N[r].hidden), rh=ops.length?N[ops[0]].h*cam.s:0, rowsOn=rh>=12&&b.w>=60;
     const hh=rowsOn?(scr(N[ops[0]]).y-b.y):Math.min(b.h,Math.max(14,b.h)), px=Math.max(7,Math.min(rowsOn?hh*.5:Math.min(b.h*.38,12),fitPx(n.label,'700',b.w-sw-10)));
-    if(px>=7&&b.w>=24){let t=n.label; ctx.font=`italic 700 ${px}px ${K.mono}`; const room=b.w-sw-10; if(ctx.measureText(t).width>room){while(t.length>1&&ctx.measureText(t+'…').width>room) t=t.slice(0,-1); t+='…';}
+    if(px>=7&&b.w>=24){let t=n.label; ctx.font=`italic 700 ${px}px ${K.mono}`; const room=b.w-sw-10; if(ctx.measureText(t).width>room) t=fitted(t,room);
       ctx.fillStyle=K.fg; ctx.textBaseline='middle'; const ty=rowsOn?b.y+hh/2:b.y+Math.min(b.h/2,px*1.1+4); ctx.fillText(t,b.x+sw+6,ty);
       if(!rowsOn&&ops.length&&b.h>=px*2.6+8){ctx.font=`600 ${px*.75}px ${K.mono}`; ctx.fillStyle=K.muted; ctx.fillText(`${ops.length} ${ops.length===1?'op':'ops'}`,b.x+sw+6,ty+px*1.2);} ctx.textBaseline='alphabetic';}
     if(rowsOn){ctx.strokeStyle=col; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(b.x+sw,b.y+hh); ctx.lineTo(b.x+b.w,b.y+hh); ctx.stroke();
