@@ -156,7 +156,14 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     for (const std::string& n : r.covers) out_sink.integer(node(n));  // the nodes it speaks of (DS-271)
     out_sink.endList().endList();
   }
-  out_sink.endList().field("titles").beginRecord();
+  out_sink.endList();
+  if (doc.specs.size() > 1) {  // several workspaces read together: each one's root, as read (DS-952); one is none
+    out_sink.field("specs").beginList();
+    for (const std::string& s : doc.specs)
+      if (node(s) >= 0) out_sink.integer(node(s));
+    out_sink.endList();
+  }
+  out_sink.field("titles").beginRecord();
   for (const auto& t : doc.titles) out_sink.field(t.first).value(t.second);  // a std::map: in byte order
   out_sink.endRecord().field("tours").beginList();
   for (const auto& t : doc.tours) out_sink.beginList().integer(t.behaviour).value(t.group).endList();

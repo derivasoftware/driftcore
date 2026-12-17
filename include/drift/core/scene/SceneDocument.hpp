@@ -37,6 +37,7 @@ struct SceneDocument {
   std::vector<Verification> verifications;
   std::vector<RuleView> rules;         ///< every rule and definition, with what breaks each
   std::vector<WalkView> walkthroughs;  ///< every walkthrough, its steps in order (DS-471)
+  std::vector<std::string> specs;      ///< the root node of each workspace read together (DS-947), as read; written from two (DS-952)
 };
 
 }  // namespace scene

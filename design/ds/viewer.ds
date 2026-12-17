@@ -440,6 +440,128 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01720-1 {
+    tags: viewer, scene
+    status: draft
+    @refines REQ-01315-1
+    title: The viewer shall show several workspaces read together from the perspective the reader picks above the levels, each workspace apart or the code by its source, and keep the pick for the next page
+    text:
+      With two workspaces or more read together (DS-947), a switch above the levels offers workspaces, source and
+      deploy. workspaces lays each workspace's root apart, with room between them of 8% of the map's longer side and
+      at least 240. source is the one shown until the reader picks another. deploy is offered and disabled. The pick
+      is kept in the browser and a new pick reads the page again under it. A single workspace is shown as it is laid
+      out, with no switch.
+    rationale:
+      Owner, 2026-12-16 (DS-952, the design chat): the high level of several repositories read together is read by
+      workspace or by the code they make; deployment is a perspective for later.
+    verification VER-01720-1 {
+      status: draft
+      @requirement REQ-01720-1
+      title: Integration tests confirm the perspective is source until another is picked, the pick is kept, deploy is not taken, a single workspace is shown laid out, and workspaces lie apart
+      method: test
+      tests:
+        tests/integration/viewer/perspectives.test.ts::source is shown until the reader picks another, and the pick is kept
+        tests/integration/viewer/perspectives.test.ts::a single workspace is shown as it is laid out
+        tests/integration/viewer/perspectives.test.ts::one workspace with two boxes at the top is one workspace: nothing spreads or merges
+        tests/integration/viewer/perspectives.test.ts::in workspaces each root lies apart by 8% of the longer side, at least 240
+    }
+  }
+
+  requirement REQ-01724-1 {
+    tags: viewer, scene
+    status: draft
+    @refines REQ-01315-1
+    title: The core shall write in the scene the root of each workspace read together, from two workspaces, so the viewer tells a workspace from a box at the top of one
+    text:
+      A scene of two workspaces or more read together (DS-947) names each one's root node, in the order they were
+      read. A scene of one workspace names none, however many boxes it has at the top.
+    rationale:
+      w2:pC's review of DS-952, 2026-12-16: the viewer took every box at the top as a workspace, so one workspace
+      with two packages at the top was laid out as two.
+    verification VER-01724-1 {
+      status: draft
+      @requirement REQ-01724-1
+      title: An integration test confirms two workspaces are written as their roots in the order read, one workspace with two boxes at the top as none, and the page carries what the scene says
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheWorkspacesReadTogetherAreTheirRootsAndOneIsNone
+    }
+  }
+
+  requirement REQ-01721-1 {
+    tags: viewer, scene
+    status: draft
+    @refines REQ-01315-1
+    title: The viewer's source perspective shall draw a namespace the workspaces share as one box holding each workspace's part, outlined and named, under a box per language the scene gives
+    text:
+      A namespace at the top of two workspaces or more (drift holds core from driftcore and ds from driftspec) is one
+      box, marked NS, and each workspace's part keeps together inside it, outlined in dashes with the workspace's
+      name while the box is open. A namespace of one workspace keeps its place as a box of its own. The workspaces'
+      roots give way to these boxes, and a relation that touched a box merged into another touches the box that holds
+      it. When the scene gives the boxes' languages, a box per language, marked LANG, holds the namespaces written in
+      it, above them. A box too small to say anything is drawn bigger, its inside with it, towards 70% of the biggest,
+      and a box with nothing drawn inside has a card's shape.
+    rationale:
+      Owner, 2026-12-16 (DS-952, the design chat): read together, driftspec and driftcore are one code base whose
+      namespaces they share; the reader sees the code first and which repository writes each part.
+    verification VER-01721-1 {
+      status: draft
+      @requirement REQ-01721-1
+      title: Integration tests confirm a shared namespace is one box with each workspace's part, a namespace of one workspace stays its own, relations follow the merged boxes, languages are boxes above when given and none when not, and small boxes grow
+      method: test
+      tests:
+        tests/integration/viewer/perspectives.test.ts::a namespace two workspaces share is one box holding the part of each, named after its workspace
+        tests/integration/viewer/perspectives.test.ts::a namespace of one workspace stays a box of its own and the roots give way
+        tests/integration/viewer/perspectives.test.ts::a relation to a box merged into another touches the box that holds it
+        tests/integration/viewer/perspectives.test.ts::with languages given, a box per language holds its namespaces above them
+        tests/integration/viewer/perspectives.test.ts::with no language given, the namespaces are the top
+        tests/integration/viewer/perspectives.test.ts::a box too small to say anything grows with its inside, one with nothing inside gets the shape of a card
+    }
+  }
+
+  requirement REQ-01722-1 {
+    tags: viewer
+    status: draft
+    @refines REQ-01315-1
+    title: A closed card on the viewer's map shall show first the doors that something outside it asks for, so a wire to it ends at its door
+    text:
+      A card shows as many of the interfaces it provides as it has room for. Those that a relation from outside the
+      card uses, consumes or calls come first, in the order they are written, then the rest in that order.
+    rationale:
+      Owner, 2026-12-16 (DS-952, the design chat): a wire whose door did not fit ended at the card's corner.
+    verification VER-01722-1 {
+      status: draft
+      @requirement REQ-01722-1
+      title: Integration tests confirm a card's asked-for doors come first, each group in the written order
+      method: test
+      tests:
+        tests/integration/viewer/perspectives.test.ts::the doors asked for from outside come first, each group in the written order
+    }
+  }
+
+  requirement REQ-01723-1 {
+    tags: viewer
+    status: draft
+    @refines REQ-01315-1
+    title: A wire on the viewer's map shall go from a required door to the door it reaches around the closed cards in its way
+    text:
+      A wire runs straight out, down or up, and in, when no closed card lies on that way. Otherwise it also tries
+      going over the top or under the bottom of the cards in the way, its last leg in the gap before the card it
+      reaches, and takes the way that crosses the fewest cards, the shortest among equals.
+    rationale:
+      Owner, 2026-12-16 (DS-952, the design chat): wires drawn over the cards hid what the cards say.
+    verification VER-01723-1 {
+      status: draft
+      @requirement REQ-01723-1
+      title: Integration tests confirm a wire stays straight on a free way, goes round a card in its way, and takes the way crossing fewest
+      method: test
+      tests:
+        tests/integration/viewer/perspectives.test.ts::a wire with a free way runs straight
+        tests/integration/viewer/perspectives.test.ts::a wire goes over or under the card in its way, its last leg before the card it reaches
+        tests/integration/viewer/perspectives.test.ts::of the ways it tries, a wire takes the one crossing fewest cards, the shortest among equals
+    }
+  }
+
   module scene {
     dataclass Node {
       @requirement REQ-01315-1
@@ -572,6 +694,7 @@ package driftcore@drift {
 
     dataclass SceneDocument {
       @requirement REQ-01315-1
+      @requirement REQ-01724-1   // the workspaces read together (DS-952)
       + categories: std::vector<std::pair<std::string, std::string>> // each kind's category, for the viewer to group by (DS-427)
       + nodes: std::vector<Node>
       + world: driftcore@drift@core::layout::Box
@@ -585,6 +708,7 @@ package driftcore@drift {
       + verifications: std::vector<Verification>
       + rules: std::vector<RuleView>                         // every rule and definition, with what breaks each
       + walkthroughs: std::vector<WalkView>                  // every walkthrough, its steps in order (DS-471)
+      + specs: std::vector<std::string>                      // the root node of each workspace read together (DS-947), as read (DS-952, REQ-01724-1)
     }
 
     // how a tool spells a behaviour's identity: the one thing of the tool the scene asks
@@ -612,6 +736,7 @@ package driftcore@drift {
     // the scene, for the viewer: every record an array whose columns "fields" names
     class SceneDescription : driftcore@drift@core::format::ADescription {
       @requirement REQ-01315-1
+      @requirement REQ-01724-1   // writes them by their roots (DS-952)
       + SceneDescription(document: driftcore@drift@core::scene::SceneDocument, identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       - say(out_sink: driftcore@drift@core::emit::ISink) -> void
@@ -661,6 +786,10 @@ package driftcore@drift {
       @requirement REQ-01538-1   // the viewer's own code, tested by viewer-js (DS-1097)
       @requirement REQ-01700-1   // the command palette, tested by viewer-js (DS-1162)
       @requirement REQ-01701-1   // a walkthrough in the diagram view, tested by viewer-js (DS-1162)
+      @requirement REQ-01720-1   // the high level's perspectives, tested by viewer-js (DS-952)
+      @requirement REQ-01721-1   // the source perspective, tested by viewer-js (DS-952)
+      @requirement REQ-01722-1   // a card's asked-for doors first, tested by viewer-js (DS-952)
+      @requirement REQ-01723-1   // wires round the cards, tested by viewer-js (DS-952)
       @requirement REQ-01318-1
       + static page() -> std::string
       + static walk() -> std::string
