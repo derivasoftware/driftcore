@@ -121,7 +121,7 @@ package driftcore@drift {
     // DS-1249 made route() itself cheaper (arrays and a heap) and pins that its lines did not move
     verification VER-01618-1 {
       status: draft
-      title: Integration tests confirm the viewer routes a pair it draws before it is routed outside the frame, a slice of milliseconds at a time, with route() as it is, and drops a pair no longer drawn or moved, and that route() draws each pair on the line it drew before DS-1249, whatever it routed before
+      title: Integration tests confirm the viewer routes a pair it draws before it is routed outside the frame, a slice of milliseconds at a time, with route() as it is, and drops a pair no longer drawn or moved, and that route() draws each pair on the line it drew before DS-1249, whatever it routed before; in a Worker when the page can start one (DS-1216), the same lines, an answer for a forgotten cache dropped, and the page's own slices when the Worker fails
       method: test
       tests:
         tests/integration/viewer/routes.test.ts::a pair not routed yet is not routed in the frame: it answers nothing, so the map draws an elbow, and waits
@@ -131,6 +131,11 @@ package driftcore@drift {
         tests/integration/viewer/routing.test.ts::every pair is drawn on the line route() drew before its search was kept in arrays and a heap
         tests/integration/viewer/routing.test.ts::a route does not depend on the routes before it: routed in the reverse order, each pair is drawn the same
         tests/integration/viewer/routing.test.ts::a route alone, in a viewer that routed nothing before, is drawn the same as in a busy one
+        tests/integration/viewer/routeworker.test.ts::with a Worker the drain routes nothing on the page: each pair goes to the Worker once, and an answer draws again
+        tests/integration/viewer/routeworker.test.ts::the lines the Worker draws are the ones route() draws on the page
+        tests/integration/viewer/routeworker.test.ts::an answer for a cache the page has since forgotten is dropped, and the pair asked again is answered anew
+        tests/integration/viewer/routeworker.test.ts::a Worker that fails hands its pairs back, and the page routes them a slice at a time as it does without one
+        tests/integration/viewer/routeworker.test.ts::without a Worker the page routes the pairs itself, the same lines
     }
   }
 
