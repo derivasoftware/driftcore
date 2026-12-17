@@ -8,7 +8,9 @@
 #include <map>
 #include <set>
 #include <string>
+#include <string_view>
 #include <tuple>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -105,6 +107,15 @@ class Evaluator {
   /// The bindings of a never rule's ranges and where for which its claim has an answer (DS-707), the ranges, the where
   /// and the claim solved as one body.
   std::vector<std::vector<const std::string*>> breakers(const std::string& id, const Formula& formula, const Variables& variables);
+  /// Which ranges a rule's or a table's where binds, so that solving the where binds them instead of walking them (DS-1273):
+  /// a range whose variable a relation or call literal of the where, not negated, binds. Whether that is cheaper: two such
+  /// range or more, and the fewest facts one of those literals answers from fewer than the bindings walking them makes.
+  bool whereDrives(const std::string& id, const Formula& formula, const std::vector<Literal>& where, std::vector<bool>& driven) const;
+  /// The bindings walking the ranges and solving `where` makes, found from the where's side (DS-1273): the ranges not
+  /// `driven` walked as before, the where solved once per binding of them, each answer kept when every driven range's
+  /// variable is one its range walks (its kinds, in its scope). The same bindings as walking every range, each once.
+  std::vector<std::vector<const std::string*>> fromWhere(const std::string& id, const Formula& formula, const std::vector<Literal>& where,
+                                                         const Variables& variables, const std::vector<bool>& driven);
   /// A table (DS-268): a row per binding of its ranges that passes its where, a cell per column.
   void tabulate(const std::string& id, const Formula& formula);
   /// What a range of a table can bind when its where asks `x.f = "text"` of the range's variable (DS-940), from an
@@ -329,6 +340,90 @@ bool Evaluator<F, Code, Row>::claimDrives(const std::string& id, const Formula& 
 }
 
 template <class F, class Code, class Row>
+bool Evaluator<F, Code, Row>::whereDrives(const std::string& id, const Formula& formula, const std::vector<Literal>& where,
+                                          std::vector<bool>& driven) const {
+  driven.assign(formula.ranges.size(), false);
+  std::set<std::string> bound;  // the variables a positive relation or call literal binds
+  double fewest = -1;
+  for (const auto& l : where) {
+    if (l.negated || (l.form != LiteralForm::Relation && l.form != LiteralForm::Call)) continue;
+    for (const auto& t : l.terms)
+      if (t.kind == TermKind::Variable && t.field.empty()) bound.insert(t.text);
+    double n = 0;
+    if (l.form == LiteralForm::Relation) {
+      n = static_cast<double>(facts_.pairs(facts_.relationIndex(l.name)));
+    } else {
+      const std::string* definition = facts_.constantOf(id, "call:" + l.name);
+      const auto* ext = facts_.derived(definition ? *definition : std::string());
+      n = ext ? static_cast<double>(ext->size()) : 0;
+    }
+    if (fewest < 0 || n < fewest) fewest = n;
+  }
+  std::size_t count = 0;
+  double walked = 1;  // what walking the driven ranges binds: the product of what each walks
+  for (std::size_t i = 0; i < formula.ranges.size(); ++i) {
+    const Range& r = formula.ranges[i];
+    if (!bound.count(r.variable)) continue;
+    driven[i] = true;
+    ++count;
+    std::string scope;
+    if (!r.scope.empty()) facts_.constant(id, r.scope, scope);
+    double size = 0;
+    for (const std::string& kind : r.kinds)
+      size += static_cast<double>(!scope.empty() ? facts_.ofKindIn(kind, scope).size() : facts_.ofKind(kind).size());
+    walked *= size;
+  }
+  return count >= 1 && fewest >= 0 && fewest < walked;
+}
+
+template <class F, class Code, class Row>
+std::vector<std::vector<const std::string*>> Evaluator<F, Code, Row>::fromWhere(const std::string& id, const Formula& formula,
+                                                                                const std::vector<Literal>& where,
+                                                                                const Variables& variables,
+                                                                                const std::vector<bool>& driven) {
+  // what each driven range walks, its kinds in its scope as walking it reads them, to test each answer against
+  std::vector<std::pair<int, std::unordered_set<std::string_view>>> walks;
+  for (std::size_t i = 0; i < formula.ranges.size(); ++i) {
+    if (!driven[i]) continue;
+    const Range& r = formula.ranges[i];
+    std::string scope;
+    if (!r.scope.empty()) facts_.constant(id, r.scope, scope);
+    std::unordered_set<std::string_view> inside;
+    facts_.eachRanged(r, scope, [&](const std::string* entity) { inside.insert(*entity); });
+    walks.push_back({variables.slotOf(r.variable), std::move(inside)});
+  }
+  std::vector<Bindings> out;
+  std::set<std::vector<std::string>> seen;  // each binding once: walking finds each once too
+  std::function<void(std::size_t, const Bindings&)> range = [&](std::size_t i, const Bindings& b) {
+    if (i == formula.ranges.size()) {
+      for (auto& answer : solver_.solve(id, where, variables, b, false, true)) {
+        bool fits = true;
+        for (const auto& w : walks) fits = fits && answer[w.first] && w.second.count(*answer[w.first]);
+        if (!fits) continue;
+        std::vector<std::string> key;
+        key.reserve(answer.size());
+        for (const std::string* a : answer) key.push_back(a ? *a : std::string("\x01"));
+        if (seen.insert(std::move(key)).second) out.push_back(std::move(answer));
+      }
+      return;
+    }
+    if (driven[i]) return range(i + 1, b);  // bound by the where's answer
+    const Range& r = formula.ranges[i];
+    std::string scope;
+    if (!r.scope.empty()) facts_.constant(id, r.scope, scope);
+    const int slot = variables.slotOf(r.variable);
+    facts_.eachRanged(r, scope, [&](const std::string* entity) {
+      if (b[slot] && *b[slot] != *entity) return;
+      Bindings next = b;
+      next[slot] = entity;
+      range(i + 1, next);
+    });
+  };
+  range(0, Bindings(variables.size(), nullptr));
+  return out;
+}
+
+template <class F, class Code, class Row>
 std::vector<std::vector<const std::string*>> Evaluator<F, Code, Row>::breakers(const std::string& id, const Formula& formula,
                                           const Variables& variables) {
   // the body: each range as the kind it ranges over, the where, the claim; a range's scope is tested on each answer
@@ -467,7 +562,12 @@ void Evaluator<F, Code, Row>::tabulate(const std::string& id, const Formula& for
       facts_.eachRanged(r, scope, bind);
     }
   };
-  range(0, Bindings(variables.size(), nullptr));
+  std::vector<bool> driven;  // the where's side when it binds ranges from fewer facts than walking them makes (DS-1273)
+  if (whereDrives(id, formula, formula.filter, driven)) {
+    for (auto& w : fromWhere(id, formula, formula.filter, variables, driven)) subjects.insert(std::move(w));
+  } else {
+    range(0, Bindings(variables.size(), nullptr));
+  }
   // a column that reads x.id where ...: a row for each x it finds, and the row kept when it finds none (REQ-00754-1)
   std::set<int> joined;  // the variables those columns say
   // a column that asks of an x its row did not find has nothing to say
@@ -650,7 +750,12 @@ void Evaluator<F, Code, Row>::evaluateRule(const std::string& id, const Formula&
     };
     facts_.eachRanged(r, scope, bind);
   };
-  if (!fromClaim) range(0, Bindings(variables.size(), nullptr));
+  // else, when the where binds ranges from fewer facts than walking them makes: from the where's side (DS-1273)
+  std::vector<bool> driven;
+  const bool fromTheWhere = !fromClaim && whereDrives(id, formula, formula.where, driven);
+  if (fromTheWhere)
+    for (auto& b : fromWhere(id, formula, formula.where, variables, driven)) tryClaim(std::move(b));
+  if (!fromClaim && !fromTheWhere) range(0, Bindings(variables.size(), nullptr));
   // a warning rule marks what is pending: its breaches are told and leave the check passing (DS-1146)
   const RuleCode code =
       facts_.fieldOf(id, domain_.severityField()) == domain_.warningValue() ? RuleCode::BrokenWarning : RuleCode::Broken;

@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cstddef>
 #include <map>
 #include <memory>
 #include <stdexcept>
@@ -72,6 +74,7 @@ class TestEvaluator : public ::testing::Test {
   const r::Checks<f::CodeId> checks = t::shopChecks(catalogue);
   std::map<std::string, r::Formula> formulas;
   std::unique_ptr<r::Facts> facts;
+  std::size_t steps = 0;  ///< the steps the last run's search took
 
   void SetUp() override {
     words.contains = "contains";
@@ -140,7 +143,9 @@ class TestEvaluator : public ::testing::Test {
     callbacks.holds = [this](const std::string& rule) { return output.holds(rule); };
     facts->callbacks(std::move(callbacks));
     r::Evaluator<r::Facts, f::CodeId> evaluator(shop, names, places, *facts, formulas, checks, output, "calls", everyBreach);
-    return evaluator.run();
+    auto found = evaluator.run();
+    steps = evaluator.steps();
+    return found;
   }
   std::vector<std::string> codes(const std::vector<f::Finding>& found) const {
     std::vector<std::string> out;
@@ -254,6 +259,41 @@ TEST_F(TestEvaluator, TheFactsAreReadOnlyOnceTheEvaluatorHasIndexedThem) {
   ASSERT_NO_THROW(found = evaluator.run());
   ASSERT_EQ(output.restated.size(), 1u);  // the word read as the shop, as over the core's own facts
   EXPECT_EQ(output.breaches.size(), 11u);
+}
+
+/// A rule whose where binds two of its ranges from fewer facts than walking them makes is decided from the where's side
+/// (DS-1273): the same breaches walking the ranges finds, each once, a range the where does not bind still walked, in
+/// fewer steps than walking the ranges binds.
+TEST_F(TestEvaluator, ARuleWhoseWhereBindsItsRangesIsDecidedFromItsWhereWithTheBreachesWalkingFinds) {
+  r::Formula& held = formula("held-in-euro", r::FormulaOf::Rule);
+  held.ranges.push_back({{"shop:aisle"}, "a", "", {}});
+  held.ranges.push_back({{"shop:basket"}, "b", "", {}});  // not in the where: walked
+  held.ranges.push_back({{"shop:item"}, "i", "", {}});
+  held.where.push_back(lit(r::LiteralForm::Relation, "holds", {var("a"), var("i")}));
+  held.claims.push_back({currencyIs("i", "EUR")});
+  run(true);
+  std::vector<Pairs> broken;
+  for (const auto& b : output.breaches) broken.push_back(b.second.bindings);
+  std::sort(broken.begin(), broken.end());
+  // the aisles hold the loaf (USD) and the milk (EUR): the loaf breaks it, with each basket
+  EXPECT_EQ(broken, (std::vector<Pairs>{{{"a", "shop"}, {"b", "shop::Bag"}, {"i", "shop::loaf"}},
+                                        {{"a", "shop"}, {"b", "shop::Cart"}, {"i", "shop::loaf"}}}));
+  EXPECT_LT(steps, 2u * 2u * 12u);  // walking the three ranges binds 48, a step each at least: 178 steps before DS-1273, 28 now
+}
+
+/// A table's filter that binds its ranges from fewer facts is solved from its side too (DS-1273): the rows walking finds.
+TEST_F(TestEvaluator, ATableWhoseFilterBindsItsRangesHasTheRowsWalkingFinds) {
+  r::Formula& stock = formula("stock", r::FormulaOf::Table);
+  stock.ranges.push_back({{"shop:aisle"}, "a", "", {}});
+  stock.ranges.push_back({{"shop:item"}, "i", "", {}});
+  stock.filter.push_back(lit(r::LiteralForm::Relation, "holds", {var("a"), var("i")}));
+  stock.columns.push_back({"aisle", r::ColumnForm::Field, "a", "name", "", {}, {}});
+  stock.columns.push_back({"item", r::ColumnForm::Field, "i", "name", "", {}, {}});
+  run();
+  ASSERT_EQ(output.tables.size(), 1u);
+  std::vector<std::vector<std::string>> rows = output.tables[0].second.rows;
+  std::sort(rows.begin(), rows.end());
+  EXPECT_EQ(rows, (std::vector<std::vector<std::string>>{{"dairy", "milk"}, {"shop", "loaf"}}));
 }
 
 /// A table: a row per binding of its ranges that passes its where, a cell per column; a field, what the entity is,
