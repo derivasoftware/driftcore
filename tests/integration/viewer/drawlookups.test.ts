@@ -69,8 +69,8 @@ describe('a label too long for its room', () => {
     for (const label of labels) for (let room = -5; room <= measure(label) + 20; room += 0.5)
       if (measure(label) > room) assert.equal(fitted(label, room), trimmed(measure, label, room), `${label} in ${room}`);
   };
-  test('cuts at the same place the trim a character at a time does, at every room (monospace)', () => sameCut(mono));
-  test('cuts at the same place the trim a character at a time does, at every room (proportional)', () => sameCut(proportional));
+  test('cuts at the same place the trim a character at a time does, at every room, in a monospace font', () => sameCut(mono));
+  test('cuts at the same place the trim a character at a time does, at every room, in a proportional font', () => sameCut(proportional));
 
   test('measures a long label a handful of times, not once per character', () => {
     const { fitted, calls } = fittedWith(mono);

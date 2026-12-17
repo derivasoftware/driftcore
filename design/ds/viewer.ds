@@ -141,8 +141,8 @@ package driftcore@drift {
         tests/integration/viewer/routeworker.test.ts::without a Worker the page routes the pairs itself, the same lines
         tests/integration/viewer/drawlookups.test.ts::a node's box is the one the walk up the tree finds, asked once or many times
         tests/integration/viewer/drawlookups.test.ts::a closed block follows the closed blocks: a new set of them answers anew
-        tests/integration/viewer/drawlookups.test.ts::cuts at the same place the trim a character at a time does, at every room (monospace)
-        tests/integration/viewer/drawlookups.test.ts::cuts at the same place the trim a character at a time does, at every room (proportional)
+        tests/integration/viewer/drawlookups.test.ts::cuts at the same place the trim a character at a time does, at every room, in a monospace font
+        tests/integration/viewer/drawlookups.test.ts::cuts at the same place the trim a character at a time does, at every room, in a proportional font
         tests/integration/viewer/drawlookups.test.ts::measures a long label a handful of times, not once per character
     }
   }
