@@ -119,9 +119,11 @@ package driftcore@drift {
     // the kinds the reader turns on drawn without holding the page (DS-496): with every kind on, routing each new pair
     // inside the frame held the first zoom-in on DriftSpec's design 1.6 to 1.9 s (4.2 s on the card's own workspace);
     // DS-1249 made route() itself cheaper (arrays and a heap) and pins that its lines did not move
+    // DS-1216 moved routing into a Worker; DS-1281 finds once what each frame looked up (a node's box, its closed
+    // block) and cuts a long label by halving, the same pixels
     verification VER-01618-1 {
       status: draft
-      title: Integration tests confirm the viewer routes a pair it draws before it is routed outside the frame, a slice of milliseconds at a time, with route() as it is, and drops a pair no longer drawn or moved, and that route() draws each pair on the line it drew before DS-1249, whatever it routed before; in a Worker when the page can start one (DS-1216), the same lines, an answer for a forgotten cache dropped, and the page's own slices when the Worker fails
+      title: Integration tests confirm the viewer routes a pair it draws before it is routed outside the frame, a slice of milliseconds at a time, with route() as it is, and drops a pair no longer drawn or moved, and that route() draws each pair on the line it drew before DS-1249, whatever it routed before; in a Worker when the page can start one (DS-1216), the same lines, an answer for a forgotten cache dropped, and the page's own slices when the Worker fails; and that a frame finds a node's box and closed block as the walk up the tree does, anew when the closed blocks change, and cuts a long label where trimming a character at a time does (DS-1281)
       method: test
       tests:
         tests/integration/viewer/routes.test.ts::a pair not routed yet is not routed in the frame: it answers nothing, so the map draws an elbow, and waits
@@ -137,6 +139,11 @@ package driftcore@drift {
         tests/integration/viewer/routeworker.test.ts::a Worker that fails hands its pairs back, and the page routes them a slice at a time as it does without one
         tests/integration/viewer/routeworker.test.ts::asking the Worker is sliced too: a drain asks for a few milliseconds and leaves the rest to the next
         tests/integration/viewer/routeworker.test.ts::without a Worker the page routes the pairs itself, the same lines
+        tests/integration/viewer/drawlookups.test.ts::a node's box is the one the walk up the tree finds, asked once or many times
+        tests/integration/viewer/drawlookups.test.ts::a closed block follows the closed blocks: a new set of them answers anew
+        tests/integration/viewer/drawlookups.test.ts::cuts at the same place the trim a character at a time does, at every room (monospace)
+        tests/integration/viewer/drawlookups.test.ts::cuts at the same place the trim a character at a time does, at every room (proportional)
+        tests/integration/viewer/drawlookups.test.ts::measures a long label a handful of times, not once per character
     }
   }
 
