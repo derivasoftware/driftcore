@@ -579,6 +579,120 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01726-1 {
+    tags: scene, layout
+    status: draft
+    @refines REQ-01315-1
+    title: The core shall place a scene whose tool gives its placement from each node's parent, reading order and measures, so the tool hands it no box
+    text:
+      A tool that gives the scene its placement (scene::PlacementProfile) gives each node its measures instead of its
+      boxes: a unit, interface, module or package the width its head asks for, a row the width its text asks for and
+      the width of its name alone, a unit the room below its last row when it is not the profile's. The profile
+      says how the tool measures and arranges: a unit's and an interface's head, row step and height, inset, room
+      below, narrowest, widest and fixed width; the room, gap, target factor and narrowest target of the top, of a
+      package, of a module and of the room kept above a nested module, and where a package's ports sit; and which of
+      the core's arranging rules it switches on. Those rules depend on sizes and identities only: units by height,
+      tallest first; a base and what inherits from it in one container as one block with the base above, those
+      blocks first; a package's interfaces on its left border; a module's own interfaces first; a package's boxes
+      after the boxes they inherit from; a nested module with room above it for its name. Which link kinds count as
+      inheritance the profile says. The children keep the order the tool gives them, which is its reading order, and
+      the core sorts them by no convention of a tool. scene::Placer places every node through the packing engine and
+      gives each node's box, whether it is shown, the world that holds what is shown and the width each container's
+      shelves took. Two nodes of one identity are two boxes, and a parent or link naming that identity names the last
+      of them, as the scene's description does. A node whose parent is missing, or whose parents come back to it,
+      sits at the top, except a row, which lives only in a unit and is not drawn there; a unit's child that is no row
+      is not drawn as one; a cycle of inheritance still places every box. The same source compiles to WebAssembly,
+      as the wasm syntax job checks; the browser places with it in DS-1349.
+    rationale:
+      DS-1334, after DS-1333's spike: the scene came with the boxes each tool placed, in two fixed variants, so a style
+      that changes a size could only be patched over them. With the core placing from measures, ds's and dd's boxes
+      came out equal (dd 281 of 281, ds within 1.3 px of rounding) and a size rule leaves no gaps. The spike's
+      frictions 1, 6 and 7: the head's width is the tool's measure (it cannot be rebuilt from the scene), a container
+      gives it too, and a tool's reading order is the tool's, given as the children's order. Friction 4 (dd writes rows
+      of one identity twice) is met by placing by node, not by identity. The boxes stay in the scene, optional, until
+      ds and dd give measures (step 5 of the spike's proposal); the browser's placer is DS-1349's.
+    verification VER-01726-1 {
+      status: draft
+      @requirement REQ-01726-1
+      title: Integration tests confirm the placer lays a measured scene's units by their measures and the profile, keeps the tool's order, sets a base above what inherits from it and a package's boxes after what they inherit from, puts a package's interfaces on its border and a module's first or last, keeps room above a nested module, places two rows of one identity apart, survives cycles and missing parents, and gives the world of what it shows
+      method: test
+      tests:
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AUnitIsAsWideAsItsHeadOrWidestRowWithinTheProfilesBounds
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AUnitIsAsTallAsItsHeadItsRowsAndTheRoomBelow
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.TheChildrenKeepTheToolsOrderWhenHeightsAreEqual
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.ABaseSitsAboveWhatInheritsFromItInOneContainer
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.APackagesInterfacesSitOnItsLeftBorder
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.ANestedModuleKeepsRoomAboveIt
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.TwoRowsOfOneIdentityAreTwoBoxes
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.EveryBoxLandsInsideItsParentAndTheWorldHoldsThemAll
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.APackagesBoxesComeAfterTheBoxesTheyInheritFrom
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AModulesInterfacesComeFirstUnlessTheProfileSaysLast
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.ACycleOfInheritanceOrParentsStillPlacesEveryBox
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.ANodeWhoseParentIsMissingSitsAtTheTopAndARowThereIsNotDrawn
+    }
+  }
+
+  requirement REQ-01727-1 {
+    tags: scene, layout
+    status: draft
+    @refines REQ-01726-1
+    title: The scene's placer shall resize the nodes its size rules pick before it places them, so a style that changes a size leaves the scene compact
+    text:
+      A size rule (scene::SizeRule) names a selector, a property and a value; a later rule wins over an earlier one
+      on the same node. The selectors pick every node (*), the node of one identity (id X) or every node inside the
+      node of one identity (in X). hide-private yes hides a unit's private rows. layout lays a unit as rows (its
+      rows under its head), list (each row as wide as its name), table (a header row above its rows) or collapsed
+      (its head alone), and a module or package as grid (its children in shelves), list (one child under another,
+      each unit as its head alone) or collapsed (its head alone, nothing inside shown). What is hidden takes no
+      room, and the boxes around close up.
+    rationale:
+      DS-1332's presentation layer, DS-1333's spike: hiding private members and folding a unit or a module are
+      styles, not variants a tool places twice. Placed after the rules, they leave no holes (ds-units-core-styled,
+      ds-modules-core-styled), where DS-1329's patch over the tool's boxes left gaps and ragged shelves.
+    verification VER-01727-1 {
+      status: draft
+      @requirement REQ-01727-1
+      title: Integration tests confirm hide-private hides private rows and shortens their unit, each unit and container layout sizes as said, the selectors pick what they say, a later rule wins, and what is hidden takes no room
+      method: test
+      tests:
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.HidePrivateHidesPrivateRowsAndShortensTheUnit
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AUnitLaidAsAListIsAsWideAsItsLongestName
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AUnitLaidAsATableHasAHeaderRow
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.ACollapsedUnitIsItsHeadAlone
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.ACollapsedContainerShowsNothingInside
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AContainerLaidAsAListStacksItsUnitsAsHeads
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.TheSelectorsPickWhatTheySayAndALaterRuleWins
+    }
+  }
+
+  requirement REQ-01728-1 {
+    tags: scene, viewer
+    status: draft
+    @refines REQ-01726-1
+    title: The core shall write a scene whose tool gives its placement with the boxes it places, the boxes with private members hidden following the ones with every member, and a scene without one with the tool's boxes as before
+    text:
+      SceneDescription places a scene that carries a placement profile itself: each node's box with every member is
+      placed under no size rule, and its box with private members hidden under hide-private yes on every node,
+      following the first placement so that no container's shelves come out wider than the first made them, so the
+      rest of the page does not move when the reader hides private members. A node the second placement does not
+      show has no lean box. The world and the lean world are those the two placements give. A scene with no
+      placement is written with the boxes the tool gave, byte for byte as before.
+    rationale:
+      DS-1333's spike: the lean variant is the hide-private rule placed following the full one; with it the world came
+      out equal to ds's (7,826 x 3,536). Written by the core, a static page needs no box from the tool; ds and dd
+      switch over in their own tasks, and the boxes leave the scene after them (the spike's proposal, step 5).
+    verification VER-01728-1 {
+      status: draft
+      @requirement REQ-01728-1
+      title: Integration tests confirm a scene with a placement is written with the boxes the core places and lean boxes no wider, following them, a hidden row with none, and a scene without one with the tool's boxes
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithAPlacementIsWrittenWithTheBoxesTheCorePlaces
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheLeanBoxesFollowTheFullOnesAndAHiddenRowHasNone
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithoutAPlacementKeepsTheToolsBoxes
+    }
+  }
+
   module scene {
     dataclass Node {
       @requirement REQ-01315-1
@@ -593,6 +707,114 @@ package driftcore@drift {
       + lean: bool = false                                   // whether it keeps a place when private members are hidden
       + leanBox: driftcore@drift@core::layout::Box           // its place with private members hidden
       + language: std::string                                // the language its entity is written in, as the tool derives it; "" when none (DS-1264)
+      + measures: Measures                                   // what it asks of its box, read when the scene carries a placement (DS-1334)
+    }
+
+    // what a node asks of its box, measured by the tool that knows its words and its font (DS-1334)
+    dataclass Measures {
+      @requirement REQ-01726-1
+      + head: double = 0                                     // a unit, interface, module or package: the width its head asks for
+      + text: double = 0                                     // a row: the width its text asks for
+      + name: double = 0                                     // a row: the width its name alone asks for, in a unit laid out as a list
+      + pad: double = -1                                     // a unit: the room below its last row; below 0, the profile's
+    }
+
+    // how a tool sizes a box that holds rows: a unit or an interface
+    dataclass LeafMeasures {
+      @requirement REQ-01726-1
+      + head: double = 22
+      + step: double = 11
+      + rowH: double = 11
+      + inset: double = 0
+      + pad: double = 6
+      + minW: double = 150
+      + maxW: double = 430
+      + minH: double = 0
+      + fixedW: double = 0
+    }
+
+    // how a tool sizes a box that holds boxes: the room around its shelves, between them, and its ports
+    dataclass ContainerMeasures {
+      @requirement REQ-01726-1
+      + left: double = 0
+      + top: double = 0
+      + right: double = 0
+      + bottom: double = 0
+      + gap: double = 0
+      + factor: double = 1.6
+      + atLeast: double = 0
+      + portLeft: double = 0
+      + portTop: double = 0
+      + portGap: double = 0
+    }
+
+    // how a tool measures and arranges its scene, and which of the core's arranging rules it switches on (DS-1334)
+    dataclass PlacementProfile {
+      @requirement REQ-01726-1
+      + unit: LeafMeasures
+      + iface: LeafMeasures
+      + root: ContainerMeasures
+      + package: ContainerMeasures
+      + module: ContainerMeasures
+      + room: ContainerMeasures                              // kept above a nested module, for its name
+      + treeDrop: double = 44
+      + treeGap: double = 22
+      + inherits: std::vector<std::string>                   // the link kinds that count as inheritance; by default inherits
+      + sortByHeight: bool = true
+      + trees: bool = true
+      + treesFirst: bool = true
+      + ports: bool = true
+      + ifacesFirst: bool = true
+      + inheritOrder: bool = true
+      + roomForModules: bool = false
+    }
+
+    // a style rule that changes a size, applied before the scene is placed: *, id X or in X; hide-private or layout
+    dataclass SizeRule {
+      @requirement REQ-01727-1
+      + selector: std::string
+      + property: std::string
+      + value: std::string
+    }
+
+    // a scene placed: each node's box by its index, whether it is shown, the world and each container's shelf width
+    dataclass PlacedScene {
+      @requirement REQ-01726-1
+      + boxes: std::vector<driftcore@drift@core::layout::Box>
+      + shown: std::vector<bool>
+      + world: driftcore@drift@core::layout::Box
+      + widths: std::map<std::string, double>
+    }
+
+    // places a scene from its tree, the tool's order and the measures, after the size rules, through the packing engine
+    class Placer {
+      @requirement REQ-01726-1
+      @requirement REQ-01727-1
+      + Placer(document: SceneDocument, profile: PlacementProfile)
+      + place(rules: std::vector<SizeRule>, follow: std::map<std::string, double>) -> PlacedScene
+      + resolve(rules: std::vector<SizeRule>) -> ResolvedSizes
+      - matches(node: int, selector: std::string) -> bool
+      - container(node: int) -> bool
+      - build(node: int, r: ResolvedSizes) -> driftcore@drift@core::layout::Frame
+      - leaf(node: int, r: ResolvedSizes) -> driftcore@drift@core::layout::Frame
+      - blocks(units: std::vector<driftcore@drift@core::layout::Frame>) -> std::vector<driftcore@drift@core::layout::Frame>
+      - inheritOrder(boxes: std::vector<driftcore@drift@core::layout::Frame>) -> void
+      - shelves(id: std::string, c: ContainerMeasures) -> driftcore@drift@core::layout::Frame
+      - static key(node: int) -> std::string
+      - static nodeOf(key: std::string) -> int
+      - refs document_: SceneDocument
+      - profile_: PlacementProfile
+      - parent_: std::vector<int>
+      - kids_: std::vector<std::vector<int>>
+      - bases_: std::vector<std::vector<int>>
+    }
+
+    // what a scene's size rules make of each node, by its index: hidden or not, and how it is laid out
+    dataclass ResolvedSizes {
+      @requirement REQ-01727-1
+      + hidden: std::vector<bool>
+      + unitLayout: std::vector<std::string>
+      + boxLayout: std::vector<std::string>
     }
 
     dataclass Link {
@@ -711,6 +933,7 @@ package driftcore@drift {
 
     dataclass SceneDocument {
       @requirement REQ-01315-1
+      @requirement REQ-01726-1   // the placement a tool gives instead of boxes (DS-1334)
       @requirement REQ-01724-1   // the workspaces read together (DS-952)
       + categories: std::vector<std::pair<std::string, std::string>> // each kind's category, for the viewer to group by (DS-427)
       + nodes: std::vector<Node>
@@ -726,6 +949,7 @@ package driftcore@drift {
       + rules: std::vector<RuleView>                         // every rule and definition, with what breaks each
       + walkthroughs: std::vector<WalkView>                  // every walkthrough, its steps in order (DS-471)
       + specs: std::vector<std::string>                      // the root node of each workspace read together (DS-947), as read (DS-952, REQ-01724-1)
+      + placement: std::optional<PlacementProfile>           // how the tool measures and arranges, when the core places the scene (DS-1334)
     }
 
     // how a tool spells a behaviour's identity: the one thing of the tool the scene asks
@@ -754,6 +978,7 @@ package driftcore@drift {
     class SceneDescription : driftcore@drift@core::format::ADescription {
       @requirement REQ-01315-1
       @requirement REQ-01724-1   // writes them by their roots (DS-952)
+      @requirement REQ-01728-1   // places a scene that carries a placement (DS-1334)
       + SceneDescription(document: driftcore@drift@core::scene::SceneDocument, identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       - say(out_sink: driftcore@drift@core::emit::ISink) -> void
@@ -769,6 +994,9 @@ package driftcore@drift {
       - behaviourAt_: std::map<std::string, int>
       - requirementAt_: std::map<std::string, int>
       - landing_: driftcore@drift@core::scene::Map
+      - placed_: bool = false
+      - full_: driftcore@drift@core::scene::PlacedScene
+      - lean_: driftcore@drift@core::scene::PlacedScene
     }
 
     // the viewer as one self-contained page with the scene inside, or that page as an iframe

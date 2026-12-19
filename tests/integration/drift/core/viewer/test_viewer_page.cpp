@@ -1,5 +1,8 @@
 #include <gtest/gtest.h>
 
+#include <nlohmann/json.hpp>
+
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -7,6 +10,7 @@
 
 #include "drift/core/emit/SinkFactory.hpp"
 #include "drift/core/format/Format.hpp"
+#include "drift/core/scene/Placer.hpp"
 #include "drift/core/viewer/Assets.hpp"
 #include "drift/core/viewer/SceneDescription.hpp"
 #include "drift/core/viewer/ViewerPage.hpp"
@@ -208,6 +212,90 @@ TEST(TestViewerPage, APageGivenBoxLivesCarriesTheReplayBeforeTheDeltasMode) {
   EXPECT_LT(map, film);
   EXPECT_LT(film, delta);
   EXPECT_EQ(page.find("const DELTA='"), std::string::npos);
+}
+
+/// A small measured scene, as a tool that gives its placement hands it (DS-1334): a module of two units, one with a
+/// private row, every node carrying a box the core must not read.
+drift::core::scene::SceneDocument measuredScene() {
+  drift::core::scene::SceneDocument doc;
+  const auto add = [&](const std::string& id, const std::string& kind, const std::string& parent, drift::core::scene::Measures m,
+                       const std::string& vis = "+") {
+    drift::core::scene::Node n;
+    n.id = id;
+    n.kind = kind;
+    n.parent = parent;
+    n.label = id;
+    n.visibility = vis;
+    n.full = drift::core::layout::Box{9999, 9999, 1, 1};
+    n.measures = m;
+    doc.nodes.push_back(n);
+  };
+  add("m", "module", "", {80});
+  add("m::A", "unit", "m", {100});
+  add("m::A#pub", "row", "m::A", {0, 120, 40});
+  add("m::A#priv", "row", "m::A", {0, 380, 60}, "-");
+  add("m::B", "unit", "m", {200});
+  add("m::B#x", "row", "m::B", {0, 90, 30});
+  doc.placement = drift::core::scene::PlacementProfile{};
+  doc.placement->module = {24, 46, 24, 24, 22, 1.5, 260};
+  return doc;
+}
+
+nlohmann::json describedJson(const drift::core::scene::SceneDocument& doc) {
+  const HashIdentities identities;
+  auto sink = SinkFactory::json(false);
+  SceneDescription(doc, identities).describe(*sink);
+  return nlohmann::json::parse(sink->result());
+}
+
+nlohmann::json boxJson(const drift::core::layout::Box& b) {
+  return nlohmann::json::array({std::lround(b.x), std::lround(b.y), std::lround(b.w), std::lround(b.h)});
+}
+
+/// A scene whose tool gives its placement is written with the boxes the core places, not the ones the nodes carry
+/// (REQ-01728-1, DS-1334).
+TEST(TestViewerPage, ASceneWithAPlacementIsWrittenWithTheBoxesTheCorePlaces) {
+  const auto doc = measuredScene();
+  const auto placed = drift::core::scene::Placer(doc, *doc.placement).place({});
+  const nlohmann::json scene = describedJson(doc);
+  ASSERT_EQ(scene["nodes"].size(), doc.nodes.size());
+  for (std::size_t i = 0; i < doc.nodes.size(); ++i) EXPECT_EQ(scene["nodes"][i][7], boxJson(placed.boxes[i])) << doc.nodes[i].id;
+  EXPECT_EQ(scene["world"], boxJson(placed.world));
+}
+
+/// The boxes with private members hidden are placed under hide-private, following the full ones: none wider, the
+/// private row with no lean box, and the lean world the one that placement gives (REQ-01728-1, DS-1334).
+TEST(TestViewerPage, TheLeanBoxesFollowTheFullOnesAndAHiddenRowHasNone) {
+  const auto doc = measuredScene();
+  const drift::core::scene::Placer placer(doc, *doc.placement);
+  const auto full = placer.place({});
+  const auto lean = placer.place({{"*", "hide-private", "yes"}}, &full.widths);
+  const nlohmann::json scene = describedJson(doc);
+  for (std::size_t i = 0; i < doc.nodes.size(); ++i) {
+    const nlohmann::json& box = scene["nodes"][i][8];
+    if (doc.nodes[i].visibility == "-") {
+      EXPECT_TRUE(box.is_null()) << doc.nodes[i].id;
+      continue;
+    }
+    EXPECT_EQ(box, boxJson(lean.boxes[i])) << doc.nodes[i].id;
+    EXPECT_LE(box[2].get<long>(), scene["nodes"][i][7][2].get<long>()) << doc.nodes[i].id;
+  }
+  EXPECT_EQ(scene["lean_world"], boxJson(lean.world));
+  EXPECT_LT(lean.boxes[1].h, full.boxes[1].h);  // m::A lost its private row
+}
+
+/// A scene with no placement is written with the boxes its tool gave, as before (REQ-01728-1, DS-1334).
+TEST(TestViewerPage, ASceneWithoutAPlacementKeepsTheToolsBoxes) {
+  auto doc = measuredScene();
+  doc.placement.reset();
+  doc.nodes[1].lean = true;
+  doc.nodes[1].leanBox = drift::core::layout::Box{1, 2, 3, 4};
+  doc.world = drift::core::layout::Box{0, 0, 10000, 10000};
+  const nlohmann::json scene = describedJson(doc);
+  for (std::size_t i = 0; i < doc.nodes.size(); ++i) EXPECT_EQ(scene["nodes"][i][7], boxJson(doc.nodes[i].full)) << doc.nodes[i].id;
+  EXPECT_EQ(scene["nodes"][1][8], boxJson(doc.nodes[1].leanBox));
+  EXPECT_TRUE(scene["nodes"][0][8].is_null());
+  EXPECT_EQ(scene["world"], boxJson(doc.world));
 }
 
 }  // namespace

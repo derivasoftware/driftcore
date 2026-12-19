@@ -19,6 +19,7 @@ struct Frame {
     Tree,     ///< the first child is centred over the row of the others, with room between them for a trunk
     Layered,  ///< the children are layered along the edges between them, as a container of a drawing (DS-392)
     Lane,     ///< a column of its parent: the kids of all its parent's lanes are layered together, each in its own (DS-664)
+    Column,   ///< the children one under another, each on a shelf of its own, with room around them as shelves (DS-1334)
   };
 
   std::string id;                                ///< what the box is known by, to whoever reads where it lands
@@ -27,16 +28,16 @@ struct Frame {
   double w = 0;                                  ///< Fixed: its width
   double h = 0;                                  ///< Fixed: its height
   std::vector<std::pair<double, double>> at;     ///< Fixed: where each child sits, from the top left corner
-  double gap = 0;                                ///< Shelves: between children and shelves; Tree: in the row
+  double gap = 0;                                ///< Shelves, Column: between children and shelves; Tree: in the row
   double atLeast = 0;                            ///< Shelves: the target is never narrower
   double factor = 1;                             ///< Shelves: the target is the side of the children's area by it
-  double left = 0;                               ///< Shelves: the room left of the shelves
-  double top = 0;                                ///< Shelves: the room above them
-  double right = 0;                              ///< Shelves: the room right of them
-  double bottom = 0;                             ///< Shelves: the room below them
-  std::vector<Frame> ports;                      ///< Shelves: boxes on the left border, half outside
-  double portTop = 0;                            ///< Shelves: where the first port sits
-  double portGap = 0;                            ///< Shelves: between ports
+  double left = 0;                               ///< Shelves, Column: the room left of the shelves
+  double top = 0;                                ///< Shelves, Column: the room above them
+  double right = 0;                              ///< Shelves, Column: the room right of them
+  double bottom = 0;                             ///< Shelves, Column: the room below them
+  std::vector<Frame> ports;                      ///< Shelves, Column: boxes on the left border, half outside
+  double portTop = 0;                            ///< Shelves, Column: where the first port sits
+  double portGap = 0;                            ///< Shelves, Column: between ports
   double drop = 0;                               ///< Tree: between the first child and the row
   double label = 0;                              ///< Layered, Lane: the width its label takes
 };

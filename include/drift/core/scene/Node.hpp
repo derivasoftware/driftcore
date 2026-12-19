@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "drift/core/layout/Box.hpp"
+#include "drift/core/scene/Measures.hpp"
 
 namespace drift {
 namespace core {
@@ -24,6 +25,7 @@ struct Node {
   bool lean = false;                      ///< whether it keeps a place when private members are hidden
   drift::core::layout::Box leanBox;       ///< its place with private members hidden
   std::string language;  ///< the language its entity is written in, as the tool derives it; "" when it has none (DS-1264)
+  Measures measures;     ///< what it asks of its box, read when the scene carries a placement (DS-1334)
 };
 
 }  // namespace scene
