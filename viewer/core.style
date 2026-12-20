@@ -9,6 +9,14 @@ role function: accent role-function, letter F, chip FN
 node package: letter P, chip PKG
 node module: letter M, chip MOD
 
+// how each node kind is drawn by the viewer's one painter (DS-1338): its form, its corners, its fill and its stroke; a
+// private class's stroke and dash; an interface is italic and its header carries no disc. What no rule sets is its form's
+node package: draw frame, shape round, fill pkg, stroke line
+node module: draw frame, shape round, fill mod, stroke line
+node unit: draw box, shape round, fill panel, stroke rule
+node unit visibility -: stroke priv, dash 5 3
+node interface: draw port, shape square, fill panel, stroke line, italic yes, badge none
+
 // how each relation kind is drawn: its dash, its ends and its colour; * is several kinds drawn as one. Its draw is the
 // reader's default: arrow, on in the reader's list (inheritance); touch, lit when a box is touched, in its light token
 link: head arrow, color muted
@@ -22,3 +30,5 @@ link shares: dash none, head none, tail hollow, color rule, draw touch
 link refs: dash none, head open, color rule, draw touch
 link uses: dash 5 4, head open, color muted, draw touch
 link calls: dash none, head arrow, color accent, draw touch
+// a relation's badge names its far end on its source's header when the far end is in another box (DS-1338)
+link inherits|realises: badge ◁

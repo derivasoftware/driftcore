@@ -134,6 +134,23 @@ TEST(TestStyleSheet, ABrokenRuleIsLeftOutAsAProblemNamingItsFileAndLine) {
 
 /// A tool's layer names the kinds and tags its tool declares, the core's roles, node kinds and relation kinds; a rule
 /// naming another word is left out as a problem of its sheet, where it is written (REQ-01747-1).
+/// A node takes its form, its corners and its header's badge, and a relation its badge, a word, and its draw as a badge;
+/// a value outside the list is a problem (REQ-01756-1).
+TEST(TestStyleSheet, ANodeTakesItsFormCornersAndBadgeAndARelationItsBadge) {
+  const StyleSheet sheet = read(
+      "node interface: draw port, shape square, badge none\nnode package: draw frame, shape pill, badge letter\n"
+      "link inherits: badge \u25c1\nlink uses: draw badge, badge none\nnode unit: draw circle\nnode unit: shape oval\n"
+      "node unit: badge chip\nlink calls: draw port");
+  ASSERT_EQ(sheet.rules().size(), 4u);
+  using P = std::vector<std::pair<std::string, std::string>>;
+  EXPECT_EQ(sheet.rules()[0].properties, (P{{"draw", "port"}, {"shape", "square"}, {"badge", "none"}}));
+  EXPECT_EQ(sheet.rules()[1].properties, (P{{"draw", "frame"}, {"shape", "pill"}, {"badge", "letter"}}));
+  EXPECT_EQ(sheet.rules()[2].properties, (P{{"badge", "\u25c1"}}));
+  EXPECT_EQ(sheet.rules()[3].properties, (P{{"draw", "badge"}, {"badge", "none"}}));
+  ASSERT_EQ(sheet.problems().size(), 4u);  // a node's form, corners and badge, and a relation's draw, from their lists
+  for (std::size_t i = 0; i < 4; ++i) EXPECT_EQ(sheet.problems()[i].line, static_cast<int>(7 + i));
+}
+
 TEST(TestStyleSheet, AToolsLayerNamingAWordItDoesNotDeclareIsAProblem) {
   const std::set<std::string> declared = {"class", "layer"};
   const StyleSheet sheet({{StyleLayer::Tool, "", 1, "kind class: letter C\nkind entity: letter E\ntag layer=core: dim\ntag ghost: dim\nrole type: chip TYP\nlink realises: dash 6 4"},

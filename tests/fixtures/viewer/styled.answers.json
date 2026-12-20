@@ -86,67 +86,103 @@
      "core",
      "core.style",
      14,
-     "link"
+     "node package"
     ],
     [
      "core",
      "core.style",
      15,
-     "link depends"
+     "node module"
     ],
     [
      "core",
      "core.style",
      16,
-     "link breaks"
+     "node unit"
     ],
     [
      "core",
      "core.style",
      17,
-     "link consumes"
+     "node unit visibility -"
     ],
     [
      "core",
      "core.style",
      18,
-     "link inherits"
-    ],
-    [
-     "core",
-     "core.style",
-     19,
-     "link realises"
-    ],
-    [
-     "core",
-     "core.style",
-     20,
-     "link owns"
-    ],
-    [
-     "core",
-     "core.style",
-     21,
-     "link shares"
+     "node interface"
     ],
     [
      "core",
      "core.style",
      22,
-     "link refs"
+     "link"
     ],
     [
      "core",
      "core.style",
      23,
-     "link uses"
+     "link depends"
     ],
     [
      "core",
      "core.style",
      24,
+     "link breaks"
+    ],
+    [
+     "core",
+     "core.style",
+     25,
+     "link consumes"
+    ],
+    [
+     "core",
+     "core.style",
+     26,
+     "link inherits"
+    ],
+    [
+     "core",
+     "core.style",
+     27,
+     "link realises"
+    ],
+    [
+     "core",
+     "core.style",
+     28,
+     "link owns"
+    ],
+    [
+     "core",
+     "core.style",
+     29,
+     "link shares"
+    ],
+    [
+     "core",
+     "core.style",
+     30,
+     "link refs"
+    ],
+    [
+     "core",
+     "core.style",
+     31,
+     "link uses"
+    ],
+    [
+     "core",
+     "core.style",
+     32,
      "link calls"
+    ],
+    [
+     "core",
+     "core.style",
+     34,
+     "link inherits|realises"
     ],
     [
      "tool",
@@ -189,9 +225,33 @@
       -1
      ],
      [
+      "draw",
+      "frame",
+      6,
+      -1
+     ],
+     [
+      "fill",
+      "pkg",
+      6,
+      -1
+     ],
+     [
       "letter",
       "P",
       4,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      6,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      6,
       -1
      ]
     ],
@@ -203,9 +263,33 @@
       -1
      ],
      [
+      "draw",
+      "frame",
+      7,
+      -1
+     ],
+     [
+      "fill",
+      "mod",
+      7,
+      -1
+     ],
+     [
       "letter",
       "M",
       5,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      7,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      7,
       -1
      ]
     ],
@@ -213,25 +297,49 @@
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
       "chip",
       "TYP",
       0,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
       -1
      ],
      [
       "layout",
       "table",
-      19,
+      25,
       -1
      ],
      [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
@@ -239,7 +347,7 @@
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
@@ -249,9 +357,33 @@
       -1
      ],
      [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
@@ -263,6 +395,12 @@
       -1
      ],
      [
+      "badge",
+      "none",
+      10,
+      -1
+     ],
+     [
       "chip",
       "INT",
       1,
@@ -271,7 +409,25 @@
      [
       "dim",
       "yes",
-      18,
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "port",
+      10,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      10,
+      -1
+     ],
+     [
+      "italic",
+      "yes",
+      10,
       -1
      ],
      [
@@ -279,13 +435,25 @@
       "I",
       1,
       -1
+     ],
+     [
+      "shape",
+      "square",
+      10,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      10,
+      -1
      ]
     ],
     [
      [
       "dim",
       "yes",
-      18,
+      24,
       -1
      ]
     ],
@@ -293,7 +461,7 @@
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
@@ -305,65 +473,101 @@
      [
       "dim",
       "yes",
-      18,
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
       -1
      ],
      [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
     [
      [
+      "badge",
+      "◁",
+      22,
+      -1
+     ],
+     [
       "color",
       "#4f8f7a",
-      20,
+      26,
       -1
      ],
      [
       "dash",
       "6 4",
-      11,
+      16,
       -1
      ],
      [
       "draw",
       "arrow",
-      20,
+      26,
       -1
      ],
      [
       "head",
       "triangle",
-      11,
+      16,
       -1
      ]
     ],
     [
      [
+      "badge",
+      "◁",
+      22,
+      -1
+     ],
+     [
       "color",
       "rule",
-      10,
+      15,
       -1
      ],
      [
       "dash",
       "none",
-      10,
+      15,
       -1
      ],
      [
       "draw",
       "arrow",
-      10,
+      15,
       -1
      ],
      [
       "head",
       "triangle",
-      10,
+      15,
       -1
      ]
     ],
@@ -371,25 +575,25 @@
      [
       "color",
       "muted",
-      15,
+      20,
       -1
      ],
      [
       "dash",
       "5 4",
-      15,
+      20,
       -1
      ],
      [
       "draw",
       "touch",
-      15,
+      20,
       -1
      ],
      [
       "head",
       "open",
-      15,
+      20,
       -1
      ]
     ],
@@ -397,13 +601,13 @@
      [
       "color",
       "muted",
-      6,
+      11,
       -1
      ],
      [
       "head",
       "arrow",
-      6,
+      11,
       -1
      ]
     ],
@@ -411,19 +615,19 @@
      [
       "color",
       "bad",
-      8,
+      13,
       -1
      ],
      [
       "dash",
       "6 4",
-      8,
+      13,
       -1
      ],
      [
       "head",
       "arrow",
-      8,
+      13,
       -1
      ]
     ],
@@ -431,25 +635,25 @@
      [
       "color",
       "accent",
-      16,
+      21,
       -1
      ],
      [
       "dash",
       "none",
-      16,
+      21,
       -1
      ],
      [
       "draw",
       "touch",
-      16,
+      21,
       -1
      ],
      [
       "head",
       "arrow",
-      16,
+      21,
       -1
      ]
     ],
@@ -457,45 +661,25 @@
      [
       "color",
       "accent",
-      9,
+      14,
       -1
      ],
      [
       "dash",
       "5 4",
-      9,
+      14,
       -1
      ],
      [
       "draw",
       "touch",
-      9,
+      14,
       -1
      ],
      [
       "head",
       "open",
-      9,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      7,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      7,
-      -1
-     ],
-     [
-      "head",
-      "open",
-      7,
+      14,
       -1
      ]
     ],
@@ -513,21 +697,41 @@
       -1
      ],
      [
+      "head",
+      "open",
+      12,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      17,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      17,
+      -1
+     ],
+     [
       "draw",
       "touch",
-      12,
+      17,
       -1
      ],
      [
       "head",
       "none",
-      12,
+      17,
       -1
      ],
      [
       "tail",
       "diamond",
-      12,
+      17,
       -1
      ]
     ],
@@ -535,25 +739,25 @@
      [
       "color",
       "rule",
-      14,
+      19,
       -1
      ],
      [
       "dash",
       "none",
-      14,
+      19,
       -1
      ],
      [
       "draw",
       "touch",
-      14,
+      19,
       -1
      ],
      [
       "head",
       "open",
-      14,
+      19,
       -1
      ]
     ],
@@ -561,37 +765,37 @@
      [
       "color",
       "rule",
-      13,
+      18,
       -1
      ],
      [
       "dash",
       "none",
-      13,
+      18,
       -1
      ],
      [
       "draw",
       "touch",
-      13,
+      18,
       -1
      ],
      [
       "head",
       "none",
-      13,
+      18,
       -1
      ],
      [
       "tail",
       "hollow",
-      13,
+      18,
       -1
      ]
     ]
    ],
    "unmatched": [
-    21
+    27
    ]
   },
   "result": [
@@ -802,67 +1006,103 @@
      "core",
      "core.style",
      14,
-     "link"
+     "node package"
     ],
     [
      "core",
      "core.style",
      15,
-     "link depends"
+     "node module"
     ],
     [
      "core",
      "core.style",
      16,
-     "link breaks"
+     "node unit"
     ],
     [
      "core",
      "core.style",
      17,
-     "link consumes"
+     "node unit visibility -"
     ],
     [
      "core",
      "core.style",
      18,
-     "link inherits"
-    ],
-    [
-     "core",
-     "core.style",
-     19,
-     "link realises"
-    ],
-    [
-     "core",
-     "core.style",
-     20,
-     "link owns"
-    ],
-    [
-     "core",
-     "core.style",
-     21,
-     "link shares"
+     "node interface"
     ],
     [
      "core",
      "core.style",
      22,
-     "link refs"
+     "link"
     ],
     [
      "core",
      "core.style",
      23,
-     "link uses"
+     "link depends"
     ],
     [
      "core",
      "core.style",
      24,
+     "link breaks"
+    ],
+    [
+     "core",
+     "core.style",
+     25,
+     "link consumes"
+    ],
+    [
+     "core",
+     "core.style",
+     26,
+     "link inherits"
+    ],
+    [
+     "core",
+     "core.style",
+     27,
+     "link realises"
+    ],
+    [
+     "core",
+     "core.style",
+     28,
+     "link owns"
+    ],
+    [
+     "core",
+     "core.style",
+     29,
+     "link shares"
+    ],
+    [
+     "core",
+     "core.style",
+     30,
+     "link refs"
+    ],
+    [
+     "core",
+     "core.style",
+     31,
+     "link uses"
+    ],
+    [
+     "core",
+     "core.style",
+     32,
      "link calls"
+    ],
+    [
+     "core",
+     "core.style",
+     34,
+     "link inherits|realises"
     ],
     [
      "tool",
@@ -911,9 +1151,33 @@
       -1
      ],
      [
+      "draw",
+      "frame",
+      6,
+      -1
+     ],
+     [
+      "fill",
+      "pkg",
+      6,
+      -1
+     ],
+     [
       "letter",
       "P",
       4,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      6,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      6,
       -1
      ]
     ],
@@ -925,9 +1189,33 @@
       -1
      ],
      [
+      "draw",
+      "frame",
+      7,
+      -1
+     ],
+     [
+      "fill",
+      "mod",
+      7,
+      -1
+     ],
+     [
       "letter",
       "M",
       5,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      7,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      7,
       -1
      ]
     ],
@@ -935,7 +1223,7 @@
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
@@ -945,15 +1233,39 @@
       -1
      ],
      [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
       "layout",
       "table",
-      19,
+      25,
       -1
      ],
      [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
@@ -961,7 +1273,7 @@
      [
       "hidden",
       "yes",
-      22,
+      28,
       -1
      ]
     ],
@@ -969,7 +1281,7 @@
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
@@ -979,9 +1291,33 @@
       -1
      ],
      [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
@@ -993,6 +1329,12 @@
       -1
      ],
      [
+      "badge",
+      "none",
+      10,
+      -1
+     ],
+     [
       "chip",
       "INT",
       1,
@@ -1001,7 +1343,25 @@
      [
       "dim",
       "yes",
-      18,
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "port",
+      10,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      10,
+      -1
+     ],
+     [
+      "italic",
+      "yes",
+      10,
       -1
      ],
      [
@@ -1009,13 +1369,25 @@
       "I",
       1,
       -1
+     ],
+     [
+      "shape",
+      "square",
+      10,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      10,
+      -1
      ]
     ],
     [
      [
       "dim",
       "yes",
-      18,
+      24,
       -1
      ]
     ],
@@ -1023,7 +1395,7 @@
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
@@ -1035,13 +1407,37 @@
      [
       "dim",
       "yes",
-      18,
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
       -1
      ],
      [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
@@ -1049,65 +1445,77 @@
      [
       "dim",
       "yes",
-      18,
+      24,
       -1
      ],
      [
       "hidden",
       "yes",
-      22,
+      28,
       -1
      ]
     ],
     [
      [
+      "badge",
+      "◁",
+      22,
+      -1
+     ],
+     [
       "color",
       "#4f8f7a",
-      20,
+      26,
       -1
      ],
      [
       "dash",
       "6 4",
-      11,
+      16,
       -1
      ],
      [
       "draw",
       "arrow",
-      20,
+      26,
       -1
      ],
      [
       "head",
       "triangle",
-      11,
+      16,
       -1
      ]
     ],
     [
      [
+      "badge",
+      "◁",
+      22,
+      -1
+     ],
+     [
       "color",
       "rule",
-      10,
+      15,
       -1
      ],
      [
       "dash",
       "none",
-      10,
+      15,
       -1
      ],
      [
       "draw",
       "arrow",
-      10,
+      15,
       -1
      ],
      [
       "head",
       "triangle",
-      10,
+      15,
       -1
      ]
     ],
@@ -1115,25 +1523,25 @@
      [
       "color",
       "muted",
-      15,
+      20,
       -1
      ],
      [
       "dash",
       "5 4",
-      15,
+      20,
       -1
      ],
      [
       "draw",
       "touch",
-      15,
+      20,
       -1
      ],
      [
       "head",
       "open",
-      15,
+      20,
       -1
      ]
     ],
@@ -1141,13 +1549,13 @@
      [
       "color",
       "muted",
-      6,
+      11,
       -1
      ],
      [
       "head",
       "arrow",
-      6,
+      11,
       -1
      ]
     ],
@@ -1155,19 +1563,19 @@
      [
       "color",
       "bad",
-      8,
+      13,
       -1
      ],
      [
       "dash",
       "6 4",
-      8,
+      13,
       -1
      ],
      [
       "head",
       "arrow",
-      8,
+      13,
       -1
      ]
     ],
@@ -1175,25 +1583,25 @@
      [
       "color",
       "accent",
-      16,
+      21,
       -1
      ],
      [
       "dash",
       "none",
-      16,
+      21,
       -1
      ],
      [
       "draw",
       "touch",
-      16,
+      21,
       -1
      ],
      [
       "head",
       "arrow",
-      16,
+      21,
       -1
      ]
     ],
@@ -1201,45 +1609,25 @@
      [
       "color",
       "accent",
-      9,
+      14,
       -1
      ],
      [
       "dash",
       "5 4",
-      9,
+      14,
       -1
      ],
      [
       "draw",
       "touch",
-      9,
+      14,
       -1
      ],
      [
       "head",
       "open",
-      9,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      7,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      7,
-      -1
-     ],
-     [
-      "head",
-      "open",
-      7,
+      14,
       -1
      ]
     ],
@@ -1257,21 +1645,41 @@
       -1
      ],
      [
+      "head",
+      "open",
+      12,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      17,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      17,
+      -1
+     ],
+     [
       "draw",
       "touch",
-      12,
+      17,
       -1
      ],
      [
       "head",
       "none",
-      12,
+      17,
       -1
      ],
      [
       "tail",
       "diamond",
-      12,
+      17,
       -1
      ]
     ],
@@ -1279,25 +1687,25 @@
      [
       "color",
       "rule",
-      14,
+      19,
       -1
      ],
      [
       "dash",
       "none",
-      14,
+      19,
       -1
      ],
      [
       "draw",
       "touch",
-      14,
+      19,
       -1
      ],
      [
       "head",
       "open",
-      14,
+      19,
       -1
      ]
     ],
@@ -1305,37 +1713,37 @@
      [
       "color",
       "rule",
-      13,
+      18,
       -1
      ],
      [
       "dash",
       "none",
-      13,
+      18,
       -1
      ],
      [
       "draw",
       "touch",
-      13,
+      18,
       -1
      ],
      [
       "head",
       "none",
-      13,
+      18,
       -1
      ],
      [
       "tail",
       "hollow",
-      13,
+      18,
       -1
      ]
     ]
    ],
    "unmatched": [
-    21
+    27
    ]
   },
   "result": [
@@ -1546,67 +1954,103 @@
      "core",
      "core.style",
      14,
-     "link"
+     "node package"
     ],
     [
      "core",
      "core.style",
      15,
-     "link depends"
+     "node module"
     ],
     [
      "core",
      "core.style",
      16,
-     "link breaks"
+     "node unit"
     ],
     [
      "core",
      "core.style",
      17,
-     "link consumes"
+     "node unit visibility -"
     ],
     [
      "core",
      "core.style",
      18,
-     "link inherits"
-    ],
-    [
-     "core",
-     "core.style",
-     19,
-     "link realises"
-    ],
-    [
-     "core",
-     "core.style",
-     20,
-     "link owns"
-    ],
-    [
-     "core",
-     "core.style",
-     21,
-     "link shares"
+     "node interface"
     ],
     [
      "core",
      "core.style",
      22,
-     "link refs"
+     "link"
     ],
     [
      "core",
      "core.style",
      23,
-     "link uses"
+     "link depends"
     ],
     [
      "core",
      "core.style",
      24,
+     "link breaks"
+    ],
+    [
+     "core",
+     "core.style",
+     25,
+     "link consumes"
+    ],
+    [
+     "core",
+     "core.style",
+     26,
+     "link inherits"
+    ],
+    [
+     "core",
+     "core.style",
+     27,
+     "link realises"
+    ],
+    [
+     "core",
+     "core.style",
+     28,
+     "link owns"
+    ],
+    [
+     "core",
+     "core.style",
+     29,
+     "link shares"
+    ],
+    [
+     "core",
+     "core.style",
+     30,
+     "link refs"
+    ],
+    [
+     "core",
+     "core.style",
+     31,
+     "link uses"
+    ],
+    [
+     "core",
+     "core.style",
+     32,
      "link calls"
+    ],
+    [
+     "core",
+     "core.style",
+     34,
+     "link inherits|realises"
     ],
     [
      "tool",
@@ -1655,9 +2099,33 @@
       -1
      ],
      [
+      "draw",
+      "frame",
+      6,
+      -1
+     ],
+     [
+      "fill",
+      "pkg",
+      6,
+      -1
+     ],
+     [
       "letter",
       "P",
       4,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      6,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      6,
       -1
      ]
     ],
@@ -1669,9 +2137,33 @@
       -1
      ],
      [
+      "draw",
+      "frame",
+      7,
+      -1
+     ],
+     [
+      "fill",
+      "mod",
+      7,
+      -1
+     ],
+     [
       "letter",
       "M",
       5,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      7,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      7,
       -1
      ]
     ],
@@ -1679,25 +2171,49 @@
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
       "chip",
       "TYP",
       0,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
       -1
      ],
      [
       "layout",
       "rows",
-      22,
+      28,
       -1
      ],
      [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
@@ -1705,7 +2221,7 @@
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
@@ -1715,9 +2231,33 @@
       -1
      ],
      [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
@@ -1729,6 +2269,12 @@
       -1
      ],
      [
+      "badge",
+      "none",
+      10,
+      -1
+     ],
+     [
       "chip",
       "INT",
       1,
@@ -1737,7 +2283,25 @@
      [
       "dim",
       "yes",
-      18,
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "port",
+      10,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      10,
+      -1
+     ],
+     [
+      "italic",
+      "yes",
+      10,
       -1
      ],
      [
@@ -1745,13 +2309,25 @@
       "I",
       1,
       -1
+     ],
+     [
+      "shape",
+      "square",
+      10,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      10,
+      -1
      ]
     ],
     [
      [
       "dim",
       "yes",
-      18,
+      24,
       -1
      ]
     ],
@@ -1759,7 +2335,7 @@
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
@@ -1771,65 +2347,101 @@
      [
       "dim",
       "yes",
-      18,
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
       -1
      ],
      [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
     [
      [
+      "badge",
+      "◁",
+      22,
+      -1
+     ],
+     [
       "color",
       "#4f8f7a",
-      20,
+      26,
       -1
      ],
      [
       "dash",
       "6 4",
-      11,
+      16,
       -1
      ],
      [
       "draw",
       "arrow",
-      20,
+      26,
       -1
      ],
      [
       "head",
       "triangle",
-      11,
+      16,
       -1
      ]
     ],
     [
      [
+      "badge",
+      "◁",
+      22,
+      -1
+     ],
+     [
       "color",
       "rule",
-      10,
+      15,
       -1
      ],
      [
       "dash",
       "none",
-      10,
+      15,
       -1
      ],
      [
       "draw",
       "arrow",
-      10,
+      15,
       -1
      ],
      [
       "head",
       "triangle",
-      10,
+      15,
       -1
      ]
     ],
@@ -1837,25 +2449,25 @@
      [
       "color",
       "muted",
-      15,
+      20,
       -1
      ],
      [
       "dash",
       "5 4",
-      15,
+      20,
       -1
      ],
      [
       "draw",
       "touch",
-      15,
+      20,
       -1
      ],
      [
       "head",
       "open",
-      15,
+      20,
       -1
      ]
     ],
@@ -1863,13 +2475,13 @@
      [
       "color",
       "muted",
-      6,
+      11,
       -1
      ],
      [
       "head",
       "arrow",
-      6,
+      11,
       -1
      ]
     ],
@@ -1877,19 +2489,19 @@
      [
       "color",
       "bad",
-      8,
+      13,
       -1
      ],
      [
       "dash",
       "6 4",
-      8,
+      13,
       -1
      ],
      [
       "head",
       "arrow",
-      8,
+      13,
       -1
      ]
     ],
@@ -1897,25 +2509,25 @@
      [
       "color",
       "accent",
-      16,
+      21,
       -1
      ],
      [
       "dash",
       "none",
-      16,
+      21,
       -1
      ],
      [
       "draw",
       "touch",
-      16,
+      21,
       -1
      ],
      [
       "head",
       "arrow",
-      16,
+      21,
       -1
      ]
     ],
@@ -1923,45 +2535,25 @@
      [
       "color",
       "accent",
-      9,
+      14,
       -1
      ],
      [
       "dash",
       "5 4",
-      9,
+      14,
       -1
      ],
      [
       "draw",
       "touch",
-      9,
+      14,
       -1
      ],
      [
       "head",
       "open",
-      9,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      7,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      7,
-      -1
-     ],
-     [
-      "head",
-      "open",
-      7,
+      14,
       -1
      ]
     ],
@@ -1979,21 +2571,41 @@
       -1
      ],
      [
+      "head",
+      "open",
+      12,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      17,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      17,
+      -1
+     ],
+     [
       "draw",
       "touch",
-      12,
+      17,
       -1
      ],
      [
       "head",
       "none",
-      12,
+      17,
       -1
      ],
      [
       "tail",
       "diamond",
-      12,
+      17,
       -1
      ]
     ],
@@ -2001,25 +2613,25 @@
      [
       "color",
       "rule",
-      14,
+      19,
       -1
      ],
      [
       "dash",
       "none",
-      14,
+      19,
       -1
      ],
      [
       "draw",
       "touch",
-      14,
+      19,
       -1
      ],
      [
       "head",
       "open",
-      14,
+      19,
       -1
      ]
     ],
@@ -2027,37 +2639,37 @@
      [
       "color",
       "rule",
-      13,
+      18,
       -1
      ],
      [
       "dash",
       "none",
-      13,
+      18,
       -1
      ],
      [
       "draw",
       "touch",
-      13,
+      18,
       -1
      ],
      [
       "head",
       "none",
-      13,
+      18,
       -1
      ],
      [
       "tail",
       "hollow",
-      13,
+      18,
       -1
      ]
     ]
    ],
    "unmatched": [
-    21
+    27
    ]
   },
   "result": [
@@ -2269,67 +2881,103 @@
      "core",
      "core.style",
      14,
-     "link"
+     "node package"
     ],
     [
      "core",
      "core.style",
      15,
-     "link depends"
+     "node module"
     ],
     [
      "core",
      "core.style",
      16,
-     "link breaks"
+     "node unit"
     ],
     [
      "core",
      "core.style",
      17,
-     "link consumes"
+     "node unit visibility -"
     ],
     [
      "core",
      "core.style",
      18,
-     "link inherits"
-    ],
-    [
-     "core",
-     "core.style",
-     19,
-     "link realises"
-    ],
-    [
-     "core",
-     "core.style",
-     20,
-     "link owns"
-    ],
-    [
-     "core",
-     "core.style",
-     21,
-     "link shares"
+     "node interface"
     ],
     [
      "core",
      "core.style",
      22,
-     "link refs"
+     "link"
     ],
     [
      "core",
      "core.style",
      23,
-     "link uses"
+     "link depends"
     ],
     [
      "core",
      "core.style",
      24,
+     "link breaks"
+    ],
+    [
+     "core",
+     "core.style",
+     25,
+     "link consumes"
+    ],
+    [
+     "core",
+     "core.style",
+     26,
+     "link inherits"
+    ],
+    [
+     "core",
+     "core.style",
+     27,
+     "link realises"
+    ],
+    [
+     "core",
+     "core.style",
+     28,
+     "link owns"
+    ],
+    [
+     "core",
+     "core.style",
+     29,
+     "link shares"
+    ],
+    [
+     "core",
+     "core.style",
+     30,
+     "link refs"
+    ],
+    [
+     "core",
+     "core.style",
+     31,
+     "link uses"
+    ],
+    [
+     "core",
+     "core.style",
+     32,
      "link calls"
+    ],
+    [
+     "core",
+     "core.style",
+     34,
+     "link inherits|realises"
     ],
     [
      "tool",
@@ -2384,9 +3032,33 @@
       -1
      ],
      [
+      "draw",
+      "frame",
+      6,
+      -1
+     ],
+     [
+      "fill",
+      "pkg",
+      6,
+      -1
+     ],
+     [
       "letter",
       "P",
       4,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      6,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      6,
       -1
      ]
     ],
@@ -2395,12 +3067,24 @@
       "chip",
       "MOD",
       5,
+      -1
+     ],
+     [
+      "draw",
+      "frame",
+      7,
+      -1
+     ],
+     [
+      "fill",
+      "mod",
+      7,
       -1
      ],
      [
       "layout",
       "collapsed",
-      23,
+      29,
       -1
      ],
      [
@@ -2408,31 +3092,67 @@
       "M",
       5,
       -1
+     ],
+     [
+      "shape",
+      "round",
+      7,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      7,
+      -1
      ]
     ],
     [
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
       "chip",
       "TYP",
       0,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
       -1
      ],
      [
       "layout",
       "table",
-      19,
+      25,
       -1
      ],
      [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
@@ -2440,7 +3160,7 @@
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
@@ -2450,9 +3170,33 @@
       -1
      ],
      [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
@@ -2464,9 +3208,33 @@
       -1
      ],
      [
+      "draw",
+      "frame",
+      7,
+      -1
+     ],
+     [
+      "fill",
+      "mod",
+      7,
+      -1
+     ],
+     [
       "letter",
       "M",
       5,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      7,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      7,
       -1
      ]
     ],
@@ -2478,6 +3246,12 @@
       -1
      ],
      [
+      "badge",
+      "none",
+      10,
+      -1
+     ],
+     [
       "chip",
       "INT",
       1,
@@ -2486,7 +3260,25 @@
      [
       "dim",
       "yes",
-      18,
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "port",
+      10,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      10,
+      -1
+     ],
+     [
+      "italic",
+      "yes",
+      10,
       -1
      ],
      [
@@ -2494,13 +3286,25 @@
       "I",
       1,
       -1
+     ],
+     [
+      "shape",
+      "square",
+      10,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      10,
+      -1
      ]
     ],
     [
      [
       "dim",
       "yes",
-      18,
+      24,
       -1
      ]
     ],
@@ -2508,7 +3312,7 @@
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
@@ -2520,19 +3324,37 @@
      [
       "dim",
       "yes",
-      18,
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
       -1
      ],
      [
       "fill",
       "#3a3320",
-      22,
+      28,
       -1
      ],
      [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
@@ -2540,7 +3362,7 @@
      [
       "accent",
       "hue-1",
-      17,
+      23,
       -1
      ],
      [
@@ -2552,65 +3374,101 @@
      [
       "dim",
       "yes",
-      18,
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
       -1
      ],
      [
       "letter",
       "C",
-      17,
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
     [
      [
+      "badge",
+      "◁",
+      22,
+      -1
+     ],
+     [
       "color",
       "#4f8f7a",
-      20,
+      26,
       -1
      ],
      [
       "dash",
       "6 4",
-      11,
+      16,
       -1
      ],
      [
       "draw",
       "arrow",
-      20,
+      26,
       -1
      ],
      [
       "head",
       "triangle",
-      11,
+      16,
       -1
      ]
     ],
     [
      [
+      "badge",
+      "◁",
+      22,
+      -1
+     ],
+     [
       "color",
       "rule",
-      10,
+      15,
       -1
      ],
      [
       "dash",
       "none",
-      10,
+      15,
       -1
      ],
      [
       "draw",
       "arrow",
-      10,
+      15,
       -1
      ],
      [
       "head",
       "triangle",
-      10,
+      15,
       -1
      ]
     ],
@@ -2618,25 +3476,25 @@
      [
       "color",
       "muted",
-      15,
+      20,
       -1
      ],
      [
       "dash",
       "5 4",
-      15,
+      20,
       -1
      ],
      [
       "draw",
       "touch",
-      15,
+      20,
       -1
      ],
      [
       "head",
       "open",
-      15,
+      20,
       -1
      ]
     ],
@@ -2644,13 +3502,13 @@
      [
       "color",
       "muted",
-      6,
+      11,
       -1
      ],
      [
       "head",
       "arrow",
-      6,
+      11,
       -1
      ]
     ],
@@ -2658,19 +3516,19 @@
      [
       "color",
       "bad",
-      8,
+      13,
       -1
      ],
      [
       "dash",
       "6 4",
-      8,
+      13,
       -1
      ],
      [
       "head",
       "arrow",
-      8,
+      13,
       -1
      ]
     ],
@@ -2678,25 +3536,25 @@
      [
       "color",
       "accent",
-      16,
+      21,
       -1
      ],
      [
       "dash",
       "none",
-      16,
+      21,
       -1
      ],
      [
       "draw",
       "touch",
-      16,
+      21,
       -1
      ],
      [
       "head",
       "arrow",
-      16,
+      21,
       -1
      ]
     ],
@@ -2704,45 +3562,25 @@
      [
       "color",
       "accent",
-      9,
+      14,
       -1
      ],
      [
       "dash",
       "5 4",
-      9,
+      14,
       -1
      ],
      [
       "draw",
       "touch",
-      9,
+      14,
       -1
      ],
      [
       "head",
       "open",
-      9,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      7,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      7,
-      -1
-     ],
-     [
-      "head",
-      "open",
-      7,
+      14,
       -1
      ]
     ],
@@ -2760,21 +3598,41 @@
       -1
      ],
      [
+      "head",
+      "open",
+      12,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      17,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      17,
+      -1
+     ],
+     [
       "draw",
       "touch",
-      12,
+      17,
       -1
      ],
      [
       "head",
       "none",
-      12,
+      17,
       -1
      ],
      [
       "tail",
       "diamond",
-      12,
+      17,
       -1
      ]
     ],
@@ -2782,25 +3640,25 @@
      [
       "color",
       "rule",
-      14,
+      19,
       -1
      ],
      [
       "dash",
       "none",
-      14,
+      19,
       -1
      ],
      [
       "draw",
       "touch",
-      14,
+      19,
       -1
      ],
      [
       "head",
       "open",
-      14,
+      19,
       -1
      ]
     ],
@@ -2808,37 +3666,37 @@
      [
       "color",
       "rule",
-      13,
+      18,
       -1
      ],
      [
       "dash",
       "none",
-      13,
+      18,
       -1
      ],
      [
       "draw",
       "touch",
-      13,
+      18,
       -1
      ],
      [
       "head",
       "none",
-      13,
+      18,
       -1
      ],
      [
       "tail",
       "hollow",
-      13,
+      18,
       -1
      ]
     ]
    ],
    "unmatched": [
-    21
+    27
    ]
   },
   "result": [
