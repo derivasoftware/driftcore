@@ -10,6 +10,6 @@ build=${1:-$root/build-placer}
 emcmake cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release -DDRIFTCORE_BUILD_TESTS=OFF > /dev/null
 cmake --build "$build" --target driftcore_placer -j "${CMAKE_BUILD_PARALLEL_LEVEL:-2}"
 cp "$build/placer.wasm" "$root/viewer/placer.wasm"
-python3 -c 'import base64, sys, zlib; sys.stdout.write(base64.b64encode(zlib.compress(open(sys.argv[1], "rb").read(), 9)).decode())' \
+python3 -c 'import base64, sys, zlib; print(base64.b64encode(zlib.compress(open(sys.argv[1], "rb").read(), 9)).decode())' \
   "$root/viewer/placer.wasm" > "$root/viewer/placer.pack"
 echo "viewer/placer.wasm: $(wc -c < "$root/viewer/placer.wasm") bytes, packed $(wc -c < "$root/viewer/placer.pack")"

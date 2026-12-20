@@ -215,7 +215,9 @@ TEST(TestPagePlacer, ThePlacerCompiledInIsViewersPlacerWasm) {
 /// The pack compiled in is viewer/placer.pack, and it unpacks to viewer/placer.wasm, byte for byte: whoever builds
 /// placer.wasm again writes its pack with it (tools/placer_wasm.sh), or this fails (REQ-01733-3, DS-1351).
 TEST(TestPagePlacer, ThePackCompiledInIsViewersPlacerPackAndUnpacksToPlacerWasm) {
-  EXPECT_EQ(Assets::placerPack(), fileText(std::string(DRIFTCORE_VIEWER_DIR) + "/placer.pack"));
+  std::string kept = fileText(std::string(DRIFTCORE_VIEWER_DIR) + "/placer.pack");
+  while (!kept.empty() && (kept.back() == '\n' || kept.back() == '\r')) kept.pop_back();  // one line, ended as text is
+  EXPECT_EQ(Assets::placerPack(), kept);
   EXPECT_EQ(Packing::unpack(Assets::placerPack()), fileText(std::string(DRIFTCORE_VIEWER_DIR) + "/placer.wasm"));
 }
 
