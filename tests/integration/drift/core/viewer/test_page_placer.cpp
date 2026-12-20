@@ -118,7 +118,7 @@ const std::vector<std::string>& asks() {
 }
 
 /// The page's placer reads the scene as the core writes it and places it as the core does: its first answer is the
-/// page's own placement, every member drawn (REQ-01733-2, DS-1349).
+/// page's own placement, every member drawn (REQ-01733-3, DS-1349).
 TEST(TestPagePlacer, ItReadsTheSceneAsTheCoreWritesItAndPlacesItAsTheCoreDoes) {
   const SceneDocument doc = placedShop();
   PagePlacer page(described(doc));
@@ -128,7 +128,7 @@ TEST(TestPagePlacer, ItReadsTheSceneAsTheCoreWritesItAndPlacesItAsTheCoreDoes) {
 }
 
 /// Its rules and isolation are the core's, and it follows the page's placement unless the ask says not to
-/// (REQ-01733-2, DS-1349).
+/// (REQ-01733-3, DS-1349).
 TEST(TestPagePlacer, ItsRulesAndIsolationAreTheCoresFollowingThePagesPlacement) {
   const SceneDocument doc = placedShop();
   const Placer placer(doc, doc.placement);
@@ -144,7 +144,7 @@ TEST(TestPagePlacer, ItsRulesAndIsolationAreTheCoresFollowingThePagesPlacement) 
 }
 
 /// A scene it cannot place leaves it not ready, saying why, and throws nothing: broken JSON, no object, no nodes, no
-/// placement, as a scene written before every scene carried one (REQ-01733-2, DS-1349, DS-1348).
+/// placement, as a scene written before every scene carried one (REQ-01733-3, DS-1349, DS-1348).
 TEST(TestPagePlacer, ASceneItCannotPlaceLeavesItNotReadySayingWhy) {
   nlohmann::json unplaced = nlohmann::json::parse(described(placedShop()));
   unplaced.erase("placement");
@@ -158,7 +158,7 @@ TEST(TestPagePlacer, ASceneItCannotPlaceLeavesItNotReadySayingWhy) {
 }
 
 /// A node or link of the wrong types is read as what it lacks, not thrown on: an identity that is a number, measures
-/// that are text, a parent past the end (REQ-01733-2, DS-1349).
+/// that are text, a parent past the end (REQ-01733-3, DS-1349).
 TEST(TestPagePlacer, ARecordOfTheWrongTypesIsReadAsWhatItLacks) {
   const std::string scene = R"({"fields":{"node":["id","kind","parent","visibility","measures"],"link":["from","to","kind"]},
     "nodes":[["m","module",-1,"+",[80,0,0,-1]],[7,"unit",0,"+","wide"],["m::B","unit",99,"+",[100,0,0,-1]],"odd"],
@@ -169,7 +169,7 @@ TEST(TestPagePlacer, ARecordOfTheWrongTypesIsReadAsWhatItLacks) {
   EXPECT_EQ(page.result().size(), 4u + 5u * 4u);
 }
 
-/// A broken ask is refused, saying why, and the last placement is kept (REQ-01733-2, DS-1349).
+/// A broken ask is refused, saying why, and the last placement is kept (REQ-01733-3, DS-1349).
 TEST(TestPagePlacer, ABrokenAskIsRefusedAndTheLastPlacementKept) {
   PagePlacer page(described(placedShop()));
   ASSERT_TRUE(page.place(R"({"rules":[["*","hide-private","yes"]]})"));
@@ -185,7 +185,7 @@ TEST(TestPagePlacer, ABrokenAskIsRefusedAndTheLastPlacementKept) {
 }
 
 /// The page carries the core's placer, placer.wasm's bytes packed beside the scene; a page of several workspaces set
-/// apart, which the viewer places nowhere again, goes without it (REQ-01733-2, DS-1349, DS-1348).
+/// apart, which the viewer places nowhere again, goes without it (REQ-01733-3, DS-1349, DS-1348).
 TEST(TestPagePlacer, APageCarriesThePlacerUnlessItsWorkspacesAreSetApart) {
   const HashIdentities identities;
   auto sink = SinkFactory::json(false);
@@ -193,7 +193,10 @@ TEST(TestPagePlacer, APageCarriesThePlacerUnlessItsWorkspacesAreSetApart) {
   const std::string mark = "const PLACER='";
   const size_t at = page.find(mark);
   ASSERT_NE(at, std::string::npos);
-  const std::string bytes = Packing::unpack(page.substr(at + mark.size(), page.find('\'', at + mark.size()) - at - mark.size()));
+  const std::string pack = page.substr(at + mark.size(), page.find('\'', at + mark.size()) - at - mark.size());
+  EXPECT_EQ(pack, Assets::placerPack());  // as it is compiled in: the page packs nothing for it (DS-1351)
+  EXPECT_EQ(page.find(pack), page.rfind(pack));  // once, a resource of its own beside the viewer's code and the scene
+  const std::string bytes = Packing::unpack(pack);
   EXPECT_EQ(bytes, Assets::placer());
   EXPECT_EQ(bytes.substr(0, 4), std::string("\0asm", 4));
   auto shopSink = SinkFactory::json(false);
@@ -204,14 +207,21 @@ TEST(TestPagePlacer, APageCarriesThePlacerUnlessItsWorkspacesAreSetApart) {
   EXPECT_EQ(ViewerPage(identities).write(two, FormatOptions{"two"}, *twoSink).find(mark), std::string::npos);
 }
 
-/// The placer compiled in is viewer/placer.wasm, byte for byte (REQ-01733-2, DS-1349).
+/// The placer compiled in is viewer/placer.wasm, byte for byte (REQ-01733-3, DS-1349).
 TEST(TestPagePlacer, ThePlacerCompiledInIsViewersPlacerWasm) {
   EXPECT_EQ(Assets::placer(), fileText(std::string(DRIFTCORE_VIEWER_DIR) + "/placer.wasm"));
 }
 
+/// The pack compiled in is viewer/placer.pack, and it unpacks to viewer/placer.wasm, byte for byte: whoever builds
+/// placer.wasm again writes its pack with it (tools/placer_wasm.sh), or this fails (REQ-01733-3, DS-1351).
+TEST(TestPagePlacer, ThePackCompiledInIsViewersPlacerPackAndUnpacksToPlacerWasm) {
+  EXPECT_EQ(Assets::placerPack(), fileText(std::string(DRIFTCORE_VIEWER_DIR) + "/placer.pack"));
+  EXPECT_EQ(Packing::unpack(Assets::placerPack()), fileText(std::string(DRIFTCORE_VIEWER_DIR) + "/placer.wasm"));
+}
+
 /// The scene the viewer's tests place through placer.wasm (tests/integration/viewer/placer.test.ts) is the measured
 /// shop as the core describes it, and beside it what the native placer answers to each of their asks, so the browser's
-/// build is held to the native one, number for number. DRIFTCORE_WRITE_FIXTURES=1 writes both anew (REQ-01733-2).
+/// build is held to the native one, number for number. DRIFTCORE_WRITE_FIXTURES=1 writes both anew (REQ-01733-3).
 TEST(TestPagePlacer, TheViewerTestsPlacedSceneAndAnswersAreWhatTheCoreWrites) {
   const std::string scene = described(placedShop());
   PagePlacer page(scene);

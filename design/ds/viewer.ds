@@ -1179,6 +1179,9 @@ package driftcore@drift {
         @requirement REQ-01733-3
         @requirement REQ-01734-2             // the viewer's code that places again with it, tested by viewer-js
       }
+      + static placerPack() -> std::string {   // viewer/placer.pack: placer.wasm packed as a page carries it (DS-1351)
+        @requirement REQ-01733-3
+      }
     }
 
     // the viewer's page placing its scene again: the scene read as written, placed after the rules and isolation asked;
