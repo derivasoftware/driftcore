@@ -1167,6 +1167,43 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01752-1 {
+    tags: viewer, style
+    status: draft
+    @refines REQ-01745-2
+    @refines REQ-01746-1
+    title: The viewer shall paint every node with one painter from its resolved look and its box, the differences between node kinds being rules of the core's layer, every property working on every form, and a relation's badge on its source's header the one mechanism of badges
+    text:
+      One painter draws every node from its look and its placed box. Three node properties join the closed list: draw,
+      the node's form (frame: a region, its header at the top left sized by the semantic zoom; box: a class, its accent
+      band and its members; port: a card with its accent as a stripe on its left edge, its operations or how many),
+      shape, its corners (round, square, pill), and badge, whether its header carries its letter's disc (letter, none).
+      The core's layer says by node kind what the painter's branches said: each kind's form, corners, fill and stroke,
+      a private class's stroke and dash, an interface's italic and that it carries no disc. A property no rule sets is
+      the form's default, as drawn today. Every property of a node (accent, letter, fill, stroke, text, italic, bold,
+      dim, dash, shape, badge) works on every form, an interface's and its operations' included. A relation takes badge,
+      a short word or none: it names its far end, after the word, on its source's header when the two ends are in
+      different boxes; draw badge draws it as its badge only, near or far, and not as an arrow. The far inheritance the
+      header named is the core's rule link inherits|realises: badge ◁. With the core's and the tools' layers alone, ds
+      and dd look as they do today.
+    rationale:
+      DS-1338, DS-1329's frictions 8 and 9: draw() had a branch for each node kind, each with its own colours, radii and
+      fonts, so an interface could be styled only in part; and the far inheritance was a second mechanism of badges
+      beside the spike's draw badge. The measures of the semantic zoom (a frame's header height, its corners' radius and
+      its line) stay measures of the core's node kinds, as REQ-01746-1 kept them.
+    verification VER-01752-1 {
+      status: draft
+      @requirement REQ-01752-1
+      title: Tests confirm the sheet reads draw, shape and badge for a node and badge and draw badge for a relation, the core's layer gives each node kind its form, every property is painted on every form including an interface, and a relation's badge names its far end on its source's header and draw badge draws no arrow
+      method: test
+      tests:
+        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.ANodeTakesItsFormCornersAndBadgeAndARelationItsBadge
+        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.TheCoresLayerGivesEachNodeKindItsForm
+        tests/integration/viewer/looks.test.ts::one painter draws every form from its look, an interface's included
+        tests/integration/viewer/looks.test.ts::a relation's badge names its far end on its source's header and draw badge draws no arrow
+    }
+  }
+
   module scene {
     dataclass Node {
       @requirement REQ-01315-1
