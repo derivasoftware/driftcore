@@ -5,7 +5,9 @@
 #include <string>
 #include <vector>
 
+#include "drift/core/scene/Cascade.hpp"
 #include "drift/core/scene/Placer.hpp"
+#include "drift/core/scene/StyleSheet.hpp"
 
 namespace {
 
@@ -298,6 +300,57 @@ TEST_F(TestPlacer, ANodeWhoseParentIsMissingSitsAtTheTopAndARowThereIsNotDrawn) 
   EXPECT_FALSE(p.shown[r]);
   EXPECT_FALSE(p.shown[note]);  // a unit's child that is no row is not drawn as one
   EXPECT_DOUBLE_EQ(p.boxes[owner].h, 22 + 6);
+}
+
+/// The looks of `sources` over the test's scene, its roles the node kinds'.
+drift::core::scene::Looks looksOf(const SceneDocument& doc, const std::vector<drift::core::scene::StyleSource>& sources) {
+  const drift::core::scene::StyleSheet sheet(sources);
+  return drift::core::scene::Cascade(doc, sheet, {}).resolve();
+}
+
+/// The placer places by the hidden and the layout the resolved looks give, whichever layer's rule set them: a design
+/// that folds a module, lays a unit out as a table and hides a unit is placed so, and a layout a box cannot take is
+/// left (REQ-01744-1, DS-1336).
+TEST_F(TestPlacer, HiddenAndLayoutComeFromTheResolvedLooks) {
+  using drift::core::scene::StyleLayer;
+  const int m = add("m", "module", "", {500});
+  const int u = unit("m::U", "m");
+  row("m::U#a", "m::U");
+  const int n = add("n", "module", "");
+  const int v = unit("n::V", "n");
+  const int va = row("n::V#a", "n::V");
+  const int w = unit("n::W", "n");
+  const int priv = row("n::W#p", "n::W", 100, 50, "-");
+  const Placer placer(doc, profile);
+  const auto looks = looksOf(doc, {{StyleLayer::Design, "style.ds", 1,
+                                    "id m: layout collapsed\nid n::V: layout table\nid n::W: hidden\nid n: layout rows"}});
+  const PlacedScene p = placer.placeAs(placer.sizes(looks));
+  const PlacedScene same = place({{"id m", "layout", "collapsed"}, {"id n::V", "layout", "table"}});
+  EXPECT_TRUE(p.shown[m]);
+  EXPECT_FALSE(p.shown[u]);
+  EXPECT_DOUBLE_EQ(p.boxes[m].h, same.boxes[m].h);
+  EXPECT_DOUBLE_EQ(p.boxes[va].y, p.boxes[v].y + 22 + 11);  // the table's header row
+  EXPECT_FALSE(p.shown[w]);
+  EXPECT_FALSE(p.shown[priv]);  // inside a hidden unit
+  EXPECT_EQ(placer.sizes(looks).boxLayout[n], "grid");  // rows is no layout of a module
+  EXPECT_TRUE(placer.sizes(looksOf(doc, {}), true).hidden[priv]);  // private rows hidden as asked, as hide-private did
+}
+
+/// The reader's layer is the last: its rule wins over the design's on the same box, as a reader folding or unfolding
+/// a box the design laid out (REQ-01744-1, DS-1336).
+TEST_F(TestPlacer, AReadersRuleWinsOverTheDesigns) {
+  using drift::core::scene::StyleLayer;
+  add("m", "module", "");
+  const int u = unit("m::U", "m");
+  const int a = row("m::U#a", "m::U");
+  const Placer placer(doc, profile);
+  const auto designOnly = looksOf(doc, {{StyleLayer::Design, "style.ds", 1, "id m::U: layout collapsed"}});
+  EXPECT_FALSE(placer.placeAs(placer.sizes(designOnly)).shown[a]);
+  const auto read = looksOf(doc, {{StyleLayer::Reader, "", 1, "id m::U: layout rows"},
+                                  {StyleLayer::Design, "style.ds", 1, "id m::U: layout collapsed"}});
+  const PlacedScene p = placer.placeAs(placer.sizes(read));
+  EXPECT_TRUE(p.shown[a]);
+  EXPECT_DOUBLE_EQ(p.boxes[u].h, 22 + 11 + 6);
 }
 
 /// Two modules of four units each, a unit with a private row: the scene the isolation tests cut from.

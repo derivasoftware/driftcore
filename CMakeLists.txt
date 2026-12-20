@@ -153,16 +153,18 @@ if(EMSCRIPTEN)
   add_executable(
     driftcore_placer
     ${CMAKE_CURRENT_SOURCE_DIR}/app/placer/main.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/viewer/PagePlacer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/scene/Placer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/scene/Placer.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/scene/StyleSheet.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/scene/Cascade.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/layout/PackingEngine.cpp)
   target_include_directories(driftcore_placer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
   target_link_libraries(driftcore_placer PRIVATE nlohmann_json::nlohmann_json)
   target_compile_features(driftcore_placer PRIVATE cxx_std_17)
-  # the sources' paths left out of the module, so the copy is the same wherever it is built
-  target_compile_options(driftcore_placer PRIVATE -O2 -DNDEBUG -fno-exceptions -ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=
+  # the sources' paths left out of the module, so the copy is the same wherever it is built; built for size, with
+  # link-time optimisation, so the rule language's reader and cascade fit the page's budget (DS-1336)
+  target_compile_options(driftcore_placer PRIVATE -Oz -flto -DNDEBUG -fno-exceptions -ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=
                                                   -ffile-prefix-map=${CMAKE_BINARY_DIR}/=)
-  target_link_options(driftcore_placer PRIVATE -O2 -sSTANDALONE_WASM=1 --no-entry -sALLOW_MEMORY_GROWTH=1
-                      -sEXPORTED_FUNCTIONS=_placer_input,_placer_load,_placer_place,_placer_result,_placer_result_size,_placer_error,_placer_error_size)
+  target_link_options(driftcore_placer PRIVATE -Oz -flto -sSTANDALONE_WASM=1 --no-entry -sALLOW_MEMORY_GROWTH=1
+                      -sEXPORTED_FUNCTIONS=_placer_input,_placer_load,_placer_place,_placer_result,_placer_result_size,_placer_error,_placer_error_size,_placer_looks,_placer_looks_size)
   set_target_properties(driftcore_placer PROPERTIES OUTPUT_NAME placer SUFFIX .wasm)
 endif()
 

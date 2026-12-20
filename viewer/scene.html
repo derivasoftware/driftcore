@@ -363,6 +363,7 @@ body.narrow.sheet .card:before{content:"";display:block;width:40px;height:4px;ba
 .hov .t{display:flex;align-items:center;gap:7px}.hov .t b{font:600 13px var(--mono);color:var(--k,var(--fg))}.hov .t .st{font:11.5px var(--mono);color:var(--muted)}
 .hov .d{margin-top:4px;line-height:1.4}
 .hov .c{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px 10px;font:11px var(--mono);color:var(--muted)}
+.hov .lk{margin-top:5px;font:11px var(--mono);color:var(--muted)}.hov .lk b{font-weight:600;color:var(--fg)}
 .hov .c .r{color:var(--req)}
 </style>
 <style id="theme">
@@ -425,7 +426,7 @@ function decode(r){if(r.version!==2) return r;
   const tours=r.tours.map(col('tour')).map(t=>{const b=behaviours[t.behaviour]; const o={id:b.id,subject:b.subject,scenario:b.scenario,group:t.group};
     Object.defineProperty(o,'steps',{get(){return this._s||(this._s=expand(t.behaviour,12));}}); return o;});
   return {nodes,world:r.world,lean_world:r.lean_world,titles:r.titles,tours,specs:(r.specs||[]).map(id).filter(Boolean),
-    links:r.links.map(col('link')).map(l=>({from:id(l.from),to:id(l.to),kind:l.kind,count:l.count,multiplicity:l.multiplicity,sequences:l.behaviours.map(b=>behaviours[b]?behaviours[b].id:'')})),
+    links:r.links.map(col('link')).map(l=>({from:id(l.from),to:id(l.to),kind:l.kind,count:l.count,multiplicity:l.multiplicity,sequences:l.behaviours.map(b=>behaviours[b]?behaviours[b].id:''),...(l.look!==undefined?{look:l.look}:{})})),...(r.looks?{looks:r.looks}:{}),
     diagrams:r.diagrams.map(col('diagram')).map(d=>({name:d.name,kind:d.kind,nodes:d.nodes.map(id)})),
     ...trace(r,col,id),
     rules:(r.rules||[]).map(col('rule')).map(x=>({...x,scope:id(x.scope),covers:(x.covers||[]).map(id),
@@ -501,8 +502,44 @@ const HLD=hldOf((()=>{try{return localStorage.getItem('ds-viewer-hld');}catch(e)
 if(HLD==='workspaces') apartRoots(SCENE);
 const REPOAREAS=HLD==='source'?bySource(SCENE):[];
 const N={}, ORDER=[], KIDS={};
-SCENE.nodes.forEach(s=>{const [x,y,w,h]=s.full; const n={id:s.id,kind:s.kind==='interface'?'iface':s.kind,parent:s.parent||null,x,y,w,h,label:s.label,st:s.stereotype,vis:s.visibility,reqs:s.requirements,lean:s.lean,full:s.full,op:s.stereotype==='operation'};
+SCENE.nodes.forEach(s=>{const [x,y,w,h]=s.full||[0,0,0,0]; const n={id:s.id,kind:s.kind==='interface'?'iface':s.kind,parent:s.parent||null,x,y,w,h,label:s.label,st:s.stereotype,vis:s.visibility,reqs:s.requirements,lean:s.lean,full:s.full,op:s.stereotype==='operation'};
+  if(!s.full) n.hidden=true;  // a box the scene's own rules fold or hide (DS-1336)
   N[n.id]=n; ORDER.push(n.id); (KIDS[n.parent]=KIDS[n.parent]||[]).push(n.id);});
+// ---- the scene's looks (tests/integration/viewer runs this part as it is: keep it free of the page) ----
+// what the core resolved of each node and relation from the scene's rules (DS-1336): the rules with their layer and
+// where they are written, each distinct look once as property -> {v: its value, r: its rule, f: the node it is
+// inherited from, or -1}
+function looksOf(L){if(!L) return null; return {rules:(L.rules||[]).map(([layer,file,line,selector])=>({layer,file,line,selector})),
+  sets:(L.sets||[]).map(s=>{const o={}; s.forEach(([p,v,r,f])=>{o[p]={v,r,f};}); return o;}),
+  problems:(L.problems||[]).map(([file,line,message])=>({file,line,message})),unmatched:L.unmatched||[]};}
+// a property of what a node or a relation looks like, or `d` when no rule sets it
+const lk=(o,p,d)=>{const x=o&&o.look&&o.look[p]; return x?x.v:d;};
+// a colour as a rule writes it: #rrggbb as it is, a token of the page's palette as `token` reads it, so it follows the theme
+const colourOf=(v,token)=>v&&v[0]!=='#'?(token(v)||v):v;
+// a relation's notation with its look laid over it: dash, head, tail, colour and width (REQ-01745-1)
+const HEADS={triangle:'tri',open:'open',arrow:'arrow',none:''}, TAILS={diamond:'diamond',hollow:'hollow',none:''};
+function linkStyle(st,look,token){if(!look) return st; const o={...st}, g=p=>look[p]&&look[p].v;
+  if(g('dash')) o.dash=g('dash')==='none'?[]:g('dash').split(/\s+/).map(Number);
+  if(g('head')) o.end=HEADS[g('head')]||'';
+  if(g('tail')) o.start=TAILS[g('tail')]||'';
+  if(g('color')) o.color=colourOf(g('color'),token);
+  if(g('width')) o.width=+g('width');
+  return o;}
+// whether a relation is drawn at rest: arrow always, touch and hidden never, else as the reader's list says (DS-504)
+function drawAtRest(look,restOn){const d=look&&look.draw&&look.draw.v; return d==='arrow'?true:d==='touch'||d==='hidden'?false:restOn;}
+// what the reader chose, as rules of the reader's layer (REQ-01744-1): private rows hidden, then each box's layout
+const quoteId=id=>/[\s,"]|:(\s|$)/.test(id)?'"'+id+'"':id;
+function readerLayer(showPriv,layouts){const rs=showPriv?[]:['node row visibility -: hidden'];
+  layouts.forEach((v,id)=>rs.push(`id ${quoteId(id)}: layout ${v}`)); return rs.join('\n');}
+// each property of a look, its value and where it comes from: the layer and the rule with where it is written, or the
+// node it is inherited from, named by `name`
+function traceOf(look,rules,name){return Object.keys(look||{}).sort().map(p=>{const x=look[p], r=rules[x.r]||{};
+  return {property:p,value:x.v,from:x.f>=0?`inherited from ${name(x.f)}`:`${r.layer} · ${r.selector}${r.file?` (${r.file}:${r.line})`:''}`};});}
+// ---- the scene's looks: end ----
+const LOOKS=looksOf(SCENE.looks);  // the looks the core resolved, when the scene carries rules (DS-1336)
+if(LOOKS){SCENE.nodes.forEach(s=>{N[s.id].look=LOOKS.sets[s.look]||null;}); (SCENE.links||[]).forEach(l=>{l.look=LOOKS.sets[l.look]||null;});
+  LOOKS.problems.forEach(p=>console.warn(`style: ${p.file}:${p.line}: ${p.message}`));
+  LOOKS.unmatched.forEach(i=>{const r=LOOKS.rules[i]; console.warn(`style: ${r.file}:${r.line}: the rule "${r.selector}" matches nothing`);});}
 const box=a=>({x:a[0],y:a[1],w:a[2],h:a[3]});
 const WORLD=box(SCENE.world);
 const BOXES=ORDER.filter(id=>['package','module','iface','unit'].includes(N[id].kind));
@@ -539,7 +576,11 @@ const hasReq=id=>{const n=N[id]; if(n._rq===undefined) n._rq=!!(n.reqs.length||(
 const stage=document.getElementById('stage'), cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const mini=document.getElementById('mini'), mctx=mini.getContext('2d');
 let W=800,H=600,DPR=1,U=1; const cam={x:0,y:0,s:.3}; let anim=null, lanim=null;
-let K; function css(){const c=getComputedStyle(document.documentElement), g=v=>c.getPropertyValue(v).trim();
+const TOKC=new Map();  // the palette's tokens a rule names, read once per theme (DS-1336)
+const token=v=>{if(!TOKC.has(v)) TOKC.set(v,getComputedStyle(document.documentElement).getPropertyValue('--'+v).trim()); return TOKC.get(v);};
+const kol=(n,p,d)=>colourOf(lk(n,p,null),token)||d;  // a node's colour by its look, else what the viewer draws
+const dashOf=(n,d)=>{const v=lk(n,'dash',null); return v===null?d:v==='none'?[]:v.split(/\s+/).map(Number);};
+let K; function css(){TOKC.clear(); const c=getComputedStyle(document.documentElement), g=v=>c.getPropertyValue(v).trim();
   K={bg:g('--bg'),panel:g('--panel'),fg:g('--fg'),muted:g('--muted'),line:g('--line'),soft:g('--soft'),accent:g('--accent'),as:g('--accent-soft'),req:g('--req'),rs:g('--req-soft'),priv:g('--priv'),pkg:g('--pkg'),mod:g('--mod'),ifc:g('--ifc'),you:g('--you'),shadow:g('--shadow'),ok:g('--ok'),warn:g('--warn'),bad:g('--bad'),mono:g('--mono'),sans:g('--sans'),
     kc:{class:g('--k-class'),function:g('--k-function'),dataclass:g('--k-dataclass'),enum:g('--k-enum'),interface:g('--k-interface'),abstract:g('--k-abstract')},
     rc:{owns:g('--r-owns'),agg:g('--r-agg'),uses:g('--r-uses'),calls:g('--r-calls'),req:g('--req'),uc:g('--accent')},
@@ -556,11 +597,11 @@ function badge(x,y,r,col,letter){ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fillSt
   ctx.font=`700 ${t}px ${K.mono}`; ctx.fillStyle=K.panel; ctx.textAlign='center'; ctx.fillText(letter,x,y+t*.36); ctx.textAlign='left';}
 // a member written as the playground writes one: its visibility a dot, the name, then what it takes and gives in their
 // colours; the text is the row's label, at the size and place it had
-function member(label,x,y,px,vis,weight){const dot=vis==='-'?K.vpriv:vis==='#'?K.vprot:K.vpub, dr=Math.max(1.5,px*.24);
+function member(label,x,y,px,vis,weight,fg){const dot=vis==='-'?K.vpriv:vis==='#'?K.vprot:K.vpub, dr=Math.max(1.5,px*.24);
   ctx.beginPath(); ctx.arc(x+dr,y-px*.34,dr,0,7); ctx.fillStyle=dot; ctx.fill(); x+=dr*2+px*.45;
   const t=label.replace(/^[+\-#~]\s*/,''), k=t.search(/[(:]/), name=k<0?t:t.slice(0,k), rest=k<0?'':t.slice(k);
   ctx.font=`${weight||''} ${px}px ${K.mono}`; const put=(t,c)=>{if(!t) return; ctx.fillStyle=c; ctx.fillText(t,x,y); x+=ctx.measureText(t).width;};
-  put(name,vis==='-'?K.priv:K.fg); const close=rest.indexOf(')');
+  put(name,vis==='-'?K.priv:(fg||K.fg)); const close=rest.indexOf(')');
   if(rest.startsWith('(')&&close>=0){put('(',K.muted); rest.slice(1,close).split(/(,\s*|:\s*)/).forEach((q,i)=>put(q,/^[,:]/.test(q)?K.muted:(i%4===2?K.ty:K.pn))); put(')',K.muted);
     const after=rest.slice(close+1), m=after.match(/^(\s*(?:→|->|:)\s*)(.*)$/); if(m){put(m[1],K.muted); put(m[2],K.ty);} else put(after,K.muted);}
   else {const m=rest.match(/^(:\s*)(.*)$/); if(m){put(m[1],K.muted); put(m[2],K.ty);} else put(rest,K.ty);}
@@ -776,17 +817,18 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
   // packages and modules
   ORDER.forEach(id=>{const n=N[id]; if(n.kind!=='package'&&n.kind!=='module'||n.hidden) return; const b=scr(n); if(!onScreen(b)) return;
     if(INSIDE.has(id)) return; const shut=CLOSED.has(id);
-    const pkg=n.kind==='package', sel=SEL===id||ACTIVE.has(id), hl=HLBOX.get(id); rr(b.x,b.y,b.w,b.h,pkg?8:6); ctx.fillStyle=shut?K.panel:pkg?K.pkg:K.mod; ctx.fill(); if(shut){ctx.fillStyle=K.fg; ctx.globalAlpha=.035; ctx.fill(); ctx.globalAlpha=1;} ctx.strokeStyle=sel?K.accent:hl?K.rc[hl]:K.line; ctx.lineWidth=sel||hl?2.6:pkg?1.4:1.1; ctx.stroke();
-    if(mapMode(n)) return; const px=Math.min(HDR[n.kind]*cam.s*.45,fitPx(n.label,'700',b.w-40),40);
+    const pkg=n.kind==='package', sel=SEL===id||ACTIVE.has(id), hl=HLBOX.get(id), ga=lk(n,'dim','no')==='yes'?.35:1; ctx.globalAlpha=ga; rr(b.x,b.y,b.w,b.h,pkg?8:6); ctx.fillStyle=shut?K.panel:kol(n,'fill',pkg?K.pkg:K.mod); ctx.fill(); if(shut){ctx.fillStyle=K.fg; ctx.globalAlpha=.035*ga; ctx.fill(); ctx.globalAlpha=ga;} ctx.strokeStyle=sel?K.accent:hl?K.rc[hl]:kol(n,'stroke',K.line); ctx.lineWidth=sel||hl?2.6:pkg?1.4:1.1; ctx.setLineDash(dashOf(n,[])); ctx.stroke(); ctx.setLineDash([]);
+    if(mapMode(n)){ctx.globalAlpha=1; return;} const px=Math.min(HDR[n.kind]*cam.s*.45,fitPx(n.label,'700',b.w-40),40);
     ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
-    const br=px*.42; badge(b.x+10+br,b.y+px*.64+8,br,K.muted,LETTER[n.kind]); text(n.label,b.x+10+2*br+px*.4,b.y+px+8,px,K.muted,'700'); ctx.restore();});
+    const br=px*.42; badge(b.x+10+br,b.y+px*.64+8,br,kol(n,'accent',K.muted),lk(n,'letter',LETTER[n.kind])); text(n.label,b.x+10+2*br+px*.4,b.y+px+8,px,kol(n,'text',K.muted),`${lk(n,'italic','no')==='yes'?'italic ':''}700`); ctx.restore(); ctx.globalAlpha=1;});
   // units with their rows
   try{BADS=new Set(RULES.flatMap(r=>(r.breaches||[]).map(x=>N[x.node]?unitOf(x.node):null)).filter(Boolean));}catch(e){}
   UNITS.forEach(id=>{const n=N[id], b=scr(n); if(n.hidden||!onScreen(b)||b.w<3) return; if(INSIDE.has(id)) return; const lab=visible(n); const dim=(SEL||REQSEL)&&SEL!==id&&!(SEL&&anc(id).includes(SEL))&&!RELATED.has(id);
-    ctx.globalAlpha=(lab?1:.55)*(dim?.35:1)*(GHOST.has(id)?.38:1); rr(b.x,b.y,b.w,b.h,Math.min(4,b.w/8)); ctx.fillStyle=K.panel; ctx.fill();
-    const hl=HLBOX.get(id); if(hl){ctx.globalAlpha=.13; ctx.fillStyle=K.rc[hl]; ctx.fill(); ctx.globalAlpha=(lab?1:.55)*(dim?.35:1)*(GHOST.has(id)?.38:1);}
-    ctx.setLineDash(GHOST.has(id)?[3,3]:n.vis==='-'?[5,3]:[]); ctx.strokeStyle=(SEL===id||ACTIVE.has(id))?K.accent:hl?K.rc[hl]:(n.vis==='-'?K.priv:K.rule); ctx.lineWidth=SEL===id?3:ACTIVE.has(id)?2.2:hl?2.6:(lab?1:.6); ctx.stroke(); ctx.setLineDash([]);
-    const kc=K.kc[n.st]||K.muted, sw=Math.max(2.5,Math.min(6,5*cam.s));
+    const ua=(lab?1:.55)*(dim?.35:1)*(GHOST.has(id)?.38:1)*(lk(n,'dim','no')==='yes'?.35:1), ital=lk(n,'italic',n.st==='abstract'?'yes':'no')==='yes', fg=kol(n,'text',K.fg);
+    ctx.globalAlpha=ua; rr(b.x,b.y,b.w,b.h,Math.min(4,b.w/8)); ctx.fillStyle=kol(n,'fill',K.panel); ctx.fill();
+    const hl=HLBOX.get(id); if(hl){ctx.globalAlpha=.13; ctx.fillStyle=K.rc[hl]; ctx.fill(); ctx.globalAlpha=ua;}
+    ctx.setLineDash(GHOST.has(id)?[3,3]:dashOf(n,n.vis==='-'?[5,3]:[])); ctx.strokeStyle=(SEL===id||ACTIVE.has(id))?K.accent:hl?K.rc[hl]:kol(n,'stroke',n.vis==='-'?K.priv:K.rule); ctx.lineWidth=SEL===id?3:ACTIVE.has(id)?2.2:hl?2.6:(lab?1:.6); ctx.stroke(); ctx.setLineDash([]);
+    const kc=kol(n,'accent',K.kc[n.st]||K.muted), sw=Math.max(2.5,Math.min(6,5*cam.s));
     const k0=(KIDS[id]||[]).find(r=>!N[r].hidden), rowsOn=!!(lab&&k0&&visible(N[k0]));
     const kid=(KIDS[id]||[]).find(r=>visible(N[r])), hh=Math.max(0,Math.min((kid?scr(N[kid]).y:b.y+b.h)-b.y,b.h));
     if(rowsOn&&hh>1&&hh<b.h){ctx.strokeStyle=kc; ctx.lineWidth=Math.max(1,Math.min(2.5,2*cam.s)); ctx.beginPath(); ctx.moveTo(b.x+.5,b.y+hh); ctx.lineTo(b.x+b.w-.5,b.y+hh); ctx.stroke();}
@@ -794,21 +836,22 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
     if(BADS.has(id)&&!rowsOn){ctx.strokeStyle=K.bad; ctx.lineWidth=1.6; ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);}
     const dr=Math.max(2.5,Math.min(5.5,4.5*cam.s)); if(b.w>16&&b.h>12){rr(b.x+b.w-2*dr-4,b.y+4,2*dr,2*dr,dr*.35); ctx.fillStyle=hasReq(id)?K.ok:K.warn; ctx.fill();}
     if(!rowsOn){if(b.w>24){const map=inMap(id), px=map?10:Math.min(b.h*.42,fitPx(n.label,'700',b.w-14),28);
-        if(map?(b.w>=44&&b.h>=16):px>=7){ctx.save(); ctx.font=`${n.st==='abstract'?'italic ':''}${map?600:700} ${px}px ${K.mono}`; let t=n.label; const room=b.w-12;
+        if(map?(b.w>=44&&b.h>=16):px>=7){ctx.save(); ctx.font=`${ital?'italic ':''}${map?600:700} ${px}px ${K.mono}`; let t=n.label; const room=b.w-12;
           if(ctx.measureText(t).width>room) t=fitted(t,room);
-          ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=map?K.muted:K.fg; ctx.fillText(t,b.x+b.w/2,b.y+b.h/2+Math.min(sw,b.h/4)/2+1); ctx.restore();}}
+          ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=map?K.muted:fg; ctx.fillText(t,b.x+b.w/2,b.y+b.h/2+Math.min(sw,b.h/4)/2+1); ctx.restore();}}
       ctx.globalAlpha=1; return;}
     ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
-    const hdr=(N[k0].y-n.y)*cam.s, px=Math.max(8,Math.min(hdr*.5,fitPx(n.label,'700',b.w-hdr*.9-20))), hy=b.y+hdr*.5+px*.36; const br=px*.5; badge(b.x+5+br,hy-px*.34,br,kc,LETTER[n.st]||'C');
+    const hdr=(N[k0].y-n.y)*cam.s, px=Math.max(8,Math.min(hdr*.5,fitPx(n.label,'700',b.w-hdr*.9-20))), hy=b.y+hdr*.5+px*.36; const br=px*.5; badge(b.x+5+br,hy-px*.34,br,kc,lk(n,'letter',LETTER[n.st]||'C'));
     const st=n.vis==='-'?'− ':''; ctx.font=`${px*.72}px ${K.mono}`; const off=2*br+9+ctx.measureText(st).width; text(st,b.x+2*br+9,hy,px*.72,K.priv);
-    ctx.font=`${n.st==='abstract'?'italic ':''}700 ${px}px ${K.mono}`; ctx.fillStyle=K.fg; ctx.fillText(n.label,b.x+off,hy);
+    ctx.font=`${ital?'italic ':''}700 ${px}px ${K.mono}`; ctx.fillStyle=fg; ctx.fillText(n.label,b.x+off,hy);
     if(BASE_FAR[id]){ctx.font=`700 ${px}px ${K.mono}`; const lw=ctx.measureText(n.label).width; text(' ◁ '+BASE_FAR[id].join(', '),b.x+off+lw,hy,px*.85,K.muted);}
     if(n.reqs.length&&cam.s>2) chip(n.reqs,b.x+b.w-2*dr-12,hy);
     (KIDS[id]||[]).forEach(rid=>{const r=N[rid]; if(!visible(r)) return; const rb=scr(r); if(rb.y>H||rb.y+rb.h<0) return;
       const f=FORCED.has(rid), rpx=f?Math.max(9.5,r.h*cam.s*.6):r.h*cam.s*.6;
       if(ACTIVE.has(rid)){ctx.fillStyle=K.as; ctx.fillRect(rb.x+1,rb.y,rb.w-2,Math.max(rb.h,rpx+4));}
       const rh=HLROW.get(rid); if(rh&&!ACTIVE.has(rid)){const hh=Math.max(rb.h,rpx+4); ctx.globalAlpha=.2; ctx.fillStyle=K.rc[rh]; ctx.fillRect(rb.x+1,rb.y,rb.w-2,hh); ctx.globalAlpha=1; ctx.fillStyle=K.rc[rh]; ctx.fillRect(rb.x+rb.w-5,rb.y+1,4,hh-2);}
-      member(r.label,rb.x+6,rb.y+Math.max(rb.h,rpx+4)/2+rpx*.36,rpx,r.vis,(ACTIVE.has(rid)||HLROW.has(rid))?'700':'');
+      const ra=ctx.globalAlpha; if(lk(r,'dim','no')==='yes') ctx.globalAlpha=ra*.35;
+      member(r.label,rb.x+6,rb.y+Math.max(rb.h,rpx+4)/2+rpx*.36,rpx,r.vis,`${lk(r,'italic','no')==='yes'?'italic ':''}${(ACTIVE.has(rid)||HLROW.has(rid)||lk(r,'bold','no')==='yes')?'700':''}`,kol(r,'text',null)); ctx.globalAlpha=ra;
       if(r.label.includes('(')&&rpx>=7){const rd=Math.max(2,Math.min(3.6,rpx*.28)); rr(rb.x+rb.w-2*rd-6,rb.y+rb.h/2-rd,2*rd,2*rd,rd*.35);
         if(r.reqs.length){ctx.fillStyle=K.ok; ctx.fill();} else {ctx.strokeStyle=K.line; ctx.lineWidth=1.2; ctx.stroke();}}
       if(r.reqs.length&&cam.s>2.6) chip(r.reqs,rb.x+rb.w-18,rb.y+rb.h/2+rpx*.36);});
@@ -816,19 +859,19 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
   // interfaces, on their package's border: a port card — a stripe of its colour, its name, and its operations when
   // they can be read, else how many it has
   ORDER.forEach(id=>{const n=N[id]; if(n.kind!=='iface'||n.hidden||INSIDE.has(id)) return; const b=scr(n); if(!onScreen(b)||b.w<4) return;
-    const ihl=HLBOX.get(id), col=K.kc.interface, sel=SEL===id||ACTIVE.has(id); ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
-    ctx.fillStyle=K.panel; ctx.fillRect(b.x,b.y,b.w,b.h); if(ihl){ctx.globalAlpha=.15; ctx.fillStyle=K.rc[ihl]; ctx.fillRect(b.x,b.y,b.w,b.h); ctx.globalAlpha=1;}
+    const ihl=HLBOX.get(id), col=kol(n,'accent',K.kc.interface), sel=SEL===id||ACTIVE.has(id); ctx.save(); if(lk(n,'dim','no')==='yes') ctx.globalAlpha=.35; ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
+    ctx.fillStyle=kol(n,'fill',K.panel); ctx.fillRect(b.x,b.y,b.w,b.h); if(ihl){ctx.globalAlpha=.15; ctx.fillStyle=K.rc[ihl]; ctx.fillRect(b.x,b.y,b.w,b.h); ctx.globalAlpha=1;}
     const sw=Math.max(2,Math.min(5,b.w*.04)); ctx.fillStyle=col; ctx.fillRect(b.x,b.y,sw,b.h);
     const ops=(KIDS[id]||[]).filter(r=>!N[r].hidden), rh=ops.length?N[ops[0]].h*cam.s:0, rowsOn=rh>=12&&b.w>=60;
     const hh=rowsOn?(scr(N[ops[0]]).y-b.y):Math.min(b.h,Math.max(14,b.h)), px=Math.max(7,Math.min(rowsOn?hh*.5:Math.min(b.h*.38,12),fitPx(n.label,'700',b.w-sw-10)));
     if(px>=7&&b.w>=24){let t=n.label; ctx.font=`italic 700 ${px}px ${K.mono}`; const room=b.w-sw-10; if(ctx.measureText(t).width>room) t=fitted(t,room);
-      ctx.fillStyle=K.fg; ctx.textBaseline='middle'; const ty=rowsOn?b.y+hh/2:b.y+Math.min(b.h/2,px*1.1+4); ctx.fillText(t,b.x+sw+6,ty);
+      ctx.fillStyle=kol(n,'text',K.fg); ctx.textBaseline='middle'; const ty=rowsOn?b.y+hh/2:b.y+Math.min(b.h/2,px*1.1+4); ctx.fillText(t,b.x+sw+6,ty);
       if(!rowsOn&&ops.length&&b.h>=px*2.6+8){ctx.font=`600 ${px*.75}px ${K.mono}`; ctx.fillStyle=K.muted; ctx.fillText(`${ops.length} ${ops.length===1?'op':'ops'}`,b.x+sw+6,ty+px*1.2);} ctx.textBaseline='alphabetic';}
     if(rowsOn){ctx.strokeStyle=col; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(b.x+sw,b.y+hh); ctx.lineTo(b.x+b.w,b.y+hh); ctx.stroke();
       ops.forEach(rid=>{const r=N[rid], rb=scr(r); if(rb.y>H||rb.y+rb.h<0) return; const rpx=Math.max(8,Math.min(r.h*cam.s*.6,14)), orh=HLROW.get(rid);
         if(orh){ctx.globalAlpha=.2; ctx.fillStyle=K.rc[orh]; ctx.fillRect(b.x+sw,rb.y,b.w-sw,rb.h); ctx.globalAlpha=1;}
         text(r.label.replace(/^[+\-#~]\s*/,''),b.x+sw+8,rb.y+rb.h/2+rpx*.36,rpx,K.fg,orh?'700':'');});}
-    ctx.restore(); ctx.strokeStyle=ihl?K.rc[ihl]:sel?K.accent:K.line; ctx.lineWidth=sel||ihl?2.4:1; ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);});
+    ctx.restore(); ctx.strokeStyle=ihl?K.rc[ihl]:sel?K.accent:kol(n,'stroke',K.line); ctx.lineWidth=sel||ihl?2.4:1; ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);});
   ORDER.forEach(id=>{const n=N[id]; if(!mapNamed(id)) return; const b=scr(n); if(onScreen(b)){const card=CLOSED.has(id); if(!card||cardUnit(n)*cam.s<5) mapLabel(n,b); if(card) regionSummary(n,b);}});
   drawLinks();
   drawWires();
@@ -869,8 +912,8 @@ function drawLinks(){drawn=[]; WANTED=new Set(); if(T.idx>=0&&!SEL) return;  // 
   // at rest only the kinds the reader turned on, inheritance by default, in every perspective; what the selection
   // touches lights as it always did (DS-504)
   const before=l=>PERSP!=='logic'&&((FAMILY[l.kind]&&touched(l))||shown(l));
-  const on=l=>REL_ON[restKind(l,inBox)];
-  const list=LINKS.filter(l=>linkWanted(!!touched(l),before(l),!!REL_ON[l.kind],on(l))&&isoBoth(l)).concat(RLINKS.filter(l=>(PERSP==='logic'||REL_ON.breaks)&&on(l)&&isoBoth(l)));
+  const on=l=>drawAtRest(l.look,REL_ON[restKind(l,inBox)]);  // a rule's draw first (DS-1336)
+  const list=LINKS.filter(l=>lk(l,'draw','')!=='hidden'&&linkWanted(!!touched(l),before(l),!!REL_ON[l.kind],on(l))&&isoBoth(l)).concat(RLINKS.filter(l=>(PERSP==='logic'||REL_ON.breaks)&&on(l)&&isoBoth(l)));
   const agg=new Map();
   const keepRows=SEL&&N[SEL].kind==='unit';  // a class selected keeps its own members; everything else is lifted to its class
   list.forEach(l=>{const inSel=x=>SEL&&unitOf(x)===SEL;
@@ -928,7 +971,7 @@ function trunk(g,emph,st){const a=scr(g.A), b=scr(g.B); if(b.y+b.h>a.y-4) return
   const P=ROUTES.get(key); if(!P) return null;
   const x1=sx(P[0][0]), y1=sy(P[0][1]), x2=sx(P[3][0]), y2=sy(P[3][1]), ym=sy(P[1][1]);
   if(Math.max(x1,x2)<-300||Math.min(x1,x2)>W+300||y1<-300||y2>H+300) return {pts:[]};
-  const col=st.muted?K.muted:K.rule; ctx.globalAlpha=emph?1:.75; ctx.strokeStyle=col; ctx.lineWidth=emph?1.5:1; ctx.setLineDash(st.dash);
+  const col=st.color||(st.muted?K.muted:K.rule); ctx.globalAlpha=emph?1:.75; ctx.strokeStyle=col; ctx.lineWidth=(st.width||1)*(emph?1.5:1); ctx.setLineDash(st.dash);
   const tri=12; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1,ym); ctx.lineTo(x2,ym); ctx.lineTo(x2,y2+tri); ctx.stroke(); ctx.setLineDash([]);
   triangle(x2,y2,-Math.PI/2,col); ctx.globalAlpha=1; return {pts:[[x1,y1],[x1,ym],[x2,ym],[x2,y2]]};}
 /* ---------- orthogonal routes: straight segments at right angles, around the boxes in the way ---------- */
@@ -1086,8 +1129,8 @@ function poly(g,pts,emph,st){const P=pts.map(p=>[sx(p[0]),sy(p[1])]);
   if(g.lane){const gap=k=>laneGap(g.lane[k],cam.s);
     const dx=new Array(P.length).fill(0), dy=new Array(P.length).fill(0);
     g.lane.forEach((l,k)=>{if(!l) return; const o=gap(k); if(l.v){dx[k]=o; dx[k+1]=o;} else {dy[k]=o; dy[k+1]=o;}});
-    P.forEach((p,k)=>{p[0]+=dx[k]; p[1]+=dy[k];});} const col=g.dir==='out'?K.accent:g.dir==='in'?css('--r-uses'):st.bad?K.bad:st.accent?K.accent:st.muted?K.muted:K.rule;
-  ctx.globalAlpha=g.dir?1:emph?1:(g.kind==='*'?(cam.s<.6?.4:.3):.65); ctx.strokeStyle=col; ctx.lineWidth=g.dir?Math.min(7,1.5+Math.log2(g.n)):emph?1.5:1; ctx.setLineDash(st.dash);
+    P.forEach((p,k)=>{p[0]+=dx[k]; p[1]+=dy[k];});} const col=g.dir==='out'?K.accent:g.dir==='in'?css('--r-uses'):st.color||(st.bad?K.bad:st.accent?K.accent:st.muted?K.muted:K.rule);
+  ctx.globalAlpha=g.dir?1:emph?1:(g.kind==='*'?(cam.s<.6?.4:.3):.65); ctx.strokeStyle=col; ctx.lineWidth=g.dir?Math.min(7,1.5+Math.log2(g.n)):(st.width||1)*(emph?1.5:1); ctx.setLineDash(st.dash);
   ctx.lineJoin='miter'; ctx.beginPath(); ctx.moveTo(P[0][0],P[0][1]);
   for(let k=1;k<P.length;k++) ctx.lineTo(P[k][0],P[k][1]); ctx.stroke(); ctx.setLineDash([]);
   const L=P.length, endA=Math.atan2(P[L-1][1]-P[L-2][1],P[L-1][0]-P[L-2][0]), startA=Math.atan2(P[1][1]-P[0][1],P[1][0]-P[0][0]);
@@ -1099,7 +1142,7 @@ function poly(g,pts,emph,st){const P=pts.map(p=>[sx(p[0]),sy(p[1])]);
   if(g.n>1&&(emph||cam.s>=.45)){const tg='×'+g.n; ctx.font=`10.5px ${K.mono}`; const w=ctx.measureText(tg).width+10; ctx.globalAlpha=Math.max(ctx.globalAlpha,.8);
     rr(mx-w/2,my-8,w,16,8); ctx.fillStyle=K.panel; ctx.fill(); ctx.strokeStyle=col; ctx.lineWidth=1; ctx.stroke(); text(tg,mx-w/2+5,my+4,10.5,col);}
   ctx.globalAlpha=1; return {pts:P};}
-function edge(g,emph){const A=g.A,B=g.B,st=STYLE[g.kind]||STYLE['*'];
+function edge(g,emph){const A=g.A,B=g.B,st=linkStyle(STYLE[g.kind]||STYLE['*'],(g.links.find(l=>l.look)||{}).look,token);
   if((g.kind==='inherits'||g.kind==='realises')&&A.kind==='unit'&&B.kind==='unit'){const t=trunk(g,emph,st); if(t) return t;
     if(!g.curve){g.route=routed(A,B)||elbow(A,B); spreadLanes([g]);}}
   if(!g.curve){const pts=g.route!==undefined?g.route:routed(A.kind==='row'?N[A.parent]:A,B.kind==='row'?N[B.parent]:B); if(pts&&pts.length>=2) return poly(g,pts,emph,st);}
@@ -1108,8 +1151,8 @@ function edge(g,emph){const A=g.A,B=g.B,st=STYLE[g.kind]||STYLE['*'];
   if(b1<a2-4&&b2>a1+4){const o=Math.max(24,30*cam.s); x1=a2; x2=b2; c1=[x1+o,y1]; c2=[x2+o,y2];}
   else if(b1>=a2){x1=a2; x2=b1; const d=Math.max(30,(x2-x1)/2); c1=[x1+d,y1]; c2=[x2-d,y2];}
   else {x1=a1; x2=b2; const d=Math.max(30,(x1-x2)/2); c1=[x1-d,y1]; c2=[x2+d,y2];}
-  const col=st.bad?K.bad:st.accent?K.accent:st.muted?K.muted:K.rule;
-  ctx.globalAlpha=emph?1:(g.kind==='*'?(cam.s<.6?.4:.25):.6); ctx.strokeStyle=col; ctx.lineWidth=emph?1.5:1; ctx.setLineDash(st.dash);
+  const col=st.color||(st.bad?K.bad:st.accent?K.accent:st.muted?K.muted:K.rule);
+  ctx.globalAlpha=emph?1:(g.kind==='*'?(cam.s<.6?.4:.25):.6); ctx.strokeStyle=col; ctx.lineWidth=(st.width||1)*(emph?1.5:1); ctx.setLineDash(st.dash);
   ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(c1[0],y1); ctx.lineTo(c1[0],y2); ctx.lineTo(x2,y2); ctx.stroke(); ctx.setLineDash([]);
   const endA=Math.atan2(y2-c2[1],x2-c2[0]), startA=Math.atan2(c1[1]-y1,c1[0]-x1);
   if(st.end==='tri') triangle(x2,y2,endA,col); else if(st.end==='open') openArrow(x2,y2,endA,col); else if(st.end==='arrow') arrow(x2,y2,endA,col);
@@ -1173,7 +1216,9 @@ function showHov(id,X,Y,port){const n=N[id]; if(!n) return;
   const c=[]; if(boxes.length) c.push(`${boxes.length} boxes`); if(fields) c.push(`${fields} fields`); if(ops) c.push(`${ops} ops`);
   reqs.slice(0,3).forEach(r=>c.push(`<span class="r">${esc(r)}</span>`)); if(reqs.length>3) c.push(`+${reqs.length-3}`);
   const up=(n.parent&&N[n.parent])?N[n.parent].label:'';
-  hov.innerHTML=`<div class="t" style="--k:${kcol(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="st">${esc(up)}</span></div>`+(n.doc?`<div class="d">${esc(n.doc)}</div>`:'')+(c.length?`<div class="c">${c.join('')}</div>`:'');
+  hov.innerHTML=`<div class="t" style="--k:${kcol(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="st">${esc(up)}</span></div>`+(n.doc?`<div class="d">${esc(n.doc)}</div>`:'')+(c.length?`<div class="c">${c.join('')}</div>`:'')+
+    // each property of its look, with the layer and the rule that set it (REQ-01745-1)
+    (LOOKS&&n.look?`<div class="lk">${traceOf(n.look,LOOKS.rules,i=>N[ORDER[i]]?N[ORDER[i]].label:'').map(t=>`<div><b>${esc(t.property)}</b> ${esc(t.value)} ← ${esc(t.from)}</div>`).join('')}</div>`:'');
   hov.hidden=false; const CW=W*U, CH=H*U, hw=hov.offsetWidth, hh=hov.offsetHeight; let x=X*U+14, y=Y*U-hh-14; if(x+hw>CW-8) x=X*U-hw-14; if(y<40) y=Y*U+18;
   hov.style.left=Math.max(8,x)+'px'; hov.style.top=Math.max(8,Math.min(CH-hh-8,y))+'px';}
 function hideHov(){clearTimeout(hovT); hov.hidden=true; hovId=null;}
@@ -1662,7 +1707,9 @@ async function placerOf(bytes,sceneText){
   return {nodes,place(ask){if(!x.placer_place(put(JSON.stringify(ask)))) throw new Error('placer: '+why());
     const r=new Float64Array(x.memory.buffer,x.placer_result(),x.placer_result_size()).slice(), boxes=[];
     for(let i=0;i<nodes;i++){const o=4+5*i; boxes.push(r[o]?[r[o+1],r[o+2],r[o+3],r[o+4]]:null);}
-    return {world:[r[0],r[1],r[2],r[3]],boxes};}};}
+    const out={world:[r[0],r[1],r[2],r[3]],boxes}, ls=x.placer_looks_size?x.placer_looks_size():0;  // the looks it resolved again (DS-1336)
+    if(ls) out.looks=JSON.parse(dec.decode(new Uint8Array(x.memory.buffer,x.placer_looks(),ls)));
+    return out;}};}
 // the size rules the reader is looking at, in order, a later one winning: private members hidden, then the layout set
 // on each box (a module or a unit folded, a module as a list)
 function sizeRules(showPriv,layouts){const rs=showPriv?[]:[['*','hide-private','yes']]; layouts.forEach((v,id)=>rs.push(['id '+id,'layout',v])); return rs;}
@@ -1681,8 +1728,11 @@ if(placerOn()) setTimeout(()=>{placer().catch(e=>console.warn(e));},1200);
 // ---- placed again (tests/integration/viewer runs this part as it is: keep it free of the page) ----
 const LAYOUT=new Map(); let PLACED_ASK='';
 async function placeAgain(after){if(!placerOn()) return false; let at;
-  const ask={rules:sizeRules(showPriv,LAYOUT),isolated:[...ISO],follow:true};
+  // a scene with rules asks with the reader's layer, the same language as the design's (REQ-01744-1); one without, by size rules
+  const ask=LOOKS?{layers:{reader:readerLayer(showPriv,LAYOUT)},isolated:[...ISO],follow:true}:{rules:sizeRules(showPriv,LAYOUT),isolated:[...ISO],follow:true};
   try{at=(await placer()).place(ask);}catch(e){console.warn(e); return false;} PLACED_ASK=JSON.stringify(ask);
+  if(LOOKS&&at.looks){const L=looksOf(at.looks); LOOKS.rules=L.rules; LOOKS.sets=L.sets;  // painted with what it resolved
+    ORDER.forEach((id,i)=>{if(N[id]) N[id].look=L.sets[at.looks.nodes[i]]||null;}); LINKS.forEach((l,i)=>{l.look=L.sets[at.looks.links[i]]||null;});}
   const moves=[]; ORDER.forEach((id,i)=>{const n=N[id], b=at.boxes[i]; if(!n) return; n.hidden=!b; if(b) moves.push([n,[n.x,n.y,n.w,n.h],b]);});
   Object.assign(WORLD,box(at.world));
   // the clock read here, not the frame's stamp, which a page whose time is driven (a headless check) does not move

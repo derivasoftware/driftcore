@@ -7,6 +7,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "viewer/ShopScene.hpp"
@@ -221,25 +222,55 @@ TEST(TestPagePlacer, ThePackCompiledInIsViewersPlacerPackAndUnpacksToPlacerWasm)
   EXPECT_EQ(Packing::unpack(Assets::placerPack()), fileText(std::string(DRIFTCORE_VIEWER_DIR) + "/placer.wasm"));
 }
 
+/// The measured shop with a tool's layer and a design's style block (DS-1336): the cart laid out as a table, the
+/// payments dimmed, realisations drawn at rest, and a rule that matches nothing.
+SceneDocument styledShop() {
+  SceneDocument doc = placedShop();
+  doc.styles = {{drift::core::scene::StyleLayer::Tool, "", 1, "kind class: accent hue-1, letter C"},
+                {drift::core::scene::StyleLayer::Design, "design/style.ds", 1,
+                 "in shop.pay: dim\nid shop.cart::Cart: layout table\nlink realises: draw arrow, color #4f8f7a\nid shop.gone: bold"}};
+  return doc;
+}
+
+/// The asks the viewer's tests replay over the styled shop: the reader's and the agent's layers.
+const std::vector<std::string>& styledAsks() {
+  static const std::vector<std::string> list = {
+      "{}",
+      R"({"layers":{"reader":"node row visibility -: hidden"}})",
+      R"({"layers":{"reader":"id shop.cart::Cart: layout rows"}})",
+      R"({"layers":{"agent":"id shop.pay::Card: fill #3a3320","reader":"id shop.cart: layout collapsed"}})",
+  };
+  return list;
+}
+
 /// The scene the viewer's tests place through placer.wasm (tests/integration/viewer/placer.test.ts) is the measured
 /// shop as the core describes it, and beside it what the native placer answers to each of their asks, so the browser's
 /// build is held to the native one, number for number. DRIFTCORE_WRITE_FIXTURES=1 writes both anew (REQ-01733-3).
+/// The styled shop beside it, with the looks the native placer resolves for each ask, is what looks.test.ts reads
+/// (tests/fixtures/viewer/styled.*, DS-1336).
 TEST(TestPagePlacer, TheViewerTestsPlacedSceneAndAnswersAreWhatTheCoreWrites) {
-  const std::string scene = described(placedShop());
-  PagePlacer page(scene);
-  nlohmann::json answers = nlohmann::json::array();
-  for (const std::string& ask : asks()) {
-    ASSERT_TRUE(page.place(ask)) << page.error();
-    answers.push_back({{"ask", nlohmann::json::parse(ask)}, {"result", page.result()}});
-  }
+  // the placed shop, and the same shop with a tool's layer and a style block, each with its looks (DS-1336)
+  const std::vector<std::tuple<std::string, SceneDocument, std::vector<std::string>>> fixtures = {
+      {"placed", placedShop(), asks()}, {"styled", styledShop(), styledAsks()}};
   const std::string dir = std::string(DRIFTCORE_SOURCE_DIR) + "/tests/fixtures/viewer/";
   const char* write = std::getenv("DRIFTCORE_WRITE_FIXTURES");
-  if (write != nullptr && std::string(write) == "1") {
-    std::ofstream(dir + "placed.scene.json", std::ios::binary) << scene << "\n";
-    std::ofstream(dir + "placed.answers.json", std::ios::binary) << answers.dump(1) << "\n";
+  for (const auto& [name, doc, written] : fixtures) {
+    const std::string scene = described(doc);
+    PagePlacer page(scene);
+    nlohmann::json answers = nlohmann::json::array();
+    for (const std::string& ask : written) {
+      ASSERT_TRUE(page.place(ask)) << name << ": " << page.error();
+      nlohmann::json answer = {{"ask", nlohmann::json::parse(ask)}, {"result", page.result()}};
+      if (!doc.styles.empty()) answer["looks"] = nlohmann::json::parse(page.looks());
+      answers.push_back(answer);
+    }
+    if (write != nullptr && std::string(write) == "1") {
+      std::ofstream(dir + name + ".scene.json", std::ios::binary) << scene << "\n";
+      std::ofstream(dir + name + ".answers.json", std::ios::binary) << answers.dump(1) << "\n";
+    }
+    EXPECT_EQ(fileText(dir + name + ".scene.json"), scene + "\n") << name;
+    EXPECT_EQ(nlohmann::json::parse(fileText(dir + name + ".answers.json")), answers) << name;
   }
-  EXPECT_EQ(fileText(dir + "placed.scene.json"), scene + "\n");
-  EXPECT_EQ(nlohmann::json::parse(fileText(dir + "placed.answers.json")), answers);
 }
 
 }  // namespace

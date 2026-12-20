@@ -53,4 +53,31 @@ TEST(TestPagePlacer, ASceneWithNoPlacementIsNotReady) {
   EXPECT_TRUE(page.result().empty());
 }
 
+/// The same module with a design's style block: m::A collapsed by its rules (DS-1336).
+const char* const kStyled = R"({"fields":{"node":["id","kind","parent","visibility","measures"],"link":["from","to","kind"]},
+  "nodes":[["m","module",-1,"+",[80,0,0,-1]],["m::A","unit",0,"+",[100,0,0,-1]],["m::A#x","row",1,"+",[0,200,40,-1]],
+           ["m::A#y","row",1,"-",[0,120,40,-1]],["m::B","unit",0,"+",[300,0,0,-1]]],
+  "links":[[4,1,"inherits"]],
+  "looks":{"sources":[["design","s.ds",1,"id m::A: layout collapsed\nid m::gone: bold"]]},
+  "placement":{"module":{"left":24,"top":46,"right":24,"bottom":24,"gap":22,"factor":1.5,"atLeast":260},"trees":false}})";
+
+/// A scene with style sources is placed by the looks they resolve to; the agent's and the reader's layers are read
+/// after the scene's own, the reader's winning, and the looks come back with every rule and what matches nothing.
+TEST(TestPagePlacer, ItResolvesTheLayersAfterTheScenesOwnAndPlacesByTheLooks) {
+  PagePlacer page(kStyled);
+  ASSERT_TRUE(page.ready()) << page.error();
+  EXPECT_EQ(page.result()[4 + 5 * 2], 0.0);  // m::A#x, inside the collapsed unit
+  const std::string looks = page.looks();
+  EXPECT_NE(looks.find(R"(["design","s.ds",1,"id m::A"])"), std::string::npos) << looks;
+  EXPECT_NE(looks.find(R"("unmatched":[1])"), std::string::npos) << looks;
+  ASSERT_TRUE(page.place(R"({"layers":{"reader":"id m::A: layout rows","agent":"id m::B: bold"}})")) << page.error();
+  EXPECT_EQ(page.result()[4 + 5 * 2], 1.0);  // the reader's rows win
+  const std::string after = page.looks();
+  EXPECT_LT(after.find(R"(["agent","",1,"id m::B"])"), after.find(R"(["reader","",1,"id m::A"])")) << after;
+  ASSERT_TRUE(page.place(R"({"layers":{"reader":"node row visibility -: hidden"}})")) << page.error();
+  EXPECT_EQ(page.result()[4 + 5 * 3], 0.0);  // m::A#y, private: hidden even though the unit is collapsed already
+  EXPECT_FALSE(page.place(R"({"layers":{"reader":3}})"));
+  EXPECT_EQ(page.error(), "the reader's layer is not text");
+}
+
 }  // namespace

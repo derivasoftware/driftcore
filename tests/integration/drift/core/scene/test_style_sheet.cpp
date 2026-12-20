@@ -1,0 +1,134 @@
+#include <gtest/gtest.h>
+
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "drift/core/scene/StyleSheet.hpp"
+
+namespace {
+
+using drift::core::scene::StyleLayer;
+using drift::core::scene::StyleRule;
+using drift::core::scene::StyleSheet;
+using drift::core::scene::StyleSource;
+
+/// The presentation layer's one language (DS-1336): sheets written as a design's style block, a tool's layer or the
+/// reader's would write them, with identities of both drift tools; the core knows none of their words.
+StyleSheet read(const std::string& text, StyleLayer layer = StyleLayer::Design, const std::string& file = "style.ds", int line = 3) {
+  return StyleSheet({{layer, file, line, text}});
+}
+
+std::vector<std::string> values(const StyleRule& r, std::size_t clause) { return r.clauses.at(clause).values; }
+
+/// A rule is its selector's clauses and its properties in the order written, with its layer, its source, its file and
+/// the file's line (REQ-01741-1).
+TEST(TestStyleSheet, ARuleIsASelectorAndItsPropertiesWithItsOrigin) {
+  const StyleSheet sheet({{StyleLayer::Tool, "", 1, "kind class: letter C, accent k-class\n"},
+                          {StyleLayer::Design, "design/style.ds", 10, "// the design's own\n\nrole contract: italic, dim no\nlink owns: draw arrow"}});
+  ASSERT_TRUE(sheet.problems().empty());
+  ASSERT_EQ(sheet.rules().size(), 3u);
+  const StyleRule& tool = sheet.rules()[0];
+  EXPECT_EQ(tool.layer, StyleLayer::Tool);
+  EXPECT_FALSE(tool.link);
+  ASSERT_EQ(tool.clauses.size(), 1u);
+  EXPECT_EQ(tool.clauses[0].key, "kind");
+  EXPECT_EQ(values(tool, 0), std::vector<std::string>{"class"});
+  EXPECT_EQ(tool.properties, (std::vector<std::pair<std::string, std::string>>{{"letter", "C"}, {"accent", "k-class"}}));
+  const StyleRule& design = sheet.rules()[1];
+  EXPECT_EQ(design.layer, StyleLayer::Design);
+  EXPECT_EQ(design.source, 1);
+  EXPECT_EQ(design.file, "design/style.ds");
+  EXPECT_EQ(design.line, 12);  // the third line of a text that starts on line 10
+  EXPECT_EQ(design.selector, "role contract");
+  EXPECT_EQ(design.properties, (std::vector<std::pair<std::string, std::string>>{{"italic", "yes"}, {"dim", "no"}}));
+  const StyleRule& link = sheet.rules()[2];
+  EXPECT_TRUE(link.link);
+  ASSERT_EQ(link.clauses.size(), 1u);
+  EXPECT_EQ(link.clauses[0].key, "kind");  // link owns: a relation's kind
+  EXPECT_EQ(values(link, 0), std::vector<std::string>{"owns"});
+}
+
+/// The selector ends at the first colon followed by a space or the end of the line, so the identities of ds and dd
+/// are read whole (REQ-01741-1).
+TEST(TestStyleSheet, TheSelectorEndsAtAColonFollowedBySpaceSoIdentitiesAreReadWhole) {
+  const StyleSheet sheet = read(
+      "id driftcore@drift@core::scene::Placer: bold\n"
+      "id driftspec:artefacts.requirement#attr:parent: dim\n"
+      "in driftspec:views: dim\n"
+      "id \"a: b\": italic");
+  ASSERT_TRUE(sheet.problems().empty()) << sheet.problems()[0].message;
+  ASSERT_EQ(sheet.rules().size(), 4u);
+  EXPECT_EQ(values(sheet.rules()[0], 0), std::vector<std::string>{"driftcore@drift@core::scene::Placer"});
+  EXPECT_EQ(values(sheet.rules()[1], 0), std::vector<std::string>{"driftspec:artefacts.requirement#attr:parent"});
+  EXPECT_EQ(values(sheet.rules()[2], 0), std::vector<std::string>{"driftspec:views"});
+  EXPECT_EQ(values(sheet.rules()[3], 0), std::vector<std::string>{"a: b"});
+}
+
+/// A tag is written as its word, for any value, or word=value for one; any value takes alternatives joined by a bar
+/// (REQ-01741-1).
+TEST(TestStyleSheet, ATagMatchesAnyValueOrTheOneGivenAndAlternativesAreJoinedByABar) {
+  const StyleSheet sheet = read("tag layer: dim\ntag layer=core: bold\nkind class|dataclass: italic");
+  ASSERT_TRUE(sheet.problems().empty());
+  EXPECT_EQ(values(sheet.rules()[0], 0), std::vector<std::string>{"layer"});
+  EXPECT_EQ(values(sheet.rules()[1], 0), std::vector<std::string>{"layer=core"});
+  EXPECT_EQ(values(sheet.rules()[2], 0), (std::vector<std::string>{"class", "dataclass"}));
+}
+
+/// A selector's specificity is the sum of its keys' weights; * weighs nothing (REQ-01741-1).
+TEST(TestStyleSheet, SpecificityIsTheSumOfItsKeys) {
+  const StyleSheet sheet = read(
+      "*: dim\nrole type: dim\nnode unit: dim\nkind class: dim\ntag abstract: dim\nvisibility -: dim\nin m: dim\nid m::A: dim\n"
+      "in m role type kind class: dim\nlink: draw arrow\nlink from m to n: draw arrow");
+  ASSERT_TRUE(sheet.problems().empty());
+  std::vector<int> got;
+  for (const StyleRule& r : sheet.rules()) got.push_back(r.specificity);
+  EXPECT_EQ(got, (std::vector<int>{0, 1, 1, 2, 2, 2, 3, 5, 6, 0, 6}));
+}
+
+/// A line that ends in a comma goes on in the next, its origin the first line; a quoted value keeps its spaces and
+/// commas (REQ-01741-1).
+TEST(TestStyleSheet, ALineEndingInACommaGoesOnAndAQuotedValueKeepsItsSpaces) {
+  const StyleSheet sheet = read("role type: fill #2a2620,\n  stroke #6b5a3a,\n  italic\nlink: dash \"5 4\"\nlink uses: dash 2 4");
+  ASSERT_TRUE(sheet.problems().empty()) << sheet.problems()[0].message;
+  ASSERT_EQ(sheet.rules().size(), 3u);
+  EXPECT_EQ(sheet.rules()[0].line, 3);
+  EXPECT_EQ(sheet.rules()[0].properties,
+            (std::vector<std::pair<std::string, std::string>>{{"fill", "#2a2620"}, {"stroke", "#6b5a3a"}, {"italic", "yes"}}));
+  EXPECT_EQ(sheet.rules()[1].properties, (std::vector<std::pair<std::string, std::string>>{{"dash", "5 4"}}));
+  EXPECT_EQ(sheet.rules()[2].properties, (std::vector<std::pair<std::string, std::string>>{{"dash", "2 4"}}));
+  EXPECT_EQ(sheet.rules()[1].line, 6);
+}
+
+/// A rule the sheet cannot read is left out as a problem naming its file and its line; the rules around it are kept
+/// (REQ-01741-1).
+TEST(TestStyleSheet, ABrokenRuleIsLeftOutAsAProblemNamingItsFileAndLine) {
+  const StyleSheet sheet = read(
+      "role type: dim\n"
+      "role type dim\n"            // no separator
+      "colour class: dim\n"        // no such key
+      "kind: dim\n"                // a key without its value
+      "role thing: dim\n"          // a role the core does not define
+      "role type: glow yes\n"      // no such property
+      "role type: layout fancy\n"  // a value the property does not take
+      "role type: fill red!\n"     // not a colour
+      "link: italic\n"             // a node's property on a relation
+      "role type:\n"               // no property
+      "kind class: bold",
+      StyleLayer::Design, "domains/style.dd", 1);
+  ASSERT_EQ(sheet.rules().size(), 2u);
+  EXPECT_EQ(sheet.rules()[0].line, 1);
+  EXPECT_EQ(sheet.rules()[1].line, 11);
+  ASSERT_EQ(sheet.problems().size(), 9u);
+  std::vector<int> lines;
+  for (const auto& p : sheet.problems()) {
+    EXPECT_EQ(p.file, "domains/style.dd");
+    EXPECT_FALSE(p.message.empty());
+    lines.push_back(p.line);
+  }
+  EXPECT_EQ(lines, (std::vector<int>{2, 3, 4, 5, 6, 7, 8, 9, 10}));
+  EXPECT_NE(sheet.problems()[1].message.find("colour"), std::string::npos);
+  EXPECT_NE(sheet.problems()[5].message.find("fancy"), std::string::npos);
+}
+
+}  // namespace
