@@ -21,6 +21,7 @@ SceneDescription::SceneDescription(const drift::core::scene::SceneDocument& docu
   const drift::core::scene::Placer placer(document, document.placement);
   full_ = placer.place({});
   lean_ = placer.place({{"*", "hide-private", "yes"}}, &full_.widths);
+  if (!document.kinds.empty() || !document.tags.empty()) words_.emplace(document);  // roles, tags and parts (DS-1335)
 }
 
 int SceneDescription::node(const std::string& id) const {
@@ -83,6 +84,24 @@ void SceneDescription::placement(const drift::core::scene::PlacementProfile& p, 
   out_sink.endRecord();
 }
 
+// a node's role, its tags (each "word" or "word value") and a row's parts, or null for a node without them (DS-1335)
+void SceneDescription::words(const drift::core::scene::Node& n, drift::core::emit::ISink& out_sink) const {
+  out_sink.value(drift::core::scene::Vocabulary::word(words_->role(n))).beginList();
+  for (const auto& t : n.tags) out_sink.value(t.value.empty() ? t.name : t.name + " " + t.value);
+  out_sink.endList();
+  if (!n.member) {
+    out_sink.null();
+    return;
+  }
+  const auto& m = *n.member;
+  out_sink.beginList().value(m.name);
+  if (m.params)
+    texts(*m.params, out_sink);
+  else
+    out_sink.null();
+  out_sink.value(m.type).value(m.multiplicity).value(m.defaultValue).value(m.detail).endList();
+}
+
 std::string SceneDescription::name() const { return "scene"; }
 
 // The document says how to read itself: every record is an array whose columns "fields" names, and a node, a
@@ -96,8 +115,16 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     for (const auto& c : b.calls) out_sink.beginList().integer(node(c.to)).value(c.label).integer(c.expands).value(c.result).endList();
     out_sink.endList().endList();
   }
-  // each kind's category (DS-427), its kinds in byte order as a record's fields are
+  // each kind's category (DS-427), its kinds in byte order as a record's fields are; from the kinds declared when the
+  // scene declares any, so a category is a fact of a word (DS-1335)
   std::vector<std::pair<std::string, std::string>> categories = doc.categories;
+  if (words_) {
+    categories.clear();
+    for (const auto& k : doc.kinds)
+      if (!k.category.empty()) categories.emplace_back(k.name, k.category);
+    std::sort(categories.begin(), categories.end());
+    categories.erase(std::unique(categories.begin(), categories.end()), categories.end());  // a word declared twice the same way
+  }
   std::sort(categories.begin(), categories.end());
   out_sink.endList().field("categories").beginRecord();
   for (const auto& c : categories) out_sink.field(c.first).value(c.second);
@@ -117,12 +144,19 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   out_sink.field("diagram");
   texts({"name", "kind", "nodes"}, out_sink);
   out_sink.field("link");
-  texts({"from", "to", "kind", "count", "multiplicity", "behaviours"}, out_sink);
+  // a scene that declares its words appends each link's role and each node's role, tags and parts (DS-1335)
+  if (words_)
+    texts({"from", "to", "kind", "count", "multiplicity", "behaviours", "role"}, out_sink);
+  else
+    texts({"from", "to", "kind", "count", "multiplicity", "behaviours"}, out_sink);
   out_sink.field("node");
   // language is the last column: appended, so a reader that decodes by the names of the fields reads it or ignores
   // it, and the scene stays version 2 (DS-1264)
-  // each node's measures come after it, for the browser's placer to place it again (DS-1349)
-  texts({"id", "kind", "parent", "label", "stereotype", "visibility", "requirements", "full", "lean", "language", "measures"}, out_sink);
+  // each node's measures come after it, for the browser's placer to place it again (DS-1349); a scene that declares its
+  // words appends each node's role, tags and parts (DS-1335)
+  std::vector<std::string> nodeFields = {"id", "kind", "parent", "label", "stereotype", "visibility", "requirements", "full", "lean", "language", "measures"};
+  if (words_) nodeFields.insert(nodeFields.end(), {"role", "tags", "member"});
+  texts(nodeFields, out_sink);
   out_sink.field("requirement");
   texts({"id", "kind", "title", "status", "text", "parent", "scope", "nodes", "signature", "outcomes", "binds"}, out_sink);
   out_sink.field("rule");
@@ -149,12 +183,15 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
       const int b = behaviourOf(s);
       if (b >= 0) out_sink.integer(b);
     }
-    out_sink.endList().endList();
+    out_sink.endList();
+    if (words_) out_sink.value(drift::core::scene::Vocabulary::role(l));
+    out_sink.endList();
   }
   out_sink.endList().field("nodes").beginList();
   for (size_t i = 0; i < doc.nodes.size(); ++i) {
     const auto& n = doc.nodes[i];
-    out_sink.beginList().value(n.id).value(n.kind).integer(node(n.parent)).value(n.label).value(n.stereotype).value(n.visibility);
+    out_sink.beginList().value(n.id).value(n.kind).integer(node(n.parent)).value(words_ ? words_->label(n) : n.label);
+    out_sink.value(n.stereotype).value(n.visibility);
     texts(n.requirements, out_sink);
     box(full_.boxes[i], out_sink);
     if (lean_.shown[i])
@@ -164,6 +201,7 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     out_sink.value(n.language);
     const auto& m = n.measures;
     out_sink.beginList().number(m.head).number(m.text).number(m.name).number(m.pad).endList();
+    if (words_) words(n, out_sink);
     out_sink.endList();
   }
   out_sink.endList();

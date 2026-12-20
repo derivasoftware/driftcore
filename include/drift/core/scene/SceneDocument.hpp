@@ -9,6 +9,8 @@
 #include "drift/core/scene/Node.hpp"
 #include "drift/core/scene/Link.hpp"
 #include "drift/core/scene/PlacementProfile.hpp"
+#include "drift/core/scene/SceneKind.hpp"
+#include "drift/core/scene/SceneTag.hpp"
 #include "drift/core/scene/DiagramView.hpp"
 #include "drift/core/scene/WalkView.hpp"
 #include "drift/core/scene/Behaviour.hpp"
@@ -25,7 +27,8 @@ namespace scene {
 /// share. The whole model, nested: each node with its measures and the tool's placement profile, never a box. The core
 /// places it (DS-1334), every member and private members hidden alike, the latter a size rule (DS-1348).
 struct SceneDocument {
-  std::vector<std::pair<std::string, std::string>> categories;  ///< each kind's category, for the viewer to group by (DS-427)
+  /// each kind's category, for the viewer to group by (DS-427); written from kinds when the scene declares any (DS-1335)
+  std::vector<std::pair<std::string, std::string>> categories;
   std::vector<Node> nodes;
   std::vector<Link> links;
   std::vector<DiagramView> diagrams;
@@ -38,6 +41,8 @@ struct SceneDocument {
   std::vector<WalkView> walkthroughs;  ///< every walkthrough, its steps in order (DS-471)
   std::vector<std::string> specs;      ///< the root node of each workspace read together (DS-947), as read; written from two (DS-952)
   PlacementProfile placement;  ///< how the tool measures and arranges, for the core to place the scene (DS-1334, DS-1348)
+  std::vector<SceneKind> kinds;  ///< each word of a node's stereotype, with its role, category and notation (DS-1335)
+  std::vector<SceneTag> tags;    ///< each tag word, and whether a label shows it (DS-1335)
 };
 
 }  // namespace scene
