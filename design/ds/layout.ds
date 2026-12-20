@@ -30,6 +30,28 @@ package driftcore@drift {
     @requirement REQ-01500-1                 // jogs that do not overlap share a row of the gap they turn in (DS-352)
     @requirement REQ-01502-1                 // an edge between containers jogs where it passes the fewest boxes (DS-1086)
     @requirement REQ-01545-1                 // an edge every one-jog route of which passes a box goes round by a second jog (DS-1101)
+    @requirement REQ-01725-1                 // a column frame stacks its children one to a shelf (DS-1334)
+    requirement REQ-01725-1 {
+      tags: layout
+      status: approved
+      @refines REQ-00210-2
+      title: The packing engine shall stack the children of a column frame one under another, each on a shelf of its own, whatever their widths
+      text:
+        A frame arranged as a column is packed as shelves are, with the same room around them and the same gap, but
+        every child starts a shelf of its own, at the left edge, however narrow the children are and whatever width an
+        earlier placement kept; the column is as wide as its widest child.
+      rationale:
+        DS-1333's spike, friction 5: a container laid out as a list needs one child to a shelf, and the engine only
+        had shelves whose width it computed; the spike forced it with kept widths of one pixel. A column says it.
+      verification VER-01725-1 {
+        status: approved
+        @requirement REQ-01725-1
+        title: An integration test confirms a column frame of narrow children stacks them one under another at its left edge, with its room and gap, as wide as its widest child, also when following
+        method: test
+        tests:
+          tests/integration/drift/core/layout/test_layout_placement.cpp::TestLayoutPlacement.AColumnStacksItsChildrenOneToAShelf
+      }
+    }
     requirement REQ-01545-1 {
       tags: layout, render
       status: draft
@@ -857,6 +879,7 @@ package driftcore@drift {
     // the widths an earlier placement kept. It routes no edge
     class PackingEngine : IEngine {
       @requirement REQ-00210-2
+      @requirement REQ-01725-1                 // a column stacks its children one to a shelf (DS-1334)
       + place(graph: Graph) -> Placement
       - size(frame: Frame, graph: Graph, out: Placement) -> Packed
       - fixed(frame: Frame, graph: Graph, out: Placement) -> Packed
@@ -864,6 +887,7 @@ package driftcore@drift {
       - tree(frame: Frame, graph: Graph, out: Placement) -> Packed
       - static width(id: std::string, computed: double, graph: Graph) -> double
       - static shelf(kids: std::vector<Packed>, gap: double, target: double, at: std::vector<std::pair<double, double>>) -> std::pair<double, double>
+      - static stack(kids: std::vector<Packed>, gap: double, at: std::vector<std::pair<double, double>>) -> std::pair<double, double>   // a column (DS-1334)
       - static target(kids: std::vector<Packed>, atLeast: double, factor: double) -> double
       - static land(frame: Frame, packed: Packed, x: double, y: double, out: std::vector<Box>) -> void
     }
@@ -912,7 +936,7 @@ package driftcore@drift {
     dataclass Frame {                        // a box to pack (DS-389): its identity, how its children are arranged, and their frames
       @requirement REQ-00210-2
       + id: std::string
-      + arrangement: Arrangement               // fixed, in shelves, a tree, layered along its edges, or a lane of its parent (DS-664)
+      + arrangement: Arrangement               // fixed, in shelves, a tree, layered along its edges, a lane of its parent (DS-664), or a column (DS-1334)
       + kids: std::vector<Frame>
       + w: double
       + h: double

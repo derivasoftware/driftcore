@@ -32,6 +32,8 @@ class PackingEngine : public IEngine {
   /// Places the children left to right in shelves no wider than `target`, into `at`; the width and height used.
   static std::pair<double, double> shelf(const std::vector<Packed>& kids, double gap, double target,
                                          std::vector<std::pair<double, double>>& at);
+  /// Places the children one under another at the left edge, into `at`; the width and height used (DS-1334).
+  static std::pair<double, double> stack(const std::vector<Packed>& kids, double gap, std::vector<std::pair<double, double>>& at);
   /// The width to aim at: the widest child, at least `atLeast`, or the side of the children's area by `factor`.
   static double target(const std::vector<Packed>& kids, double atLeast, double factor);
   /// Writes where a frame and everything under it land, the frame at `x`, `y`, in the order the graph is read.

@@ -110,4 +110,33 @@ TEST_F(TestLayoutPlacement, ASecondPlacementOfShorterBoxesFollowingTheFirstIsNev
   }
 }
 
+/// A column stacks its children one to a shelf however narrow they are, with the room and gap of shelves, also when a
+/// placement follows widths that would have put them side by side (REQ-01725-1, DS-1334).
+TEST_F(TestLayoutPlacement, AColumnStacksItsChildrenOneToAShelf) {
+  Frame column;
+  column.id = "col";
+  column.arrangement = Frame::Arrangement::Column;
+  column.left = 10, column.top = 20, column.right = 30, column.bottom = 40, column.gap = 5;
+  column.kids = {leaf("a", 50, 10), leaf("b", 60, 12), leaf("c", 40, 14)};
+  Frame zero = column;  // children of no width, no gap: still one to a shelf
+  zero.id = "zero";
+  zero.gap = 0;
+  zero.kids = {leaf("z1", 0, 10), leaf("z2", 0, 10)};
+  Frame root;
+  root.arrangement = Frame::Arrangement::Shelves;
+  root.kids = {column, zero};
+  for (const bool following : {false, true}) {
+    const auto b = byId(root, place(root, {{"col", 1000}}, following));
+    EXPECT_DOUBLE_EQ(b.at("a").x, b.at("col").x + 10) << following;
+    EXPECT_DOUBLE_EQ(b.at("b").x, b.at("col").x + 10) << following;
+    EXPECT_DOUBLE_EQ(b.at("c").x, b.at("col").x + 10) << following;
+    EXPECT_DOUBLE_EQ(b.at("a").y, b.at("col").y + 20) << following;
+    EXPECT_DOUBLE_EQ(b.at("b").y, b.at("a").y + 10 + 5) << following;
+    EXPECT_DOUBLE_EQ(b.at("c").y, b.at("b").y + 12 + 5) << following;
+    EXPECT_DOUBLE_EQ(b.at("col").w, 10 + 60 + 30) << following;
+    EXPECT_DOUBLE_EQ(b.at("col").h, 20 + 10 + 5 + 12 + 5 + 14 + 40) << following;
+    EXPECT_DOUBLE_EQ(b.at("z2").y, b.at("z1").y + 10) << following;
+  }
+}
+
 }  // namespace

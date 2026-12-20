@@ -11,6 +11,7 @@
 #include "drift/core/layout/Box.hpp"
 #include "drift/core/scene/IIdentities.hpp"
 #include "drift/core/scene/Map.hpp"
+#include "drift/core/scene/PlacedScene.hpp"
 #include "drift/core/scene/SceneDocument.hpp"
 
 namespace drift {
@@ -20,7 +21,9 @@ namespace viewer {
 /// The scene, for the viewer (ds render -f json, and the scene inside the viewer's page), moved from ds by DS-1071:
 /// every record an array whose columns "fields" names, and a node, a behaviour or a link named by its index, so the
 /// document says how to read itself. The keys of the one record with keys, the document itself, are written in byte
-/// order. It refers to the document and the identities it is given, which outlive it.
+/// order. It refers to the document and the identities it is given, which outlive it. A document that carries a
+/// placement is placed here, every member and then private members hidden following it, and written with those boxes;
+/// one without is written with the boxes its tool gave (DS-1334).
 class SceneDescription : public drift::core::format::ADescription {
  public:
   SceneDescription(const drift::core::scene::SceneDocument& document, const drift::core::scene::IIdentities& identities);
@@ -45,6 +48,9 @@ class SceneDescription : public drift::core::format::ADescription {
   std::map<std::string, int> behaviourAt_;    ///< "subject / scenario" -> its index
   std::map<std::string, int> requirementAt_;  ///< each requirement's index
   drift::core::scene::Map landing_;                        ///< where a link's sequence lands: the behaviour it is
+  bool placed_ = false;                                    ///< whether the document carries a placement (DS-1334)
+  drift::core::scene::PlacedScene full_;                   ///< placed: every member drawn
+  drift::core::scene::PlacedScene lean_;                   ///< placed: private members hidden, following full_
 };
 
 }  // namespace viewer

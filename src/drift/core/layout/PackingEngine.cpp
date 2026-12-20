@@ -19,6 +19,7 @@ Placement PackingEngine::place(const Graph& graph) const {
 Packed PackingEngine::size(const Frame& frame, const Graph& graph, Placement& out) const {
   switch (frame.arrangement) {
     case Frame::Arrangement::Shelves:
+    case Frame::Arrangement::Column:  // shelves of one child each (DS-1334)
       return shelves(frame, graph, out);
     case Frame::Arrangement::Tree:
       return tree(frame, graph, out);
@@ -42,7 +43,10 @@ Packed PackingEngine::fixed(const Frame& frame, const Graph& graph, Placement& o
 Packed PackingEngine::shelves(const Frame& frame, const Graph& graph, Placement& out) const {
   Packed p;
   for (const Frame& k : frame.kids) p.kids.push_back(size(k, graph, out));
-  const auto used = shelf(p.kids, frame.gap, width(frame.id, target(p.kids, frame.atLeast, frame.factor), graph), p.at);
+  // a column puts every child on a shelf of its own, whatever its width or what was kept (DS-1334)
+  const bool column = frame.arrangement == Frame::Arrangement::Column;
+  const auto used = column ? stack(p.kids, frame.gap, p.at)
+                           : shelf(p.kids, frame.gap, width(frame.id, target(p.kids, frame.atLeast, frame.factor), graph), p.at);
   if (!graph.following) out.widths[frame.id] = used.first;
   for (auto& a : p.at) a = {a.first + frame.left, a.second + frame.top};
   double y = frame.portTop;
@@ -103,6 +107,17 @@ std::pair<double, double> PackingEngine::shelf(const std::vector<Packed>& kids, 
     width = std::max(width, x - gap);
   }
   return {width, y + rowH};
+}
+
+std::pair<double, double> PackingEngine::stack(const std::vector<Packed>& kids, double gap,
+                                               std::vector<std::pair<double, double>>& at) {
+  double y = 0, width = 0;
+  for (const Packed& s : kids) {
+    at.push_back({0, y});
+    y += s.h + gap;
+    width = std::max(width, s.w);
+  }
+  return {width, kids.empty() ? 0 : y - gap};
 }
 
 double PackingEngine::target(const std::vector<Packed>& kids, double atLeast, double factor) {
