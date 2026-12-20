@@ -1167,7 +1167,7 @@ package driftcore@drift {
     }
   }
 
-  requirement REQ-01752-1 {
+  requirement REQ-01756-1 {
     tags: viewer, style
     status: draft
     @refines REQ-01745-2
@@ -1191,9 +1191,9 @@ package driftcore@drift {
       fonts, so an interface could be styled only in part; and the far inheritance was a second mechanism of badges
       beside the spike's draw badge. The measures of the semantic zoom (a frame's header height, its corners' radius and
       its line) stay measures of the core's node kinds, as REQ-01746-1 kept them.
-    verification VER-01752-1 {
+    verification VER-01756-1 {
       status: draft
-      @requirement REQ-01752-1
+      @requirement REQ-01756-1
       title: Tests confirm the sheet reads draw, shape and badge for a node and badge and draw badge for a relation, the core's layer gives each node kind its form, every property is painted on every form including an interface, and a relation's badge names its far end on its source's header and draw badge draws no arrow
       method: test
       tests:
