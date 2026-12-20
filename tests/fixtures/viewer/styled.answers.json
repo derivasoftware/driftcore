@@ -3,22 +3,22 @@
   "ask": {},
   "looks": {
    "kinds": {
-    "*": 11,
-    "breaks": 12,
-    "calls": 13,
-    "consumes": 14,
-    "depends": 15,
-    "inherits": 9,
-    "owns": 16,
-    "realises": 8,
-    "refs": 17,
-    "shares": 18,
-    "uses": 10
+    "*": 12,
+    "breaks": 13,
+    "calls": 14,
+    "consumes": 15,
+    "depends": 16,
+    "inherits": 10,
+    "owns": 17,
+    "realises": 9,
+    "refs": 18,
+    "shares": 19,
+    "uses": 11
    },
    "links": [
-    8,
     9,
-    10
+    10,
+    11
    ],
    "nodes": [
     1,
@@ -39,9 +39,9 @@
     7,
     6,
     6,
-    7,
+    8,
     6,
-    7,
+    8,
     6
    ],
    "problems": [],
@@ -200,18 +200,24 @@
      "design",
      "design/style.ds",
      2,
-     "id shop.cart::Cart"
+     "id shop.pay::Card"
     ],
     [
      "design",
      "design/style.ds",
      3,
-     "link realises"
+     "id shop.cart::Cart"
     ],
     [
      "design",
      "design/style.ds",
      4,
+     "link realises"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     5,
      "id shop.gone"
     ]
    ],
@@ -321,7 +327,7 @@
      [
       "layout",
       "table",
-      25,
+      26,
       -1
      ],
      [
@@ -489,6 +495,62 @@
       -1
      ],
      [
+      "highlight",
+      "ok",
+      25,
+      -1
+     ],
+     [
+      "letter",
+      "C",
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-1",
+      23,
+      -1
+     ],
+     [
+      "chip",
+      "TYP",
+      0,
+      -1
+     ],
+     [
+      "dim",
+      "yes",
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
       "letter",
       "C",
       23,
@@ -517,7 +579,7 @@
      [
       "color",
       "#4f8f7a",
-      26,
+      27,
       -1
      ],
      [
@@ -529,7 +591,7 @@
      [
       "draw",
       "arrow",
-      26,
+      27,
       -1
      ],
      [
@@ -795,7 +857,7 @@
     ]
    ],
    "unmatched": [
-    27
+    28
    ]
   },
   "result": [
@@ -923,22 +985,22 @@
   },
   "looks": {
    "kinds": {
-    "*": 13,
-    "breaks": 14,
-    "calls": 15,
-    "consumes": 16,
-    "depends": 17,
-    "inherits": 11,
-    "owns": 18,
-    "realises": 10,
-    "refs": 19,
-    "shares": 20,
-    "uses": 12
+    "*": 14,
+    "breaks": 15,
+    "calls": 16,
+    "consumes": 17,
+    "depends": 18,
+    "inherits": 12,
+    "owns": 19,
+    "realises": 11,
+    "refs": 20,
+    "shares": 21,
+    "uses": 13
    },
    "links": [
-    10,
     11,
-    12
+    12,
+    13
    ],
    "nodes": [
     1,
@@ -959,9 +1021,9 @@
     8,
     7,
     9,
-    8,
+    10,
     7,
-    8,
+    10,
     7
    ],
    "problems": [],
@@ -1120,18 +1182,24 @@
      "design",
      "design/style.ds",
      2,
-     "id shop.cart::Cart"
+     "id shop.pay::Card"
     ],
     [
      "design",
      "design/style.ds",
      3,
-     "link realises"
+     "id shop.cart::Cart"
     ],
     [
      "design",
      "design/style.ds",
      4,
+     "link realises"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     5,
      "id shop.gone"
     ],
     [
@@ -1247,7 +1315,7 @@
      [
       "layout",
       "table",
-      25,
+      26,
       -1
      ],
      [
@@ -1273,7 +1341,7 @@
      [
       "hidden",
       "yes",
-      28,
+      29,
       -1
      ]
     ],
@@ -1423,6 +1491,12 @@
       -1
      ],
      [
+      "highlight",
+      "ok",
+      25,
+      -1
+     ],
+     [
       "letter",
       "C",
       23,
@@ -1451,7 +1525,57 @@
      [
       "hidden",
       "yes",
-      28,
+      29,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-1",
+      23,
+      -1
+     ],
+     [
+      "chip",
+      "TYP",
+      0,
+      -1
+     ],
+     [
+      "dim",
+      "yes",
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
+      "letter",
+      "C",
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
       -1
      ]
     ],
@@ -1465,7 +1589,7 @@
      [
       "color",
       "#4f8f7a",
-      26,
+      27,
       -1
      ],
      [
@@ -1477,7 +1601,7 @@
      [
       "draw",
       "arrow",
-      26,
+      27,
       -1
      ],
      [
@@ -1743,7 +1867,7 @@
     ]
    ],
    "unmatched": [
-    27
+    28
    ]
   },
   "result": [
@@ -1871,22 +1995,22 @@
   },
   "looks": {
    "kinds": {
-    "*": 11,
-    "breaks": 12,
-    "calls": 13,
-    "consumes": 14,
-    "depends": 15,
-    "inherits": 9,
-    "owns": 16,
-    "realises": 8,
-    "refs": 17,
-    "shares": 18,
-    "uses": 10
+    "*": 12,
+    "breaks": 13,
+    "calls": 14,
+    "consumes": 15,
+    "depends": 16,
+    "inherits": 10,
+    "owns": 17,
+    "realises": 9,
+    "refs": 18,
+    "shares": 19,
+    "uses": 11
    },
    "links": [
-    8,
     9,
-    10
+    10,
+    11
    ],
    "nodes": [
     1,
@@ -1907,9 +2031,9 @@
     7,
     6,
     6,
-    7,
+    8,
     6,
-    7,
+    8,
     6
    ],
    "problems": [],
@@ -2068,18 +2192,24 @@
      "design",
      "design/style.ds",
      2,
-     "id shop.cart::Cart"
+     "id shop.pay::Card"
     ],
     [
      "design",
      "design/style.ds",
      3,
-     "link realises"
+     "id shop.cart::Cart"
     ],
     [
      "design",
      "design/style.ds",
      4,
+     "link realises"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     5,
      "id shop.gone"
     ],
     [
@@ -2195,7 +2325,7 @@
      [
       "layout",
       "rows",
-      28,
+      29,
       -1
      ],
      [
@@ -2363,6 +2493,62 @@
       -1
      ],
      [
+      "highlight",
+      "ok",
+      25,
+      -1
+     ],
+     [
+      "letter",
+      "C",
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-1",
+      23,
+      -1
+     ],
+     [
+      "chip",
+      "TYP",
+      0,
+      -1
+     ],
+     [
+      "dim",
+      "yes",
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
       "letter",
       "C",
       23,
@@ -2391,7 +2577,7 @@
      [
       "color",
       "#4f8f7a",
-      26,
+      27,
       -1
      ],
      [
@@ -2403,7 +2589,7 @@
      [
       "draw",
       "arrow",
-      26,
+      27,
       -1
      ],
      [
@@ -2669,7 +2855,7 @@
     ]
    ],
    "unmatched": [
-    27
+    28
    ]
   },
   "result": [
@@ -2995,18 +3181,24 @@
      "design",
      "design/style.ds",
      2,
-     "id shop.cart::Cart"
+     "id shop.pay::Card"
     ],
     [
      "design",
      "design/style.ds",
      3,
-     "link realises"
+     "id shop.cart::Cart"
     ],
     [
      "design",
      "design/style.ds",
      4,
+     "link realises"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     5,
      "id shop.gone"
     ],
     [
@@ -3084,7 +3276,7 @@
      [
       "layout",
       "collapsed",
-      29,
+      30,
       -1
      ],
      [
@@ -3134,7 +3326,7 @@
      [
       "layout",
       "table",
-      25,
+      26,
       -1
      ],
      [
@@ -3336,7 +3528,13 @@
      [
       "fill",
       "#3a3320",
-      28,
+      29,
+      -1
+     ],
+     [
+      "highlight",
+      "ok",
+      25,
       -1
      ],
      [
@@ -3418,7 +3616,7 @@
      [
       "color",
       "#4f8f7a",
-      26,
+      27,
       -1
      ],
      [
@@ -3430,7 +3628,7 @@
      [
       "draw",
       "arrow",
-      26,
+      27,
       -1
      ],
      [
@@ -3696,7 +3894,7 @@
     ]
    ],
    "unmatched": [
-    27
+    28
    ]
   },
   "result": [
@@ -3812,6 +4010,2008 @@
    1.0,
    64.0,
    382.0,
+   170.0,
+   11.0
+  ]
+ },
+ {
+  "ask": {
+   "layers": {
+    "agent": "id shop.pay::Card: highlight #ffd166\nid shop.cart::Cart: highlight #ffd166\nid shop.pay::Card: highlight bad",
+    "reader": ""
+   }
+  },
+  "looks": {
+   "kinds": {
+    "*": 12,
+    "breaks": 13,
+    "calls": 14,
+    "consumes": 15,
+    "depends": 16,
+    "inherits": 10,
+    "owns": 17,
+    "realises": 9,
+    "refs": 18,
+    "shares": 19,
+    "uses": 11
+   },
+   "links": [
+    9,
+    10,
+    11
+   ],
+   "nodes": [
+    1,
+    2,
+    3,
+    0,
+    0,
+    0,
+    0,
+    4,
+    0,
+    4,
+    0,
+    0,
+    2,
+    5,
+    6,
+    7,
+    6,
+    6,
+    8,
+    6,
+    8,
+    6
+   ],
+   "problems": [],
+   "rules": [
+    [
+     "core",
+     "core.style",
+     5,
+     "role type"
+    ],
+    [
+     "core",
+     "core.style",
+     6,
+     "role contract"
+    ],
+    [
+     "core",
+     "core.style",
+     7,
+     "role value"
+    ],
+    [
+     "core",
+     "core.style",
+     8,
+     "role function"
+    ],
+    [
+     "core",
+     "core.style",
+     9,
+     "node package"
+    ],
+    [
+     "core",
+     "core.style",
+     10,
+     "node module"
+    ],
+    [
+     "core",
+     "core.style",
+     14,
+     "node package"
+    ],
+    [
+     "core",
+     "core.style",
+     15,
+     "node module"
+    ],
+    [
+     "core",
+     "core.style",
+     16,
+     "node unit"
+    ],
+    [
+     "core",
+     "core.style",
+     17,
+     "node unit visibility -"
+    ],
+    [
+     "core",
+     "core.style",
+     18,
+     "node interface"
+    ],
+    [
+     "core",
+     "core.style",
+     22,
+     "link"
+    ],
+    [
+     "core",
+     "core.style",
+     23,
+     "link depends"
+    ],
+    [
+     "core",
+     "core.style",
+     24,
+     "link breaks"
+    ],
+    [
+     "core",
+     "core.style",
+     25,
+     "link consumes"
+    ],
+    [
+     "core",
+     "core.style",
+     26,
+     "link inherits"
+    ],
+    [
+     "core",
+     "core.style",
+     27,
+     "link realises"
+    ],
+    [
+     "core",
+     "core.style",
+     28,
+     "link owns"
+    ],
+    [
+     "core",
+     "core.style",
+     29,
+     "link shares"
+    ],
+    [
+     "core",
+     "core.style",
+     30,
+     "link refs"
+    ],
+    [
+     "core",
+     "core.style",
+     31,
+     "link uses"
+    ],
+    [
+     "core",
+     "core.style",
+     32,
+     "link calls"
+    ],
+    [
+     "core",
+     "core.style",
+     34,
+     "link inherits|realises"
+    ],
+    [
+     "tool",
+     "",
+     1,
+     "kind class"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     1,
+     "in shop.pay"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     2,
+     "id shop.pay::Card"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     3,
+     "id shop.cart::Cart"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     4,
+     "link realises"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     5,
+     "id shop.gone"
+    ],
+    [
+     "agent",
+     "",
+     1,
+     "id shop.pay::Card"
+    ],
+    [
+     "agent",
+     "",
+     2,
+     "id shop.cart::Cart"
+    ],
+    [
+     "agent",
+     "",
+     3,
+     "id shop.pay::Card"
+    ]
+   ],
+   "sets": [
+    [],
+    [
+     [
+      "chip",
+      "PKG",
+      4,
+      -1
+     ],
+     [
+      "draw",
+      "frame",
+      6,
+      -1
+     ],
+     [
+      "fill",
+      "pkg",
+      6,
+      -1
+     ],
+     [
+      "letter",
+      "P",
+      4,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      6,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      6,
+      -1
+     ]
+    ],
+    [
+     [
+      "chip",
+      "MOD",
+      5,
+      -1
+     ],
+     [
+      "draw",
+      "frame",
+      7,
+      -1
+     ],
+     [
+      "fill",
+      "mod",
+      7,
+      -1
+     ],
+     [
+      "letter",
+      "M",
+      5,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      7,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      7,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-1",
+      23,
+      -1
+     ],
+     [
+      "chip",
+      "TYP",
+      0,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
+      "highlight",
+      "#ffd166",
+      30,
+      -1
+     ],
+     [
+      "layout",
+      "table",
+      26,
+      -1
+     ],
+     [
+      "letter",
+      "C",
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-1",
+      23,
+      -1
+     ],
+     [
+      "chip",
+      "TYP",
+      0,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
+      "letter",
+      "C",
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "role-contract",
+      1,
+      -1
+     ],
+     [
+      "badge",
+      "none",
+      10,
+      -1
+     ],
+     [
+      "chip",
+      "INT",
+      1,
+      -1
+     ],
+     [
+      "dim",
+      "yes",
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "port",
+      10,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      10,
+      -1
+     ],
+     [
+      "italic",
+      "yes",
+      10,
+      -1
+     ],
+     [
+      "letter",
+      "I",
+      1,
+      -1
+     ],
+     [
+      "shape",
+      "square",
+      10,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      10,
+      -1
+     ]
+    ],
+    [
+     [
+      "dim",
+      "yes",
+      24,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-1",
+      23,
+      -1
+     ],
+     [
+      "chip",
+      "TYP",
+      0,
+      -1
+     ],
+     [
+      "dim",
+      "yes",
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
+      "highlight",
+      "bad",
+      31,
+      -1
+     ],
+     [
+      "letter",
+      "C",
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-1",
+      23,
+      -1
+     ],
+     [
+      "chip",
+      "TYP",
+      0,
+      -1
+     ],
+     [
+      "dim",
+      "yes",
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
+      "letter",
+      "C",
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
+      -1
+     ]
+    ],
+    [
+     [
+      "badge",
+      "◁",
+      22,
+      -1
+     ],
+     [
+      "color",
+      "#4f8f7a",
+      27,
+      -1
+     ],
+     [
+      "dash",
+      "6 4",
+      16,
+      -1
+     ],
+     [
+      "draw",
+      "arrow",
+      27,
+      -1
+     ],
+     [
+      "head",
+      "triangle",
+      16,
+      -1
+     ]
+    ],
+    [
+     [
+      "badge",
+      "◁",
+      22,
+      -1
+     ],
+     [
+      "color",
+      "rule",
+      15,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      15,
+      -1
+     ],
+     [
+      "draw",
+      "arrow",
+      15,
+      -1
+     ],
+     [
+      "head",
+      "triangle",
+      15,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "muted",
+      20,
+      -1
+     ],
+     [
+      "dash",
+      "5 4",
+      20,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      20,
+      -1
+     ],
+     [
+      "head",
+      "open",
+      20,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "muted",
+      11,
+      -1
+     ],
+     [
+      "head",
+      "arrow",
+      11,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "bad",
+      13,
+      -1
+     ],
+     [
+      "dash",
+      "6 4",
+      13,
+      -1
+     ],
+     [
+      "head",
+      "arrow",
+      13,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "accent",
+      21,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      21,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      21,
+      -1
+     ],
+     [
+      "head",
+      "arrow",
+      21,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "accent",
+      14,
+      -1
+     ],
+     [
+      "dash",
+      "5 4",
+      14,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      14,
+      -1
+     ],
+     [
+      "head",
+      "open",
+      14,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      12,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      12,
+      -1
+     ],
+     [
+      "head",
+      "open",
+      12,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      17,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      17,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      17,
+      -1
+     ],
+     [
+      "head",
+      "none",
+      17,
+      -1
+     ],
+     [
+      "tail",
+      "diamond",
+      17,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      19,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      19,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      19,
+      -1
+     ],
+     [
+      "head",
+      "open",
+      19,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      18,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      18,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      18,
+      -1
+     ],
+     [
+      "head",
+      "none",
+      18,
+      -1
+     ],
+     [
+      "tail",
+      "hollow",
+      18,
+      -1
+     ]
+    ]
+   ],
+   "unmatched": [
+    28
+   ]
+  },
+  "result": [
+   0.0,
+   0.0,
+   518.0,
+   690.0,
+   1.0,
+   0.0,
+   0.0,
+   518.0,
+   690.0,
+   1.0,
+   40.0,
+   60.0,
+   438.0,
+   225.0,
+   1.0,
+   64.0,
+   106.0,
+   390.0,
+   83.0,
+   1.0,
+   64.0,
+   139.0,
+   390.0,
+   11.0,
+   1.0,
+   64.0,
+   150.0,
+   390.0,
+   11.0,
+   1.0,
+   64.0,
+   161.0,
+   390.0,
+   11.0,
+   1.0,
+   64.0,
+   172.0,
+   390.0,
+   11.0,
+   1.0,
+   286.0,
+   211.0,
+   150.0,
+   39.0,
+   1.0,
+   286.0,
+   233.0,
+   150.0,
+   11.0,
+   1.0,
+   64.0,
+   211.0,
+   200.0,
+   50.0,
+   1.0,
+   64.0,
+   233.0,
+   200.0,
+   11.0,
+   1.0,
+   64.0,
+   244.0,
+   200.0,
+   11.0,
+   1.0,
+   40.0,
+   325.0,
+   228.0,
+   325.0,
+   1.0,
+   64.0,
+   371.0,
+   180.0,
+   39.0,
+   1.0,
+   64.0,
+   393.0,
+   180.0,
+   11.0,
+   1.0,
+   64.0,
+   576.0,
+   150.0,
+   50.0,
+   1.0,
+   64.0,
+   598.0,
+   150.0,
+   11.0,
+   1.0,
+   64.0,
+   609.0,
+   150.0,
+   11.0,
+   1.0,
+   74.0,
+   432.0,
+   150.0,
+   39.0,
+   1.0,
+   74.0,
+   454.0,
+   150.0,
+   11.0,
+   1.0,
+   64.0,
+   515.0,
+   170.0,
+   39.0,
+   1.0,
+   64.0,
+   537.0,
+   170.0,
+   11.0
+  ]
+ },
+ {
+  "ask": {
+   "layers": {
+    "agent": "id shop.cart::Cart: note \"look here\"",
+    "reader": ""
+   }
+  },
+  "looks": {
+   "kinds": {
+    "*": 12,
+    "breaks": 13,
+    "calls": 14,
+    "consumes": 15,
+    "depends": 16,
+    "inherits": 10,
+    "owns": 17,
+    "realises": 9,
+    "refs": 18,
+    "shares": 19,
+    "uses": 11
+   },
+   "links": [
+    9,
+    10,
+    11
+   ],
+   "nodes": [
+    1,
+    2,
+    3,
+    0,
+    0,
+    0,
+    0,
+    4,
+    0,
+    4,
+    0,
+    0,
+    2,
+    5,
+    6,
+    7,
+    6,
+    6,
+    8,
+    6,
+    8,
+    6
+   ],
+   "problems": [],
+   "rules": [
+    [
+     "core",
+     "core.style",
+     5,
+     "role type"
+    ],
+    [
+     "core",
+     "core.style",
+     6,
+     "role contract"
+    ],
+    [
+     "core",
+     "core.style",
+     7,
+     "role value"
+    ],
+    [
+     "core",
+     "core.style",
+     8,
+     "role function"
+    ],
+    [
+     "core",
+     "core.style",
+     9,
+     "node package"
+    ],
+    [
+     "core",
+     "core.style",
+     10,
+     "node module"
+    ],
+    [
+     "core",
+     "core.style",
+     14,
+     "node package"
+    ],
+    [
+     "core",
+     "core.style",
+     15,
+     "node module"
+    ],
+    [
+     "core",
+     "core.style",
+     16,
+     "node unit"
+    ],
+    [
+     "core",
+     "core.style",
+     17,
+     "node unit visibility -"
+    ],
+    [
+     "core",
+     "core.style",
+     18,
+     "node interface"
+    ],
+    [
+     "core",
+     "core.style",
+     22,
+     "link"
+    ],
+    [
+     "core",
+     "core.style",
+     23,
+     "link depends"
+    ],
+    [
+     "core",
+     "core.style",
+     24,
+     "link breaks"
+    ],
+    [
+     "core",
+     "core.style",
+     25,
+     "link consumes"
+    ],
+    [
+     "core",
+     "core.style",
+     26,
+     "link inherits"
+    ],
+    [
+     "core",
+     "core.style",
+     27,
+     "link realises"
+    ],
+    [
+     "core",
+     "core.style",
+     28,
+     "link owns"
+    ],
+    [
+     "core",
+     "core.style",
+     29,
+     "link shares"
+    ],
+    [
+     "core",
+     "core.style",
+     30,
+     "link refs"
+    ],
+    [
+     "core",
+     "core.style",
+     31,
+     "link uses"
+    ],
+    [
+     "core",
+     "core.style",
+     32,
+     "link calls"
+    ],
+    [
+     "core",
+     "core.style",
+     34,
+     "link inherits|realises"
+    ],
+    [
+     "tool",
+     "",
+     1,
+     "kind class"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     1,
+     "in shop.pay"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     2,
+     "id shop.pay::Card"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     3,
+     "id shop.cart::Cart"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     4,
+     "link realises"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     5,
+     "id shop.gone"
+    ],
+    [
+     "agent",
+     "",
+     1,
+     "id shop.cart::Cart"
+    ]
+   ],
+   "sets": [
+    [],
+    [
+     [
+      "chip",
+      "PKG",
+      4,
+      -1
+     ],
+     [
+      "draw",
+      "frame",
+      6,
+      -1
+     ],
+     [
+      "fill",
+      "pkg",
+      6,
+      -1
+     ],
+     [
+      "letter",
+      "P",
+      4,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      6,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      6,
+      -1
+     ]
+    ],
+    [
+     [
+      "chip",
+      "MOD",
+      5,
+      -1
+     ],
+     [
+      "draw",
+      "frame",
+      7,
+      -1
+     ],
+     [
+      "fill",
+      "mod",
+      7,
+      -1
+     ],
+     [
+      "letter",
+      "M",
+      5,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      7,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      7,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-1",
+      23,
+      -1
+     ],
+     [
+      "chip",
+      "TYP",
+      0,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
+      "layout",
+      "table",
+      26,
+      -1
+     ],
+     [
+      "letter",
+      "C",
+      23,
+      -1
+     ],
+     [
+      "note",
+      "look here",
+      29,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-1",
+      23,
+      -1
+     ],
+     [
+      "chip",
+      "TYP",
+      0,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
+      "letter",
+      "C",
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "role-contract",
+      1,
+      -1
+     ],
+     [
+      "badge",
+      "none",
+      10,
+      -1
+     ],
+     [
+      "chip",
+      "INT",
+      1,
+      -1
+     ],
+     [
+      "dim",
+      "yes",
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "port",
+      10,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      10,
+      -1
+     ],
+     [
+      "italic",
+      "yes",
+      10,
+      -1
+     ],
+     [
+      "letter",
+      "I",
+      1,
+      -1
+     ],
+     [
+      "shape",
+      "square",
+      10,
+      -1
+     ],
+     [
+      "stroke",
+      "line",
+      10,
+      -1
+     ]
+    ],
+    [
+     [
+      "dim",
+      "yes",
+      24,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-1",
+      23,
+      -1
+     ],
+     [
+      "chip",
+      "TYP",
+      0,
+      -1
+     ],
+     [
+      "dim",
+      "yes",
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
+      "highlight",
+      "ok",
+      25,
+      -1
+     ],
+     [
+      "letter",
+      "C",
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-1",
+      23,
+      -1
+     ],
+     [
+      "chip",
+      "TYP",
+      0,
+      -1
+     ],
+     [
+      "dim",
+      "yes",
+      24,
+      -1
+     ],
+     [
+      "draw",
+      "box",
+      8,
+      -1
+     ],
+     [
+      "fill",
+      "panel",
+      8,
+      -1
+     ],
+     [
+      "letter",
+      "C",
+      23,
+      -1
+     ],
+     [
+      "shape",
+      "round",
+      8,
+      -1
+     ],
+     [
+      "stroke",
+      "rule",
+      8,
+      -1
+     ]
+    ],
+    [
+     [
+      "badge",
+      "◁",
+      22,
+      -1
+     ],
+     [
+      "color",
+      "#4f8f7a",
+      27,
+      -1
+     ],
+     [
+      "dash",
+      "6 4",
+      16,
+      -1
+     ],
+     [
+      "draw",
+      "arrow",
+      27,
+      -1
+     ],
+     [
+      "head",
+      "triangle",
+      16,
+      -1
+     ]
+    ],
+    [
+     [
+      "badge",
+      "◁",
+      22,
+      -1
+     ],
+     [
+      "color",
+      "rule",
+      15,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      15,
+      -1
+     ],
+     [
+      "draw",
+      "arrow",
+      15,
+      -1
+     ],
+     [
+      "head",
+      "triangle",
+      15,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "muted",
+      20,
+      -1
+     ],
+     [
+      "dash",
+      "5 4",
+      20,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      20,
+      -1
+     ],
+     [
+      "head",
+      "open",
+      20,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "muted",
+      11,
+      -1
+     ],
+     [
+      "head",
+      "arrow",
+      11,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "bad",
+      13,
+      -1
+     ],
+     [
+      "dash",
+      "6 4",
+      13,
+      -1
+     ],
+     [
+      "head",
+      "arrow",
+      13,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "accent",
+      21,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      21,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      21,
+      -1
+     ],
+     [
+      "head",
+      "arrow",
+      21,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "accent",
+      14,
+      -1
+     ],
+     [
+      "dash",
+      "5 4",
+      14,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      14,
+      -1
+     ],
+     [
+      "head",
+      "open",
+      14,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      12,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      12,
+      -1
+     ],
+     [
+      "head",
+      "open",
+      12,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      17,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      17,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      17,
+      -1
+     ],
+     [
+      "head",
+      "none",
+      17,
+      -1
+     ],
+     [
+      "tail",
+      "diamond",
+      17,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      19,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      19,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      19,
+      -1
+     ],
+     [
+      "head",
+      "open",
+      19,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      18,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      18,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      18,
+      -1
+     ],
+     [
+      "head",
+      "none",
+      18,
+      -1
+     ],
+     [
+      "tail",
+      "hollow",
+      18,
+      -1
+     ]
+    ]
+   ],
+   "unmatched": [
+    28
+   ]
+  },
+  "result": [
+   0.0,
+   0.0,
+   518.0,
+   690.0,
+   1.0,
+   0.0,
+   0.0,
+   518.0,
+   690.0,
+   1.0,
+   40.0,
+   60.0,
+   438.0,
+   225.0,
+   1.0,
+   64.0,
+   106.0,
+   390.0,
+   83.0,
+   1.0,
+   64.0,
+   139.0,
+   390.0,
+   11.0,
+   1.0,
+   64.0,
+   150.0,
+   390.0,
+   11.0,
+   1.0,
+   64.0,
+   161.0,
+   390.0,
+   11.0,
+   1.0,
+   64.0,
+   172.0,
+   390.0,
+   11.0,
+   1.0,
+   286.0,
+   211.0,
+   150.0,
+   39.0,
+   1.0,
+   286.0,
+   233.0,
+   150.0,
+   11.0,
+   1.0,
+   64.0,
+   211.0,
+   200.0,
+   50.0,
+   1.0,
+   64.0,
+   233.0,
+   200.0,
+   11.0,
+   1.0,
+   64.0,
+   244.0,
+   200.0,
+   11.0,
+   1.0,
+   40.0,
+   325.0,
+   228.0,
+   325.0,
+   1.0,
+   64.0,
+   371.0,
+   180.0,
+   39.0,
+   1.0,
+   64.0,
+   393.0,
+   180.0,
+   11.0,
+   1.0,
+   64.0,
+   576.0,
+   150.0,
+   50.0,
+   1.0,
+   64.0,
+   598.0,
+   150.0,
+   11.0,
+   1.0,
+   64.0,
+   609.0,
+   150.0,
+   11.0,
+   1.0,
+   74.0,
+   432.0,
+   150.0,
+   39.0,
+   1.0,
+   74.0,
+   454.0,
+   150.0,
+   11.0,
+   1.0,
+   64.0,
+   515.0,
+   170.0,
+   39.0,
+   1.0,
+   64.0,
+   537.0,
    170.0,
    11.0
   ]

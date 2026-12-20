@@ -223,12 +223,12 @@ TEST(TestPagePlacer, ThePackCompiledInIsViewersPlacerPackAndUnpacksToPlacerWasm)
 }
 
 /// The measured shop with a tool's layer and a design's style block (DS-1336): the cart laid out as a table, the
-/// payments dimmed, realisations drawn at rest, and a rule that matches nothing.
+/// payments dimmed, the card highlighted, realisations drawn at rest, and a rule that matches nothing.
 SceneDocument styledShop() {
   SceneDocument doc = placedShop();
   doc.styles = {{drift::core::scene::StyleLayer::Tool, "", 1, "kind class: accent hue-1, letter C"},
                 {drift::core::scene::StyleLayer::Design, "design/style.ds", 1,
-                 "in shop.pay: dim\nid shop.cart::Cart: layout table\nlink realises: draw arrow, color #4f8f7a\nid shop.gone: bold"}};
+                 "in shop.pay: dim\nid shop.pay::Card: highlight ok\nid shop.cart::Cart: layout table\nlink realises: draw arrow, color #4f8f7a\nid shop.gone: bold"}};
   return doc;
 }
 
@@ -239,6 +239,9 @@ const std::vector<std::string>& styledAsks() {
       R"({"layers":{"reader":"node row visibility -: hidden"}})",
       R"({"layers":{"reader":"id shop.cart::Cart: layout rows"}})",
       R"({"layers":{"agent":"id shop.pay::Card: fill #3a3320","reader":"id shop.cart: layout collapsed"}})",
+      // the agent's highlights as the page writes them, a requirement's two nodes then the card again (DS-1339)
+      R"({"layers":{"agent":"id shop.pay::Card: highlight #ffd166\nid shop.cart::Cart: highlight #ffd166\nid shop.pay::Card: highlight bad","reader":""}})",
+      R"({"layers":{"agent":"id shop.cart::Cart: note \"look here\"","reader":""}})",
   };
   return list;
 }

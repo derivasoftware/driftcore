@@ -32,5 +32,32 @@ class TestContract(unittest.TestCase):
         self.assertEqual(contract.words(), [])
 
 
+class TestLiveContract(unittest.TestCase):
+    """The agent's channel became two (DS-1339, REQ-01757-1): the agents call the viewer as before."""
+
+    def test_the_agents_tools_keep_their_names_and_parameters(self):
+        S, LIST, B = {"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "boolean"}
+        kept = {
+            "live_focus": ({"id": S, "also": LIST}, ["id"]),
+            "live_note": ({"id": S, "text": S, "tone": S}, ["id", "text"]),
+            "live_highlight": ({"ids": LIST, "tone": S, "add": B}, ["ids"]),
+            "live_clear": ({"what": S}, None),
+            "live_comments": ({"peek": B}, None),
+            "live_isolate": ({"ids": LIST}, ["ids"]),
+            "live_selection": ({}, None),
+            "live_state": ({}, None),
+        }
+        tools = {op.tool.name: op for op in LIVE.tools()}
+        self.assertEqual(sorted(tools), sorted(kept))
+        for name, (properties, required) in kept.items():
+            schema = tools[name].tool.schema()["inputSchema"]
+            self.assertEqual((schema.get("properties", {}), schema.get("required")), (properties, required), name)
+        # and what each sends on: a highlight its identities and tone, a note its identity, text and tone
+        body = {name: tools[name].tool.body for name in ("live_highlight", "live_note", "live_focus")}
+        self.assertEqual(body["live_highlight"]({"ids": ["a"]}), {"ids": ["a"], "tone": "accent", "add": False})
+        self.assertEqual(body["live_note"]({"id": "a", "text": "t"}), {"id": "a", "text": "t", "tone": "accent"})
+        self.assertEqual(body["live_focus"]({"id": "a"}), {"id": "a", "also": []})
+
+
 if __name__ == "__main__":
     unittest.main()

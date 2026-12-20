@@ -42,6 +42,12 @@ const painter = new Function(`${part("the one painter's style")}\nreturn {styleO
     boxOf: (id: string) => string, unitOf: (id: string) => string, short: (id: string) => string) => Record<string, { word: string; names: string[] }[]>;
   badgeLine: (gs: { word: string; names: string[] }[] | undefined) => string;
 };
+const channel = new Function(`${part("the agent's channel")}\nreturn {TONES, agentLayer, hilitesOf, notesOf};`)() as {
+  TONES: Record<string, string>;
+  agentLayer: (list: { id: string; tone?: string }[], idsOf: (id: string) => string[], tones: Record<string, string>, q: (id: string) => string) => string;
+  hilitesOf: (order: string[], first: string[], look: (id: string) => Look | null | undefined, fallback: Map<string, string> | null) => Map<string, string>;
+  notesOf: (order: string[], look: (id: string) => Look | null | undefined) => Map<string, string>;
+};
 const core = new Function(`${part("the core's placer")}\nreturn {placerOf, sizeRules, LAYOUTS};`)() as {
   placerOf: (bytes: Uint8Array, scene: string) => Promise<{ place: (ask: unknown) => { world: number[]; boxes: (number[] | null)[]; looks?: unknown } }>;
   sizeRules: unknown; LAYOUTS: Record<string, string[]>;
@@ -69,6 +75,7 @@ const viewer = async () => {
   });
   const LINKS = scene.links.map((l: unknown[]) => ({ look: L.sets[l[col('link', 'look')] as number] }));
   const placer = await core.placerOf(wasm, sceneText);
+  const LOOKS = looks.looksOf(scene.looks);
   let clock = 0;
   const env: Record<string, unknown> = {
     N, ORDER, ISO: new Set<string>(), showPriv: true, WORLD: { x: 0, y: 0, w: 0, h: 0 }, SEL: null,
@@ -76,16 +83,19 @@ const viewer = async () => {
     placerOn: () => true, placer: async () => placer, performance: { now: () => clock }, loop: () => {},
     lanim: null, ROUTES: new Map(), RQ: new Map(), computeClosed: () => {}, select: () => {},
     isRegion: (n: Node) => n.kind === 'module' || n.kind === 'package', console,
-    LOOKS: looks.looksOf(scene.looks), LINKS, looksOf: looks.looksOf, readerLayer: looks.readerLayer,
+    LOOKS, LINKS, looksOf: looks.looksOf, readerLayer: looks.readerLayer,
+    agentRules: () => agent.rules,
   };
+  const agent = { rules: '' };
   const names = Object.keys(env);
   const v = new Function(...names, `${part('placed again')}
-    return {placeAgain, setLayout, asked: () => PLACED_ASK, run: () => lanim && lanim(), priv: (on) => { showPriv = on; }};`)(
+    return {placeAgain, setLayout, restyle, layersNow, asked: () => PLACED_ASK, run: () => lanim && lanim(), priv: (on) => { showPriv = on; }};`)(
     ...names.map((n) => env[n])) as {
       placeAgain: () => Promise<boolean>; setLayout: (id: string, v: string | null) => boolean; asked: () => string;
+      restyle: () => Promise<boolean>; layersNow: () => Record<string, string>;
       run: () => boolean; priv: (on: boolean) => void };
   const settle = () => { clock += 1000; v.run(); };
-  return { v, N, ORDER, LINKS, settle };
+  return { v, N, ORDER, LINKS, LOOKS, settle, agent };
 };
 const shown = (r: number[]) => { const out: boolean[] = []; for (let o = 4; o < r.length; o += 5) out.push(!!r[o]); return out; };
 
@@ -165,13 +175,14 @@ describe("the scene's looks in the viewer", () => {
       { property: 'dim', value: 'yes', from: 'design · in shop.pay (design/style.ds:1)' },
       { property: 'draw', value: 'box', from: 'core · node unit (core.style:16)' },  // the one painter's form (DS-1338)
       { property: 'fill', value: 'panel', from: 'core · node unit (core.style:16)' },
+      { property: 'highlight', value: 'ok', from: 'design · id shop.pay::Card (design/style.ds:2)' },  // a design's highlight (DS-1339)
       { property: 'letter', value: 'C', from: 'tool · kind class' },
       { property: 'shape', value: 'round', from: 'core · node unit (core.style:16)' },
       { property: 'stroke', value: 'rule', from: 'core · node unit (core.style:16)' }]);
     const inherited = { text: { v: '#999999', r: 1, f: at('shop.pay') } };
     assert.deepEqual(looks.traceOf(inherited, L.rules, name), [{ property: 'text', value: '#999999', from: 'inherited from shop.pay' }]);
     assert.deepEqual(looks.traceOf(nodeLook('shop.cart::Cart').look!, L.rules, name).find((t) => t.property === 'layout'),
-      { property: 'layout', value: 'table', from: 'design · id shop.cart::Cart (design/style.ds:2)' });
+      { property: 'layout', value: 'table', from: 'design · id shop.cart::Cart (design/style.ds:3)' });
     assert.deepEqual(looks.traceOf({}, L.rules, name), []);
   });
 
@@ -280,5 +291,52 @@ describe("the scene's looks in the viewer", () => {
     // the far inheritance the header named is the core's rule
     const coreStyle = readFileSync(join(ROOT!, 'viewer', 'core.style'), 'utf8');
     assert.match(coreStyle, /^link inherits\|realises: badge \u25c1$/m);
+  });
+  // DS-1339, REQ-01757-1: the agent's highlights go as rules of its layer, resolved again by the core, the boxes kept
+  test("the agent's highlights are rules of the agent's layer and win over every other layer", async () => {
+    const idsOf = (id: string) => (id === 'REQ-1' ? ['shop.pay::Card', 'shop.cart::Cart'] : [id]);
+    const rules = channel.agentLayer([{ id: 'REQ-1', tone: 'set-2' }, { id: 'shop.pay::Card', tone: 'bad' }], idsOf, channel.TONES, looks.quoteId);
+    assert.equal(rules, 'id shop.pay::Card: highlight #ffd166\nid shop.cart::Cart: highlight #ffd166\nid shop.pay::Card: highlight bad');
+    const t = await viewer();
+    const look = (id: string) => t.N[id].look;
+    // a highlight the design writes is drawn the same: the card, ok
+    assert.deepEqual([...channel.hilitesOf(t.ORDER, [], look, null)], [['shop.pay::Card', 'ok']]);
+    const boxes = t.ORDER.map((id) => [t.N[id].x, t.N[id].y, t.N[id].w, t.N[id].h]);
+    t.agent.rules = rules;
+    assert.deepEqual(t.v.layersNow(), { agent: rules, reader: '' });
+    assert.equal(await t.v.restyle(), true);
+    // the agent's later rule wins over the design's, and its trace says the agent's layer
+    assert.equal(looks.lk(t.N['shop.pay::Card'], 'highlight', ''), 'bad');
+    const trace = looks.traceOf(t.N['shop.pay::Card'].look!, t.LOOKS!.rules, () => '');
+    assert.deepEqual(trace.find((x) => x.property === 'highlight'),
+      { property: 'highlight', value: 'bad', from: 'agent · id shop.pay::Card' });
+    // the same looks the native placer resolves for that ask, and the boxes where they were: nothing placed again
+    const a = answers.find((x) => JSON.stringify(x.ask) === JSON.stringify({ layers: { agent: rules, reader: '' } }))!;
+    const La = looks.looksOf(a.looks);
+    t.ORDER.forEach((id, i) => assert.deepEqual(t.N[id].look, La.sets[a.looks.nodes[i]] || null, id));
+    assert.deepEqual(t.ORDER.map((id) => [t.N[id].x, t.N[id].y, t.N[id].w, t.N[id].h]), boxes);
+    // the agent's first, in the order it named them, then the rest; a page that cannot ask lays the agent's over the looks
+    assert.deepEqual([...channel.hilitesOf(t.ORDER, ['shop.pay::Card', 'shop.cart::Cart'], look, null)],
+      [['shop.pay::Card', 'bad'], ['shop.cart::Cart', '#ffd166']]);
+    const fresh = await viewer();
+    assert.deepEqual([...channel.hilitesOf(fresh.ORDER, ['shop.cart::Cart'], (id) => fresh.N[id].look, new Map([['shop.cart::Cart', 'you']]))],
+      [['shop.cart::Cart', 'you'], ['shop.pay::Card', 'ok']]);
+  });
+
+  test("a note of the annotations' list leaves the look as it is", async () => {
+    // the live channel tells a page its notes and its highlights together; only the highlights become rules
+    const told = { notes: [{ id: 'shop.cart::Cart', text: 'look here', tone: 'info', seen: false }], highlights: [] as { id: string; tone?: string }[] };
+    const t = await viewer();
+    const before = t.ORDER.map((id) => t.N[id].look);
+    t.agent.rules = channel.agentLayer(told.highlights, (id) => [id], channel.TONES, looks.quoteId);
+    assert.equal(t.agent.rules, '');
+    assert.deepEqual(t.v.layersNow(), { reader: '' });
+    assert.equal(await t.v.restyle(), true);
+    assert.deepEqual(t.ORDER.map((id) => t.N[id].look), before);
+    assert.equal(channel.notesOf(t.ORDER, (id) => t.N[id].look).size, 0);
+    // a note of the style, a rule the agent writes, is a look: its text beside its node
+    t.agent.rules = 'id shop.cart::Cart: note "look here"';
+    assert.equal(await t.v.restyle(), true);
+    assert.deepEqual([...channel.notesOf(t.ORDER, (id) => t.N[id].look)], [['shop.cart::Cart', 'look here']]);
   });
 });

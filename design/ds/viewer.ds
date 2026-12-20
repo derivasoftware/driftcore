@@ -1454,6 +1454,7 @@ package driftcore@drift {
       - static colour(value: std::string) -> bool
       - static takes(link: bool) -> std::map<std::string, std::string> {   // what each property takes: colour, flag, word, dash, number or one of:a|b
         @requirement REQ-01756-1   // a node's draw, shape and badge, a relation's badge and draw badge (DS-1338)
+        @requirement REQ-01757-1   // a node's highlight and note, the agent's style (DS-1339)
       }
       - static keys(link: bool) -> std::set<std::string>   // the keys a node's or a relation's selector is written with
       - static number(value: std::string) -> bool
@@ -1840,7 +1841,9 @@ package driftcore@drift {
       + ready() -> bool
       + error() -> std::string
       + nodes() -> int
-      + place(ask: std::string_view) -> bool
+      + place(ask: std::string_view) -> bool {   // a page's ask: its size rules or its layers, the agent's and the reader's
+        @requirement REQ-01757-1   // the agent's highlights resolved again as rules of its layer (DS-1339)
+      }
       + result() -> std::vector<double>
       + looks() -> std::string {
         @requirement REQ-01744-1             // the looks resolved again with the reader's and the agent's layers (DS-1336)

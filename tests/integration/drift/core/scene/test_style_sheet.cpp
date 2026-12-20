@@ -151,6 +151,24 @@ TEST(TestStyleSheet, ANodeTakesItsFormCornersAndBadgeAndARelationItsBadge) {
   for (std::size_t i = 0; i < 4; ++i) EXPECT_EQ(sheet.problems()[i].line, static_cast<int>(7 + i));
 }
 
+/// A node takes its highlight, a colour, and its note, a short text that may hold spaces when quoted; an empty note or
+/// a highlight that is no colour is a problem (REQ-01757-1).
+TEST(TestStyleSheet, ANodeTakesItsHighlightAndItsNote) {
+  const StyleSheet sheet = read(
+      "id shop.cart::Cart: highlight r-uses, note \"look here, first\"\nid shop.pay: highlight #ffd166, dim\n"
+      "id shop.pay: note \"\"\nid shop.pay: highlight Red\nlink owns: highlight bad",
+      StyleLayer::Agent, "", 1);
+  ASSERT_EQ(sheet.rules().size(), 2u);
+  using P = std::vector<std::pair<std::string, std::string>>;
+  EXPECT_EQ(sheet.rules()[0].properties, (P{{"highlight", "r-uses"}, {"note", "look here, first"}}));
+  EXPECT_EQ(sheet.rules()[0].layer, StyleLayer::Agent);
+  EXPECT_EQ(sheet.rules()[1].properties, (P{{"highlight", "#ffd166"}, {"dim", "yes"}}));
+  ASSERT_EQ(sheet.problems().size(), 3u);  // an empty note, a colour no token spells, a relation's highlight
+  EXPECT_EQ(sheet.problems()[0].line, 3);
+  EXPECT_EQ(sheet.problems()[1].line, 4);
+  EXPECT_EQ(sheet.problems()[2].line, 5);
+}
+
 TEST(TestStyleSheet, AToolsLayerNamingAWordItDoesNotDeclareIsAProblem) {
   const std::set<std::string> declared = {"class", "layer"};
   const StyleSheet sheet({{StyleLayer::Tool, "", 1, "kind class: letter C\nkind entity: letter E\ntag layer=core: dim\ntag ghost: dim\nrole type: chip TYP\nlink realises: dash 6 4"},
