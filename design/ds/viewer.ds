@@ -804,9 +804,136 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01735-1 {
+    tags: scene, viewer
+    status: draft
+    @refines REQ-01315-1
+    title: The scene shall say each node's role, one of the core's, from the role its tool declares for its kind, so a style picks by role without knowing any tool's words
+    text:
+      The core defines the roles (scene::Role): container (holds boxes: a package, a module), contract (what others
+      fulfil: an interface, a trait, a class that is only an interface), type (a class, an entity), value (a closed set
+      of values or a record of them: an enum, a dataclass), function (a free function) and member (a row of a box). A
+      tool declares each word it writes as a node's stereotype (SceneDocument.kinds, scene::SceneKind) with its role,
+      its category and its notation, as it declares each word of its facts. A node's role is its own when the tool gives
+      one from its model (Node.role: a ds class the check derives as an interface is a contract), else the one its kind
+      is declared with, else its node kind's: a package and a module container, an interface contract, a unit type, a
+      row member. scene::Vocabulary reads the declarations: a word declared twice two ways, or a role the core does not
+      define, is refused, naming it. A link's role is the core's, from its kind, which is already the core's word:
+      inherits hierarchy, realises contract, owns ownership, shares, refs, uses and calls use. The core names no
+      kind of any tool.
+    rationale:
+      DS-1335, after DS-1329's spike (frictions 2 and 3): the spike's viewer guessed a role from the node kind, the
+      stereotype and the category, and so learned that trait is a contract, a word of dd in the core. Rules of the
+      presentation layer (DS-1332: role contract: draw port) need the role as a fact of the scene, given by the tool
+      that knows its model.
+    verification VER-01735-1 {
+      status: draft
+      @requirement REQ-01735-1
+      title: Integration tests confirm a node takes its own role, else its kind's, else its node kind's, a link takes its kind's, and a kind declared two ways or with an unknown role is refused naming it
+      method: test
+      tests:
+        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.ANodeTakesItsOwnRoleElseItsKindsElseItsNodeKinds
+        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.ALinkTakesTheRoleOfItsKind
+        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.AKindDeclaredTwoWaysOrWithAnUnknownRoleIsRefused
+    }
+  }
+
+  requirement REQ-01736-1 {
+    tags: scene, viewer
+    status: draft
+    @refines REQ-01735-1
+    title: The scene shall carry each node's tags, words its tool declares with whether a label shows them, so abstract, derived, syntax or a layer are facts a style picks and not text inside a label
+    text:
+      A tag (scene::Tag) is a word, with a value when the word asks for one: abstract, static, derived, syntax, layer
+      core, perspective logic. A tool declares each tag word (SceneDocument.tags, scene::SceneTag) and whether the label
+      the core composes writes it; a node carries the tags its model gives it (Node.tags), in the tool's order. A tag
+      shown is written after the member as «word» or «word value», two spaces before each; a tag not shown is there for
+      the styles alone (tag abstract: italic). A node's tag whose word is not declared, or a word declared twice two
+      ways, is refused, naming it.
+    rationale:
+      DS-1335, after DS-1329's spike (friction 3): abstract was a stereotype of ds's units, derived and syntax lived
+      only inside dd's label text as «derived» and «syntax», so a style could only find them by parsing a label.
+    verification VER-01736-1 {
+      status: draft
+      @requirement REQ-01736-1
+      title: Integration tests confirm a node keeps its tags in order with their values, a shown tag is written after the member and a hidden one is not, and an undeclared word or one declared two ways is refused naming it
+      method: test
+      tests:
+        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.ANodeKeepsItsTagsInOrderWithTheirValues
+        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.AShownTagIsWrittenAfterTheMemberAndAHiddenOneIsNot
+        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.AnUndeclaredTagOrOneDeclaredTwoWaysIsRefused
+    }
+  }
+
+  requirement REQ-01737-1 {
+    tags: scene, viewer
+    status: draft
+    @refines REQ-01735-1
+    title: A member row shall carry its parts and the core shall compose its label from them with the notation its kind declares, so a layout or a style picks a part and one composer writes every tool's rows
+    text:
+      A row's parts (scene::Member) are its name, its parameters (absent for what is not called, present and empty for
+      a call without any), its type, its multiplicity, its default and a detail, each as the tool writes it: the core
+      reads none of them; the visibility is the node's. A kind's notation is text with groups in braces, each group one
+      part's name with the text around it, omitted when its part is absent or empty: ds's method {vis }{name}({params}){
+      → type}, dd's ref {name}{ -> type}{ [mult]}{ : detail}. A kind with no notation takes the core's: {vis }{name}{
+      (params)}{: type}{ [mult]}{ = default}{  detail}. The tags shown follow (REQ-01736-1). scene::Vocabulary::label
+      gives that text, which is what the tool measures (Measures.text) and what the scene writes as the row's label; a
+      row's name alone is its measure for a list. A row with no parts keeps the label its tool wrote. A notation naming a
+      part the core does not know is refused, naming it.
+    rationale:
+      DS-1335, after DS-1329's spike (friction 4): a member was a finished string, + name() → string in ds, verifies ->
+      requirement [0..*] : traces in dd, and the spike's table and list layouts parsed it again with each tool's
+      syntax. With the parts in the scene a table picks its columns and a list its names; with the notation declared
+      each tool keeps its look.
+    verification VER-01737-1 {
+      status: draft
+      @requirement REQ-01737-1
+      title: Integration tests confirm the core composes a row from its parts with its kind's notation or the core's, omits a group whose part is absent, tells no parameters from an empty list, keeps the label of a row without parts, and refuses a notation naming an unknown part
+      method: test
+      tests:
+        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.ARowIsComposedFromItsPartsWithItsKindsNotation
+        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.AKindWithoutNotationTakesTheCores
+        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.AGroupWhosePartIsAbsentIsOmittedAndNoParametersIsNotAnEmptyList
+        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.ARowWithoutPartsKeepsItsToolsLabel
+        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.ANotationNamingAnUnknownPartIsRefused
+    }
+  }
+
+  requirement REQ-01738-1 {
+    tags: scene, viewer
+    status: draft
+    @refines REQ-01735-1
+    title: The core shall write each node's role, tags and parts and each declared kind's category into the scene, categories keeping one meaning, so the viewer reads them and a scene that declares nothing is written as before
+    text:
+      A scene that declares kinds or tags is written with each node's role, its tags (each «word» or «word value» as a
+      string) and a row's parts, appended as columns after the node's others, each link's role after the link's, and
+      the label of a row with parts composed by the core. categories is then written from the kinds declared, each word
+      a node's stereotype holds with its category (DS-427), and has that one meaning: what a tool knows of one node, as
+      dd's perspective of each entity, is a tag of that node (perspective logic), not a category keyed by its identity.
+      A scene that declares neither is written byte for byte as before, its categories as the tool gave them.
+    rationale:
+      DS-1335, after DS-1329's spike (friction 3): ds filled categories kind by kind while dd filled it entity by
+      entity, so one field had two meanings and the viewer dropped it. Written from the kinds, a category is a fact of
+      a word again, and a fact of one node travels with the node.
+    verification VER-01738-1 {
+      status: draft
+      @requirement REQ-01738-1
+      title: Integration tests confirm a scene with declared kinds is written with each node's role, tags and parts and each link's role, a row's label composed by the core, categories from the kinds, and a scene that declares nothing byte for byte as before
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithKindsIsWrittenWithRolesTagsAndParts
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ARowWithPartsIsWrittenWithTheLabelTheCoreComposes
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.CategoriesAreWrittenFromTheKindsDeclared
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneThatDeclaresNothingIsWrittenAsBefore
+    }
+  }
+
   module scene {
     dataclass Node {
       @requirement REQ-01315-1
+      @requirement REQ-01735-1   // its own role (DS-1335)
+      @requirement REQ-01736-1   // its tags (DS-1335)
+      @requirement REQ-01737-1   // a row's parts (DS-1335)
       + id: std::string                                      // the model identity; a function's signature row is the function's id + "#sig"
       + kind: std::string                                    // package, module, interface, unit or row
       + parent: std::string                                  // the node it is drawn inside; empty at the top
@@ -819,6 +946,66 @@ package driftcore@drift {
       + leanBox: driftcore@drift@core::layout::Box           // its place with private members hidden
       + language: std::string                                // the language its entity is written in, as the tool derives it; "" when none (DS-1264)
       + measures: Measures                                   // what it asks of its box, read when the scene carries a placement (DS-1334)
+      + role: std::optional<Role>                            // its own role, when its model gives one; else its kind's (DS-1335)
+      + tags: std::vector<Tag>                               // the tags its model gives it, in the tool's order (DS-1335)
+      + member: std::optional<Member>                        // a row's parts, from which the core composes its label (DS-1335)
+    }
+
+    // what an element is for, whatever the tool calls it: the selector role of the presentation layer (DS-1335)
+    enum Role {
+      @requirement REQ-01735-1
+      Container, Contract, Type, Value, Function, Member
+    }
+
+    // a word a tool writes as a node's stereotype, declared with its role, its category and how its rows are written
+    dataclass SceneKind {
+      @requirement REQ-01735-1
+      @requirement REQ-01737-1
+      @requirement REQ-01738-1
+      + name: std::string
+      + role: Role
+      + category: std::string                                // DS-427's category of the word; "" when none
+      + notation: std::string                                // its rows' notation: groups in braces, one part each; "" for the core's
+    }
+
+    // a tag word a tool declares, and whether the label the core composes writes it
+    dataclass SceneTag {
+      @requirement REQ-01736-1
+      + name: std::string
+      + shown: bool = false
+    }
+
+    // a node's tag: a declared word, with a value when the word asks for one (layer core)
+    dataclass Tag {
+      @requirement REQ-01736-1
+      + name: std::string
+      + value: std::string
+    }
+
+    // a row's parts, each as the tool writes it; the core reads none of them, it only composes them
+    dataclass Member {
+      @requirement REQ-01737-1
+      + name: std::string
+      + params: std::optional<std::vector<std::string>>      // absent for what is not called; empty for a call without parameters
+      + type: std::string
+      + multiplicity: std::string
+      + defaultValue: std::string
+      + detail: std::string                                  // what follows the rest as the tool writes it: dd's base relation, ds's command
+    }
+
+    // the scene's declared words, read once: each node's role, each link's, and a row's label composed from its parts
+    class Vocabulary {
+      @requirement REQ-01735-1
+      @requirement REQ-01736-1
+      @requirement REQ-01737-1
+      + Vocabulary(document: SceneDocument)
+      + role(node: Node) -> Role
+      + role(link: Link) -> std::string
+      + label(node: Node) -> std::string
+      + static word(role: Role) -> std::string
+      - compose(notation: std::string, node: Node) -> std::string
+      - kinds_: std::map<std::string, SceneKind>
+      - tags_: std::map<std::string, SceneTag>
     }
 
     // what a node asks of its box, measured by the tool that knows its words and its font (DS-1334)
@@ -1048,6 +1235,8 @@ package driftcore@drift {
       @requirement REQ-01315-1
       @requirement REQ-01726-1   // the placement a tool gives instead of boxes (DS-1334)
       @requirement REQ-01724-1   // the workspaces read together (DS-952)
+      @requirement REQ-01735-1   // the words a tool declares, with their roles (DS-1335)
+      @requirement REQ-01738-1   // categories written from the kinds declared (DS-1335)
       + categories: std::vector<std::pair<std::string, std::string>> // each kind's category, for the viewer to group by (DS-427)
       + nodes: std::vector<Node>
       + world: driftcore@drift@core::layout::Box
@@ -1063,6 +1252,8 @@ package driftcore@drift {
       + walkthroughs: std::vector<WalkView>                  // every walkthrough, its steps in order (DS-471)
       + specs: std::vector<std::string>                      // the root node of each workspace read together (DS-947), as read (DS-952, REQ-01724-1)
       + placement: std::optional<PlacementProfile>           // how the tool measures and arranges, when the core places the scene (DS-1334)
+      + kinds: std::vector<SceneKind>                        // each word of a node's stereotype, with its role, category and notation (DS-1335)
+      + tags: std::vector<SceneTag>                          // each tag word, and whether a label shows it (DS-1335)
     }
 
     // how a tool spells a behaviour's identity: the one thing of the tool the scene asks
@@ -1093,6 +1284,7 @@ package driftcore@drift {
       @requirement REQ-01724-1   // writes them by their roots (DS-952)
       @requirement REQ-01728-1   // places a scene that carries a placement (DS-1334)
       @requirement REQ-01733-1   // writes a placed scene's measures and profile, for the page's placer (DS-1349)
+      @requirement REQ-01738-1   // writes each node's role, tags and parts (DS-1335)
       + SceneDescription(document: driftcore@drift@core::scene::SceneDocument, identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       - say(out_sink: driftcore@drift@core::emit::ISink) -> void
