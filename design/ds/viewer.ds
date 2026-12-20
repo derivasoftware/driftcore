@@ -812,7 +812,7 @@ package driftcore@drift {
 
   requirement REQ-01735-1 {
     tags: scene, viewer
-    status: draft
+    status: approved
     @refines REQ-01315-1
     title: The scene shall say each node's role, one of the core's, from the role its tool declares for its kind, so a style picks by role without knowing any tool's words
     text:
@@ -833,7 +833,7 @@ package driftcore@drift {
       presentation layer (DS-1332: role contract: draw port) need the role as a fact of the scene, given by the tool
       that knows its model.
     verification VER-01735-1 {
-      status: draft
+      status: approved
       @requirement REQ-01735-1
       title: Integration tests confirm a node takes its own role, else its kind's, else its node kind's, a link takes its kind's, and a kind declared two ways or with an unknown role is refused naming it
       method: test
@@ -846,7 +846,7 @@ package driftcore@drift {
 
   requirement REQ-01736-1 {
     tags: scene, viewer
-    status: draft
+    status: approved
     @refines REQ-01735-1
     title: The scene shall carry each node's tags, words its tool declares with whether a label shows them, so abstract, derived, syntax or a layer are facts a style picks and not text inside a label
     text:
@@ -860,7 +860,7 @@ package driftcore@drift {
       DS-1335, after DS-1329's spike (friction 3): abstract was a stereotype of ds's units, derived and syntax lived
       only inside dd's label text as «derived» and «syntax», so a style could only find them by parsing a label.
     verification VER-01736-1 {
-      status: draft
+      status: approved
       @requirement REQ-01736-1
       title: Integration tests confirm a node keeps its tags in order with their values, a shown tag is written after the member and a hidden one is not, and an undeclared word or one declared two ways is refused naming it
       method: test
@@ -873,7 +873,7 @@ package driftcore@drift {
 
   requirement REQ-01737-1 {
     tags: scene, viewer
-    status: draft
+    status: approved
     @refines REQ-01735-1
     title: A member row shall carry its parts and the core shall compose its label from them with the notation its kind declares, so a layout or a style picks a part and one composer writes every tool's rows
     text:
@@ -892,7 +892,7 @@ package driftcore@drift {
       syntax. With the parts in the scene a table picks its columns and a list its names; with the notation declared
       each tool keeps its look.
     verification VER-01737-1 {
-      status: draft
+      status: approved
       @requirement REQ-01737-1
       title: Integration tests confirm the core composes a row from its parts with its kind's notation or the core's, omits a group whose part is absent, tells no parameters from an empty list, keeps the label of a row without parts, and refuses a notation naming an unknown part
       method: test
@@ -907,7 +907,7 @@ package driftcore@drift {
 
   requirement REQ-01738-1 {
     tags: scene, viewer
-    status: draft
+    status: approved
     @refines REQ-01735-1
     title: The core shall write each node's role, tags and parts and each declared kind's category into the scene, categories keeping one meaning, so the viewer reads them and a scene that declares nothing is written as before
     text:
@@ -922,7 +922,7 @@ package driftcore@drift {
       entity, so one field had two meanings and the viewer dropped it. Written from the kinds, a category is a fact of
       a word again, and a fact of one node travels with the node.
     verification VER-01738-1 {
-      status: draft
+      status: approved
       @requirement REQ-01738-1
       title: Integration tests confirm a scene with declared kinds is written with each node's role, tags and parts and each link's role, a row's label composed by the core, categories from the kinds, and a scene that declares nothing byte for byte as before
       method: test
