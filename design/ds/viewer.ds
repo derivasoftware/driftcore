@@ -695,7 +695,7 @@ package driftcore@drift {
 
   requirement REQ-01732-1 {
     tags: scene, layout
-    status: draft
+    status: approved
     @refines REQ-01726-1
     title: The scene's placer shall place only the boxes isolated, each with what is inside it, together at the top, so isolating leaves them compact
     text:
@@ -710,7 +710,7 @@ package driftcore@drift {
       isolated where the whole page put them, scattered over the modules with empty room between them. Placed again by
       the core, isolating is one more input of the placement, as hiding private members is one more rule.
     verification VER-01732-1 {
-      status: draft
+      status: approved
       @requirement REQ-01732-1
       title: Integration tests confirm isolating shows only the isolated boxes and what they hold, side by side at the top in a world of their own, each the size it had, a row standing for its unit, an unknown identity ignored, the size rules applied and an earlier placement followed
       method: test
@@ -724,7 +724,7 @@ package driftcore@drift {
 
   requirement REQ-01733-1 {
     tags: scene, viewer
-    status: draft
+    status: approved
     @refines REQ-01728-1
     title: The viewer's page shall carry the core's placer built for the browser beside a scene that carries a placement, so the page can place its scene again with the core's own code
     text:
@@ -750,7 +750,7 @@ package driftcore@drift {
       build cannot be asked to run Emscripten, so the build is kept in the repository and CI proves it is the sources'.
       It is carried only where the scene can be placed again: a scene without a placement gains nothing from it.
     verification VER-01733-1 {
-      status: draft
+      status: approved
       @requirement REQ-01733-1
       title: Tests confirm the page's placer reads a placed scene as the core writes it and places it as the core does, refuses what it cannot read or place saying why, the page carries placer.wasm only beside a placed scene, the copy compiled in is viewer's, and placer.wasm stands alone, small, answering every ask as the native placer
       method: test
@@ -771,7 +771,7 @@ package driftcore@drift {
 
   requirement REQ-01734-1 {
     tags: viewer
-    status: draft
+    status: approved
     @refines REQ-01733-1
     title: The viewer shall place its scene again with the core's placer whenever a size rule changes, following its own placement so the page does not jump, and ask for the routes again once placed
     text:
@@ -791,7 +791,7 @@ package driftcore@drift {
       layer (DS-1332); placed by the core in the browser they leave the page compact, where patching the tool's boxes
       left gaps (DS-1329). Following keeps what is not touched where the reader saw it.
     verification VER-01734-1 {
-      status: draft
+      status: approved
       @requirement REQ-01734-1
       title: Tests run the viewer's own code over a placed scene with placer.wasm and confirm isolating asks the core for only those boxes following the page, the boxes glide to its answer and the rest hides, the routes are forgotten once placed, a fold or layout is a size rule in order and the layouts cycle back to none, and the asked rules put private members first
       method: test
