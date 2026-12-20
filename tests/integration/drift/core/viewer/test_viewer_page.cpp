@@ -57,7 +57,7 @@ std::string shopLives() {
 TEST(TestViewerPage, TheWorkspacesReadTogetherAreTheirRootsAndOneIsNone) {
   const HashIdentities identities;
   auto document = ShopScene::make();
-  document.nodes.push_back(drift::core::scene::Node{"bank", "package", "", "bank", "package", "+", {}, drift::core::layout::Box{1000, 0, 200, 100}, false, {}});
+  document.nodes.push_back(drift::core::scene::Node{"bank", "package", "", "bank", "package", "+", {}, "", {80}});
   const auto at = [&](const std::string& id) {
     for (std::size_t i = 0; i < document.nodes.size(); ++i)
       if (document.nodes[i].id == id) return std::to_string(i);
@@ -216,8 +216,7 @@ TEST(TestViewerPage, APageGivenBoxLivesCarriesTheReplayBeforeTheDeltasMode) {
   EXPECT_EQ(page.find("const DELTA='"), std::string::npos);
 }
 
-/// A small measured scene, as a tool that gives its placement hands it (DS-1334): a module of two units, one with a
-/// private row, every node carrying a box the core must not read.
+/// A small measured scene, as a tool hands it (DS-1334, DS-1348): a module of two units, one with a private row.
 drift::core::scene::SceneDocument measuredScene() {
   drift::core::scene::SceneDocument doc;
   const auto add = [&](const std::string& id, const std::string& kind, const std::string& parent, drift::core::scene::Measures m,
@@ -228,7 +227,6 @@ drift::core::scene::SceneDocument measuredScene() {
     n.parent = parent;
     n.label = id;
     n.visibility = vis;
-    n.full = drift::core::layout::Box{9999, 9999, 1, 1};
     n.measures = m;
     doc.nodes.push_back(n);
   };
@@ -238,8 +236,7 @@ drift::core::scene::SceneDocument measuredScene() {
   add("m::A#priv", "row", "m::A", {0, 380, 60}, "-");
   add("m::B", "unit", "m", {200});
   add("m::B#x", "row", "m::B", {0, 90, 30});
-  doc.placement = drift::core::scene::PlacementProfile{};
-  doc.placement->module = {24, 46, 24, 24, 22, 1.5, 260};
+  doc.placement.module = {24, 46, 24, 24, 22, 1.5, 260};
   return doc;
 }
 
@@ -254,11 +251,10 @@ nlohmann::json boxJson(const drift::core::layout::Box& b) {
   return nlohmann::json::array({std::lround(b.x), std::lround(b.y), std::lround(b.w), std::lround(b.h)});
 }
 
-/// A scene whose tool gives its placement is written with the boxes the core places, not the ones the nodes carry
-/// (REQ-01728-1, DS-1334).
-TEST(TestViewerPage, ASceneWithAPlacementIsWrittenWithTheBoxesTheCorePlaces) {
+/// A scene is written with the boxes the core places from its measures and profile (REQ-01728-2, DS-1334, DS-1348).
+TEST(TestViewerPage, ASceneIsWrittenWithTheBoxesTheCorePlaces) {
   const auto doc = measuredScene();
-  const auto placed = drift::core::scene::Placer(doc, *doc.placement).place({});
+  const auto placed = drift::core::scene::Placer(doc, doc.placement).place({});
   const nlohmann::json scene = describedJson(doc);
   ASSERT_EQ(scene["nodes"].size(), doc.nodes.size());
   for (std::size_t i = 0; i < doc.nodes.size(); ++i) EXPECT_EQ(scene["nodes"][i][7], boxJson(placed.boxes[i])) << doc.nodes[i].id;
@@ -266,10 +262,10 @@ TEST(TestViewerPage, ASceneWithAPlacementIsWrittenWithTheBoxesTheCorePlaces) {
 }
 
 /// The boxes with private members hidden are placed under hide-private, following the full ones: none wider, the
-/// private row with no lean box, and the lean world the one that placement gives (REQ-01728-1, DS-1334).
+/// private row with no lean box, and the lean world the one that placement gives (REQ-01728-2, DS-1334, DS-1348).
 TEST(TestViewerPage, TheLeanBoxesFollowTheFullOnesAndAHiddenRowHasNone) {
   const auto doc = measuredScene();
-  const drift::core::scene::Placer placer(doc, *doc.placement);
+  const drift::core::scene::Placer placer(doc, doc.placement);
   const auto full = placer.place({});
   const auto lean = placer.place({{"*", "hide-private", "yes"}}, &full.widths);
   const nlohmann::json scene = describedJson(doc);
@@ -286,18 +282,23 @@ TEST(TestViewerPage, TheLeanBoxesFollowTheFullOnesAndAHiddenRowHasNone) {
   EXPECT_LT(lean.boxes[1].h, full.boxes[1].h);  // m::A lost its private row
 }
 
-/// A scene with no placement is written with the boxes its tool gave, as before (REQ-01728-1, DS-1334).
-TEST(TestViewerPage, ASceneWithoutAPlacementKeepsTheToolsBoxes) {
+/// A tool that sets no profile of its own still hands no box: the core places its scene with the profile's defaults,
+/// every box inside the world (REQ-01728-2, DS-1348).
+TEST(TestViewerPage, ASceneWhoseToolSetsNoProfileIsPlacedWithTheDefaults) {
   auto doc = measuredScene();
-  doc.placement.reset();
-  doc.nodes[1].lean = true;
-  doc.nodes[1].leanBox = drift::core::layout::Box{1, 2, 3, 4};
-  doc.world = drift::core::layout::Box{0, 0, 10000, 10000};
+  doc.placement = drift::core::scene::PlacementProfile{};
+  const auto placed = drift::core::scene::Placer(doc, drift::core::scene::PlacementProfile{}).place({});
   const nlohmann::json scene = describedJson(doc);
-  for (std::size_t i = 0; i < doc.nodes.size(); ++i) EXPECT_EQ(scene["nodes"][i][7], boxJson(doc.nodes[i].full)) << doc.nodes[i].id;
-  EXPECT_EQ(scene["nodes"][1][8], boxJson(doc.nodes[1].leanBox));
-  EXPECT_TRUE(scene["nodes"][0][8].is_null());
-  EXPECT_EQ(scene["world"], boxJson(doc.world));
+  for (std::size_t i = 0; i < doc.nodes.size(); ++i) {
+    EXPECT_EQ(scene["nodes"][i][7], boxJson(placed.boxes[i])) << doc.nodes[i].id;
+    EXPECT_GT(placed.boxes[i].w, 0) << doc.nodes[i].id;
+  }
+  const auto& w = placed.world;
+  for (const auto& b : placed.boxes) {
+    EXPECT_GE(b.x, w.x);
+    EXPECT_LE(b.x + b.w, w.x + w.w + 1e-6);
+  }
+  EXPECT_EQ(scene["world"], boxJson(w));
 }
 
 /// The shop with its words declared (DS-1335): class a type, interface a contract, each row's kind with a notation,
