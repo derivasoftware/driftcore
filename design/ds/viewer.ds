@@ -1103,56 +1103,6 @@ package driftcore@drift {
     }
   }
 
-  requirement REQ-01746-1 {
-    tags: viewer, style
-    status: approved
-    @refines REQ-01742-1
-    title: The core's layer shall hold the viewer's look by role, node kind and relation kind as rules compiled into the core, and the viewer shall keep no table of any tool's words
-    text:
-      The core's layer (viewer/core.style, compiled into the core as the viewer's other files) is the first layer of
-      every scene: it names roles, the core's node kinds and the core's relation kinds, and no tool's word. It holds
-      what the viewer's tables held: the colour of each role and relation, which relations are drawn at rest
-      (inheritance) and which light up when a box is touched, their dashes and heads. LETTER, K.kc, KCODE, kcol, STYLE,
-      FAMILY and GROUP leave viewer/scene.html; a word no layer gives a look takes its role's. With the core's and the
-      tool's layers alone, ds and dd look as they do today.
-    rationale:
-      DS-1337, DS-1329's friction 2: the viewer's vocabularies were closed tables of ds's words, so dd's entity and
-      trait fell to a grey C. The core keeps what it owns, roles and its own kinds, and each tool brings its words.
-    verification VER-01746-1 {
-      status: approved
-      @requirement REQ-01746-1
-      title: Tests confirm the core's layer names no word outside the core's roles and kinds, every scene resolves it first, a kind no layer styles takes its role's look, and viewer/scene.html holds none of the old tables
-      method: test
-      tests:
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.TheCoresLayerNamesOnlyRolesAndTheCoresKinds
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.AKindNoLayerStylesTakesItsRolesLook
-        tests/integration/viewer/looks.test.ts::the page keeps no table of a tool's words
-    }
-  }
-
-  requirement REQ-01747-1 {
-    tags: scene, viewer, style
-    status: approved
-    @refines REQ-01746-1
-    title: A tool shall hand its own layer as rules in the scene, the look of each kind it declares, so the viewer draws a word the core does not know as its tool says
-    text:
-      A tool's layer is a source of the tool's layer in SceneDocument.styles, in the same language: the letter, chip and
-      accent of each kind it declares (SceneDocument.kinds), and any look of its tags. It may name only its own kinds and
-      tags, the core's roles and node kinds and the relation kinds; a word it does not declare is a problem of its sheet.
-    rationale:
-      DS-1337: a tool declares each word it writes with its role (DS-1335); its look goes with it, written as rules, so
-      the Owner reads and overrides it in the same language and ds's class and dd's entity each keep their own badge.
-    verification VER-01747-1 {
-      status: approved
-      @requirement REQ-01747-1
-      title: Integration tests confirm a tool's layer styles its declared kinds above the core's, and a word the tool does not declare is a problem of its sheet
-      method: test
-      tests:
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.AToolsLayerStylesItsKindsAboveTheCores
-        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.AToolsLayerNamingAWordItDoesNotDeclareIsAProblem
-    }
-  }
-
   module scene {
     dataclass Node {
       @requirement REQ-01315-1
