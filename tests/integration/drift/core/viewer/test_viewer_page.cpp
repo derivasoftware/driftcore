@@ -343,9 +343,9 @@ TEST(TestViewerPage, ASceneWithKindsIsWrittenWithRolesTagsAndParts) {
   const auto doc = shopWithWords();
   const nlohmann::json scene = describedJson(doc);
   const int role = column(scene, "node", "role"), tags = column(scene, "node", "tags"), member = column(scene, "node", "member");
-  ASSERT_EQ(role, 10);
-  EXPECT_EQ(tags, 11);
-  EXPECT_EQ(member, 12);
+  ASSERT_EQ(role, 11);  // after measures, which every scene carries (DS-1348)
+  EXPECT_EQ(tags, 12);
+  EXPECT_EQ(member, 13);
   EXPECT_EQ(nodeNamed(scene, "shop")[role], "container");
   EXPECT_EQ(nodeNamed(scene, "shop::Cart")[role], "value");  // its own
   EXPECT_EQ(nodeNamed(scene, "shop::Line")[role], "type");
