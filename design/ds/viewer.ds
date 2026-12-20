@@ -728,7 +728,7 @@ package driftcore@drift {
 
   requirement REQ-01733-3 {
     tags: scene, viewer
-    status: draft
+    status: approved
     @refines REQ-01728-2
     title: The viewer's page shall carry the core's placer built for the browser beside its scene, so the page can place its scene again with the core's own code
     text:
@@ -762,7 +762,7 @@ package driftcore@drift {
       code it took ds's page over the 112 KB its viewer's code is bounded by; kept packed and compiled in packed, a page
       only copies it, and as a resource of its own a tool bounds it apart (the Owner, 2026-12-20).
     verification VER-01733-3 {
-      status: draft
+      status: approved
       @requirement REQ-01733-3
       title: Tests confirm the page's placer reads a scene as the core writes it and places it as the core does, refuses what it cannot read or place saying why, the page carries the placer's pack as it is compiled in, as a resource of its own, but where its workspaces are set apart, the pack compiled in is viewer's and unpacks to placer.wasm, and placer.wasm stands alone, small, answering every ask as the native placer
       method: test
