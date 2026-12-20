@@ -62,9 +62,10 @@ bool Cascade::holdsForKind(const StyleRule& rule, const std::string& kind) {
 }
 
 const std::vector<std::string>& Cascade::linkKinds() {
-  // what the page draws a relation as: the core's relation kinds, which its legend shows, and * for several drawn as one
-  static const std::vector<std::string> kinds = {"*",    "inherits", "realises", "depends",  "owns",  "shares",
-                                                 "refs", "uses",     "calls",    "consumes", "breaks"};
+  // what the page draws a relation as: the core's relation kinds, which its legend shows, and * for several drawn as one;
+  // in byte order, as the scene writes a record's fields
+  static const std::vector<std::string> kinds = {"*",    "breaks",   "calls", "consumes", "depends", "inherits",
+                                                 "owns", "realises", "refs",  "shares",   "uses"};
   return kinds;
 }
 

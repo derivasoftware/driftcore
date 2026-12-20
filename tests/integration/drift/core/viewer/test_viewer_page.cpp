@@ -504,8 +504,17 @@ TEST(TestViewerPage, ASceneWithNoStyleOfItsOwnCarriesTheCoresLayer) {
   EXPECT_NE(column(scene, "node", "look"), -1);
   EXPECT_NE(column(scene, "link", "look"), -1);
   EXPECT_EQ(scene["looks"]["unmatched"], nlohmann::json::array());
+  // the relation kinds' looks as the sink takes a record's fields, in byte order: * first, then by name
+  auto sink = SinkFactory::json(false);
   const HashIdentities identities;
   const auto doc = shopWithWords();
+  SceneDescription(doc, identities).describe(*sink);
+  const std::string raw = sink->result();
+  const auto at = [&](const std::string& field) { return raw.find("\"" + field + "\":", raw.find("\"kinds\":{")); };
+  EXPECT_NE(raw.find("\"kinds\":{\"*\":"), std::string::npos);
+  EXPECT_LT(at("breaks"), at("calls"));
+  EXPECT_LT(at("inherits"), at("owns"));
+  EXPECT_LT(at("refs"), at("uses"));
   EXPECT_TRUE(SceneDescription(doc, identities).warnings().empty());
 }
 

@@ -4,15 +4,15 @@
   "looks": {
    "kinds": {
     "*": 11,
-    "breaks": 18,
-    "calls": 16,
-    "consumes": 17,
-    "depends": 12,
+    "breaks": 12,
+    "calls": 13,
+    "consumes": 14,
+    "depends": 15,
     "inherits": 9,
-    "owns": 13,
+    "owns": 16,
     "realises": 8,
-    "refs": 15,
-    "shares": 14,
+    "refs": 17,
+    "shares": 18,
     "uses": 10
    },
    "links": [
@@ -410,110 +410,20 @@
     [
      [
       "color",
-      "rule",
-      7,
+      "bad",
+      8,
       -1
      ],
      [
       "dash",
-      "none",
-      7,
+      "6 4",
+      8,
       -1
      ],
      [
       "head",
-      "open",
-      7,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      12,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      12,
-      -1
-     ],
-     [
-      "draw",
-      "touch",
-      12,
-      -1
-     ],
-     [
-      "head",
-      "none",
-      12,
-      -1
-     ],
-     [
-      "tail",
-      "diamond",
-      12,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      13,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      13,
-      -1
-     ],
-     [
-      "draw",
-      "touch",
-      13,
-      -1
-     ],
-     [
-      "head",
-      "none",
-      13,
-      -1
-     ],
-     [
-      "tail",
-      "hollow",
-      13,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      14,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      14,
-      -1
-     ],
-     [
-      "draw",
-      "touch",
-      14,
-      -1
-     ],
-     [
-      "head",
-      "open",
-      14,
+      "arrow",
+      8,
       -1
      ]
     ],
@@ -572,20 +482,110 @@
     [
      [
       "color",
-      "bad",
-      8,
+      "rule",
+      7,
       -1
      ],
      [
       "dash",
-      "6 4",
-      8,
+      "none",
+      7,
       -1
      ],
      [
       "head",
-      "arrow",
-      8,
+      "open",
+      7,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      12,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      12,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      12,
+      -1
+     ],
+     [
+      "head",
+      "none",
+      12,
+      -1
+     ],
+     [
+      "tail",
+      "diamond",
+      12,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      14,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      14,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      14,
+      -1
+     ],
+     [
+      "head",
+      "open",
+      14,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      13,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      13,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      13,
+      -1
+     ],
+     [
+      "head",
+      "none",
+      13,
+      -1
+     ],
+     [
+      "tail",
+      "hollow",
+      13,
       -1
      ]
     ]
@@ -720,15 +720,15 @@
   "looks": {
    "kinds": {
     "*": 13,
-    "breaks": 20,
-    "calls": 18,
-    "consumes": 19,
-    "depends": 14,
+    "breaks": 14,
+    "calls": 15,
+    "consumes": 16,
+    "depends": 17,
     "inherits": 11,
-    "owns": 15,
+    "owns": 18,
     "realises": 10,
-    "refs": 17,
-    "shares": 16,
+    "refs": 19,
+    "shares": 20,
     "uses": 12
    },
    "links": [
@@ -1154,110 +1154,20 @@
     [
      [
       "color",
-      "rule",
-      7,
+      "bad",
+      8,
       -1
      ],
      [
       "dash",
-      "none",
-      7,
+      "6 4",
+      8,
       -1
      ],
      [
       "head",
-      "open",
-      7,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      12,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      12,
-      -1
-     ],
-     [
-      "draw",
-      "touch",
-      12,
-      -1
-     ],
-     [
-      "head",
-      "none",
-      12,
-      -1
-     ],
-     [
-      "tail",
-      "diamond",
-      12,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      13,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      13,
-      -1
-     ],
-     [
-      "draw",
-      "touch",
-      13,
-      -1
-     ],
-     [
-      "head",
-      "none",
-      13,
-      -1
-     ],
-     [
-      "tail",
-      "hollow",
-      13,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      14,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      14,
-      -1
-     ],
-     [
-      "draw",
-      "touch",
-      14,
-      -1
-     ],
-     [
-      "head",
-      "open",
-      14,
+      "arrow",
+      8,
       -1
      ]
     ],
@@ -1316,20 +1226,110 @@
     [
      [
       "color",
-      "bad",
-      8,
+      "rule",
+      7,
       -1
      ],
      [
       "dash",
-      "6 4",
-      8,
+      "none",
+      7,
       -1
      ],
      [
       "head",
-      "arrow",
-      8,
+      "open",
+      7,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      12,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      12,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      12,
+      -1
+     ],
+     [
+      "head",
+      "none",
+      12,
+      -1
+     ],
+     [
+      "tail",
+      "diamond",
+      12,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      14,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      14,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      14,
+      -1
+     ],
+     [
+      "head",
+      "open",
+      14,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      13,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      13,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      13,
+      -1
+     ],
+     [
+      "head",
+      "none",
+      13,
+      -1
+     ],
+     [
+      "tail",
+      "hollow",
+      13,
       -1
      ]
     ]
@@ -1464,15 +1464,15 @@
   "looks": {
    "kinds": {
     "*": 11,
-    "breaks": 18,
-    "calls": 16,
-    "consumes": 17,
-    "depends": 12,
+    "breaks": 12,
+    "calls": 13,
+    "consumes": 14,
+    "depends": 15,
     "inherits": 9,
-    "owns": 13,
+    "owns": 16,
     "realises": 8,
-    "refs": 15,
-    "shares": 14,
+    "refs": 17,
+    "shares": 18,
     "uses": 10
    },
    "links": [
@@ -1876,110 +1876,20 @@
     [
      [
       "color",
-      "rule",
-      7,
+      "bad",
+      8,
       -1
      ],
      [
       "dash",
-      "none",
-      7,
+      "6 4",
+      8,
       -1
      ],
      [
       "head",
-      "open",
-      7,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      12,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      12,
-      -1
-     ],
-     [
-      "draw",
-      "touch",
-      12,
-      -1
-     ],
-     [
-      "head",
-      "none",
-      12,
-      -1
-     ],
-     [
-      "tail",
-      "diamond",
-      12,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      13,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      13,
-      -1
-     ],
-     [
-      "draw",
-      "touch",
-      13,
-      -1
-     ],
-     [
-      "head",
-      "none",
-      13,
-      -1
-     ],
-     [
-      "tail",
-      "hollow",
-      13,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      14,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      14,
-      -1
-     ],
-     [
-      "draw",
-      "touch",
-      14,
-      -1
-     ],
-     [
-      "head",
-      "open",
-      14,
+      "arrow",
+      8,
       -1
      ]
     ],
@@ -2038,20 +1948,110 @@
     [
      [
       "color",
-      "bad",
-      8,
+      "rule",
+      7,
       -1
      ],
      [
       "dash",
-      "6 4",
-      8,
+      "none",
+      7,
       -1
      ],
      [
       "head",
-      "arrow",
-      8,
+      "open",
+      7,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      12,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      12,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      12,
+      -1
+     ],
+     [
+      "head",
+      "none",
+      12,
+      -1
+     ],
+     [
+      "tail",
+      "diamond",
+      12,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      14,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      14,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      14,
+      -1
+     ],
+     [
+      "head",
+      "open",
+      14,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      13,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      13,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      13,
+      -1
+     ],
+     [
+      "head",
+      "none",
+      13,
+      -1
+     ],
+     [
+      "tail",
+      "hollow",
+      13,
       -1
      ]
     ]
@@ -2187,15 +2187,15 @@
   "looks": {
    "kinds": {
     "*": 13,
-    "breaks": 20,
-    "calls": 18,
-    "consumes": 19,
-    "depends": 14,
+    "breaks": 14,
+    "calls": 15,
+    "consumes": 16,
+    "depends": 17,
     "inherits": 11,
-    "owns": 15,
+    "owns": 18,
     "realises": 10,
-    "refs": 17,
-    "shares": 16,
+    "refs": 19,
+    "shares": 20,
     "uses": 12
    },
    "links": [
@@ -2657,110 +2657,20 @@
     [
      [
       "color",
-      "rule",
-      7,
+      "bad",
+      8,
       -1
      ],
      [
       "dash",
-      "none",
-      7,
+      "6 4",
+      8,
       -1
      ],
      [
       "head",
-      "open",
-      7,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      12,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      12,
-      -1
-     ],
-     [
-      "draw",
-      "touch",
-      12,
-      -1
-     ],
-     [
-      "head",
-      "none",
-      12,
-      -1
-     ],
-     [
-      "tail",
-      "diamond",
-      12,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      13,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      13,
-      -1
-     ],
-     [
-      "draw",
-      "touch",
-      13,
-      -1
-     ],
-     [
-      "head",
-      "none",
-      13,
-      -1
-     ],
-     [
-      "tail",
-      "hollow",
-      13,
-      -1
-     ]
-    ],
-    [
-     [
-      "color",
-      "rule",
-      14,
-      -1
-     ],
-     [
-      "dash",
-      "none",
-      14,
-      -1
-     ],
-     [
-      "draw",
-      "touch",
-      14,
-      -1
-     ],
-     [
-      "head",
-      "open",
-      14,
+      "arrow",
+      8,
       -1
      ]
     ],
@@ -2819,20 +2729,110 @@
     [
      [
       "color",
-      "bad",
-      8,
+      "rule",
+      7,
       -1
      ],
      [
       "dash",
-      "6 4",
-      8,
+      "none",
+      7,
       -1
      ],
      [
       "head",
-      "arrow",
-      8,
+      "open",
+      7,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      12,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      12,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      12,
+      -1
+     ],
+     [
+      "head",
+      "none",
+      12,
+      -1
+     ],
+     [
+      "tail",
+      "diamond",
+      12,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      14,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      14,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      14,
+      -1
+     ],
+     [
+      "head",
+      "open",
+      14,
+      -1
+     ]
+    ],
+    [
+     [
+      "color",
+      "rule",
+      13,
+      -1
+     ],
+     [
+      "dash",
+      "none",
+      13,
+      -1
+     ],
+     [
+      "draw",
+      "touch",
+      13,
+      -1
+     ],
+     [
+      "head",
+      "none",
+      13,
+      -1
+     ],
+     [
+      "tail",
+      "hollow",
+      13,
       -1
      ]
     ]

@@ -36,7 +36,8 @@ class Cascade {
   /// kind when it is no relation of the scene, such as the dependency between two boxes (DS-1337).
   static bool holdsForKind(const StyleRule& rule, const std::string& kind);
   /// The kinds the viewer draws a relation as, each with its own look by holdsForKind: the core's relation kinds, and
-  /// "*" for several kinds drawn as one; a rule counts as matching only for * and depends, drawn in place of the scene's.
+  /// "*" for several kinds drawn as one, in byte order; a rule counts as matching only for * and depends, drawn in place
+  /// of the scene's.
   static const std::vector<std::string>& linkKinds();
 
  private:

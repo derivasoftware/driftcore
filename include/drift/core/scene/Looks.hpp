@@ -20,7 +20,8 @@ struct Looks {
   std::vector<int> unmatched;                ///< of the design's layer and those above it: the core's and a tool's
                                              ///< name every word they know, used or not
   /// the look of each kind the viewer draws a relation as, whether the scene has one or not: the core's relation
-  /// kinds, which its list shows and whose draw is the reader's default, and "*", several kinds drawn as one (DS-1337)
+  /// kinds, which its list shows and whose draw is the reader's default, and "*", several kinds drawn as one; in
+  /// byte order by kind, as a record's fields are written (DS-1337)
   std::vector<std::pair<std::string, int>> kinds;
 };
 
