@@ -1017,7 +1017,7 @@ package driftcore@drift {
 
   requirement REQ-01743-2 {
     tags: scene, viewer, style
-    status: draft
+    status: approved
     @refines REQ-01742-1
     title: The scene shall carry its style sources, the core's layer first, and each node's and relation's resolved look, written once for all that share it, so the viewer paints at once
     text:
@@ -1036,7 +1036,7 @@ package driftcore@drift {
       (DS-1337): the core's layer enters every scene, so the viewer keeps no table of its own; the scene without
       sources that was written as before is no more.
     verification VER-01743-2 {
-      status: draft
+      status: approved
       @requirement REQ-01743-2
       title: Integration tests confirm a scene is written with its sources, the core's layer first, each distinct look once and each node and relation its index, the problems and the rules of the design's layer that match nothing, and a scene whose tool hands no source carries the core's layer
       method: test
@@ -1080,7 +1080,7 @@ package driftcore@drift {
 
   requirement REQ-01745-2 {
     tags: viewer, style
-    status: draft
+    status: approved
     @refines REQ-01743-2
     title: The viewer shall paint each node and each relation with its resolved look, take a relation's draw from the core's and a tool's layers as the reader's default, and light a touched box's relations in the palette's light tokens
     text:
@@ -1101,7 +1101,7 @@ package driftcore@drift {
       tables held, so no property is drawn from a table of the page; its draw is a default, as the list was, and the
       light of a touched box stays a colour of the palette apart from the stroke, without a property of its own.
     verification VER-01745-2 {
-      status: draft
+      status: approved
       @requirement REQ-01745-2
       title: Tests run the viewer's code over a scene with looks and confirm each property is painted, a token follows the theme, a draw from the core's or a tool's layer is the reader's default and a design's decides, a touched box lights up in the light token of each relation's kind, and the hover names the layer and rule of each property
       method: test
