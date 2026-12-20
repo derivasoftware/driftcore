@@ -16,10 +16,10 @@ gmStyle.textContent=`#gmap{position:absolute;inset:0;z-index:2;background:var(--
 #gmap rect{stroke:var(--line);stroke-width:1}#gmap .box rect{fill:var(--panel)}#gmap .holder>rect{fill:none}
 #gmap .gone{opacity:.22}#gmap .unborn{display:none}
 #gmap .added>rect{fill:var(--ok)}#gmap .removed>rect{fill:var(--bad)}#gmap .changed>rect{fill:var(--warn)}
-#gmap .matched>rect{fill:var(--k-interface)}#gmap .moved>rect{fill:var(--line)}
+#gmap .matched>rect{fill:var(--hue-2)}#gmap .moved>rect{fill:var(--line)}
 #gmap .holder.added>rect,#gmap .holder.removed>rect,#gmap .holder.changed>rect,#gmap .holder.matched>rect,#gmap .holder.moved>rect{fill:none;stroke-width:3}
 #gmap .holder.added>rect{stroke:var(--ok)}#gmap .holder.removed>rect{stroke:var(--bad)}#gmap .holder.changed>rect{stroke:var(--warn)}
-#gmap .holder.matched>rect{stroke:var(--k-interface)}#gmap .holder.moved>rect{stroke:var(--fg)}
+#gmap .holder.matched>rect{stroke:var(--hue-2)}#gmap .holder.moved>rect{stroke:var(--fg)}
 #gmap text{font-size:11px;fill:var(--fg);pointer-events:none}#gmap g{cursor:pointer}
 #gmap .bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);font-size:13px}
 #gmap.film{display:flex;top:auto;background:transparent;pointer-events:none}#gmap.film svg{display:none}

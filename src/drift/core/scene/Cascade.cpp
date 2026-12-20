@@ -50,6 +50,25 @@ std::string Cascade::roleOfLink(const std::string& kind) {
   return "";
 }
 
+bool Cascade::holdsForKind(const StyleRule& rule, const std::string& kind) {
+  if (!rule.link) return false;
+  for (const StyleClause& c : rule.clauses) {
+    bool any = false;
+    for (const std::string& v : c.values)
+      any = any || (c.key == "kind" && v == kind) || (c.key == "role" && !roleOfLink(kind).empty() && roleOfLink(kind) == v);
+    if (!any) return false;  // an end names a node, and no node is this relation's
+  }
+  return true;
+}
+
+const std::vector<std::string>& Cascade::linkKinds() {
+  // what the page draws a relation as: the core's relation kinds, which its legend shows, and * for several drawn as one;
+  // in byte order, as the scene writes a record's fields
+  static const std::vector<std::string> kinds = {"*",    "breaks",   "calls", "consumes", "depends", "inherits",
+                                                 "owns", "realises", "refs",  "shares",   "uses"};
+  return kinds;
+}
+
 bool Cascade::within(int node, const std::string& id) const {
   for (int a = node; a >= 0; a = parent_[a])
     if (document_.nodes[a].id == id) return true;
@@ -175,8 +194,19 @@ Looks Cascade::resolve() const {
     }
     out.links[j] = keep(look);
   }
+  for (const std::string& kind : linkKinds()) {
+    std::map<std::string, LookValue> look;
+    for (int r : order) {
+      if (!holdsForKind(rules[r], kind)) continue;
+      if (kind == "*" || kind == "depends") used[r] = true;  // only those the page draws in place of the scene's relations
+      for (const auto& [prop, value] : rules[r].properties) look[prop] = {prop, value, r, -1};
+    }
+    out.kinds.emplace_back(kind, keep(look));
+  }
+  // the core's layer and a tool's say how every word they know looks, there or not: a rule of theirs that matches
+  // nothing is no news (DS-1337)
   for (std::size_t r = 0; r < rules.size(); ++r)
-    if (!used[r]) out.unmatched.push_back(static_cast<int>(r));
+    if (!used[r] && rules[r].layer >= StyleLayer::Design) out.unmatched.push_back(static_cast<int>(r));
   return out;
 }
 

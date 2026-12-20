@@ -70,6 +70,7 @@ class SceneDescription : public drift::core::format::ADescription {
   drift::core::scene::PlacedScene full_;                   ///< placed: every member drawn
   drift::core::scene::PlacedScene lean_;                   ///< placed: private members hidden, following full_
   std::optional<drift::core::scene::Vocabulary> words_;    ///< the words the document declares, when it declares any (DS-1335)
+  std::vector<drift::core::scene::StyleSource> sources_;  ///< the core's layer, then the document's (DS-1337)
   std::optional<drift::core::scene::StyleSheet> sheet_;    ///< its style sources read, when it carries any (DS-1336)
   drift::core::scene::Looks looks_;                        ///< what they resolve to
 };

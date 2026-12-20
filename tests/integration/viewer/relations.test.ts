@@ -14,11 +14,13 @@ const to = page.indexOf('// ---- relations at rest, decided: end ----');
 assert.ok(from >= 0 && to > from, 'the viewer marks the part that decides the relations at rest');
 const decided = new Function(`${page.slice(from, to)}\nreturn { REL_KINDS, relationsOn, restKindOf, linkWanted };`)() as {
   REL_KINDS: string[];
-  relationsOn: (saved: string | null) => Record<string, boolean>;
+  relationsOn: (saved: string | null, atRest: (kind: string) => boolean) => Record<string, boolean>;
   restKindOf: (kind: string, perspective: string, inOneBox: boolean) => string;
   linkWanted: (touched: boolean, lit: boolean, ownOn: boolean, restOn: boolean) => boolean;
 };
-const on = (saved: string | null): string[] => Object.entries(decided.relationsOn(saved)).filter(([, v]) => v).map(([k]) => k);
+// the kinds the core's layer draws at rest by default (draw arrow), as the page reads them from the scene's looks
+const coreAtRest = (kind: string) => new RegExp(`^link ${kind}: .*draw arrow`, 'm').test(readFileSync(join(ROOT!, 'viewer', 'core.style'), 'utf8'));
+const on = (saved: string | null): string[] => Object.entries(decided.relationsOn(saved, coreAtRest)).filter(([, v]) => v).map(([k]) => k);
 
 describe('the relations the map draws at rest', () => {
   test('inheritance alone until the reader turns a kind on', () => {
@@ -35,9 +37,10 @@ describe('the relations the map draws at rest', () => {
 
   test('every relation the map can draw is in the list, each drawn in a style of its own', () => {
     assert.deepEqual(decided.REL_KINDS, ['inherits', 'realises', 'depends', 'owns', 'shares', 'refs', 'uses', 'calls', 'consumes', 'breaks']);
-    const style = /const STYLE=\{([\s\S]*?)\};\n/.exec(page);
-    assert.ok(style, 'the viewer writes a style per kind');
-    for (const k of decided.REL_KINDS) assert.match(style[1], new RegExp(`(^|[,{\\s])${k}:\\{`), `${k} has its stroke`);
+    // each kind's stroke is a rule of the core's layer, which every scene carries (DS-1337)
+    const core = readFileSync(join(ROOT!, 'viewer', 'core.style'), 'utf8');
+    const strokes = decided.REL_KINDS.map((k) => new RegExp(`^link ${k}: (.*)$`, 'm').exec(core)?.[1]);
+    decided.REL_KINDS.forEach((k, i) => assert.ok(strokes[i], `${k} has its stroke`));
   });
 
   test('across two boxes in structure a relation is drawn as their dependency, unless it inherits; elsewhere as itself', () => {

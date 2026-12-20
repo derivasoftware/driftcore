@@ -2,17 +2,20 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "drift/core/emit/SinkFactory.hpp"
 #include "drift/core/format/Format.hpp"
 #include "drift/core/scene/Placer.hpp"
+#include "drift/core/scene/StyleSheet.hpp"
 #include "drift/core/viewer/Assets.hpp"
 #include "drift/core/viewer/SceneDescription.hpp"
 #include "drift/core/viewer/ViewerPage.hpp"
@@ -415,17 +418,27 @@ drift::core::scene::SceneDocument shopWithStyles() {
   return doc;
 }
 
-/// A scene with style sources is written with them, the rules read, each node's and each link's look by its index,
-/// and placed by those looks (REQ-01743-1).
+/// The rules of the core's layer, which come first in every scene (DS-1337).
+int coreRules() {
+  return static_cast<int>(drift::core::scene::StyleSheet({{drift::core::scene::StyleLayer::Core, "core.style", 1, Assets::coreStyle()}}).rules().size());
+}
+
+/// A scene with style sources is written with them after the core's layer, the rules read, each node's and each
+/// link's look by its index, and placed by those looks (REQ-01743-2).
 TEST(TestViewerPage, ASceneWithStylesIsWrittenWithItsSourcesAndLooks) {
   const auto doc = shopWithStyles();
   const nlohmann::json scene = describedJson(doc);
   ASSERT_TRUE(scene.contains("looks"));
   const nlohmann::json& looks = scene["looks"];
-  EXPECT_EQ(looks["sources"], nlohmann::json::parse(R"([["tool","",1,"role type: accent hue-1"],["design","design/style.ds",2,
-    "role contract: accent #4f8f7a\nid shop::Cart: layout table\nid shop::Gone: layout collapsed\nrole type glow\nlink owns: draw arrow"]])"));
-  EXPECT_EQ(looks["rules"][0], nlohmann::json::parse(R"(["tool","",1,"role type"])"));
-  EXPECT_EQ(looks["rules"][1], nlohmann::json::parse(R"(["design","design/style.ds",2,"role contract"])"));
+  const int c = coreRules();
+  ASSERT_EQ(looks["sources"].size(), 3u);
+  EXPECT_EQ(looks["sources"][0], nlohmann::json::array({"core", "core.style", 1, Assets::coreStyle()}));
+  EXPECT_EQ(looks["sources"][1], nlohmann::json::parse(R"(["tool","",1,"role type: accent hue-1"])"));
+  EXPECT_EQ(looks["sources"][2], nlohmann::json::parse(R"(["design","design/style.ds",2,
+    "role contract: accent #4f8f7a\nid shop::Cart: layout table\nid shop::Gone: layout collapsed\nrole type glow\nlink owns: draw arrow"])"));
+  EXPECT_EQ(looks["rules"][0][0], "core");
+  EXPECT_EQ(looks["rules"][c], nlohmann::json::parse(R"(["tool","",1,"role type"])"));
+  EXPECT_EQ(looks["rules"][c + 1], nlohmann::json::parse(R"(["design","design/style.ds",2,"role contract"])"));
   const int look = column(scene, "node", "look");
   ASSERT_EQ(look, 14);  // after role, tags and member (DS-1335)
   const auto property = [&](const std::string& id, const std::string& p) -> nlohmann::json {
@@ -433,21 +446,23 @@ TEST(TestViewerPage, ASceneWithStylesIsWrittenWithItsSourcesAndLooks) {
       if (v[0] == p) return v;
     return nlohmann::json();
   };
-  EXPECT_EQ(property("shop::IPayment", "accent"), nlohmann::json::parse(R"(["accent","#4f8f7a",1,-1])"));
-  EXPECT_EQ(property("shop::Line", "accent"), nlohmann::json::parse(R"(["accent","hue-1",0,-1])"));
-  EXPECT_EQ(property("shop::Cart", "layout"), nlohmann::json::parse(R"(["layout","table",2,-1])"));
+  EXPECT_EQ(property("shop::IPayment", "accent"), nlohmann::json::array({"accent", "#4f8f7a", c + 1, -1}));
+  EXPECT_EQ(property("shop::Line", "accent"), nlohmann::json::array({"accent", "hue-1", c, -1}));
+  EXPECT_EQ(property("shop::Cart", "layout"), nlohmann::json::array({"layout", "table", c + 2, -1}));
+  EXPECT_EQ(property("shop::Line", "letter"), nlohmann::json::array({"letter", "T", 0, -1}));  // the core's, by its role
   const int linkLook = column(scene, "link", "look");
   ASSERT_EQ(linkLook, 7);
   const auto& owns = scene["links"][0];  // the shop's first link, Cart owns its lines
   ASSERT_EQ(owns[2], "owns");
-  EXPECT_EQ(looks["sets"][owns[linkLook].get<int>()], nlohmann::json::parse(R"([["draw","arrow",4,-1]])"));
+  const nlohmann::json& ownsLook = looks["sets"][owns[linkLook].get<int>()];
+  EXPECT_NE(std::find(ownsLook.begin(), ownsLook.end(), nlohmann::json::array({"draw", "arrow", c + 4, -1})), ownsLook.end());
   // Cart laid out as a table: its first row one header row lower than without the style
   const nlohmann::json plain = describedJson(shopWithWords());
   const auto y = [&](const nlohmann::json& s, const std::string& id) { return nodeNamed(s, id)[7][1].get<long>(); };
   EXPECT_GT(y(scene, "shop::Cart::lines") - y(scene, "shop::Cart"), y(plain, "shop::Cart::lines") - y(plain, "shop::Cart"));
 }
 
-/// Nodes that resolve alike share one look, written once; the first look is the empty one (REQ-01743-1).
+/// Nodes that resolve alike share one look, written once; the first look is the empty one (REQ-01743-2).
 TEST(TestViewerPage, EachDistinctLookIsWrittenOnce) {
   const nlohmann::json scene = describedJson(shopWithStyles());
   const nlohmann::json& sets = scene["looks"]["sets"];
@@ -456,18 +471,21 @@ TEST(TestViewerPage, EachDistinctLookIsWrittenOnce) {
     for (std::size_t j = i + 1; j < sets.size(); ++j) EXPECT_NE(sets[i], sets[j]);
   const int look = column(scene, "node", "look");
   EXPECT_EQ(nodeNamed(scene, "shop::Line")[look], nodeNamed(scene, "shop::Money")[look]);
-  EXPECT_LT(sets.size(), scene["nodes"].size());
+  std::set<int> used;
+  for (const auto& n : scene["nodes"]) used.insert(n[look].get<int>());
+  EXPECT_LT(used.size(), scene["nodes"].size());
 }
 
 /// The rules the sheet could not read and the rules that match nothing are written with the looks, and the tool is
-/// given them as warnings with where they are written (REQ-01743-1).
+/// given them as warnings with where they are written; a rule of the core's layer that matches nothing is none
+/// (REQ-01743-2).
 TEST(TestViewerPage, ProblemsAndRulesThatMatchNothingAreWritten) {
   const auto doc = shopWithStyles();
   const nlohmann::json scene = describedJson(doc);
   ASSERT_EQ(scene["looks"]["problems"].size(), 1u);
   EXPECT_EQ(scene["looks"]["problems"][0][0], "design/style.ds");
   EXPECT_EQ(scene["looks"]["problems"][0][1], 5);
-  EXPECT_EQ(scene["looks"]["unmatched"], nlohmann::json::array({3}));  // id shop::Gone
+  EXPECT_EQ(scene["looks"]["unmatched"], nlohmann::json::array({coreRules() + 3}));  // id shop::Gone
   const HashIdentities identities;
   const auto warnings = SceneDescription(doc, identities).warnings();
   ASSERT_EQ(warnings.size(), 2u);
@@ -477,15 +495,26 @@ TEST(TestViewerPage, ProblemsAndRulesThatMatchNothingAreWritten) {
   EXPECT_EQ(warnings[1].message, "the rule \"id shop::Gone\" matches nothing");
 }
 
-/// A scene that carries no style source is written byte for byte as before: no looks, no look column, no warning
-/// (REQ-01743-1).
-TEST(TestViewerPage, ASceneWithoutStylesIsWrittenAsBefore) {
+/// A scene whose tool and design hand no style source carries the core's layer, its looks and a look column, and no
+/// warning: a rule of the core's that matches nothing is none (REQ-01743-2).
+TEST(TestViewerPage, ASceneWithNoStyleOfItsOwnCarriesTheCoresLayer) {
   const nlohmann::json scene = describedJson(shopWithWords());
-  EXPECT_FALSE(scene.contains("looks"));
-  EXPECT_EQ(column(scene, "node", "look"), -1);
-  EXPECT_EQ(column(scene, "link", "look"), -1);
+  ASSERT_TRUE(scene.contains("looks"));
+  EXPECT_EQ(scene["looks"]["sources"], nlohmann::json::array({nlohmann::json::array({"core", "core.style", 1, Assets::coreStyle()})}));
+  EXPECT_NE(column(scene, "node", "look"), -1);
+  EXPECT_NE(column(scene, "link", "look"), -1);
+  EXPECT_EQ(scene["looks"]["unmatched"], nlohmann::json::array());
+  // the relation kinds' looks as the sink takes a record's fields, in byte order: * first, then by name
+  auto sink = SinkFactory::json(false);
   const HashIdentities identities;
   const auto doc = shopWithWords();
+  SceneDescription(doc, identities).describe(*sink);
+  const std::string raw = sink->result();
+  const auto at = [&](const std::string& field) { return raw.find("\"" + field + "\":", raw.find("\"kinds\":{")); };
+  EXPECT_NE(raw.find("\"kinds\":{\"*\":"), std::string::npos);
+  EXPECT_LT(at("breaks"), at("calls"));
+  EXPECT_LT(at("inherits"), at("owns"));
+  EXPECT_LT(at("refs"), at("uses"));
   EXPECT_TRUE(SceneDescription(doc, identities).warnings().empty());
 }
 

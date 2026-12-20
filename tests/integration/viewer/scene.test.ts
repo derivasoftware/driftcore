@@ -28,7 +28,9 @@ describe('the scene the viewer reads', () => {
   test('its records come back named by their columns, and what an index named by its identity', () => {
     const s = decode(raw());
     assert.deepEqual(s.nodes.slice(0, 2).map((n: Scene) => [n.id, n.kind, n.parent]), [['shop', 'package', ''], ['shop::Cart', 'unit', 'shop']]);
-    assert.deepEqual(s.links.find((l: Scene) => l.kind === 'realises'), { from: 'shop::Card', to: 'shop::IPayment', kind: 'realises', count: 1, multiplicity: '', sequences: [] });
+    const { look, ...realises } = s.links.find((l: Scene) => l.kind === 'realises');
+    assert.deepEqual(realises, { from: 'shop::Card', to: 'shop::IPayment', kind: 'realises', count: 1, multiplicity: '', sequences: [] });
+    assert.equal(typeof look, 'number');  // every relation's look, the core's layer at least (DS-1337)
     assert.deepEqual(s.links.find((l: Scene) => l.from === 'shop::Cart::checkout').sequences, ['shop::Cart::checkout', 'shop::Cart::checkout / declined']);
     assert.deepEqual(s.requirements.map((q: Scene) => [q.id, q.nodes]), [['REQ-1', ['shop::Cart::checkout']]]);
     assert.deepEqual(s.verifications.map((v: Scene) => [v.id, v.requirements]), [['VER-1', ['REQ-1']]]);

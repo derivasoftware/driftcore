@@ -13,8 +13,10 @@ const char* const ViewerPalette::kViewer = R"CSS(:root{
   --bg:{{bg}};--panel:{{panel}};--fg:{{fg}};--muted:{{muted}};--line:{{line}};--soft:{{soft}};
   --accent:{{accent}};--accent-soft:{{accent-soft}};--req:{{req}};--req-soft:{{req-soft}};
   --priv:{{priv}};--pkg:{{pkg}};--mod:{{mod}};--ifc:{{ifc}};
-  --k-class:{{k-class}};--k-function:{{k-function}};--k-dataclass:{{k-dataclass}};--k-enum:{{k-enum}};--k-interface:{{k-interface}};--k-abstract:{{k-abstract}};--ok:{{ok}};--warn:{{warn}};--bad:{{bad}};
+  --hue-1:{{hue-1}};--hue-2:{{hue-2}};--hue-3:{{hue-3}};--hue-4:{{hue-4}};--hue-5:{{hue-5}};--hue-6:{{hue-6}};--hue-7:{{hue-7}};--hue-8:{{hue-8}};
+  --role-type:{{role-type}};--role-contract:{{role-contract}};--role-value:{{role-value}};--role-function:{{role-function}};--ok:{{ok}};--warn:{{warn}};--bad:{{bad}};
   --r-owns:{{r-owns}};--r-agg:{{r-agg}};--r-uses:{{r-uses}};--r-calls:{{r-calls}};
+--light-owns:{{light-owns}};--light-refs:{{light-refs}};--light-shares:{{light-shares}};--light-uses:{{light-uses}};--light-consumes:{{light-consumes}};--light-calls:{{light-calls}};
   --rule:{{rule}};--r-inherits:{{r-inherits}};--r-has:{{r-has}};--r-refers:{{r-refers}};--v-pub:{{v-pub}};--v-prot:{{v-prot}};--v-priv:{{v-priv}};--s-ty:{{s-ty}};--s-pn:{{s-pn}};
   --you:{{you}};--shadow:{{shadow}};--shadow-pop:{{shadow-pop}};--shadow-soft:{{shadow-soft}};
   --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
@@ -24,16 +26,20 @@ const char* const ViewerPalette::kViewer = R"CSS(:root{
   --bg:{{bg:dark}};--panel:{{panel:dark}};--fg:{{fg:dark}};--muted:{{muted:dark}};--line:{{line:dark}};--soft:{{soft:dark}};
   --accent:{{accent:dark}};--accent-soft:{{accent-soft:dark}};--req:{{req:dark}};--req-soft:{{req-soft:dark}};
   --priv:{{priv:dark}};--pkg:{{pkg:dark}};--mod:{{mod:dark}};--ifc:{{ifc:dark}};
-  --k-class:{{k-class:dark}};--k-function:{{k-function:dark}};--k-dataclass:{{k-dataclass:dark}};--k-enum:{{k-enum:dark}};--k-interface:{{k-interface:dark}};--k-abstract:{{k-abstract:dark}};--ok:{{ok:dark}};--warn:{{warn:dark}};--bad:{{bad:dark}};
+  --hue-1:{{hue-1:dark}};--hue-2:{{hue-2:dark}};--hue-3:{{hue-3:dark}};--hue-4:{{hue-4:dark}};--hue-5:{{hue-5:dark}};--hue-6:{{hue-6:dark}};--hue-7:{{hue-7:dark}};--hue-8:{{hue-8:dark}};
+  --role-type:{{role-type:dark}};--role-contract:{{role-contract:dark}};--role-value:{{role-value:dark}};--role-function:{{role-function:dark}};--ok:{{ok:dark}};--warn:{{warn:dark}};--bad:{{bad:dark}};
   --r-owns:{{r-owns:dark}};--r-agg:{{r-agg:dark}};--r-uses:{{r-uses:dark}};--r-calls:{{r-calls:dark}};
+--light-owns:{{light-owns:dark}};--light-refs:{{light-refs:dark}};--light-shares:{{light-shares:dark}};--light-uses:{{light-uses:dark}};--light-consumes:{{light-consumes:dark}};--light-calls:{{light-calls:dark}};
   --rule:{{rule:dark}};--r-inherits:{{r-inherits:dark}};--r-has:{{r-has:dark}};--r-refers:{{r-refers:dark}};--v-pub:{{v-pub:dark}};--v-prot:{{v-prot:dark}};--v-priv:{{v-priv:dark}};--s-ty:{{s-ty:dark}};--s-pn:{{s-pn:dark}};
   --you:{{you:dark}};}}
 :root:where([data-theme="dark"]){
   --bg:{{bg:dark}};--panel:{{panel:dark}};--fg:{{fg:dark}};--muted:{{muted:dark}};--line:{{line:dark}};--soft:{{soft:dark}};
   --accent:{{accent:dark}};--accent-soft:{{accent-soft:dark}};--req:{{req:dark}};--req-soft:{{req-soft:dark}};
   --priv:{{priv:dark}};--pkg:{{pkg:dark}};--mod:{{mod:dark}};--ifc:{{ifc:dark}};
-  --k-class:{{k-class:dark}};--k-function:{{k-function:dark}};--k-dataclass:{{k-dataclass:dark}};--k-enum:{{k-enum:dark}};--k-interface:{{k-interface:dark}};--k-abstract:{{k-abstract:dark}};--ok:{{ok:dark}};--warn:{{warn:dark}};--bad:{{bad:dark}};
+  --hue-1:{{hue-1:dark}};--hue-2:{{hue-2:dark}};--hue-3:{{hue-3:dark}};--hue-4:{{hue-4:dark}};--hue-5:{{hue-5:dark}};--hue-6:{{hue-6:dark}};--hue-7:{{hue-7:dark}};--hue-8:{{hue-8:dark}};
+  --role-type:{{role-type:dark}};--role-contract:{{role-contract:dark}};--role-value:{{role-value:dark}};--role-function:{{role-function:dark}};--ok:{{ok:dark}};--warn:{{warn:dark}};--bad:{{bad:dark}};
   --r-owns:{{r-owns:dark}};--r-agg:{{r-agg:dark}};--r-uses:{{r-uses:dark}};--r-calls:{{r-calls:dark}};
+--light-owns:{{light-owns:dark}};--light-refs:{{light-refs:dark}};--light-shares:{{light-shares:dark}};--light-uses:{{light-uses:dark}};--light-consumes:{{light-consumes:dark}};--light-calls:{{light-calls:dark}};
   --rule:{{rule:dark}};--r-inherits:{{r-inherits:dark}};--r-has:{{r-has:dark}};--r-refers:{{r-refers:dark}};--v-pub:{{v-pub:dark}};--v-prot:{{v-prot:dark}};--v-priv:{{v-priv:dark}};--s-ty:{{s-ty:dark}};--s-pn:{{s-pn:dark}};
   --you:{{you:dark}};}
 )CSS";
@@ -54,16 +60,28 @@ const char* const ViewerPalette::kViewerNight = R"CSS(:root {
   --pkg: {{pkg}};         /* a package */
   --mod: {{mod}};         /* a module */
   --ifc: {{ifc}};         /* an interface */
-  --k-class: {{k-class}};     /* the stripe of each kind */
-  --k-function: {{k-function}};
-  --k-dataclass: {{k-dataclass}};
-  --k-enum: {{k-enum}};
-  --k-interface: {{k-interface}};
-  --k-abstract: {{k-abstract}};
+  --hue-1: {{hue-1}};     /* a neutral series a tool's layer gives its kinds (DS-1337) */
+  --hue-2: {{hue-2}};
+  --hue-3: {{hue-3}};
+  --hue-4: {{hue-4}};
+  --hue-5: {{hue-5}};
+  --hue-6: {{hue-6}};
+  --hue-7: {{hue-7}};
+  --hue-8: {{hue-8}};
+  --role-type: {{role-type}};   /* the stripe of each role, the core's layer's: a kind no layer styles */
+  --role-contract: {{role-contract}};
+  --role-value: {{role-value}};
+  --role-function: {{role-function}};
   --r-owns: {{r-owns}};      /* what a touched box composes, aggregates, calls and uses */
   --r-agg: {{r-agg}};
   --r-uses: {{r-uses}};
   --r-calls: {{r-calls}};
+  --light-owns: {{light-owns}};  /* what a touched box's relations light up in, one for each kind (DS-1337) */
+  --light-refs: {{light-refs}};
+  --light-shares: {{light-shares}};
+  --light-uses: {{light-uses}};
+  --light-consumes: {{light-consumes}};
+  --light-calls: {{light-calls}};
   --ok: {{ok}};          /* linked to a requirement */
   --warn: {{warn}};        /* linked to none */
   --bad: {{bad}};         /* what breaks a rule, in the logic perspective */
@@ -113,12 +131,18 @@ std::map<std::string, std::vector<Token>> ViewerPalette::pages() {
            {"pkg", "#f6f6f6", "#1b1b1b"},
            {"mod", "#fbfbfb", "#1e1e1e"},
            {"ifc", "#ffffff", "#202020"},
-           {"k-class", "#4f46e5", "#a5b4fc"},
-           {"k-function", "#475569", "#cbd5e1"},
-           {"k-dataclass", "#b45309", "#fcd34d"},
-           {"k-enum", "#047857", "#6ee7b7"},
-           {"k-interface", "#be185d", "#f9a8d4"},
-           {"k-abstract", "#7c3aed", "#c4b5fd"},
+           {"hue-1", "#4f46e5", "#a5b4fc"},
+           {"hue-2", "#be185d", "#f9a8d4"},
+           {"hue-3", "#b45309", "#fcd34d"},
+           {"hue-4", "#047857", "#6ee7b7"},
+           {"hue-5", "#475569", "#cbd5e1"},
+           {"hue-6", "#7c3aed", "#c4b5fd"},
+           {"hue-7", "#0369a1", "#7dd3fc"},
+           {"hue-8", "#a16207", "#fde047"},
+           {"role-type", "#6a6a6a", "#929292"},
+           {"role-contract", "#6a6a6a", "#929292"},
+           {"role-value", "#6a6a6a", "#929292"},
+           {"role-function", "#6a6a6a", "#929292"},
            {"ok", "#168a4d", "#4fd08a"},
            {"warn", "#a47a00", "#f0cd3c"},
            {"bad", "#d1343f", "#f0616d"},
@@ -126,6 +150,12 @@ std::map<std::string, std::vector<Token>> ViewerPalette::pages() {
            {"r-agg", "#0f766e", "#6fd6c4"},
            {"r-uses", "#1d5fbf", "#8fbcff"},
            {"r-calls", "#cf4a14", "#ff8552"},
+           {"light-owns", "#9a6b00", "#ffd166"},
+           {"light-refs", "#0f766e", "#6fd6c4"},
+           {"light-shares", "#0f766e", "#6fd6c4"},
+           {"light-uses", "#1d5fbf", "#8fbcff"},
+           {"light-consumes", "#1d5fbf", "#8fbcff"},
+           {"light-calls", "#cf4a14", "#ff8552"},
            {"rule", "#9a9a9a", "#5a5a5a"},
            {"r-inherits", "#6b46c1", "#c9a8ff"},
            {"r-has", "#9a6b00", "#ffd166"},
@@ -156,16 +186,28 @@ std::map<std::string, std::vector<Token>> ViewerPalette::pages() {
            {"pkg", "#12161c", ""},
            {"mod", "#181d24", ""},
            {"ifc", "#15263a", ""},
-           {"k-class", "#a5b4fc", ""},
-           {"k-function", "#cbd5e1", ""},
-           {"k-dataclass", "#fcd34d", ""},
-           {"k-enum", "#6ee7b7", ""},
-           {"k-interface", "#f9a8d4", ""},
-           {"k-abstract", "#c4b5fd", ""},
+           {"hue-1", "#a5b4fc", ""},
+           {"hue-2", "#f9a8d4", ""},
+           {"hue-3", "#fcd34d", ""},
+           {"hue-4", "#6ee7b7", ""},
+           {"hue-5", "#cbd5e1", ""},
+           {"hue-6", "#c4b5fd", ""},
+           {"hue-7", "#7dd3fc", ""},
+           {"hue-8", "#fde047", ""},
+           {"role-type", "#8b949e", ""},
+           {"role-contract", "#8b949e", ""},
+           {"role-value", "#8b949e", ""},
+           {"role-function", "#8b949e", ""},
            {"r-owns", "#f778ba", ""},
            {"r-agg", "#39c5cf", ""},
            {"r-uses", "#a5b4fc", ""},
            {"r-calls", "#ff7b72", ""},
+           {"light-owns", "#f778ba", ""},
+           {"light-refs", "#39c5cf", ""},
+           {"light-shares", "#39c5cf", ""},
+           {"light-uses", "#a5b4fc", ""},
+           {"light-consumes", "#a5b4fc", ""},
+           {"light-calls", "#ff7b72", ""},
            {"ok", "#3fb950", ""},
            {"warn", "#f0883e", ""},
            {"bad", "#ff7b72", ""},

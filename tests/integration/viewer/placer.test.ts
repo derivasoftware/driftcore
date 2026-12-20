@@ -28,6 +28,8 @@ const wasm = readFileSync(join(ROOT, 'viewer', 'placer.wasm'));
 const fixtures = join(ROOT, 'tests', 'fixtures', 'viewer');
 const scene = readFileSync(join(fixtures, 'placed.scene.json'), 'utf8');
 const answers = JSON.parse(readFileSync(join(fixtures, 'placed.answers.json'), 'utf8')) as { ask: unknown; result: number[] }[];
+// what the page's placer answers of a place, its world and boxes; the looks it resolves beside them are looks.test's
+const placed = (p: Placed): Placed => ({ world: p.world, boxes: p.boxes });
 const native = (r: number[]): Placed => {
   const boxes: (Box | null)[] = [];
   for (let o = 4; o < r.length; o += 5) boxes.push(r[o] ? [r[o + 1], r[o + 2], r[o + 3], r[o + 4]] : null);
@@ -38,7 +40,7 @@ describe("the core's placer, as the page carries it", () => {
   test('places every ask as the native placer does, number for number', async () => {
     const p = await part.placerOf(wasm, scene);
     assert.equal(p.nodes, JSON.parse(scene).nodes.length);
-    for (const a of answers) assert.deepEqual(p.place(a.ask), native(a.result), JSON.stringify(a.ask));
+    for (const a of answers) assert.deepEqual(placed(p.place(a.ask)), native(a.result), JSON.stringify(a.ask));
   });
 
   test('isolating leaves only the isolated boxes, together in a world smaller than the page', async () => {
@@ -59,7 +61,7 @@ describe("the core's placer, as the page carries it", () => {
     const p = await part.placerOf(wasm, scene);
     assert.throws(() => p.place({ rules: [['*', 'layout']] }), /placer: a rule is not \[selector, property, value\]/);
     assert.throws(() => p.place({ isolated: 'shop' }), /placer: the isolated are not a list/);
-    assert.deepEqual(p.place(answers[0].ask), native(answers[0].result));
+    assert.deepEqual(placed(p.place(answers[0].ask)), native(answers[0].result));
   });
 
   test('the size rules: private members hidden first, then each layout set, in the order set', () => {
