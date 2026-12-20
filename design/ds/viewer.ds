@@ -581,7 +581,7 @@ package driftcore@drift {
 
   requirement REQ-01726-1 {
     tags: scene, layout
-    status: draft
+    status: approved
     @refines REQ-01315-1
     title: The core shall place a scene whose tool gives its placement from each node's parent, reading order and measures, so the tool hands it no box
     text:
@@ -612,7 +612,7 @@ package driftcore@drift {
       of one identity twice) is met by placing by node, not by identity. The boxes stay in the scene, optional, until
       ds and dd give measures (step 5 of the spike's proposal); the browser's placer is DS-1349's.
     verification VER-01726-1 {
-      status: draft
+      status: approved
       @requirement REQ-01726-1
       title: Integration tests confirm the placer lays a measured scene's units by their measures and the profile, keeps the tool's order, sets a base above what inherits from it and a package's boxes after what they inherit from, puts a package's interfaces on its border and a module's first or last, keeps room above a nested module, places two rows of one identity apart, survives cycles and missing parents, and gives the world of what it shows
       method: test
@@ -634,7 +634,7 @@ package driftcore@drift {
 
   requirement REQ-01727-1 {
     tags: scene, layout
-    status: draft
+    status: approved
     @refines REQ-01726-1
     title: The scene's placer shall resize the nodes its size rules pick before it places them, so a style that changes a size leaves the scene compact
     text:
@@ -650,7 +650,7 @@ package driftcore@drift {
       styles, not variants a tool places twice. Placed after the rules, they leave no holes (ds-units-core-styled,
       ds-modules-core-styled), where DS-1329's patch over the tool's boxes left gaps and ragged shelves.
     verification VER-01727-1 {
-      status: draft
+      status: approved
       @requirement REQ-01727-1
       title: Integration tests confirm hide-private hides private rows and shortens their unit, each unit and container layout sizes as said, the selectors pick what they say, a later rule wins, and what is hidden takes no room
       method: test
@@ -667,7 +667,7 @@ package driftcore@drift {
 
   requirement REQ-01728-1 {
     tags: scene, viewer
-    status: draft
+    status: approved
     @refines REQ-01726-1
     title: The core shall write a scene whose tool gives its placement with the boxes it places, the boxes with private members hidden following the ones with every member, and a scene without one with the tool's boxes as before
     text:
@@ -682,7 +682,7 @@ package driftcore@drift {
       out equal to ds's (7,826 x 3,536). Written by the core, a static page needs no box from the tool; ds and dd
       switch over in their own tasks, and the boxes leave the scene after them (the spike's proposal, step 5).
     verification VER-01728-1 {
-      status: draft
+      status: approved
       @requirement REQ-01728-1
       title: Integration tests confirm a scene with a placement is written with the boxes the core places and lean boxes no wider, following them, a hidden row with none, and a scene without one with the tool's boxes
       method: test

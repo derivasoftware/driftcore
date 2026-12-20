@@ -33,7 +33,7 @@ package driftcore@drift {
     @requirement REQ-01725-1                 // a column frame stacks its children one to a shelf (DS-1334)
     requirement REQ-01725-1 {
       tags: layout
-      status: draft
+      status: approved
       @refines REQ-00210-2
       title: The packing engine shall stack the children of a column frame one under another, each on a shelf of its own, whatever their widths
       text:
@@ -44,7 +44,7 @@ package driftcore@drift {
         DS-1333's spike, friction 5: a container laid out as a list needs one child to a shelf, and the engine only
         had shelves whose width it computed; the spike forced it with kept widths of one pixel. A column says it.
       verification VER-01725-1 {
-        status: draft
+        status: approved
         @requirement REQ-01725-1
         title: An integration test confirms a column frame of narrow children stacks them one under another at its left edge, with its room and gap, as wide as its widest child, also when following
         method: test
