@@ -1,0 +1,24 @@
+// The core's layer (DS-1337, REQ-01746-1): the first layer of every scene. It names the core's roles, its node kinds
+// and its relation kinds, and no word of any tool; a tool brings the look of its own words in its layer, and a word no
+// layer gives a look takes its role's. The colours are tokens of the viewer's palette, so they follow its theme.
+
+role type: accent role-type, letter T, chip TYP
+role contract: accent role-contract, letter I, chip INT
+role value: accent role-value, letter V, chip VAL
+role function: accent role-function, letter F, chip FN
+node package: letter P, chip PKG
+node module: letter M, chip MOD
+
+// how each relation kind is drawn: its dash, its ends and its colour; * is several kinds drawn as one. Its draw is the
+// reader's default: arrow, on in the reader's list (inheritance); touch, lit when a box is touched, in its light token
+link: head arrow, color muted
+link depends: dash none, head open, color rule
+link breaks: dash 6 4, head arrow, color bad
+link consumes: dash 5 4, head open, color accent, draw touch
+link inherits: dash none, head triangle, color rule, draw arrow
+link realises: dash 6 4, head triangle, color rule, draw arrow
+link owns: dash none, head none, tail diamond, color rule, draw touch
+link shares: dash none, head none, tail hollow, color rule, draw touch
+link refs: dash none, head open, color rule, draw touch
+link uses: dash 5 4, head open, color muted, draw touch
+link calls: dash none, head arrow, color accent, draw touch

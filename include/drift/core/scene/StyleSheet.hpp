@@ -24,6 +24,9 @@ class StyleSheet {
  public:
   /// Reads `sources` in the order given, each rule keeping its origin.
   explicit StyleSheet(const std::vector<StyleSource>& sources);
+  /// Reads `sources`, a tool's layer naming only the words in `declared` (the kinds and tags its tool declares) and the
+  /// core's: a rule of the tool's layer naming another word is left out as a problem (DS-1337).
+  StyleSheet(const std::vector<StyleSource>& sources, const std::set<std::string>& declared);
   /// The rules read, in the order written: the sources as given, then the line.
   const std::vector<StyleRule>& rules() const;
   /// The rules left out, each with its file, its line and why.
@@ -34,6 +37,8 @@ class StyleSheet {
   /// The word of a layer (core, tool, design, agent, reader) and the layer of a word; false for a word that names none.
   static std::string word(StyleLayer layer);
   static bool named(const std::string& word, StyleLayer& out_layer);
+  /// The words the core knows (DS-1337): its roles, its node kinds, its relation kinds and the relations' roles.
+  static const std::set<std::string>& coreWords();
 
  private:
   void read(const StyleSource& source, int index);
@@ -51,6 +56,7 @@ class StyleSheet {
 
   std::vector<StyleRule> rules_;
   std::vector<StyleProblem> problems_;
+  const std::set<std::string>* declared_ = nullptr;  ///< the words a tool's layer may name besides the core's, when given
 };
 
 }  // namespace scene

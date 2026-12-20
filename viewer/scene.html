@@ -10,8 +10,10 @@
   --bg:#eeeeee;--panel:#ffffff;--fg:#1d1d1d;--muted:#6a6a6a;--line:#dcdcdc;--soft:#f2f2f2;
   --accent:#6B3FB8;--accent-soft:#e4dcf2;--req:#168a4d;--req-soft:#dcede4;
   --priv:#9e9e9e;--pkg:#f6f6f6;--mod:#fbfbfb;--ifc:#ffffff;
-  --k-class:#4f46e5;--k-function:#475569;--k-dataclass:#b45309;--k-enum:#047857;--k-interface:#be185d;--k-abstract:#7c3aed;--ok:#168a4d;--warn:#a47a00;--bad:#d1343f;
+  --hue-1:#4f46e5;--hue-2:#be185d;--hue-3:#b45309;--hue-4:#047857;--hue-5:#475569;--hue-6:#7c3aed;--hue-7:#0369a1;--hue-8:#a16207;
+  --role-type:#6a6a6a;--role-contract:#6a6a6a;--role-value:#6a6a6a;--role-function:#6a6a6a;--ok:#168a4d;--warn:#a47a00;--bad:#d1343f;
   --r-owns:#9a6b00;--r-agg:#0f766e;--r-uses:#1d5fbf;--r-calls:#cf4a14;
+--light-owns:#9a6b00;--light-refs:#0f766e;--light-shares:#0f766e;--light-uses:#1d5fbf;--light-consumes:#1d5fbf;--light-calls:#cf4a14;
   --rule:#9a9a9a;--r-inherits:#6b46c1;--r-has:#9a6b00;--r-refers:#0f766e;--v-pub:#1e8e3e;--v-prot:#a67c00;--v-priv:#d1343f;--s-ty:#267f99;--s-pn:#001080;
   --you:#6B3FB8;--shadow:rgba(0,0,0,.18);--shadow-pop:rgba(0,0,0,.2);--shadow-soft:rgba(0,0,0,.12);
   --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
@@ -21,16 +23,20 @@
   --bg:#171717;--panel:#202020;--fg:#e9e9e9;--muted:#929292;--line:#333333;--soft:#2a2a2a;
   --accent:#B79CF0;--accent-soft:#3b3645;--req:#4fd08a;--req-soft:#273a30;
   --priv:#676767;--pkg:#1b1b1b;--mod:#1e1e1e;--ifc:#202020;
-  --k-class:#a5b4fc;--k-function:#cbd5e1;--k-dataclass:#fcd34d;--k-enum:#6ee7b7;--k-interface:#f9a8d4;--k-abstract:#c4b5fd;--ok:#4fd08a;--warn:#f0cd3c;--bad:#f0616d;
+  --hue-1:#a5b4fc;--hue-2:#f9a8d4;--hue-3:#fcd34d;--hue-4:#6ee7b7;--hue-5:#cbd5e1;--hue-6:#c4b5fd;--hue-7:#7dd3fc;--hue-8:#fde047;
+  --role-type:#929292;--role-contract:#929292;--role-value:#929292;--role-function:#929292;--ok:#4fd08a;--warn:#f0cd3c;--bad:#f0616d;
   --r-owns:#ffd166;--r-agg:#6fd6c4;--r-uses:#8fbcff;--r-calls:#ff8552;
+--light-owns:#ffd166;--light-refs:#6fd6c4;--light-shares:#6fd6c4;--light-uses:#8fbcff;--light-consumes:#8fbcff;--light-calls:#ff8552;
   --rule:#5a5a5a;--r-inherits:#c9a8ff;--r-has:#ffd166;--r-refers:#6fd6c4;--v-pub:#56c271;--v-prot:#e6c84a;--v-priv:#f0616d;--s-ty:#4ec9b0;--s-pn:#9cdcfe;
   --you:#B79CF0;}}
 :root:where([data-theme="dark"]){
   --bg:#171717;--panel:#202020;--fg:#e9e9e9;--muted:#929292;--line:#333333;--soft:#2a2a2a;
   --accent:#B79CF0;--accent-soft:#3b3645;--req:#4fd08a;--req-soft:#273a30;
   --priv:#676767;--pkg:#1b1b1b;--mod:#1e1e1e;--ifc:#202020;
-  --k-class:#a5b4fc;--k-function:#cbd5e1;--k-dataclass:#fcd34d;--k-enum:#6ee7b7;--k-interface:#f9a8d4;--k-abstract:#c4b5fd;--ok:#4fd08a;--warn:#f0cd3c;--bad:#f0616d;
+  --hue-1:#a5b4fc;--hue-2:#f9a8d4;--hue-3:#fcd34d;--hue-4:#6ee7b7;--hue-5:#cbd5e1;--hue-6:#c4b5fd;--hue-7:#7dd3fc;--hue-8:#fde047;
+  --role-type:#929292;--role-contract:#929292;--role-value:#929292;--role-function:#929292;--ok:#4fd08a;--warn:#f0cd3c;--bad:#f0616d;
   --r-owns:#ffd166;--r-agg:#6fd6c4;--r-uses:#8fbcff;--r-calls:#ff8552;
+--light-owns:#ffd166;--light-refs:#6fd6c4;--light-shares:#6fd6c4;--light-uses:#8fbcff;--light-consumes:#8fbcff;--light-calls:#ff8552;
   --rule:#5a5a5a;--r-inherits:#c9a8ff;--r-has:#ffd166;--r-refers:#6fd6c4;--v-pub:#56c271;--v-prot:#e6c84a;--v-priv:#f0616d;--s-ty:#4ec9b0;--s-pn:#9cdcfe;
   --you:#B79CF0;}
 /* end theme: viewer */
@@ -116,7 +122,7 @@ canvas.main{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .rtab td{padding:5px 8px;border-bottom:1px solid var(--soft);vertical-align:top}
 .rtab tr.r{cursor:pointer}.rtab tr.r:hover{background:var(--soft)}.rtab tr.on{background:var(--accent-soft)}
 .rtab .id{font-family:var(--mono);white-space:nowrap;color:var(--req)}
-:root{--c-req:var(--req);--c-ver:var(--r-uses);--c-cst:var(--warn);--c-uc:var(--k-interface)}
+:root{--c-req:var(--req);--c-ver:var(--r-uses);--c-cst:var(--warn);--c-uc:var(--hue-2)}
 .k-req{color:var(--c-req)!important} .k-ver{color:var(--c-ver)!important} .k-cst{color:var(--c-cst)!important} .k-uc{color:var(--c-uc)!important}
 .vchip.k-req{border-color:color-mix(in srgb,var(--c-req) 55%,transparent)} .vchip.k-ver{border-color:color-mix(in srgb,var(--c-ver) 55%,transparent)}
 .vchip.k-ver.untested{border-style:dashed;opacity:.75}
@@ -369,8 +375,9 @@ body.narrow.sheet .card:before{content:"";display:block;width:40px;height:4px;ba
 <style id="theme">
 /* ds render --css: the reader's stylesheet goes here, after the viewer's, so it wins.
    The viewer draws with these variables: --bg --panel --fg --muted --line --soft --accent --accent-soft
-   --req --req-soft --priv --pkg --mod --ifc --k-class --k-function --k-dataclass --k-enum --k-interface --k-abstract
-   --r-owns --r-agg --r-uses --r-calls --ok --warn --bad --rule --r-inherits --r-has --r-refers --v-pub --v-prot --v-priv --s-ty --s-pn --you --shadow
+   --req --req-soft --priv --pkg --mod --ifc --hue-1 --hue-2 --hue-3 --hue-4 --hue-5 --hue-6 --hue-7 --hue-8
+   --role-type --role-contract --role-value --role-function
+   --r-owns --r-agg --r-uses --r-calls --light-owns --light-refs --light-shares --light-uses --light-consumes --light-calls --ok --warn --bad --rule --r-inherits --r-has --r-refers --v-pub --v-prot --v-priv --s-ty --s-pn --you --shadow
    --shadow-pop --shadow-soft --mono --sans */
 /*CSS*/
 </style>
@@ -511,13 +518,18 @@ SCENE.nodes.forEach(s=>{const [x,y,w,h]=s.full||[0,0,0,0]; const n={id:s.id,kind
 // inherited from, or -1}
 function looksOf(L){if(!L) return null; return {rules:(L.rules||[]).map(([layer,file,line,selector])=>({layer,file,line,selector})),
   sets:(L.sets||[]).map(s=>{const o={}; s.forEach(([p,v,r,f])=>{o[p]={v,r,f};}); return o;}),
-  problems:(L.problems||[]).map(([file,line,message])=>({file,line,message})),unmatched:L.unmatched||[]};}
+  problems:(L.problems||[]).map(([file,line,message])=>({file,line,message})),unmatched:L.unmatched||[],kinds:L.kinds||{}};}
 // a property of what a node or a relation looks like, or `d` when no rule sets it
 const lk=(o,p,d)=>{const x=o&&o.look&&o.look[p]; return x?x.v:d;};
 // a colour as a rule writes it: #rrggbb as it is, a token of the page's palette as `token` reads it, so it follows the theme
 const colourOf=(v,token)=>v&&v[0]!=='#'?(token(v)||v):v;
-// a relation's notation with its look laid over it: dash, head, tail, colour and width (REQ-01745-1)
+// a relation's notation with its look laid over it: dash, head, tail, colour and width (REQ-01745-2)
 const HEADS={triangle:'tri',open:'open',arrow:'arrow',none:''}, TAILS={diamond:'diamond',hollow:'hollow',none:''};
+// what a relation drawn as `kind` looks like: its own look when every relation it draws is that kind; else the look of
+// the kind it is drawn as (*, depends), with what a design, an agent or the reader set on its first relation (DS-1337)
+function drawnLook(kind,links,L){if(!L) return null; const own=(links.find(l=>l.look)||{}).look||null;
+  if(links.every(l=>l.kind===kind)) return own; const base=L.sets[L.kinds[kind]]||null; if(!own) return base; const o={...base};
+  for(const p in own){const r=L.rules[own[p].r]; if(r&&r.layer!=='core'&&r.layer!=='tool') o[p]=own[p];} return o;}
 function linkStyle(st,look,token){if(!look) return st; const o={...st}, g=p=>look[p]&&look[p].v;
   if(g('dash')) o.dash=g('dash')==='none'?[]:g('dash').split(/\s+/).map(Number);
   if(g('head')) o.end=HEADS[g('head')]||'';
@@ -526,7 +538,18 @@ function linkStyle(st,look,token){if(!look) return st; const o={...st}, g=p=>loo
   if(g('width')) o.width=+g('width');
   return o;}
 // whether a relation is drawn at rest: arrow always, touch and hidden never, else as the reader's list says (DS-504)
-function drawAtRest(look,restOn){const d=look&&look.draw&&look.draw.v; return d==='arrow'?true:d==='touch'||d==='hidden'?false:restOn;}
+// a relation's draw by the layer that set it: the core's and a tool's give the reader's default (which kinds the list
+// starts with on, which light up when a box is touched), a design's, the agent's or the reader's decide (REQ-01745-2)
+const lowLayer=r=>!r||r.layer==='core'||r.layer==='tool';
+function drawOf(look,rules,low){const d=look&&look.draw; return d&&lowLayer(rules[d.r])===low?d.v:'';}
+function drawAtRest(look,restOn,rules){const d=drawOf(look,rules,false); return d==='arrow'?true:d==='touch'||d==='hidden'?false:restOn;}
+// whether a relation lights its far box up when its own is touched: a kind the low layers draw on touch, unless a
+// design, the agent or the reader say otherwise; the reader's list decides when none of them does
+function lightsUp(look,kindDraw,rules,listOn){const own=drawOf(look,rules,false); if(own==='hidden') return false;
+  if(own!=='touch'&&(drawOf(look,rules,true)||kindDraw)!=='touch') return false; return own?true:listOn;}
+// the colour a box lights up in: the light token of the relation kind that lit it, from the core's palette, or one of
+// the page's own for a requirement or a use case (`fixed`)
+const lightOf=(g,token,fixed)=>fixed[g]||token('light-'+g)||'';
 // what the reader chose, as rules of the reader's layer (REQ-01744-1): private rows hidden, then each box's layout
 const quoteId=id=>/[\s,"]|:(\s|$)/.test(id)?'"'+id+'"':id;
 function readerLayer(showPriv,layouts){const rs=showPriv?[]:['node row visibility -: hidden'];
@@ -540,6 +563,10 @@ const LOOKS=looksOf(SCENE.looks);  // the looks the core resolved, when the scen
 if(LOOKS){SCENE.nodes.forEach(s=>{N[s.id].look=LOOKS.sets[s.look]||null;}); (SCENE.links||[]).forEach(l=>{l.look=LOOKS.sets[l.look]||null;});
   LOOKS.problems.forEach(p=>console.warn(`style: ${p.file}:${p.line}: ${p.message}`));
   LOOKS.unmatched.forEach(i=>{const r=LOOKS.rules[i]; console.warn(`style: ${r.file}:${r.line}: the rule "${r.selector}" matches nothing`);});}
+// a relation kind's draw as the core's layer or a tool's give it: arrow, drawn at rest by default; touch, lit (DS-1337)
+const kindDraw=k=>LOOKS?drawOf(LOOKS.sets[LOOKS.kinds[k]],LOOKS.rules,true):'';
+const atRest=k=>kindDraw(k)==='arrow';
+const lightsOn=l=>lightsUp(l.look,kindDraw(l.kind),LOOKS?LOOKS.rules:[],!!REL_ON[l.kind]);
 const box=a=>({x:a[0],y:a[1],w:a[2],h:a[3]});
 const WORLD=box(SCENE.world);
 const BOXES=ORDER.filter(id=>['package','module','iface','unit'].includes(N[id].kind));
@@ -547,11 +574,10 @@ const UNITS=ORDER.filter(id=>N[id].kind==='unit');
 const anc=id=>{const a=[]; let n=N[id]; while(n){a.push(n.id); n=N[n.parent];} return a;};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LINKS=SCENE.links||[], DIAGS=SCENE.diagrams||[], TITLES=SCENE.titles||{};
-const FAMILY={inherits:'inheritance',realises:'inheritance'};  // the rest is never a line: it lights up when a box is touched
-const FAM={inheritance:true};
-const GROUP={owns:'owns',refs:'agg',shares:'agg',uses:'uses',consumes:'uses',calls:'calls'};  // the colour each relation lights up in
-const GROUP_EN={owns:'composes',agg:'aggregates',uses:'uses',calls:'calls',req:'linked',uc:'realises'};
-const GROUP_RANK={owns:0,agg:1,calls:2,uses:3};
+const FAM={inheritance:true};  // the reader's switch for the kinds drawn at rest by default, inheritance
+// what a lit box says off screen, by the relation that lit it, a requirement or a use case; the first named wins
+const LIGHT_EN={owns:'composes',refs:'aggregates',shares:'aggregates',calls:'calls',uses:'uses',consumes:'uses',req:'linked',uc:'realises'};
+const lightRank=g=>Object.keys(LIGHT_EN).indexOf(g);
 let HLBOX=new Map(), HLROW=new Map(), pills=[], REQSEL=null;
 const REQS=SCENE.requirements||[], VERS=SCENE.verifications||[], RBY={}, VBY={};
 REQS.forEach(q=>{RBY[q.id]=q; q.kids=[]; q.vers=[];}); REQS.forEach(q=>{if(RBY[q.parent]) RBY[q.parent].kids.push(q.id);});
@@ -569,7 +595,7 @@ function linksOf(id){const n=N[id]; if(!n) return []; if(n.kind==='unit'||n.kind
 let SEL_LINKS={id:undefined,set:new Set()};
 const selLinks=()=>{if(SEL_LINKS.id!==SEL) SEL_LINKS={id:SEL,set:new Set(SEL?linksOf(SEL):[])}; return SEL_LINKS.set;};
 let RELATED=new Set();
-const BASE_FAR={}; LINKS.forEach(l=>{if(FAMILY[l.kind]&&boxOf(l.from)!==boxOf(l.to)) (BASE_FAR[unitOf(l.from)]=BASE_FAR[unitOf(l.from)]||[]).push(short(l.to));});
+const BASE_FAR={}; LINKS.forEach(l=>{if(atRest(l.kind)&&boxOf(l.from)!==boxOf(l.to)) (BASE_FAR[unitOf(l.from)]=BASE_FAR[unitOf(l.from)]||[]).push(short(l.to));});
 const hasReq=id=>{const n=N[id]; if(n._rq===undefined) n._rq=!!(n.reqs.length||(KIDS[id]||[]).some(k=>N[k].reqs.length)); return n._rq;};
 
 /* ---------- canvas and camera ---------- */
@@ -578,12 +604,13 @@ const mini=document.getElementById('mini'), mctx=mini.getContext('2d');
 let W=800,H=600,DPR=1,U=1; const cam={x:0,y:0,s:.3}; let anim=null, lanim=null;
 const TOKC=new Map();  // the palette's tokens a rule names, read once per theme (DS-1336)
 const token=v=>{if(!TOKC.has(v)) TOKC.set(v,getComputedStyle(document.documentElement).getPropertyValue('--'+v).trim()); return TOKC.get(v);};
+// the colour a box lights up in: a relation kind's light token of the core's palette, a requirement's, a use case's
+const lit=g=>lightOf(g,token,{req:K.req,uc:K.accent})||K.muted;
 const kol=(n,p,d)=>colourOf(lk(n,p,null),token)||d;  // a node's colour by its look, else what the viewer draws
 const dashOf=(n,d)=>{const v=lk(n,'dash',null); return v===null?d:v==='none'?[]:v.split(/\s+/).map(Number);};
 let K; function css(){TOKC.clear(); const c=getComputedStyle(document.documentElement), g=v=>c.getPropertyValue(v).trim();
   K={bg:g('--bg'),panel:g('--panel'),fg:g('--fg'),muted:g('--muted'),line:g('--line'),soft:g('--soft'),accent:g('--accent'),as:g('--accent-soft'),req:g('--req'),rs:g('--req-soft'),priv:g('--priv'),pkg:g('--pkg'),mod:g('--mod'),ifc:g('--ifc'),you:g('--you'),shadow:g('--shadow'),ok:g('--ok'),warn:g('--warn'),bad:g('--bad'),mono:g('--mono'),sans:g('--sans'),
-    kc:{class:g('--k-class'),function:g('--k-function'),dataclass:g('--k-dataclass'),enum:g('--k-enum'),interface:g('--k-interface'),abstract:g('--k-abstract')},
-    rc:{owns:g('--r-owns'),agg:g('--r-agg'),uses:g('--r-uses'),calls:g('--r-calls'),req:g('--req'),uc:g('--accent')},
+    rc:{uses:g('--r-uses')},
     rule:g('--rule')||g('--fg'),vpub:g('--v-pub')||g('--ok'),vprot:g('--v-prot')||g('--warn'),vpriv:g('--v-priv')||g('--priv'),ty:g('--s-ty')||g('--fg'),pn:g('--s-pn')||g('--fg')};}
 css(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{css(); loop();});
 // the playground's look (DS-495): the theme set on the page, and the fonts once they arrive, redraw the map in them
@@ -591,7 +618,7 @@ new MutationObserver(()=>{css(); loop();}).observe(document.documentElement,{att
 // the page asks nothing of other servers (DS-514): its fonts are the reader's own, Figtree and JetBrains Mono when they are
 // installed and the system's otherwise; the map is drawn again when a font finishes loading
 if(document.fonts) document.fonts.addEventListener('loadingdone',()=>loop());
-const LETTER={class:'C',interface:'I',dataclass:'D',enum:'E',function:'F',abstract:'A',package:'P',module:'M'}, TIP=.75;
+const TIP=.75;
 // a kind's badge, as the playground draws one: a disc in its colour, its letter in the panel's
 function badge(x,y,r,col,letter){ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fillStyle=col; ctx.fill(); const t=r*1.36;
   ctx.font=`700 ${t}px ${K.mono}`; ctx.fillStyle=K.panel; ctx.textAlign='center'; ctx.fillText(letter,x,y+t*.36); ctx.textAlign='left';}
@@ -667,7 +694,7 @@ function openOne(id,open){if(!DM()) return; let r=id; while(r&&!isRegion(N[r])) 
   computeClosed(); try{if(T.id) buildSteps();}catch(e){} loop();}
 let BADS=new Set(); const REG=new Map();
 function regStat(id){let g=REG.get(id); if(!g){const us=[]; const walk=x=>(KIDS[x]||[]).forEach(k=>{if(N[k].kind==='unit') us.push(k); else if(N[k].kind!=='row') walk(k);}); walk(id);
-  const by={}; us.forEach(u=>{const st=N[u].st||'class'; by[st]=(by[st]||0)+1;}); g={us,by,cov:us.length?us.filter(hasReq).length/us.length:0}; REG.set(id,g);} return g;}
+  g={us,cov:us.length?us.filter(hasReq).length/us.length:0}; REG.set(id,g);} return g;}
 // ---- a label, fitted (tests/integration/viewer runs this part as it is: keep it free of the page) ----
 // a label cut to fit `room` at the context's font: the longest prefix (one at least) whose width with '…' fits, as
 // trimming a character at a time finds it; the width grows with the prefix, so halving finds the same one (DS-1281)
@@ -692,7 +719,6 @@ function mapLabel(n,b){const pkg=n.kind==='package', t=(DM()?chainName(n.id):n.l
   ctx.fillStyle=K.fg; ctx.globalAlpha=.78; ctx.textBaseline='middle'; ctx.fillText(s2,x+7,y+h/2+.5); ctx.restore();}
 // a closed block is a card of its own level: what it holds by kind, how much answers to a requirement, its rules,
 // the blocks inside it and what it offers; it shows as much as its size on screen lets it
-const KWORD={class:'classes',interface:'interfaces',dataclass:'data',enum:'enums',function:'functions',abstract:'abstract'};
 function subBlocks(id){const out=[]; (KIDS[id]||[]).forEach(k=>{let c=k; while(c&&isRegion(N[c])&&onlyChild(c)) c=onlyChild(c); if(c&&isRegion(N[c])) out.push(c);}); return out;}
 const IFC=new Map();
 function ifaceFacts(id){let f=IFC.get(id); if(f) return f; const ops=(KIDS[id]||[]).filter(k=>N[k].kind==='row').map(k=>N[k].label.replace(/^[+\-#~]\s*/,''));
@@ -730,9 +756,9 @@ function regionSummary(n,b){const g=regStat(n.id), u=cardUnit(n)*cam.s; ctx.save
   const pt=portsOf(n.id), hasPorts=pt.prov.length||pt.req.length; ctx.font=`600 ${u*.75}px ${K.mono}`;
   const pw=hasPorts?Math.min(b.w*.34,Math.max(...pt.prov.concat(pt.req).map(i=>ctx.measureText(N[i].label).width),u*4)+u*2.2):0;
   const P=u*1.1, X=b.x+P, R=b.x+b.w-P-pw; let y=b.y+P;
-  if(hasPorts){const ex=b.x+b.w, col=K.kc.interface, rr2=u*.45; let py=b.y+u*4.5; const room=b.y+b.h-u*1.2;
+  if(hasPorts){const ex=b.x+b.w, rr2=u*.45; let py=b.y+u*4.5; const room=b.y+b.h-u*1.2;
     ctx.strokeStyle=K.line; ctx.lineWidth=Math.max(1,u*.06); ctx.beginPath(); ctx.moveTo(ex-pw,b.y+u*3.6); ctx.lineTo(ex-pw,b.y+b.h-u*.8); ctx.stroke();
-    const port=(i,kind)=>{if(py>room) return false; const f=ifaceFacts(i), sq=u*.62, t0=N[i].label, cnt=f.ops.length?String(f.ops.length):'';
+    const port=(i,kind)=>{if(py>room) return false; const col=kol(N[i],'accent',K.muted), f=ifaceFacts(i), sq=u*.62, t0=N[i].label, cnt=f.ops.length?String(f.ops.length):'';
       ctx.font=`600 ${u*.72}px ${K.mono}`; const cw=cnt?ctx.measureText(cnt).width+u*.6:0; let t=t0; while(t.length>2&&ctx.measureText(t).width>pw-u*1.8-cw) t=t.slice(0,-2)+'…';
       const ph={x:ex-pw+u*.5,y:py-u*.56,w:pw-u*.5+sq/2,h:u*1.12}, hot=PORTHOV===n.id+'>'+i||HLBOX.has(i); btnBox(ph.x,ph.y,ph.w-u*.2,ph.h,col,hot,u*.62);
       ctx.textAlign='right'; ctx.fillStyle=K.muted; if(cnt) ctx.fillText(cnt,ex-u*1.0,py); ctx.fillStyle=K.fg; ctx.globalAlpha=.9; ctx.fillText(t,ex-u*1.0-cw,py); ctx.globalAlpha=1; ctx.textAlign='left';
@@ -742,21 +768,21 @@ function regionSummary(n,b){const g=regStat(n.id), u=cardUnit(n)*cam.s; ctx.save
     let i=0; for(const x of pt.prov){if(!port(x,'prov')) break; i++;} if(i<pt.prov.length&&py<=room+u){ctx.fillStyle=K.muted; ctx.textAlign='right'; ctx.fillText('+'+(pt.prov.length-i),ex-u*1.1,py); ctx.textAlign='left'; py+=u*1.35;}
     if(pt.req.length) py+=u*.5; let j=0; for(const x of pt.req){if(!port(x,'req')) break; j++;} if(j<pt.req.length&&py<=room+u){ctx.fillStyle=K.muted; ctx.textAlign='right'; ctx.fillText('+'+(pt.req.length-j),ex-u*1.1,py); ctx.textAlign='left';}}
   // header: the kind and the name, and a red count when something in it breaks a rule
-  const hp=u*1.7, kc=n.st==='language'?'LANG':n.st==='namespace'?'NS':n.kind==='package'?'PKG':'MOD'; ctx.font=`700 ${u*.75}px ${K.mono}`; const kw=ctx.measureText(kc).width+u*.8;
+  const hp=u*1.7, kc=n.st==='language'?'LANG':n.st==='namespace'?'NS':lk(n,'chip',n.kind==='package'?'PKG':'MOD'); ctx.font=`700 ${u*.75}px ${K.mono}`; const kw=ctx.measureText(kc).width+u*.8;
   ctx.fillStyle=K.mod; ctx.fillRect(X,y+hp/2-u*.6,kw,u*1.2); ctx.strokeStyle=K.muted; ctx.lineWidth=Math.max(1,u*.06); ctx.strokeRect(X,y+hp/2-u*.6,kw,u*1.2); ctx.fillStyle=K.muted; ctx.fillText(kc,X+u*.4,y+hp/2+u*.05);
   ctx.font=`700 ${hp*.78}px ${K.mono}`; ctx.fillStyle=K.fg; ctx.fillText(chainName(n.id),X+kw+u*.6,y+hp/2+u*.05);
   if(bad){const t='✗ '+bad; ctx.font=`700 ${u*.8}px ${K.mono}`; const w=ctx.measureText(t).width+u*.8; ctx.fillStyle=K.bad; ctx.fillRect(R-w,y+hp/2-u*.65,w,u*1.3); ctx.fillStyle=K.bg; ctx.fillText(t,R-w+u*.4,y+hp/2+u*.05);}
   y+=hp+u*.5; ctx.strokeStyle=K.line; ctx.lineWidth=Math.max(1,u*.06); ctx.beginPath(); ctx.moveTo(b.x,y); ctx.lineTo(b.x+b.w,y); ctx.stroke(); y+=u*.8;
   // three numbers: what is static (its boxes), dynamic (the sequences that start in it), logical (the rules that live in it)
   const tr=traceOf(n.id), css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()||K.fg;
-  const big=[['STATIC',g.us.length,css('--k-class')],['DYNAMIC',tr.dyn,css('--r-calls')],['LOGIC',tr.rules.n,css('--k-abstract')]];
+  const big=[['STATIC',g.us.length,css('--hue-1')],['DYNAMIC',tr.dyn,css('--r-calls')],['LOGIC',tr.rules.n,css('--hue-6')]];
   const cw=Math.min((R-X)/3,u*9); big.forEach(([lab,v,c],i)=>{const x0=X+i*cw, hit={x:x0,y:y-u*.6,w:cw-u*.6,h:u*3,act:['static','dyn','logic'][i],block:n.id}, hot=hkey(hit)===CARDHOV; CARDHIT.push(hit);
     btnBox(hit.x,hit.y,hit.w,hit.h,c,hot,u*.35); ctx.fillStyle=c; ctx.fillRect(x0,y-u*.6,u*.22,u*3);
     ctx.font=`700 ${u*1.5}px ${K.mono}`; ctx.fillStyle=K.fg; ctx.fillText(String(v),x0+u*.7,y+u*.55); ctx.font=`600 ${u*.6}px ${K.mono}`; ctx.fillStyle=c; ctx.fillText(lab,x0+u*.7,y+u*1.75);
     ctx.font=`700 ${u*.9}px ${K.mono}`; ctx.globalAlpha=hot?1:.55; ctx.textAlign='right'; ctx.fillText('›',hit.x+hit.w-u*.45,y+u*1.75); ctx.textAlign='left'; ctx.globalAlpha=1;});
   y+=u*3.4;
   // what traces it: requirements, verifications, use cases and the rules, holding or broken
-  const trc=[['REQ',tr.reqs,K.req],['VER',tr.vers,css('--r-uses')],['UC',tr.ucs,css('--k-interface')],[tr.rules.bad?'✗ RULES':'RULES',tr.rules.bad?`${tr.rules.bad}/${tr.rules.n}`:tr.rules.n,tr.rules.bad?K.bad:K.ok]];
+  const trc=[['REQ',tr.reqs,K.req],['VER',tr.vers,css('--r-uses')],['UC',tr.ucs,css('--hue-2')],[tr.rules.bad?'✗ RULES':'RULES',tr.rules.bad?`${tr.rules.bad}/${tr.rules.n}`:tr.rules.n,tr.rules.bad?K.bad:K.ok]];
   ctx.font=`600 ${u*.78}px ${K.mono}`; let x=X; const pad=u*.55; trc.forEach(([lab,v,c])=>{const t1=lab+' ', t2=String(v), tw=ctx.measureText(t1+t2).width, w=tw+pad*2; if(x+w>R&&x>X){x=X; y+=u*1.9;}
     const hit={x,y:y-u*.75,w,h:u*1.5,act:lab.replace('✗ ','').toLowerCase(),block:n.id}, hot=hkey(hit)===CARDHOV; CARDHIT.push(hit); btnBox(hit.x,hit.y,hit.w,hit.h,c,hot,u*.75);
     ctx.fillStyle=c; ctx.fillText(t1,x+pad,y); ctx.fillStyle=K.fg; ctx.fillText(t2,x+pad+ctx.measureText(t1).width,y); x+=w+u*.7;});
@@ -770,8 +796,8 @@ function regionSummary(n,b){const g=regStat(n.id), u=cardUnit(n)*cam.s; ctx.save
       const sg=regStat(s2.k); ctx.fillStyle=K.ok; ctx.fillRect(tx,ty+th-u*.18,w*sg.cov,u*.18); tx+=w+u*.5;}}
   else {const own=(KIDS[n.id]||[]).filter(k=>N[k].kind==='unit'&&!N[k].hidden).map(k=>N[k]); ctx.font=`600 ${u*.78}px ${K.mono}`;
     const cw=Math.max(...own.map(o=>ctx.measureText(o.label).width),u*4)+u*2.2, cols=Math.max(1,Math.floor((R-X+u)/cw)), rh=u*1.25;
-    own.forEach((o,i)=>{const cx=X+(i%cols)*cw, cy=y+Math.floor(i/cols)*rh; if(cy+rh/2>bottom) return; CARDHIT.push({x:cx,y:cy-rh/2,w:cw-u*.4,h:rh,act:'cls',arg:o.id,block:n.id}); ctx.fillStyle=K.kc[o.st]||K.muted; ctx.fillRect(cx,cy-u*.3,u*.6,u*.6);
-      ctx.fillStyle=hasReq(o.id)?K.fg:K.warn; ctx.globalAlpha=.88; ctx.font=`${o.st==='abstract'?'italic ':''}600 ${u*.78}px ${K.mono}`; ctx.fillText(o.label,cx+u*.95,cy+u*.04); ctx.globalAlpha=1;});}
+    own.forEach((o,i)=>{const cx=X+(i%cols)*cw, cy=y+Math.floor(i/cols)*rh; if(cy+rh/2>bottom) return; CARDHIT.push({x:cx,y:cy-rh/2,w:cw-u*.4,h:rh,act:'cls',arg:o.id,block:n.id}); ctx.fillStyle=kol(o,'accent',K.muted); ctx.fillRect(cx,cy-u*.3,u*.6,u*.6);
+      ctx.fillStyle=hasReq(o.id)?K.fg:K.warn; ctx.globalAlpha=.88; ctx.font=`${lk(o,'italic','no')==='yes'?'italic ':''}600 ${u*.78}px ${K.mono}`; ctx.fillText(o.label,cx+u*.95,cy+u*.04); ctx.globalAlpha=1;});}
   ctx.restore();}
 // ---- doors and wires (DS-952): a card's doors, those asked for from outside first; a wire round the closed cards ----
 function askedFirst(prov,asked){return prov.map((i,k)=>[i,k]).sort((a,b)=>(asked.has(b[0])-asked.has(a[0]))||a[1]-b[1]).map(x=>x[0]);}
@@ -787,9 +813,9 @@ function wirePath(S,E,lx,step,wi,obst){const wall=Math.min(lx,...obst.filter(r=>
   const len=q=>q.reduce((a,c,i)=>i?a+Math.abs(c[0]-q[i-1][0])+Math.abs(c[1]-q[i-1][1]):0,0);
   return pts.map(q=>[q,crossings(q,obst),len(q)]).sort((a,b)=>a[1]-b[1]||a[2]-b[2])[0][0];}
 // ---- doors and wires: end ----
-function drawWires(){if(!DM()||!REL_ON.ports) return; const col=K.kc.interface; let WI=0; ctx.save(); ctx.lineCap='round';
+function drawWires(){if(!DM()||!REL_ON.ports) return; let WI=0; ctx.save(); ctx.lineCap='round';
   const OBST=[...CLOSED].filter(i=>N[i]&&!N[i].hidden&&!INSIDE.has(i)).map(i=>scr(N[i])).filter(onScreen);   // the closed cards on screen
-  PORTHIT.filter(p=>p.kind==='req').forEach(p=>{let tx,ty,side=1; const q=PORTHIT.find(o=>o.kind==='prov'&&o.id===p.id);
+  PORTHIT.filter(p=>p.kind==='req').forEach(p=>{let tx,ty,side=1; const col=kol(N[p.id],'accent',K.muted); const q=PORTHIT.find(o=>o.kind==='prov'&&o.id===p.id);
     if(q){tx=q.cx; ty=q.cy;} else {const a=anchorOf(p.id); if(!a||INSIDE.has(a.id)) return; const b=scr(a); tx=b.x+b.w; ty=b.y+Math.min(b.h/2,18);}
     const lw=Math.max(2,p.u*.22), dx=Math.max(40,Math.abs(ty-p.cy)*.35+30);
     const hot=SEL&&(SEL===p.block||(q&&SEL===q.block)||SEL===p.id); ctx.globalAlpha=SEL&&!hot?.25:.9; ctx.strokeStyle=col; ctx.lineWidth=hot?lw*1.6:lw;
@@ -817,18 +843,18 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
   // packages and modules
   ORDER.forEach(id=>{const n=N[id]; if(n.kind!=='package'&&n.kind!=='module'||n.hidden) return; const b=scr(n); if(!onScreen(b)) return;
     if(INSIDE.has(id)) return; const shut=CLOSED.has(id);
-    const pkg=n.kind==='package', sel=SEL===id||ACTIVE.has(id), hl=HLBOX.get(id), ga=lk(n,'dim','no')==='yes'?.35:1; ctx.globalAlpha=ga; rr(b.x,b.y,b.w,b.h,pkg?8:6); ctx.fillStyle=shut?K.panel:kol(n,'fill',pkg?K.pkg:K.mod); ctx.fill(); if(shut){ctx.fillStyle=K.fg; ctx.globalAlpha=.035*ga; ctx.fill(); ctx.globalAlpha=ga;} ctx.strokeStyle=sel?K.accent:hl?K.rc[hl]:kol(n,'stroke',K.line); ctx.lineWidth=sel||hl?2.6:pkg?1.4:1.1; ctx.setLineDash(dashOf(n,[])); ctx.stroke(); ctx.setLineDash([]);
+    const pkg=n.kind==='package', sel=SEL===id||ACTIVE.has(id), hl=HLBOX.get(id), ga=lk(n,'dim','no')==='yes'?.35:1; ctx.globalAlpha=ga; rr(b.x,b.y,b.w,b.h,pkg?8:6); ctx.fillStyle=shut?K.panel:kol(n,'fill',pkg?K.pkg:K.mod); ctx.fill(); if(shut){ctx.fillStyle=K.fg; ctx.globalAlpha=.035*ga; ctx.fill(); ctx.globalAlpha=ga;} ctx.strokeStyle=sel?K.accent:hl?lit(hl):kol(n,'stroke',K.line); ctx.lineWidth=sel||hl?2.6:pkg?1.4:1.1; ctx.setLineDash(dashOf(n,[])); ctx.stroke(); ctx.setLineDash([]);
     if(mapMode(n)){ctx.globalAlpha=1; return;} const px=Math.min(HDR[n.kind]*cam.s*.45,fitPx(n.label,'700',b.w-40),40);
     ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
-    const br=px*.42; badge(b.x+10+br,b.y+px*.64+8,br,kol(n,'accent',K.muted),lk(n,'letter',LETTER[n.kind])); text(n.label,b.x+10+2*br+px*.4,b.y+px+8,px,kol(n,'text',K.muted),`${lk(n,'italic','no')==='yes'?'italic ':''}700`); ctx.restore(); ctx.globalAlpha=1;});
+    const br=px*.42; badge(b.x+10+br,b.y+px*.64+8,br,kol(n,'accent',K.muted),lk(n,'letter','')); text(n.label,b.x+10+2*br+px*.4,b.y+px+8,px,kol(n,'text',K.muted),`${lk(n,'italic','no')==='yes'?'italic ':''}700`); ctx.restore(); ctx.globalAlpha=1;});
   // units with their rows
   try{BADS=new Set(RULES.flatMap(r=>(r.breaches||[]).map(x=>N[x.node]?unitOf(x.node):null)).filter(Boolean));}catch(e){}
   UNITS.forEach(id=>{const n=N[id], b=scr(n); if(n.hidden||!onScreen(b)||b.w<3) return; if(INSIDE.has(id)) return; const lab=visible(n); const dim=(SEL||REQSEL)&&SEL!==id&&!(SEL&&anc(id).includes(SEL))&&!RELATED.has(id);
-    const ua=(lab?1:.55)*(dim?.35:1)*(GHOST.has(id)?.38:1)*(lk(n,'dim','no')==='yes'?.35:1), ital=lk(n,'italic',n.st==='abstract'?'yes':'no')==='yes', fg=kol(n,'text',K.fg);
+    const ua=(lab?1:.55)*(dim?.35:1)*(GHOST.has(id)?.38:1)*(lk(n,'dim','no')==='yes'?.35:1), ital=lk(n,'italic','no')==='yes', fg=kol(n,'text',K.fg);
     ctx.globalAlpha=ua; rr(b.x,b.y,b.w,b.h,Math.min(4,b.w/8)); ctx.fillStyle=kol(n,'fill',K.panel); ctx.fill();
-    const hl=HLBOX.get(id); if(hl){ctx.globalAlpha=.13; ctx.fillStyle=K.rc[hl]; ctx.fill(); ctx.globalAlpha=ua;}
-    ctx.setLineDash(GHOST.has(id)?[3,3]:dashOf(n,n.vis==='-'?[5,3]:[])); ctx.strokeStyle=(SEL===id||ACTIVE.has(id))?K.accent:hl?K.rc[hl]:kol(n,'stroke',n.vis==='-'?K.priv:K.rule); ctx.lineWidth=SEL===id?3:ACTIVE.has(id)?2.2:hl?2.6:(lab?1:.6); ctx.stroke(); ctx.setLineDash([]);
-    const kc=kol(n,'accent',K.kc[n.st]||K.muted), sw=Math.max(2.5,Math.min(6,5*cam.s));
+    const hl=HLBOX.get(id); if(hl){ctx.globalAlpha=.13; ctx.fillStyle=lit(hl); ctx.fill(); ctx.globalAlpha=ua;}
+    ctx.setLineDash(GHOST.has(id)?[3,3]:dashOf(n,n.vis==='-'?[5,3]:[])); ctx.strokeStyle=(SEL===id||ACTIVE.has(id))?K.accent:hl?lit(hl):kol(n,'stroke',n.vis==='-'?K.priv:K.rule); ctx.lineWidth=SEL===id?3:ACTIVE.has(id)?2.2:hl?2.6:(lab?1:.6); ctx.stroke(); ctx.setLineDash([]);
+    const kc=kol(n,'accent',K.muted), sw=Math.max(2.5,Math.min(6,5*cam.s));
     const k0=(KIDS[id]||[]).find(r=>!N[r].hidden), rowsOn=!!(lab&&k0&&visible(N[k0]));
     const kid=(KIDS[id]||[]).find(r=>visible(N[r])), hh=Math.max(0,Math.min((kid?scr(N[kid]).y:b.y+b.h)-b.y,b.h));
     if(rowsOn&&hh>1&&hh<b.h){ctx.strokeStyle=kc; ctx.lineWidth=Math.max(1,Math.min(2.5,2*cam.s)); ctx.beginPath(); ctx.moveTo(b.x+.5,b.y+hh); ctx.lineTo(b.x+b.w-.5,b.y+hh); ctx.stroke();}
@@ -841,7 +867,7 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
           ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=map?K.muted:fg; ctx.fillText(t,b.x+b.w/2,b.y+b.h/2+Math.min(sw,b.h/4)/2+1); ctx.restore();}}
       ctx.globalAlpha=1; return;}
     ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
-    const hdr=(N[k0].y-n.y)*cam.s, px=Math.max(8,Math.min(hdr*.5,fitPx(n.label,'700',b.w-hdr*.9-20))), hy=b.y+hdr*.5+px*.36; const br=px*.5; badge(b.x+5+br,hy-px*.34,br,kc,lk(n,'letter',LETTER[n.st]||'C'));
+    const hdr=(N[k0].y-n.y)*cam.s, px=Math.max(8,Math.min(hdr*.5,fitPx(n.label,'700',b.w-hdr*.9-20))), hy=b.y+hdr*.5+px*.36; const br=px*.5; badge(b.x+5+br,hy-px*.34,br,kc,lk(n,'letter',''));
     const st=n.vis==='-'?'− ':''; ctx.font=`${px*.72}px ${K.mono}`; const off=2*br+9+ctx.measureText(st).width; text(st,b.x+2*br+9,hy,px*.72,K.priv);
     ctx.font=`${ital?'italic ':''}700 ${px}px ${K.mono}`; ctx.fillStyle=fg; ctx.fillText(n.label,b.x+off,hy);
     if(BASE_FAR[id]){ctx.font=`700 ${px}px ${K.mono}`; const lw=ctx.measureText(n.label).width; text(' ◁ '+BASE_FAR[id].join(', '),b.x+off+lw,hy,px*.85,K.muted);}
@@ -849,7 +875,7 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
     (KIDS[id]||[]).forEach(rid=>{const r=N[rid]; if(!visible(r)) return; const rb=scr(r); if(rb.y>H||rb.y+rb.h<0) return;
       const f=FORCED.has(rid), rpx=f?Math.max(9.5,r.h*cam.s*.6):r.h*cam.s*.6;
       if(ACTIVE.has(rid)){ctx.fillStyle=K.as; ctx.fillRect(rb.x+1,rb.y,rb.w-2,Math.max(rb.h,rpx+4));}
-      const rh=HLROW.get(rid); if(rh&&!ACTIVE.has(rid)){const hh=Math.max(rb.h,rpx+4); ctx.globalAlpha=.2; ctx.fillStyle=K.rc[rh]; ctx.fillRect(rb.x+1,rb.y,rb.w-2,hh); ctx.globalAlpha=1; ctx.fillStyle=K.rc[rh]; ctx.fillRect(rb.x+rb.w-5,rb.y+1,4,hh-2);}
+      const rh=HLROW.get(rid); if(rh&&!ACTIVE.has(rid)){const hh=Math.max(rb.h,rpx+4); ctx.globalAlpha=.2; ctx.fillStyle=lit(rh); ctx.fillRect(rb.x+1,rb.y,rb.w-2,hh); ctx.globalAlpha=1; ctx.fillStyle=lit(rh); ctx.fillRect(rb.x+rb.w-5,rb.y+1,4,hh-2);}
       const ra=ctx.globalAlpha; if(lk(r,'dim','no')==='yes') ctx.globalAlpha=ra*.35;
       member(r.label,rb.x+6,rb.y+Math.max(rb.h,rpx+4)/2+rpx*.36,rpx,r.vis,`${lk(r,'italic','no')==='yes'?'italic ':''}${(ACTIVE.has(rid)||HLROW.has(rid)||lk(r,'bold','no')==='yes')?'700':''}`,kol(r,'text',null)); ctx.globalAlpha=ra;
       if(r.label.includes('(')&&rpx>=7){const rd=Math.max(2,Math.min(3.6,rpx*.28)); rr(rb.x+rb.w-2*rd-6,rb.y+rb.h/2-rd,2*rd,2*rd,rd*.35);
@@ -859,8 +885,8 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
   // interfaces, on their package's border: a port card — a stripe of its colour, its name, and its operations when
   // they can be read, else how many it has
   ORDER.forEach(id=>{const n=N[id]; if(n.kind!=='iface'||n.hidden||INSIDE.has(id)) return; const b=scr(n); if(!onScreen(b)||b.w<4) return;
-    const ihl=HLBOX.get(id), col=kol(n,'accent',K.kc.interface), sel=SEL===id||ACTIVE.has(id); ctx.save(); if(lk(n,'dim','no')==='yes') ctx.globalAlpha=.35; ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
-    ctx.fillStyle=kol(n,'fill',K.panel); ctx.fillRect(b.x,b.y,b.w,b.h); if(ihl){ctx.globalAlpha=.15; ctx.fillStyle=K.rc[ihl]; ctx.fillRect(b.x,b.y,b.w,b.h); ctx.globalAlpha=1;}
+    const ihl=HLBOX.get(id), col=kol(n,'accent',K.muted), sel=SEL===id||ACTIVE.has(id); ctx.save(); if(lk(n,'dim','no')==='yes') ctx.globalAlpha=.35; ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
+    ctx.fillStyle=kol(n,'fill',K.panel); ctx.fillRect(b.x,b.y,b.w,b.h); if(ihl){ctx.globalAlpha=.15; ctx.fillStyle=lit(ihl); ctx.fillRect(b.x,b.y,b.w,b.h); ctx.globalAlpha=1;}
     const sw=Math.max(2,Math.min(5,b.w*.04)); ctx.fillStyle=col; ctx.fillRect(b.x,b.y,sw,b.h);
     const ops=(KIDS[id]||[]).filter(r=>!N[r].hidden), rh=ops.length?N[ops[0]].h*cam.s:0, rowsOn=rh>=12&&b.w>=60;
     const hh=rowsOn?(scr(N[ops[0]]).y-b.y):Math.min(b.h,Math.max(14,b.h)), px=Math.max(7,Math.min(rowsOn?hh*.5:Math.min(b.h*.38,12),fitPx(n.label,'700',b.w-sw-10)));
@@ -869,9 +895,9 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
       if(!rowsOn&&ops.length&&b.h>=px*2.6+8){ctx.font=`600 ${px*.75}px ${K.mono}`; ctx.fillStyle=K.muted; ctx.fillText(`${ops.length} ${ops.length===1?'op':'ops'}`,b.x+sw+6,ty+px*1.2);} ctx.textBaseline='alphabetic';}
     if(rowsOn){ctx.strokeStyle=col; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(b.x+sw,b.y+hh); ctx.lineTo(b.x+b.w,b.y+hh); ctx.stroke();
       ops.forEach(rid=>{const r=N[rid], rb=scr(r); if(rb.y>H||rb.y+rb.h<0) return; const rpx=Math.max(8,Math.min(r.h*cam.s*.6,14)), orh=HLROW.get(rid);
-        if(orh){ctx.globalAlpha=.2; ctx.fillStyle=K.rc[orh]; ctx.fillRect(b.x+sw,rb.y,b.w-sw,rb.h); ctx.globalAlpha=1;}
+        if(orh){ctx.globalAlpha=.2; ctx.fillStyle=lit(orh); ctx.fillRect(b.x+sw,rb.y,b.w-sw,rb.h); ctx.globalAlpha=1;}
         text(r.label.replace(/^[+\-#~]\s*/,''),b.x+sw+8,rb.y+rb.h/2+rpx*.36,rpx,K.fg,orh?'700':'');});}
-    ctx.restore(); ctx.strokeStyle=ihl?K.rc[ihl]:sel?K.accent:kol(n,'stroke',K.line); ctx.lineWidth=sel||ihl?2.4:1; ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);});
+    ctx.restore(); ctx.strokeStyle=ihl?lit(ihl):sel?K.accent:kol(n,'stroke',K.line); ctx.lineWidth=sel||ihl?2.4:1; ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);});
   ORDER.forEach(id=>{const n=N[id]; if(!mapNamed(id)) return; const b=scr(n); if(onScreen(b)){const card=CLOSED.has(id); if(!card||cardUnit(n)*cam.s<5) mapLabel(n,b); if(card) regionSummary(n,b);}});
   drawLinks();
   drawWires();
@@ -884,14 +910,14 @@ function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
 /* ---------- relations, each in its notation, lifted to what can be seen ---------- */
 const OWNED={owns:1,refs:1,shares:1}, KEEP={calls:1,consumes:1,breaks:1};
 const STATIC={owns:1,refs:1,shares:1,uses:1,consumes:1,inherits:1,realises:1};  // far away, these keep their own notation
-const STYLE={depends:{dash:[],end:'open'},breaks:{dash:[6,4],end:'arrow',bad:true},consumes:{dash:[5,4],end:'open',accent:true},inherits:{dash:[],end:'tri'},realises:{dash:[6,4],end:'tri'},owns:{dash:[],start:'diamond'},shares:{dash:[],start:'hollow'},
-  refs:{dash:[],end:'open'},uses:{dash:[5,4],end:'open',muted:true},calls:{dash:[],end:'arrow',accent:true},'*':{dash:[],end:'arrow',muted:true}};
+// a relation kind's notation, as the looks give it: the core's layer draws every kind the page draws (DS-1337)
+const kindStyle=k=>linkStyle({dash:[]},LOOKS&&LOOKS.sets[LOOKS.kinds[k]],token);
 let drawn=[];
 // ---- relations at rest, decided (tests/integration/viewer runs this part as it is: keep it free of the page) ----
 // the relation kinds a reader can draw at rest, in the order the list shows them; inheritance is on unless turned off,
 // and the choice is the reader's, kept by the viewer as the list of the kinds on (DS-504)
 const REL_KINDS=['inherits','realises','depends','owns','shares','refs','uses','calls','consumes','breaks'];
-function relationsOn(saved){const on={}; REL_KINDS.forEach(k=>{on[k]=k==='inherits'||k==='realises';});
+function relationsOn(saved,atRest){const on={}; REL_KINDS.forEach(k=>{on[k]=atRest(k);});
   let kept=null; try{kept=JSON.parse(saved||'null');}catch(e){} if(Array.isArray(kept)) REL_KINDS.forEach(k=>{on[k]=kept.includes(k);}); return on;}
 // the kind a relation is drawn as at rest: across two boxes in structure, what is not inheritance is the boxes' dependency
 function restKindOf(kind,perspective,inOneBox){return perspective==='structure'&&kind!=='inherits'&&kind!=='realises'&&kind!=='breaks'&&!inOneBox?'depends':kind;}
@@ -899,7 +925,7 @@ function restKindOf(kind,perspective,inOneBox){return perspective==='structure'&
 // does not touch shows when its kind at rest is on (DS-1162)
 function linkWanted(touched,lit,ownOn,restOn){return touched?lit&&ownOn:restOn;}
 // ---- relations at rest, decided: end ----
-const REL_ON=relationsOn((()=>{try{return localStorage.getItem('ds-viewer-relations');}catch(e){return null;}})());
+const REL_ON=relationsOn((()=>{try{return localStorage.getItem('ds-viewer-relations');}catch(e){return null;}})(),atRest);
 REL_ON.ports=(()=>{try{return localStorage.getItem('ds-viewer-ports')!=='0';}catch(e){return true;}})();
 const restKind=(l,inBox)=>restKindOf(l.kind,PERSP,inBox(l));
 function repOf(id){let n=N[id]; while(n&&(n.hidden||!visible(n)||(n.kind==='row'&&!visible(N[n.parent])))) n=N[n.parent]; return n;}
@@ -907,25 +933,25 @@ function drawLinks(){drawn=[]; WANTED=new Set(); if(T.idx>=0&&!SEL) return;  // 
   const mine=selLinks(), touched=l=>SEL&&(unitOf(l.from)===SEL||unitOf(l.to)===SEL||mine.has(l));
   // each perspective draws its own relations; a touched box still shows its inheritance
   const inBox=l=>boxOf(l.from)===boxOf(l.to);
-  const shown=l=>PERSP==='structure'?((FAMILY[l.kind]&&FAM.inheritance&&inBox(l))||(OWNED[l.kind]&&inBox(l))||(STATIC[l.kind]&&!inBox(l)))
+  const shown=l=>PERSP==='structure'?((atRest(l.kind)&&FAM.inheritance&&inBox(l))||(OWNED[l.kind]&&inBox(l))||(STATIC[l.kind]&&!inBox(l)))
     :PERSP==='behaviour'?(l.kind==='calls'||l.kind==='consumes'):false;
   // at rest only the kinds the reader turned on, inheritance by default, in every perspective; what the selection
   // touches lights as it always did (DS-504)
-  const before=l=>PERSP!=='logic'&&((FAMILY[l.kind]&&touched(l))||shown(l));
-  const on=l=>drawAtRest(l.look,REL_ON[restKind(l,inBox)]);  // a rule's draw first (DS-1336)
+  const before=l=>PERSP!=='logic'&&((atRest(l.kind)&&touched(l))||shown(l));
+  const on=l=>drawAtRest(l.look,REL_ON[restKind(l,inBox)],LOOKS?LOOKS.rules:[]);  // a design's, the agent's or the reader's draw first (DS-1336, DS-1337)
   const list=LINKS.filter(l=>lk(l,'draw','')!=='hidden'&&linkWanted(!!touched(l),before(l),!!REL_ON[l.kind],on(l))&&isoBoth(l)).concat(RLINKS.filter(l=>(PERSP==='logic'||REL_ON.breaks)&&on(l)&&isoBoth(l)));
   const agg=new Map();
   const keepRows=SEL&&N[SEL].kind==='unit';  // a class selected keeps its own members; everything else is lifted to its class
   list.forEach(l=>{const inSel=x=>SEL&&unitOf(x)===SEL;
     let A=repOf(keepRows&&inSel(l.from)?l.from:unitOf(l.from)), B=repOf(keepRows&&inSel(l.to)?l.to:unitOf(l.to)); if(!A||!B) return;
     // structure: what crosses two boxes is one dependency between the boxes, as a component diagram draws it
-    const cross=PERSP==='structure'&&!inBox(l)&&!(SEL&&touched(l))&&!FAMILY[l.kind];  // inheritance stays inheritance (DS-504)
+    const cross=PERSP==='structure'&&!inBox(l)&&!(SEL&&touched(l))&&!atRest(l.kind);  // inheritance stays inheritance (DS-504)
     const coarse=cross||(!SEL&&(['module','package','iface'].includes(A.kind)||['module','package','iface'].includes(B.kind)));
     if(coarse){const a=closedOf(l.from)||boxOf(l.from), b=closedOf(l.to)||boxOf(l.to); if(!a||!b||a===b) return; A=N[a]; B=N[b];}  // far away: one arrow per pair of boxes
     if(A===B||anc(A.id).includes(B.id)||anc(B.id).includes(A.id)) return;
     // between closed blocks there is one relation, the dependency, and the menu's depends governs it, selected or not
     const blocks=CLOSED.has(A.id)||CLOSED.has(B.id); if(blocks&&!REL_ON.depends) return;
-    const kind=blocks?'depends':cross?'depends':coarse&&!KEEP[l.kind]&&!FAMILY[l.kind]?'*':l.kind, k=A.id+'>'+B.id+'>'+kind;
+    const kind=blocks?'depends':cross?'depends':coarse&&!KEEP[l.kind]&&!atRest(l.kind)?'*':l.kind, k=A.id+'>'+B.id+'>'+kind;
     if(!agg.has(k)) agg.set(k,{A,B,kind,n:0,links:[]}); const g=agg.get(k); g.n+=l.count; g.links.push(l);});
   // each perspective has its stroke: structure is built at right angles, behaviour flows in curves
   const flow=PERSP==='behaviour';
@@ -941,12 +967,12 @@ function drawLinks(){drawn=[]; WANTED=new Set(); if(T.idx>=0&&!SEL) return;  // 
 function drawPills(){pills=[]; if(!SEL&&!REQSEL) return; const cx=W/2, cy=H/2, m=14;
   HLBOX.forEach((g,id)=>{const n=N[id]; if(!n||n.hidden) return; const b=scr(n); if(b.x<W-40&&b.y<H-40&&b.x+b.w>40&&b.y+b.h>40) return;
     const tx=b.x+b.w/2-cx, ty=b.y+b.h/2-cy, k=Math.min((W/2-m-60)/Math.abs(tx||1e-9),(H/2-m-14)/Math.abs(ty||1e-9));
-    const px=cx+tx*k, py=cy+ty*k, t=GROUP_EN[g]+' '+n.label; ctx.font=`600 11.5px ${K.mono}`; const w=ctx.measureText(t).width+26;
+    const px=cx+tx*k, py=cy+ty*k, t=LIGHT_EN[g]+' '+n.label; ctx.font=`600 11.5px ${K.mono}`; const w=ctx.measureText(t).width+26;
     let x=Math.max(m,Math.min(W-m-w,px-w/2)), y=Math.max(m,Math.min(H-m-22,py-11));
     const side=x<=m+1||x>=W-m-w-1, hits=()=>pills.some(q=>x<q.x+q.w+6&&q.x<x+w+6&&y<q.y+q.h+6&&q.y<y+22+6);  // never on top of another: slide along the edge
     for(let i=0;i<40&&hits();i++){if(side) y=y+28>H-m-22?m+((y+28)%(H-2*m)):y+28; else x=x+w/3>W-m-w?m:x+w/3;}
-    rr(x,y,w,22,11); ctx.fillStyle=K.panel; ctx.fill(); ctx.strokeStyle=K.rc[g]; ctx.lineWidth=2; ctx.stroke();
-    const a=Math.atan2(ty,tx); ctx.fillStyle=K.rc[g]; ctx.beginPath(); ctx.moveTo(x+12+5*Math.cos(a),y+11+5*Math.sin(a)); ctx.lineTo(x+12+5*Math.cos(a+2.4),y+11+5*Math.sin(a+2.4)); ctx.lineTo(x+12+5*Math.cos(a-2.4),y+11+5*Math.sin(a-2.4)); ctx.fill();
+    rr(x,y,w,22,11); ctx.fillStyle=K.panel; ctx.fill(); ctx.strokeStyle=lit(g); ctx.lineWidth=2; ctx.stroke();
+    const a=Math.atan2(ty,tx); ctx.fillStyle=lit(g); ctx.beginPath(); ctx.moveTo(x+12+5*Math.cos(a),y+11+5*Math.sin(a)); ctx.lineTo(x+12+5*Math.cos(a+2.4),y+11+5*Math.sin(a+2.4)); ctx.lineTo(x+12+5*Math.cos(a-2.4),y+11+5*Math.sin(a-2.4)); ctx.fill();
     text(t,x+20,y+15,11.5,K.fg,'600'); pills.push({x,y,w,h:22,id});});}
 function span(n){const p=n.kind==='row'?N[n.parent]:n; return [p.x,p.x+p.w];}
 function anchorY(n){const b=scr(n); return n.kind==='row'?b.y+b.h/2:b.y+Math.min(b.h/2,16);}
@@ -971,7 +997,7 @@ function trunk(g,emph,st){const a=scr(g.A), b=scr(g.B); if(b.y+b.h>a.y-4) return
   const P=ROUTES.get(key); if(!P) return null;
   const x1=sx(P[0][0]), y1=sy(P[0][1]), x2=sx(P[3][0]), y2=sy(P[3][1]), ym=sy(P[1][1]);
   if(Math.max(x1,x2)<-300||Math.min(x1,x2)>W+300||y1<-300||y2>H+300) return {pts:[]};
-  const col=st.color||(st.muted?K.muted:K.rule); ctx.globalAlpha=emph?1:.75; ctx.strokeStyle=col; ctx.lineWidth=(st.width||1)*(emph?1.5:1); ctx.setLineDash(st.dash);
+  const col=st.color||K.muted; ctx.globalAlpha=emph?1:.75; ctx.strokeStyle=col; ctx.lineWidth=(st.width||1)*(emph?1.5:1); ctx.setLineDash(st.dash);
   const tri=12; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1,ym); ctx.lineTo(x2,ym); ctx.lineTo(x2,y2+tri); ctx.stroke(); ctx.setLineDash([]);
   triangle(x2,y2,-Math.PI/2,col); ctx.globalAlpha=1; return {pts:[[x1,y1],[x1,ym],[x2,ym],[x2,y2]]};}
 /* ---------- orthogonal routes: straight segments at right angles, around the boxes in the way ---------- */
@@ -1129,7 +1155,7 @@ function poly(g,pts,emph,st){const P=pts.map(p=>[sx(p[0]),sy(p[1])]);
   if(g.lane){const gap=k=>laneGap(g.lane[k],cam.s);
     const dx=new Array(P.length).fill(0), dy=new Array(P.length).fill(0);
     g.lane.forEach((l,k)=>{if(!l) return; const o=gap(k); if(l.v){dx[k]=o; dx[k+1]=o;} else {dy[k]=o; dy[k+1]=o;}});
-    P.forEach((p,k)=>{p[0]+=dx[k]; p[1]+=dy[k];});} const col=g.dir==='out'?K.accent:g.dir==='in'?css('--r-uses'):st.color||(st.bad?K.bad:st.accent?K.accent:st.muted?K.muted:K.rule);
+    P.forEach((p,k)=>{p[0]+=dx[k]; p[1]+=dy[k];});} const col=g.dir==='out'?K.accent:g.dir==='in'?css('--r-uses'):st.color||K.muted;
   ctx.globalAlpha=g.dir?1:emph?1:(g.kind==='*'?(cam.s<.6?.4:.3):.65); ctx.strokeStyle=col; ctx.lineWidth=g.dir?Math.min(7,1.5+Math.log2(g.n)):(st.width||1)*(emph?1.5:1); ctx.setLineDash(st.dash);
   ctx.lineJoin='miter'; ctx.beginPath(); ctx.moveTo(P[0][0],P[0][1]);
   for(let k=1;k<P.length;k++) ctx.lineTo(P[k][0],P[k][1]); ctx.stroke(); ctx.setLineDash([]);
@@ -1142,7 +1168,7 @@ function poly(g,pts,emph,st){const P=pts.map(p=>[sx(p[0]),sy(p[1])]);
   if(g.n>1&&(emph||cam.s>=.45)){const tg='×'+g.n; ctx.font=`10.5px ${K.mono}`; const w=ctx.measureText(tg).width+10; ctx.globalAlpha=Math.max(ctx.globalAlpha,.8);
     rr(mx-w/2,my-8,w,16,8); ctx.fillStyle=K.panel; ctx.fill(); ctx.strokeStyle=col; ctx.lineWidth=1; ctx.stroke(); text(tg,mx-w/2+5,my+4,10.5,col);}
   ctx.globalAlpha=1; return {pts:P};}
-function edge(g,emph){const A=g.A,B=g.B,st=linkStyle(STYLE[g.kind]||STYLE['*'],(g.links.find(l=>l.look)||{}).look,token);
+function edge(g,emph){const A=g.A,B=g.B,st=linkStyle({dash:[]},drawnLook(g.kind,g.links,LOOKS),token);
   if((g.kind==='inherits'||g.kind==='realises')&&A.kind==='unit'&&B.kind==='unit'){const t=trunk(g,emph,st); if(t) return t;
     if(!g.curve){g.route=routed(A,B)||elbow(A,B); spreadLanes([g]);}}
   if(!g.curve){const pts=g.route!==undefined?g.route:routed(A.kind==='row'?N[A.parent]:A,B.kind==='row'?N[B.parent]:B); if(pts&&pts.length>=2) return poly(g,pts,emph,st);}
@@ -1151,7 +1177,7 @@ function edge(g,emph){const A=g.A,B=g.B,st=linkStyle(STYLE[g.kind]||STYLE['*'],(
   if(b1<a2-4&&b2>a1+4){const o=Math.max(24,30*cam.s); x1=a2; x2=b2; c1=[x1+o,y1]; c2=[x2+o,y2];}
   else if(b1>=a2){x1=a2; x2=b1; const d=Math.max(30,(x2-x1)/2); c1=[x1+d,y1]; c2=[x2-d,y2];}
   else {x1=a1; x2=b2; const d=Math.max(30,(x1-x2)/2); c1=[x1-d,y1]; c2=[x2+d,y2];}
-  const col=st.color||(st.bad?K.bad:st.accent?K.accent:st.muted?K.muted:K.rule);
+  const col=st.color||K.muted;
   ctx.globalAlpha=emph?1:(g.kind==='*'?(cam.s<.6?.4:.25):.6); ctx.strokeStyle=col; ctx.lineWidth=(st.width||1)*(emph?1.5:1); ctx.setLineDash(st.dash);
   ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(c1[0],y1); ctx.lineTo(c1[0],y2); ctx.lineTo(x2,y2); ctx.stroke(); ctx.setLineDash([]);
   const endA=Math.atan2(y2-c2[1],x2-c2[0]), startA=Math.atan2(c1[1]-y1,c1[0]-x1);
@@ -1196,7 +1222,7 @@ function drawMini(){const mw=mini.width/DPR, mh=mini.height/DPR; if(mw<5) return
   ORDER.forEach(id=>{const n=N[id]; if(!['package','module','iface'].includes(n.kind)||n.hidden||INSIDE.has(id)) return; const [x,y]=m(n.x,n.y);
     const d=DOF.has(id)?DOF.get(id):3; if(CLOSED.has(id)){mctx.fillStyle=SHUT.has(id)?K.warn:K.fg; mctx.globalAlpha=.2; mctx.fillRect(x,y,n.w*k,n.h*k); mctx.globalAlpha=1;}
     else {mctx.fillStyle=K.fg; mctx.globalAlpha=.035; mctx.fillRect(x,y,n.w*k,n.h*k); mctx.globalAlpha=1;}
-    mctx.strokeStyle=n.kind==='iface'?K.kc.interface:K.fg; mctx.globalAlpha=n.kind==='iface'?.6:Math.max(.18,.55-d*.1); mctx.lineWidth=d<2?1:.7; mctx.strokeRect(x+.5,y+.5,n.w*k-1,n.h*k-1); mctx.globalAlpha=1;});
+    mctx.strokeStyle=n.kind==='iface'?kol(n,'accent',K.muted):K.fg; mctx.globalAlpha=n.kind==='iface'?.6:Math.max(.18,.55-d*.1); mctx.lineWidth=d<2?1:.7; mctx.strokeRect(x+.5,y+.5,n.w*k-1,n.h*k-1); mctx.globalAlpha=1;});
   const [vx,vy]=m(wx(0),wy(0)); mctx.fillStyle=K.accent; mctx.globalAlpha=.1; mctx.fillRect(vx,vy,W/cam.s*k,H/cam.s*k); mctx.globalAlpha=1; mctx.strokeStyle=K.accent; mctx.lineWidth=1.5; mctx.strokeRect(vx,vy,W/cam.s*k,H/cam.s*k);
   HOVERED.forEach(id=>{let n=N[id]; while(n&&n.hidden&&n.parent) n=N[n.parent]; if(!n) return; const [x,y]=m(n.x,n.y), w=Math.max(4,n.w*k), h=Math.max(4,n.h*k);
     mctx.fillStyle=K.accent; mctx.globalAlpha=.55; mctx.fillRect(x,y,w,h); mctx.globalAlpha=1; mctx.strokeStyle=K.fg; mctx.lineWidth=1; mctx.strokeRect(x-1,y-1,w+2,h+2);});
@@ -1207,7 +1233,7 @@ function drawMini(){const mw=mini.width/DPR, mh=mini.height/DPR; if(mw<5) return
 const hov=document.getElementById('hov'); let hovT=0, hovId=null;
 function showHov(id,X,Y,port){const n=N[id]; if(!n) return;
   if(n.kind==='iface'){const f=ifaceFacts(id), nm=x=>esc(N[x]?N[x].label:x), list=(xs,k)=>xs.slice(0,k).map(nm).join(', ')+(xs.length>k?` +${xs.length-k}`:'');
-    hov.innerHTML=`<div class="t" style="--k:var(--k-interface)">${kchip(n)}<b>${esc(n.label)}</b><span class="st">${port?(port.kind==='prov'?'offered by ':'used by ')+esc(chainName(port.block)):esc((N[n.parent]||{}).label||'')}</span></div>`+
+    hov.innerHTML=`<div class="t" style="--k:${accentOf(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="st">${port?(port.kind==='prov'?'offered by ':'used by ')+esc(chainName(port.block)):esc((N[n.parent]||{}).label||'')}</span></div>`+
       (f.ops.length?`<div class="c" style="flex-direction:column;align-items:flex-start;gap:2px">${f.ops.slice(0,8).map(o=>`<span style="font-family:var(--mono)">${esc(o)}</span>`).join('')}${f.ops.length>8?`<span>+${f.ops.length-8}</span>`:''}</div>`:'')+
       `<div class="c">${f.by.length?`<span>realised by ${list(f.by,3)}</span>`:''}${f.users.length?`<span>used by ${f.users.length}</span>`:''}</div>`;
     hov.hidden=false; const CW=W*U, CH=H*U, hw=hov.offsetWidth, hh=hov.offsetHeight; let x=X*U+14, y=Y*U-hh-14; if(x+hw>CW-8) x=X*U-hw-14; if(y<40) y=Y*U+18;
@@ -1216,8 +1242,8 @@ function showHov(id,X,Y,port){const n=N[id]; if(!n) return;
   const c=[]; if(boxes.length) c.push(`${boxes.length} boxes`); if(fields) c.push(`${fields} fields`); if(ops) c.push(`${ops} ops`);
   reqs.slice(0,3).forEach(r=>c.push(`<span class="r">${esc(r)}</span>`)); if(reqs.length>3) c.push(`+${reqs.length-3}`);
   const up=(n.parent&&N[n.parent])?N[n.parent].label:'';
-  hov.innerHTML=`<div class="t" style="--k:${kcol(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="st">${esc(up)}</span></div>`+(n.doc?`<div class="d">${esc(n.doc)}</div>`:'')+(c.length?`<div class="c">${c.join('')}</div>`:'')+
-    // each property of its look, with the layer and the rule that set it (REQ-01745-1)
+  hov.innerHTML=`<div class="t" style="--k:${accentOf(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="st">${esc(up)}</span></div>`+(n.doc?`<div class="d">${esc(n.doc)}</div>`:'')+(c.length?`<div class="c">${c.join('')}</div>`:'')+
+    // each property of its look, with the layer and the rule that set it (REQ-01745-2)
     (LOOKS&&n.look?`<div class="lk">${traceOf(n.look,LOOKS.rules,i=>N[ORDER[i]]?N[ORDER[i]].label:'').map(t=>`<div><b>${esc(t.property)}</b> ${esc(t.value)} ← ${esc(t.from)}</div>`).join('')}</div>`:'');
   hov.hidden=false; const CW=W*U, CH=H*U, hw=hov.offsetWidth, hh=hov.offsetHeight; let x=X*U+14, y=Y*U-hh-14; if(x+hw>CW-8) x=X*U-hw-14; if(y<40) y=Y*U+18;
   hov.style.left=Math.max(8,x)+'px'; hov.style.top=Math.max(8,Math.min(CH-hh-8,y))+'px';}
@@ -1291,9 +1317,9 @@ const qual=x=>{const n=N[x]; if(!n) return x; if(n.kind!=='row') return n.label;
 const memberOf=x=>N[x]&&N[x].kind==='row'?short(x)+(N[x].label.includes('(')?'()':''):'';
 function dock(on){if(document.body.classList.contains('carded')===on) return; document.body.classList.toggle('carded',on); setTimeout(()=>{resize(); if(on&&SEL){const b=scr(N[SEL]); if(!onScreen(b)) fly(fit(N[SEL],.6));}},30);}
 
-const KCODE={class:'CLS',interface:'INT',dataclass:'DAT',enum:'ENM',function:'FN',abstract:'ABS',package:'PKG',module:'MOD'};
-const kcol=n=>({class:'var(--k-class)',interface:'var(--k-interface)',dataclass:'var(--k-dataclass)',enum:'var(--k-enum)',function:'var(--k-function)',abstract:'var(--k-abstract)'}[n.st]||'var(--fg)');
-const kchip=n=>`<span class="kchip" style="--k:${kcol(n)}">${KCODE[n.st]||(n.kind==='iface'?'INT':(n.st||n.kind||'').slice(0,3).toUpperCase())}</span>`;
+// a node's colour and chip in the page's HTML, from its look (DS-1337): a token as the theme's variable, so it follows it
+const accentOf=n=>{const v=lk(n,'accent',null); return v?(v[0]==='#'?v:`var(--${v})`):'var(--fg)';};
+const kchip=n=>`<span class="kchip" style="--k:${accentOf(n)}">${esc(lk(n,'chip',(n.st||n.kind||'').slice(0,3).toUpperCase()))}</span>`;
 let CARDTAB=null, CARDKEY=null;
 // the panel form: narrower than this, the card opens where the box is and its details as a sheet
 const NARROW=900;
@@ -1323,11 +1349,11 @@ function dbl(id){const n=N[id]; if(!n) return false; const u=n.kind==='row'?n.pa
 function openTo(id){if(!DM()||!N[id]) return; for(let i=0;i<40;i++){const c=closedOf(id); if(!c||c===id) break; OPENED.add(c); SHUT.delete(c); computeClosed();}}
 function select(id){if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&&closedOf(id)) openTo(id); SEL=id; if(PFILTER==='selection'){setTimeout(()=>{buildTsel(); if(!tourEl.hidden&&tourEl.classList.contains('listing')) listReqs();},0);} REQSEL=null; markRow(); RELATED=new Set(); HLBOX=new Map(); HLROW=new Map(); if(!id){card.hidden=true; document.body.classList.remove('sheet'); dock(false); loop(); return;} const n=N[id];
   const isUnit=n.kind==='unit'||n.kind==='iface', inside=x=>isUnit?unitOf(x)===id:anc(x).includes(id);
-  const mark=(m,k,g)=>{if(!m.has(k)||GROUP_RANK[g]<GROUP_RANK[m.get(k)]) m.set(k,g);};
+  const mark=(m,k,g)=>{if(!m.has(k)||lightRank(g)<lightRank(m.get(k))) m.set(k,g);};
   const entries=[];
   linksOf(id).forEach(l=>{if(unitOf(l.from)===unitOf(l.to)) return; const out=inside(l.from), mine=out?l.from:l.to, far=out?l.to:l.from, other=unitOf(far);
     RELATED.add(other); anc(other).forEach(a=>RELATED.add(a));
-    const g=GROUP[l.kind]; if(g&&REL_ON[l.kind]){mark(HLBOX,other,g);  // lit, and its pill off screen, only when its kind is on (DS-1162)
+    const g=l.kind; if(lightsOn(l)){mark(HLBOX,other,g);  // lit, and its pill off screen, only when its kind is on (DS-1162)
       [l.from,l.to].forEach(x=>{if(N[x]&&N[x].kind==='row') mark(HLROW,x,g);});}
     entries.push({l,out,mine,far,other});});
   const rows=(KIDS[id]||[]).map(k=>N[k]).filter(k=>k.kind==='row'), boxes=(KIDS[id]||[]).map(k=>N[k]).filter(k=>k.kind!=='row');
@@ -1340,15 +1366,15 @@ function select(id){if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&
   const kids=[...boxes.filter(k=>!k.hidden),...rows];
   const rulesIn=(SCENE.rules||[]).filter(r=>r.scope===id||anc(r.scope).includes(id));
   const PT=isRegion(n)?portsOf(id):{prov:[],req:[]};
-  const tabs=[['ports',PT.prov.length+PT.req.length,'var(--k-interface)'],['contents',kids.length,'var(--k-class)'],['relations',sev,'var(--r-agg)'],['reqs',reqs.length,'var(--req)'],['rules',rulesIn.length,'var(--k-abstract)'],['tours',inTours.length,'var(--r-calls)'],['diagrams',dg.length,'var(--r-uses)']];
+  const tabs=[['ports',PT.prov.length+PT.req.length,'var(--hue-2)'],['contents',kids.length,'var(--hue-1)'],['relations',sev,'var(--r-agg)'],['reqs',reqs.length,'var(--req)'],['rules',rulesIn.length,'var(--hue-6)'],['tours',inTours.length,'var(--r-calls)'],['diagrams',dg.length,'var(--r-uses)']];
   if(!CARDTAB||!tabs.some(t=>t[0]===CARDTAB&&t[1])) CARDTAB=(tabs.find(t=>t[1])||tabs[0])[0];
   const go=x=>`<button class="go" data-node="${esc(x)}" aria-label="Go to it">→</button>`;
   const body={
     contents:()=>kids.map(k=>k.kind==='row'
       ?`<div class="kr" data-light="${esc(k.id)}"><span class="vis" style="background:${k.vis==='-'?'var(--v-priv)':k.vis==='#'?'var(--v-prot)':'var(--v-pub)'}"></span><span class="tx" style="font-family:var(--mono);color:${k.vis==='-'?'var(--priv)':'var(--fg)'}">${esc(k.label.replace(/^[+\-#~]\s*/,''))}</span></div>`
-      :`<div class="kr" data-light="${esc(k.id)}" style="--k:${kcol(k)}">${kchip(k)}<span class="nm">${esc(isRegion(k)?chainName(lastOf(k.id)):k.label)}</span><span class="tx">${isRegion(k)?`<span>${regStat(lastOf(k.id)).us.length}</span>`:(k.reqs||[]).length?`<span style="color:var(--req)">${k.reqs.length} req</span>`:''}</span>${go(isRegion(k)?lastOf(k.id):k.id)}</div>`).join(''),
-    ports:()=>{const row=(i,k)=>{const f=ifaceFacts(i); return `<div class="kr" data-sel="${esc(i)}" style="--k:var(--k-interface)"><span class="kchip" style="${k==='req'?'background:transparent':''}">${k==='prov'?'OFFERS':'USES'}</span><span class="nm">${esc(N[i].label)}</span><span class="tx">${f.ops.length} ${f.ops.length===1?"op":"ops"}${k==='prov'&&f.users.length?' · '+f.users.length+' users':''}</span></div>`;};
-      return (PT.prov.length?`<div class="grp" style="--c:var(--k-interface)">offers<span>${PT.prov.length}</span></div>`+PT.prov.map(i=>row(i,'prov')).join(''):'')+(PT.req.length?`<div class="grp" style="--c:var(--k-interface)">uses<span>${PT.req.length}</span></div>`+PT.req.map(i=>row(i,'req')).join(''):'');},
+      :`<div class="kr" data-light="${esc(k.id)}" style="--k:${accentOf(k)}">${kchip(k)}<span class="nm">${esc(isRegion(k)?chainName(lastOf(k.id)):k.label)}</span><span class="tx">${isRegion(k)?`<span>${regStat(lastOf(k.id)).us.length}</span>`:(k.reqs||[]).length?`<span style="color:var(--req)">${k.reqs.length} req</span>`:''}</span>${go(isRegion(k)?lastOf(k.id):k.id)}</div>`).join(''),
+    ports:()=>{const row=(i,k)=>{const f=ifaceFacts(i); return `<div class="kr" data-sel="${esc(i)}" style="--k:var(--hue-2)"><span class="kchip" style="${k==='req'?'background:transparent':''}">${k==='prov'?'OFFERS':'USES'}</span><span class="nm">${esc(N[i].label)}</span><span class="tx">${f.ops.length} ${f.ops.length===1?"op":"ops"}${k==='prov'&&f.users.length?' · '+f.users.length+' users':''}</span></div>`;};
+      return (PT.prov.length?`<div class="grp" style="--c:var(--hue-2)">offers<span>${PT.prov.length}</span></div>`+PT.prov.map(i=>row(i,'prov')).join(''):'')+(PT.req.length?`<div class="grp" style="--c:var(--hue-2)">uses<span>${PT.req.length}</span></div>`+PT.req.map(i=>row(i,'req')).join(''):'');},
     relations:()=>SECTIONS.map(sec=>{const es=entries.filter(e=>sec.kinds.includes(e.l.kind)); if(!es.length) return '';
       const col=sec.key==='tax'?'var(--r-inherits)':`var(--r-${sec.key})`;
       const half=dir=>{const xs=es.filter(e=>e.out===dir); if(!xs.length) return '';
@@ -1362,10 +1388,10 @@ function select(id){if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&
           return `<div class="kr rel" style="--c:${col}" data-sel="${esc(e.other)}" data-rows="${esc([e.mine,e.far].join('|'))}">${mine?`<span class="me">${esc(mine)}</span>`:''}<span class="nm">${esc(far)}</span><span class="tx">${esc(cnt)}</span><span class="tx" style="flex:none">${esc((N[boxOf(e.other)]||{}).label||'')}</span></div>`;}).join('')+(list.length>10?`<div class="more">+${list.length-10}</div>`:'');}).join('');};
       return half(true)+half(false);}).join(''),
     reqs:()=>reqs.map(r=>`<div class="kr" data-req="${esc(r)}" style="--k:var(--req)"><span class="kchip">REQ</span><span class="nm">${esc(r)}</span><span class="tx">${esc(TITLES[r]||'')}</span></div>`).join(''),
-    rules:()=>rulesIn.map(r=>{const bad=(r.breaches||[]).length; return `<div class="kr" style="--k:var(--k-abstract)"><span class="kchip">RULE</span><span class="nm">${esc(r.name||r.id)}</span><span class="tx"></span><span class="tx" style="flex:none;color:${bad?'var(--bad)':'var(--ok)'}">${bad?bad+' broken':'holds'}</span></div>`;}).join(''),
+    rules:()=>rulesIn.map(r=>{const bad=(r.breaches||[]).length; return `<div class="kr" style="--k:var(--hue-6)"><span class="kchip">RULE</span><span class="nm">${esc(r.name||r.id)}</span><span class="tx"></span><span class="tx" style="flex:none;color:${bad?'var(--bad)':'var(--ok)'}">${bad?bad+' broken':'holds'}</span></div>`;}).join(''),
     tours:()=>inTours.map(([t,i])=>`<div class="kr" data-tour="${esc(t.id)}" data-i="${i}" style="--k:var(--r-calls)"><span class="kchip">▶</span><span class="tx" style="color:var(--fg)">${esc(tourName(t))}</span><span class="tx" style="flex:none">${i+1}</span></div>`).join(''),
     diagrams:()=>dg.map(d=>`<div class="kr" data-dia="${esc(d)}" style="--k:var(--r-uses);cursor:pointer"><span class="kchip">DIA</span><span class="nm">${esc(d)}</span></div>`).join('')};
-  const head=`<span class="nub"></span><div class="h2" style="--k:${kcol(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="acts"><button data-zoom="1" aria-label="Go to it">→</button>${isRegion(n)||n.kind==='unit'?'<button data-fold="1" aria-label="Collapse">⊟</button><button data-unfold="1" aria-label="Expand everything inside">⊞</button>':''}${placerOn()&&(isRegion(n)||n.kind==='unit')?`<button data-lay="1" aria-label="Layout" title="layout: ${esc(LAYOUT.get(n.id)||(isRegion(n)?'grid':'rows'))} (the next on a click)">▤</button>`:''}<button data-iso="1" aria-label="Isolate">◎</button><button data-src="1" aria-label="Where it is written">✎</button><button data-sheet="1" class="nw" aria-label="Details">⇲</button><button data-close="1" aria-label="Close">✕</button></span></div><div class="path">${esc(where)}</div>`;
+  const head=`<span class="nub"></span><div class="h2" style="--k:${accentOf(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="acts"><button data-zoom="1" aria-label="Go to it">→</button>${isRegion(n)||n.kind==='unit'?'<button data-fold="1" aria-label="Collapse">⊟</button><button data-unfold="1" aria-label="Expand everything inside">⊞</button>':''}${placerOn()&&(isRegion(n)||n.kind==='unit')?`<button data-lay="1" aria-label="Layout" title="layout: ${esc(LAYOUT.get(n.id)||(isRegion(n)?'grid':'rows'))} (the next on a click)">▤</button>`:''}<button data-iso="1" aria-label="Isolate">◎</button><button data-src="1" aria-label="Where it is written">✎</button><button data-sheet="1" class="nw" aria-label="Details">⇲</button><button data-close="1" aria-label="Close">✕</button></span></div><div class="path">${esc(where)}</div>`;
   const tabBar=`<div class="ktabs" role="tablist">`+tabs.map(([k,c,col])=>`<button role="tab" data-ktab="${k}" aria-selected="${k===CARDTAB}" class="${c?'':'none'}" style="--c:${col}"><i></i>${k}<em>${c}</em></button>`).join('')+`</div>`;
   const summary=`<div class="counts">`+tabs.map(([k,c,col])=>`<button data-ktab="${k}" data-open="1" style="--c:${c?col:'var(--muted)'}"><i></i>${k}<em>${c}</em></button>`).join('')+`</div>`+
     (reqs.length?`<div class="kbody">${body.reqs()}</div>`:'');
@@ -1459,7 +1485,7 @@ function selectVer(id){const v=VBY[id]; if(!v) return; SEL=null; const ids=[...n
   card.classList.remove('box'); card.innerHTML=h; card.hidden=false; dock(true); frameReq(); loop();}
 
 // the list: a tree of requirements by what they refine, then the constraints
-const R={filter:'all',q:'',kind:'req'}; const RKINDS=[['uc','use cases','--k-interface'],['req','requirements','--req'],['ver','verifications','--r-uses'],['cst','constraints','--warn'],['dia','diagrams','--r-agg']]; const rbody=document.getElementById('rbody');
+const R={filter:'all',q:'',kind:'req'}; const RKINDS=[['uc','use cases','--hue-2'],['req','requirements','--req'],['ver','verifications','--r-uses'],['cst','constraints','--warn'],['dia','diagrams','--r-agg']]; const rbody=document.getElementById('rbody');
 function reqRows(){const out=[], seen=new Set();
   const walk=(q,depth)=>{if(seen.has(q.id)) return; seen.add(q.id); out.push([q,depth]); q.kids.slice().sort().forEach(k=>walk(RBY[k],depth+1));};
   REQS.filter(q=>q.kind==='requirement'&&!RBY[q.parent]).sort((a,b)=>a.id.localeCompare(b.id)).forEach(q=>walk(q,0));
@@ -1731,7 +1757,7 @@ async function placeAgain(after){if(!placerOn()) return false; let at;
   // a scene with rules asks with the reader's layer, the same language as the design's (REQ-01744-1); one without, by size rules
   const ask=LOOKS?{layers:{reader:readerLayer(showPriv,LAYOUT)},isolated:[...ISO],follow:true}:{rules:sizeRules(showPriv,LAYOUT),isolated:[...ISO],follow:true};
   try{at=(await placer()).place(ask);}catch(e){console.warn(e); return false;} PLACED_ASK=JSON.stringify(ask);
-  if(LOOKS&&at.looks){const L=looksOf(at.looks); LOOKS.rules=L.rules; LOOKS.sets=L.sets;  // painted with what it resolved
+  if(LOOKS&&at.looks){const L=looksOf(at.looks); LOOKS.rules=L.rules; LOOKS.sets=L.sets; LOOKS.kinds=L.kinds;  // painted with what it resolved
     ORDER.forEach((id,i)=>{if(N[id]) N[id].look=L.sets[at.looks.nodes[i]]||null;}); LINKS.forEach((l,i)=>{l.look=L.sets[at.looks.links[i]]||null;});}
   const moves=[]; ORDER.forEach((id,i)=>{const n=N[id], b=at.boxes[i]; if(!n) return; n.hidden=!b; if(b) moves.push([n,[n.x,n.y,n.w,n.h],b]);});
   Object.assign(WORLD,box(at.world));
@@ -1757,12 +1783,11 @@ document.getElementById('priv').onclick=e=>{showPriv=!showPriv; e.target.setAttr
     if(k>=1){if(showPriv) ORDER.forEach(id=>{N[id].hidden=false;}); lanim=null; ROUTES=new Map(); RQ=new Map(); if(SEL) select(SEL); return false;} return true;}; loop();};
 // the relation kinds drawn at rest: a list of them, each its swatch in its own stroke and end (DS-504)
 {const menu=document.getElementById('relmenu'), btn=document.getElementById('rels');
-  const tone=st=>st.bad?'var(--bad)':st.accent?'var(--accent)':st.muted?'var(--muted)':'var(--rule)';
   const tip=(st,c)=>st.end==='tri'?`<path d="M40 5 L31 1 L31 9 Z" fill="var(--panel)" stroke="${c}"/>`:st.end==='arrow'?`<path d="M40 5 L33 1.5 L33 8.5 Z" fill="${c}"/>`:
     st.end==='open'?`<path d="M33 1.5 L40 5 L33 8.5" fill="none" stroke="${c}"/>`:'';
   const tail=(st,c)=>st.start==='diamond'?`<path d="M0 5 L5 2 L10 5 L5 8 Z" fill="${c}" stroke="${c}"/>`:st.start==='hollow'?`<path d="M0 5 L5 2 L10 5 L5 8 Z" fill="var(--panel)" stroke="${c}"/>`:'';
-  const swatch=k=>{const st=STYLE[k], c=tone(st); return `<svg width="40" height="10" viewBox="0 0 40 10" aria-hidden="true"><line x1="${st.start?10:0}" y1="5" x2="${st.end==='tri'?31:38}" y2="5" stroke="${c}" stroke-width="1.2"${st.dash.length?` stroke-dasharray="${st.dash.join(' ')}"`:''}/>${tail(st,c)}${tip(st,c)}</svg>`;};
-  menu.innerHTML=`<label><input type="checkbox" data-rel="ports"${REL_ON.ports?' checked':''}><svg width="40" height="10" viewBox="0 0 40 10" aria-hidden="true"><rect x="0" y="2" width="6" height="6" fill="var(--k-interface)"/><path d="M6 5 H20 V5 H34" stroke="var(--k-interface)" stroke-width="2.4" fill="none"/><rect x="34" y="2" width="6" height="6" fill="none" stroke="var(--k-interface)"/></svg><span>ports</span></label>`+
+  const swatch=k=>{const st=kindStyle(k), c=st.color||'var(--muted)'; return `<svg width="40" height="10" viewBox="0 0 40 10" aria-hidden="true"><line x1="${st.start?10:0}" y1="5" x2="${st.end==='tri'?31:38}" y2="5" stroke="${c}" stroke-width="1.2"${st.dash.length?` stroke-dasharray="${st.dash.join(' ')}"`:''}/>${tail(st,c)}${tip(st,c)}</svg>`;};
+  menu.innerHTML=`<label><input type="checkbox" data-rel="ports"${REL_ON.ports?' checked':''}><svg width="40" height="10" viewBox="0 0 40 10" aria-hidden="true"><rect x="0" y="2" width="6" height="6" fill="var(--hue-2)"/><path d="M6 5 H20 V5 H34" stroke="var(--hue-2)" stroke-width="2.4" fill="none"/><rect x="34" y="2" width="6" height="6" fill="none" stroke="var(--hue-2)"/></svg><span>ports</span></label>`+
     REL_KINDS.map(k=>`<label><input type="checkbox" data-rel="${k}"${REL_ON[k]?' checked':''}>${swatch(k)}<span>${k}</span></label>`).join('');
   btn.onclick=e=>{e.stopPropagation(); menu.hidden=!menu.hidden; btn.setAttribute('aria-expanded',String(!menu.hidden));
     if(!menu.hidden){const r=btn.getBoundingClientRect(); menu.style.left=Math.max(6,Math.min(innerWidth-menu.offsetWidth-6,r.right-menu.offsetWidth))+'px'; menu.style.top=(r.bottom+4)+'px';}};

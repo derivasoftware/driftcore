@@ -1048,6 +1048,7 @@ package driftcore@drift {
     }
   }
 
+
   requirement REQ-01744-1 {
     tags: scene, viewer, style
     status: approved
@@ -1114,6 +1115,7 @@ package driftcore@drift {
         tests/integration/viewer/looks.test.ts::the hover names the layer and the rule of each property
     }
   }
+
 
   requirement REQ-01746-1 {
     tags: viewer, style
@@ -1357,11 +1359,18 @@ package driftcore@drift {
     class StyleSheet {
       @requirement REQ-01741-1
       + StyleSheet(sources: std::vector<StyleSource>)
+      + StyleSheet(sources: std::vector<StyleSource>, declared: std::set<std::string>) {   // a tool's layer holds to its words (DS-1337)
+        @requirement REQ-01747-1
+      }
       + rules() -> std::vector<StyleRule>
       + problems() -> std::vector<StyleProblem>
       + static weight(key: std::string) -> int
       + static word(layer: StyleLayer) -> std::string
       + static named(word: std::string, out_layer: StyleLayer) -> bool
+      + static coreWords() -> std::set<std::string> {   // the core's roles, node kinds and relation kinds (DS-1337)
+        @requirement REQ-01746-1
+        @requirement REQ-01747-1
+      }
       - read(source: StyleSource, index: int) -> void
       - rule(source: StyleSource, index: int, line: int, text: std::string) -> void
       - selector(text: std::string, out_rule: StyleRule, out_why: std::string) -> bool
@@ -1376,6 +1385,7 @@ package driftcore@drift {
       - static number(value: std::string) -> bool
       - rules_: std::vector<StyleRule>
       - problems_: std::vector<StyleProblem>
+      - declared_: const std::set<std::string>*   // the words a tool's layer may name, while the sheet is read (DS-1337)
     }
 
     // one property of a look resolved: its value, the rule that set it, the node it is inherited from
@@ -1395,6 +1405,9 @@ package driftcore@drift {
       + nodes: std::vector<int>
       + links: std::vector<int>
       + unmatched: std::vector<int>
+      + kinds: std::vector<std::pair<std::string, int>> {   // the look of each kind the page draws a relation as, and * (DS-1337)
+        @requirement REQ-01746-1
+      }
     }
 
     // resolves each node's and relation's look from a sheet: layer, then specificity, then as written
@@ -1406,6 +1419,12 @@ package driftcore@drift {
       + holdsForLink(rule: StyleRule, link: int) -> bool
       + static roleOfKind(kind: std::string) -> std::string
       + static roleOfLink(kind: std::string) -> std::string
+      + static holdsForKind(rule: StyleRule, kind: std::string) -> bool {   // a relation's rule, for a kind whatever its ends (DS-1337)
+        @requirement REQ-01746-1
+      }
+      + static linkKinds() -> std::vector<std::string> {   // the kinds the page draws a relation as: the core's, and * (DS-1337)
+        @requirement REQ-01746-1
+      }
       - within(node: int, id: std::string) -> bool
       - clause(c: StyleClause, node: int) -> bool
       - linkClause(c: StyleClause, link: int) -> bool
@@ -1666,7 +1685,8 @@ package driftcore@drift {
       - full_: driftcore@drift@core::scene::PlacedScene
       - lean_: driftcore@drift@core::scene::PlacedScene
       - words_: std::optional<driftcore@drift@core::scene::Vocabulary>   // the words the document declares, when any (DS-1335)
-      - sheet_: std::optional<driftcore@drift@core::scene::StyleSheet>   // its style sources read, when any (DS-1336)
+      - sources_: std::vector<driftcore@drift@core::scene::StyleSource>   // the core's layer, then the document's (DS-1337)
+      - sheet_: std::optional<driftcore@drift@core::scene::StyleSheet>   // its style sources read (DS-1336)
       - looks_: driftcore@drift@core::scene::Looks
     }
 
@@ -1722,6 +1742,9 @@ package driftcore@drift {
       }
       + static deltatab() -> std::string {     // viewer/deltatab.js: the Delta tab (DS-1153)
         @requirement REQ-01612-1
+      }
+      + static coreStyle() -> std::string {    // viewer/core.style: the core's layer of rules (DS-1337)
+        @requirement REQ-01746-1
       }
       + static placer() -> std::string {       // viewer/placer.wasm, its bytes: the core's placer for the browser (DS-1349)
         @requirement REQ-01733-3

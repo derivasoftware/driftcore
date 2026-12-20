@@ -23,12 +23,14 @@ type Value = { v: string; r: number; f: number };
 type Look = Record<string, Value>;
 type Looks = { rules: { layer: string; file: string; line: number; selector: string }[]; sets: Look[]; problems: unknown[]; unmatched: number[] };
 type Style = { dash: number[]; end?: string; start?: string; color?: string; width?: number; muted?: boolean };
-const looks = new Function(`${part("the scene's looks")}\nreturn {looksOf, lk, colourOf, linkStyle, drawAtRest, readerLayer, traceOf, quoteId};`)() as {
+const looks = new Function(`${part("the scene's looks")}\nreturn {looksOf, lk, colourOf, linkStyle, drawAtRest, lightsUp, lightOf, readerLayer, traceOf, quoteId};`)() as {
   looksOf: (raw: unknown) => Looks | null;
   lk: (o: { look?: Look | null } | null, p: string, d: unknown) => unknown;
   colourOf: (v: string, token: (t: string) => string) => string;
   linkStyle: (st: Style, look: Look | null | undefined, token: (t: string) => string) => Style;
-  drawAtRest: (look: Look | null | undefined, restOn: boolean) => boolean;
+  drawAtRest: (look: Look | null | undefined, restOn: boolean, rules: Looks['rules']) => boolean;
+  lightsUp: (look: Look | null | undefined, kindDraw: string, rules: Looks['rules'], listOn: boolean) => boolean;
+  lightOf: (g: string, token: (t: string) => string, fixed: Record<string, string>) => string;
   readerLayer: (showPriv: boolean, layouts: Map<string, string>) => string;
   traceOf: (look: Look, rules: Looks['rules'], name: (i: number) => string) => { property: string; value: string; from: string }[];
   quoteId: (id: string) => string;
@@ -112,7 +114,7 @@ describe("the scene's looks in the viewer", () => {
   });
 
   test('a node is painted with its look and what no rule sets as before', () => {
-    assert.equal(looks.lk(nodeLook('shop.cart::Cart'), 'accent', 'k-class'), 'hue-1');  // the tool's layer
+    assert.equal(looks.lk(nodeLook('shop.cart::Cart'), 'accent', 'hue-1'), 'hue-1');  // the tool's layer
     assert.equal(looks.lk(nodeLook('shop.cart::Cart'), 'letter', 'X'), 'C');
     assert.equal(looks.lk(nodeLook('shop.pay::Card'), 'dim', 'no'), 'yes');  // inside shop.pay
     assert.equal(looks.lk(nodeLook('shop.pay::Card#number'), 'dim', 'no'), 'yes');  // a row inside it too
@@ -124,11 +126,12 @@ describe("the scene's looks in the viewer", () => {
 
   test('a relation is drawn at rest, lit on touch or hidden as its look says', () => {
     const realises = scene.links.findIndex((l: unknown[]) => l[2] === 'realises'), uses = scene.links.findIndex((l: unknown[]) => l[2] === 'uses');
-    assert.equal(looks.drawAtRest(linkLook(realises), false), true);  // draw arrow
-    assert.equal(looks.drawAtRest(linkLook(uses), false), false);  // no rule: the reader's list
-    assert.equal(looks.drawAtRest(linkLook(uses), true), true);
-    assert.equal(looks.drawAtRest({ draw: { v: 'touch', r: 0, f: -1 } }, true), false);
-    assert.equal(looks.drawAtRest({ draw: { v: 'hidden', r: 0, f: -1 } }, true), false);
+    const design = L.rules.findIndex((r) => r.layer === 'design');
+    assert.equal(looks.drawAtRest(linkLook(realises), false, L.rules), true);  // the design's draw arrow
+    assert.equal(looks.drawAtRest(linkLook(uses), false, L.rules), false);  // the core's draw touch: the reader's list
+    assert.equal(looks.drawAtRest(linkLook(uses), true, L.rules), true);
+    assert.equal(looks.drawAtRest({ draw: { v: 'touch', r: design, f: -1 } }, true, L.rules), false);
+    assert.equal(looks.drawAtRest({ draw: { v: 'hidden', r: design, f: -1 } }, true, L.rules), false);
     const notation: Style = { dash: [6, 4], end: 'tri' };
     const token = () => '';
     assert.equal(looks.linkStyle(notation, null, token), notation);
@@ -151,6 +154,7 @@ describe("the scene's looks in the viewer", () => {
       [{ property: 'dim', value: 'yes', from: 'design · in shop.pay (design/style.ds:1)' }]);
     assert.deepEqual(looks.traceOf(nodeLook('shop.pay::Card').look!, L.rules, name), [
       { property: 'accent', value: 'hue-1', from: 'tool · kind class' },
+      { property: 'chip', value: 'TYP', from: 'core · role type (core.style:5)' },  // the core's layer, by its role (DS-1337)
       { property: 'dim', value: 'yes', from: 'design · in shop.pay (design/style.ds:1)' },
       { property: 'letter', value: 'C', from: 'tool · kind class' }]);
     const inherited = { text: { v: '#999999', r: 1, f: at('shop.pay') } };
@@ -158,5 +162,54 @@ describe("the scene's looks in the viewer", () => {
     assert.deepEqual(looks.traceOf(nodeLook('shop.cart::Cart').look!, L.rules, name).find((t) => t.property === 'layout'),
       { property: 'layout', value: 'table', from: 'design · id shop.cart::Cart (design/style.ds:2)' });
     assert.deepEqual(looks.traceOf({}, L.rules, name), []);
+  });
+
+  test("a draw from the core's or a tool's layer is the reader's default, a design's decides", () => {
+    const core = L.rules.findIndex((r) => r.layer === 'core'), tool = L.rules.findIndex((r) => r.layer === 'tool');
+    const design = L.rules.findIndex((r) => r.layer === 'design');
+    const by = (v: string, r: number): Look => ({ draw: { v, r, f: -1 } });
+    // at rest: the low layers' arrow is the list's default, so the list decides; a design's arrow or hidden decides
+    assert.equal(looks.drawAtRest(by('arrow', core), false, L.rules), false);
+    assert.equal(looks.drawAtRest(by('arrow', tool), true, L.rules), true);
+    assert.equal(looks.drawAtRest(by('arrow', design), false, L.rules), true);
+    assert.equal(looks.drawAtRest(by('hidden', design), true, L.rules), false);
+    // lit on touch: a kind the low layers draw on touch lights up when the reader's list has it on
+    assert.equal(looks.lightsUp(by('touch', core), 'touch', L.rules, true), true);
+    assert.equal(looks.lightsUp(by('touch', core), 'touch', L.rules, false), false);
+    assert.equal(looks.lightsUp(by('arrow', core), 'arrow', L.rules, true), false);  // inheritance is drawn, not lit
+    assert.equal(looks.lightsUp(null, 'touch', L.rules, true), true);  // a kind drawn as one: its kind's draw
+    // a design's touch lights a kind up, whatever the list; its hidden never
+    assert.equal(looks.lightsUp(by('touch', design), 'arrow', L.rules, false), true);
+    assert.equal(looks.lightsUp(by('hidden', design), 'touch', L.rules, true), false);
+    // the core's layer draws inheritance at rest and lights the rest up
+    const coreStyle = readFileSync(join(ROOT!, 'viewer', 'core.style'), 'utf8');
+    for (const k of ['inherits', 'realises']) assert.match(coreStyle, new RegExp(`^link ${k}: .*draw arrow`, 'm'));
+    for (const k of ['owns', 'refs', 'shares', 'uses', 'consumes', 'calls']) assert.match(coreStyle, new RegExp(`^link ${k}: .*draw touch`, 'm'));
+  });
+
+  test("a touched box lights up in the light token of each relation's kind", () => {
+    const palette: Record<string, string> = {};
+    for (const m of page.matchAll(/--(light-[a-z]+):(#[0-9a-f]{6})/g)) palette[m[1]] ??= m[2];
+    const token = (t: string) => palette[t] || '';
+    const coreStyle = readFileSync(join(ROOT!, 'viewer', 'core.style'), 'utf8');
+    const lit = [...coreStyle.matchAll(/^link ([a-z]+): .*draw touch/gm)].map((m) => m[1]);
+    assert.deepEqual(lit, ['consumes', 'owns', 'shares', 'refs', 'uses', 'calls']);
+    for (const k of lit) assert.match(looks.lightOf(k, token, {}), /^#[0-9a-f]{6}$/, `${k} has its light`);
+    assert.equal(looks.lightOf('owns', token, {}), '#9a6b00');  // the colour a touched box's compositions lit in before
+    assert.equal(looks.lightOf('refs', token, {}), looks.lightOf('shares', token, {}));
+    assert.equal(looks.lightOf('req', token, { req: '#c2410c' }), '#c2410c');  // a requirement's, the page's own
+    assert.equal(looks.lightOf('inherits', token, {}), '');  // no light: the page's muted
+  });
+
+  // REQ-01746-1: what the viewer's tables held is the core's layer now; a tool's word reaches the page only as a rule
+  test("the page keeps no table of a tool's words", () => {
+    for (const table of ['LETTER', 'KCODE', 'KWORD', 'kcol', 'STYLE', 'FAMILY', 'GROUP'])
+      assert.doesNotMatch(page, new RegExp(`\\b(const|let|var)\\s+${table}\\s*=`), `${table} is gone`);
+    assert.doesNotMatch(page, /\bkc\s*:\s*\{/, 'K.kc is gone');
+    for (const word of ['class', 'dataclass', 'enum', 'abstract', 'entity', 'trait'])
+      assert.doesNotMatch(page, new RegExp(`['"]${word}['"]\\s*:`), `no table keyed by ${word}`);
+    const core = readFileSync(join(ROOT!, 'viewer', 'core.style'), 'utf8');
+    assert.match(core, /^role type: /m);
+    assert.match(core, /^link inherits: /m);
   });
 });

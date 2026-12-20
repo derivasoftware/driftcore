@@ -28,6 +28,9 @@ class Assets {
   /// viewer/deltatab.js: the Delta tab (DS-1153), a design's line read from the live session, put into a page only
   /// when it is asked to carry it, after the delta's mode, which it draws through.
   static const std::string& deltatab();
+  /// viewer/core.style: the core's layer (DS-1337), the rules every scene resolves first, by role, by the core's node
+  /// kinds and by its relation kinds.
+  static const std::string& coreStyle();
   /// viewer/placer.wasm, as its bytes: the core's placer built for the browser (DS-1349), for the viewer to place the
   /// scene again when a size rule changes; unpacked from placerPack() at its first use.
   static const std::string& placer();

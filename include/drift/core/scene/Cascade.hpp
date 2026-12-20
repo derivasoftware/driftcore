@@ -32,6 +32,12 @@ class Cascade {
   /// The role word of a relation kind: inherits hierarchy, realises contract, owns ownership, shares, refs, uses and
   /// calls use; "" for a kind the core gives no role.
   static std::string roleOfLink(const std::string& kind);
+  /// Whether a relation's rule holds for any relation of that kind, whatever its ends: what the viewer draws as that
+  /// kind when it is no relation of the scene, such as the dependency between two boxes (DS-1337).
+  static bool holdsForKind(const StyleRule& rule, const std::string& kind);
+  /// The kinds the viewer draws a relation as, each with its own look by holdsForKind: the core's relation kinds, and
+  /// "*" for several kinds drawn as one; a rule counts as matching only for * and depends, drawn in place of the scene's.
+  static const std::vector<std::string>& linkKinds();
 
  private:
   bool within(int node, const std::string& id) const;

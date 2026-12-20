@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "drift/core/scene/Cascade.hpp"
+#include "drift/core/viewer/Assets.hpp"
 
 namespace {
 
@@ -153,6 +154,44 @@ TEST_F(TestCascade, ARuleThatMatchesNothingIsNamedWithItsOrigin) {
   ASSERT_EQ(r.looks.unmatched, (std::vector<int>{0, 2, 3}));
   EXPECT_EQ(r.sheet.rules()[0].file, "style.dd");
   EXPECT_EQ(r.sheet.rules()[0].line, 5);
+}
+
+/// The core's layer, compiled into the core, reads without a problem and names no word but the core's: its roles, its
+/// node kinds, its relation kinds and their roles (REQ-01746-1).
+TEST_F(TestCascade, TheCoresLayerNamesOnlyRolesAndTheCoresKinds) {
+  const StyleSheet core({{StyleLayer::Core, "core.style", 1, drift::core::viewer::Assets::coreStyle()}});
+  EXPECT_TRUE(core.problems().empty());
+  ASSERT_FALSE(core.rules().empty());
+  for (const auto& rule : core.rules())
+    for (const auto& c : rule.clauses) {
+      EXPECT_TRUE(c.key == "role" || c.key == "node" || (rule.link && c.key == "kind")) << rule.selector;
+      for (const std::string& v : c.values) EXPECT_EQ(StyleSheet::coreWords().count(v), 1u) << rule.selector << ": " << v;
+    }
+}
+
+/// With the core's layer alone, a word no layer styles takes its role's look: a class is a type, a record a value
+/// (REQ-01746-1).
+TEST_F(TestCascade, AKindNoLayerStylesTakesItsRolesLook) {
+  const auto r = resolve({{StyleLayer::Core, "core.style", 1, drift::core::viewer::Assets::coreStyle()}});
+  EXPECT_EQ(r.node(at("p::m::A"), "letter"), "T");
+  EXPECT_EQ(r.node(at("p::m::A"), "accent"), "role-type");
+  EXPECT_EQ(r.node(at("p::m::B"), "letter"), "V");
+  EXPECT_EQ(r.node(at("p::m::B"), "chip"), "VAL");
+  EXPECT_EQ(r.node(at("p::I"), "letter"), "I");
+  EXPECT_EQ(r.node(at("p"), "letter"), "P");
+  EXPECT_EQ(r.looks.unmatched, std::vector<int>{});  // role function matches nothing here, and is no news
+}
+
+/// A tool's layer styles the kinds it declares above the core's, which still gives the rest their role's look
+/// (REQ-01747-1).
+TEST_F(TestCascade, AToolsLayerStylesItsKindsAboveTheCores) {
+  const auto r = resolve({{StyleLayer::Core, "core.style", 1, drift::core::viewer::Assets::coreStyle()},
+                          {StyleLayer::Tool, "", 1, "kind class: letter C, chip CLS, accent hue-1"}});
+  EXPECT_EQ(r.node(at("p::m::A"), "letter"), "C");
+  EXPECT_EQ(r.node(at("p::m::A"), "chip"), "CLS");
+  EXPECT_EQ(r.node(at("p::m::A"), "accent"), "hue-1");
+  EXPECT_EQ(r.sheet.rules()[r.nodeValue(at("p::m::A"), "letter").rule].layer, StyleLayer::Tool);
+  EXPECT_EQ(r.node(at("p::m::B"), "letter"), "V");
 }
 
 }  // namespace

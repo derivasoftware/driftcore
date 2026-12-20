@@ -16,16 +16,28 @@
   --pkg: #12161c;         /* a package */
   --mod: #181d24;         /* a module */
   --ifc: #15263a;         /* an interface */
-  --k-class: #a5b4fc;     /* the stripe of each kind */
-  --k-function: #cbd5e1;
-  --k-dataclass: #fcd34d;
-  --k-enum: #6ee7b7;
-  --k-interface: #f9a8d4;
-  --k-abstract: #c4b5fd;
+  --hue-1: #a5b4fc;     /* a neutral series a tool's layer gives its kinds (DS-1337) */
+  --hue-2: #f9a8d4;
+  --hue-3: #fcd34d;
+  --hue-4: #6ee7b7;
+  --hue-5: #cbd5e1;
+  --hue-6: #c4b5fd;
+  --hue-7: #7dd3fc;
+  --hue-8: #fde047;
+  --role-type: #8b949e;   /* the stripe of each role, the core's layer's: a kind no layer styles */
+  --role-contract: #8b949e;
+  --role-value: #8b949e;
+  --role-function: #8b949e;
   --r-owns: #f778ba;      /* what a touched box composes, aggregates, calls and uses */
   --r-agg: #39c5cf;
   --r-uses: #a5b4fc;
   --r-calls: #ff7b72;
+  --light-owns: #f778ba;  /* what a touched box's relations light up in, one for each kind (DS-1337) */
+  --light-refs: #39c5cf;
+  --light-shares: #39c5cf;
+  --light-uses: #a5b4fc;
+  --light-consumes: #a5b4fc;
+  --light-calls: #ff7b72;
   --ok: #3fb950;          /* linked to a requirement */
   --warn: #f0883e;        /* linked to none */
   --bad: #ff7b72;         /* what breaks a rule, in the logic perspective */

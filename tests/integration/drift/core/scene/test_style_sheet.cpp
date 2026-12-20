@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,7 +25,7 @@ std::vector<std::string> values(const StyleRule& r, std::size_t clause) { return
 /// A rule is its selector's clauses and its properties in the order written, with its layer, its source, its file and
 /// the file's line (REQ-01741-1).
 TEST(TestStyleSheet, ARuleIsASelectorAndItsPropertiesWithItsOrigin) {
-  const StyleSheet sheet({{StyleLayer::Tool, "", 1, "kind class: letter C, accent k-class\n"},
+  const StyleSheet sheet({{StyleLayer::Tool, "", 1, "kind class: letter C, accent hue-1\n"},
                           {StyleLayer::Design, "design/style.ds", 10, "// the design's own\n\nrole contract: italic, dim no\nlink owns: draw arrow"}});
   ASSERT_TRUE(sheet.problems().empty());
   ASSERT_EQ(sheet.rules().size(), 3u);
@@ -34,7 +35,7 @@ TEST(TestStyleSheet, ARuleIsASelectorAndItsPropertiesWithItsOrigin) {
   ASSERT_EQ(tool.clauses.size(), 1u);
   EXPECT_EQ(tool.clauses[0].key, "kind");
   EXPECT_EQ(values(tool, 0), std::vector<std::string>{"class"});
-  EXPECT_EQ(tool.properties, (std::vector<std::pair<std::string, std::string>>{{"letter", "C"}, {"accent", "k-class"}}));
+  EXPECT_EQ(tool.properties, (std::vector<std::pair<std::string, std::string>>{{"letter", "C"}, {"accent", "hue-1"}}));
   const StyleRule& design = sheet.rules()[1];
   EXPECT_EQ(design.layer, StyleLayer::Design);
   EXPECT_EQ(design.source, 1);
@@ -129,6 +130,21 @@ TEST(TestStyleSheet, ABrokenRuleIsLeftOutAsAProblemNamingItsFileAndLine) {
   EXPECT_EQ(lines, (std::vector<int>{2, 3, 4, 5, 6, 7, 8, 9, 10}));
   EXPECT_NE(sheet.problems()[1].message.find("colour"), std::string::npos);
   EXPECT_NE(sheet.problems()[5].message.find("fancy"), std::string::npos);
+}
+
+/// A tool's layer names the kinds and tags its tool declares, the core's roles, node kinds and relation kinds; a rule
+/// naming another word is left out as a problem of its sheet, where it is written (REQ-01747-1).
+TEST(TestStyleSheet, AToolsLayerNamingAWordItDoesNotDeclareIsAProblem) {
+  const std::set<std::string> declared = {"class", "layer"};
+  const StyleSheet sheet({{StyleLayer::Tool, "", 1, "kind class: letter C\nkind entity: letter E\ntag layer=core: dim\ntag ghost: dim\nrole type: chip TYP\nlink realises: dash 6 4"},
+                          {StyleLayer::Design, "style.ds", 1, "kind entity: bold"}},
+                         declared);
+  ASSERT_EQ(sheet.problems().size(), 2u);
+  EXPECT_EQ(sheet.problems()[0].line, 2);
+  EXPECT_EQ(sheet.problems()[0].message, "the tool's layer names 'entity', a word its tool does not declare");
+  EXPECT_EQ(sheet.problems()[1].line, 4);
+  ASSERT_EQ(sheet.rules().size(), 5u);  // the design names what it likes: it matches or it does not
+  EXPECT_EQ(sheet.rules()[4].layer, StyleLayer::Design);
 }
 
 }  // namespace

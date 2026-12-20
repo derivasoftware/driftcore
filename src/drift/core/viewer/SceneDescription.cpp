@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -8,6 +9,7 @@
 
 #include "drift/core/scene/Cascade.hpp"
 #include "drift/core/scene/Placer.hpp"
+#include "drift/core/viewer/Assets.hpp"
 
 namespace drift {
 namespace core {
@@ -21,13 +23,17 @@ SceneDescription::SceneDescription(const drift::core::scene::SceneDocument& docu
   // the core places every scene: hiding private members is a rule, following every member (DS-1334, DS-1348)
   const drift::core::scene::Placer placer(document, document.placement);
   if (!document.kinds.empty() || !document.tags.empty()) words_.emplace(document);  // roles, tags and parts (DS-1335)
-  if (document.styles.empty()) {
-    full_ = placer.place({});
-    lean_ = placer.place({{"*", "hide-private", "yes"}}, &full_.widths);
-    return;
-  }
-  // the style sources read and resolved; the placer takes hidden and layout from the looks (DS-1336)
-  sheet_.emplace(document.styles);
+  // the style sources read and resolved, the core's layer first in every scene (DS-1337) and a tool's naming only the
+  // words its scene declares; the placer takes hidden and layout from the looks (DS-1336)
+  sources_.push_back({drift::core::scene::StyleLayer::Core, "core.style", 1, Assets::coreStyle()});
+  sources_.insert(sources_.end(), document.styles.begin(), document.styles.end());
+  std::set<std::string> declared;
+  for (const auto& k : document.kinds) declared.insert(k.name);
+  for (const auto& t : document.tags) declared.insert(t.name);
+  if (words_)
+    sheet_.emplace(sources_, declared);
+  else
+    sheet_.emplace(sources_);  // a scene that declares no word has nothing to hold a tool's layer to
   std::vector<std::string> roles;
   if (words_)
     for (const auto& n : document.nodes) roles.push_back(drift::core::scene::Vocabulary::word(words_->role(n)));
@@ -128,7 +134,9 @@ std::vector<drift::core::scene::StyleProblem> SceneDescription::warnings() const
 
 void SceneDescription::looks(drift::core::emit::ISink& out_sink) const {
   using drift::core::scene::StyleSheet;
-  out_sink.field("looks").beginRecord().field("problems").beginList();
+  out_sink.field("looks").beginRecord().field("kinds").beginRecord();
+  for (const auto& [kind, set] : looks_.kinds) out_sink.field(kind).integer(set);
+  out_sink.endRecord().field("problems").beginList();
   for (const auto& p : sheet_->problems()) out_sink.beginList().value(p.file).integer(p.line).value(p.message).endList();
   out_sink.endList().field("rules").beginList();
   for (const auto& r : sheet_->rules())
@@ -140,7 +148,7 @@ void SceneDescription::looks(drift::core::emit::ISink& out_sink) const {
     out_sink.endList();
   }
   out_sink.endList().field("sources").beginList();
-  for (const auto& s : document_.styles)
+  for (const auto& s : sources_)
     out_sink.beginList().value(StyleSheet::word(s.layer)).value(s.file).integer(s.line).value(s.text).endList();
   out_sink.endList().field("unmatched").beginList();
   for (int r : looks_.unmatched) out_sink.integer(r);

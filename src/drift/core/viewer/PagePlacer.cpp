@@ -258,7 +258,8 @@ bool PagePlacer::place(std::string_view ask) {
     }
   }
   const bool follow = flag(j, "follow", true);
-  const bool styled = !document_.styles.empty() || member(j, "layers");
+  // by the looks when the ask gives layers, or no size rules of its own: every scene carries the core's layer (DS-1337)
+  const bool styled = member(j, "layers") || (!member(j, "rules") && !document_.styles.empty());
   const drift::core::scene::PlacedScene placed =
       styled ? placer_->placeAs(resolve(layers), follow ? &widths_ : nullptr, &isolated)
              : placer_->place(rules, follow ? &widths_ : nullptr, &isolated);
@@ -283,7 +284,10 @@ drift::core::scene::ResolvedSizes PagePlacer::resolve(const std::vector<drift::c
   const drift::core::scene::Looks looks = drift::core::scene::Cascade(document_, sheet, roles_).resolve();
   // written by hand: nlohmann's serializer would double what the browser's build carries (DS-1336)
   std::string& o = looks_;
-  o = "{\"links\":" + numbers(looks.links) + ",\"nodes\":" + numbers(looks.nodes) + ",\"problems\":[";
+  o = "{\"kinds\":{";
+  for (std::size_t i = 0; i < looks.kinds.size(); ++i)
+    o += (i ? "," : "") + quoted(looks.kinds[i].first) + ":" + std::to_string(looks.kinds[i].second);
+  o += "},\"links\":" + numbers(looks.links) + ",\"nodes\":" + numbers(looks.nodes) + ",\"problems\":[";
   for (std::size_t i = 0; i < sheet.problems().size(); ++i) {
     const auto& p = sheet.problems()[i];
     o += (i ? ",[" : "[") + quoted(p.file) + "," + std::to_string(p.line) + "," + quoted(p.message) + "]";

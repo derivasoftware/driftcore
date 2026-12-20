@@ -37,11 +37,12 @@ TEST(TestSceneDescription, ALinksSequencesAreTheBehavioursTheyAre) {
   const SceneDescription description(document, identities);
   description.describe(*sink);
   EXPECT_EQ(description.name(), "scene");
-  EXPECT_NE(sink->result().find("\"links\":[[0,1,\"calls\",1,\"\",[1,0]]]"), std::string::npos) << sink->result();
+  EXPECT_NE(sink->result().find("\"links\":[[0,1,\"calls\",1,\"\",[1,0],"), std::string::npos) << sink->result();
 }
 
-/// A node's language comes after its boxes and before its measures, the column DS-1349 appended, so a reader that
-/// decodes by the fields' names reads it or ignores it; one with none says "" (DS-1264, DS-1348).
+/// A node's language comes after its boxes and before its measures, the column DS-1349 appended, and its look after
+/// them (DS-1337), so a reader that decodes by the fields' names reads it or ignores it; one with none says ""
+/// (DS-1264, DS-1348).
 TEST(TestSceneDescription, ANodesLanguageComesBeforeItsMeasures) {
   const HashIdentities identities;
   SceneDocument document;
@@ -49,9 +50,9 @@ TEST(TestSceneDescription, ANodesLanguageComesBeforeItsMeasures) {
   auto sink = SinkFactory::json(false);
   SceneDescription(document, identities).describe(*sink);
   const std::string scene = sink->result();
-  EXPECT_NE(scene.find("\"node\":[\"id\",\"kind\",\"parent\",\"label\",\"stereotype\",\"visibility\",\"requirements\",\"full\",\"lean\",\"language\",\"measures\"]"), std::string::npos) << scene;
-  EXPECT_NE(scene.find("],\"python\",[100.0,0.0,0.0,-1.0]]"), std::string::npos) << scene;
-  EXPECT_NE(scene.find("],\"\",[0.0,60.0,20.0,-1.0]]"), std::string::npos) << scene;
+  EXPECT_NE(scene.find("\"node\":[\"id\",\"kind\",\"parent\",\"label\",\"stereotype\",\"visibility\",\"requirements\",\"full\",\"lean\",\"language\",\"measures\",\"look\"]"), std::string::npos) << scene;
+  EXPECT_NE(scene.find("],\"python\",[100.0,0.0,0.0,-1.0],"), std::string::npos) << scene;
+  EXPECT_NE(scene.find("],\"\",[0.0,60.0,20.0,-1.0],"), std::string::npos) << scene;
   EXPECT_NE(scene.find("\"version\":2"), std::string::npos) << scene;
 }
 

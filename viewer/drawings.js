@@ -39,7 +39,7 @@ function relationAtRest(edgeClasses, fromClass, toClass) {
   return { rk, quiet: !!betweenUnits && rk !== "inherits" };
 }
 // the tip of a relation wears the colour of the kind of the card it touches (DS-193)
-const CARD_COLOUR = { class: "--k-class", dataclass: "--k-dataclass", enum: "--k-enum", interface: "--k-interface" };
+const CARD_COLOUR = { class: "--hue-1", dataclass: "--hue-3", enum: "--hue-4", interface: "--hue-2" };
 function colourOfCard(cardClass) {
   const m = /pr-classifier-(\w+)/.exec(cardClass);
   return m && CARD_COLOUR[m[1]];

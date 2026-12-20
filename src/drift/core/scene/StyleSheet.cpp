@@ -50,6 +50,11 @@ StyleSheet::StyleSheet(const std::vector<StyleSource>& sources) {
   for (std::size_t i = 0; i < sources.size(); ++i) read(sources[i], static_cast<int>(i));
 }
 
+StyleSheet::StyleSheet(const std::vector<StyleSource>& sources, const std::set<std::string>& declared) : declared_(&declared) {
+  for (std::size_t i = 0; i < sources.size(); ++i) read(sources[i], static_cast<int>(i));
+  declared_ = nullptr;  // read: the words are the caller's, not kept
+}
+
 const std::vector<StyleRule>& StyleSheet::rules() const { return rules_; }
 
 const std::vector<StyleProblem>& StyleSheet::problems() const { return problems_; }
@@ -76,6 +81,15 @@ std::string StyleSheet::word(StyleLayer layer) {
       return "reader";
   }
   return "design";
+}
+
+const std::set<std::string>& StyleSheet::coreWords() {
+  static const std::set<std::string> words = {
+      "container", "contract", "type", "value", "function", "member",                                          // roles
+      "package", "module", "interface", "unit", "row",                                                          // node kinds
+      "inherits", "realises", "owns", "shares", "refs", "uses", "calls", "consumes", "depends", "breaks",      // relation kinds
+      "hierarchy", "ownership", "use"};                                                                         // their roles
+  return words;
 }
 
 bool StyleSheet::named(const std::string& word, StyleLayer& out_layer) {
@@ -211,6 +225,17 @@ void StyleSheet::rule(const StyleSource& source, int index, int line, const std:
     fail(why);
     return;
   }
+  if (declared_ && source.layer == StyleLayer::Tool)  // a tool's layer names its own words and the core's (DS-1337)
+    for (const StyleClause& c : r.clauses) {
+      if (c.key != "kind" && c.key != "tag" && c.key != "role" && c.key != "node") continue;
+      for (const std::string& v : c.values) {
+        const std::string w = c.key == "tag" ? v.substr(0, v.find('=')) : v;
+        if (!declared_->count(w) && !coreWords().count(w)) {
+          fail("the tool's layer names '" + w + "', a word its tool does not declare");
+          return;
+        }
+      }
+    }
   std::string props = trim(text.substr(colon + 1));
   if (!props.empty() && props.back() == ',') props.pop_back();
   for (const std::string& part : split(props, ',')) {

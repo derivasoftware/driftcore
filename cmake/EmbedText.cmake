@@ -37,6 +37,7 @@ function(driftcore_embed_viewer out_source)
   file(READ ${dir}/film.js film)
   file(READ ${dir}/delta.js delta)
   file(READ ${dir}/deltatab.js deltatab)
+  file(READ ${dir}/core.style coreStyle)
   driftcore_embedded_pieces("${page}" page_pieces)
   driftcore_embedded_pieces("${player}${glue}" walk_pieces)
   driftcore_embedded_pieces("${drawings}" drawings_pieces)
@@ -44,8 +45,9 @@ function(driftcore_embed_viewer out_source)
   driftcore_embedded_pieces("${film}" film_pieces)
   driftcore_embedded_pieces("${delta}" delta_pieces)
   driftcore_embedded_pieces("${deltatab}" deltatab_pieces)
+  driftcore_embedded_pieces("${coreStyle}" coreStyle_pieces)
   set(body "#include <string>\n\n#include \"drift/core/format/Format.hpp\"\n#include \"drift/core/viewer/Assets.hpp\"\n\nnamespace drift {\nnamespace core {\nnamespace viewer {\n")
-  foreach(asset page walk drawings globalmap film delta deltatab)
+  foreach(asset page walk drawings globalmap film delta deltatab coreStyle)
     string(APPEND body
            "const std::string& Assets::${asset}() {\n  static const char* const pieces[] = {\n${${asset}_pieces}  };\n  static const std::string whole = [] {\n    std::string out;\n    for (const char* piece : pieces) out += piece;\n    return out;\n  }();\n  return whole;\n}\n")
   endforeach()
@@ -66,7 +68,7 @@ function(driftcore_embed_viewer out_source)
     DIRECTORY
     APPEND
     PROPERTY CMAKE_CONFIGURE_DEPENDS ${dir}/scene.html ${dir}/walkplayer.js ${dir}/walk.js ${dir}/drawings.js
-             ${dir}/globalmap.js ${dir}/film.js ${dir}/delta.js ${dir}/deltatab.js ${dir}/placer.pack)
+             ${dir}/globalmap.js ${dir}/film.js ${dir}/delta.js ${dir}/deltatab.js ${dir}/core.style ${dir}/placer.pack)
   set(${out_source}
       ${source}
       PARENT_SCOPE)
