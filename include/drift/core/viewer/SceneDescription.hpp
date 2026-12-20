@@ -13,7 +13,10 @@
 #include "drift/core/scene/IIdentities.hpp"
 #include "drift/core/scene/Map.hpp"
 #include "drift/core/scene/PlacedScene.hpp"
+#include "drift/core/scene/Looks.hpp"
 #include "drift/core/scene/SceneDocument.hpp"
+#include "drift/core/scene/StyleProblem.hpp"
+#include "drift/core/scene/StyleSheet.hpp"
 #include "drift/core/scene/Vocabulary.hpp"
 
 namespace drift {
@@ -28,11 +31,16 @@ namespace viewer {
 /// the profile, for the browser's placer to place it again (DS-1349); its tool gives no box (DS-1348). A document that declares its words (kinds or tags) is
 /// written with each node's role, tags and parts, each link's role, a row's label composed by the core and categories
 /// from the kinds; it throws std::invalid_argument when those declarations are broken (DS-1335). One that declares
-/// none is written as before.
+/// none is written as before. A document that carries style sources (DS-1336) is placed by the looks its rules
+/// resolve to and written with them: the sources, the rules, each distinct look once and each node's and link's look
+/// by its index; one that carries none is written as before.
 class SceneDescription : public drift::core::format::ADescription {
  public:
   SceneDescription(const drift::core::scene::SceneDocument& document, const drift::core::scene::IIdentities& identities);
   std::string name() const override;
+  /// What the tool says on its output as warnings (DS-1336): each rule its sheet could not read, then each rule that
+  /// matches nothing, with where it is written; none for a document without style sources.
+  std::vector<drift::core::scene::StyleProblem> warnings() const;
 
  private:
   void say(drift::core::emit::ISink& out_sink) const override;
@@ -49,6 +57,8 @@ class SceneDescription : public drift::core::format::ADescription {
   static void placement(const drift::core::scene::PlacementProfile& p, drift::core::emit::ISink& out_sink);
   /// A node's role, tags and parts, appended to its record when the document declares its words (DS-1335).
   void words(const drift::core::scene::Node& n, drift::core::emit::ISink& out_sink) const;
+  /// The field "looks": sources, rules, distinct looks, problems and the rules that match nothing (DS-1336).
+  void looks(drift::core::emit::ISink& out_sink) const;
   static void pairs(const std::vector<std::pair<std::string, std::string>>& pairs, drift::core::emit::ISink& out_sink);
 
   const drift::core::scene::SceneDocument& document_;
@@ -60,6 +70,8 @@ class SceneDescription : public drift::core::format::ADescription {
   drift::core::scene::PlacedScene full_;                   ///< placed: every member drawn
   drift::core::scene::PlacedScene lean_;                   ///< placed: private members hidden, following full_
   std::optional<drift::core::scene::Vocabulary> words_;    ///< the words the document declares, when it declares any (DS-1335)
+  std::optional<drift::core::scene::StyleSheet> sheet_;    ///< its style sources read, when it carries any (DS-1336)
+  drift::core::scene::Looks looks_;                        ///< what they resolve to
 };
 
 }  // namespace viewer

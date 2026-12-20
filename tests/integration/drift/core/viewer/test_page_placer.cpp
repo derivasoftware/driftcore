@@ -242,4 +242,79 @@ TEST(TestPagePlacer, TheViewerTestsPlacedSceneAndAnswersAreWhatTheCoreWrites) {
   EXPECT_EQ(nlohmann::json::parse(fileText(dir + "placed.answers.json")), answers);
 }
 
+/// The measured shop with a tool's layer and a design's style block (DS-1336): the cart laid out as a table, the
+/// payments dimmed, realisations drawn at rest, and a rule that matches nothing.
+SceneDocument styledShop() {
+  SceneDocument doc = placedShop();
+  doc.styles = {{drift::core::scene::StyleLayer::Tool, "", 1, "kind class: accent hue-1, letter C"},
+                {drift::core::scene::StyleLayer::Design, "design/style.ds", 1,
+                 "in shop.pay: dim\nid shop.cart::Cart: layout table\nlink realises: draw arrow, color #4f8f7a\nid shop.gone: bold"}};
+  return doc;
+}
+
+/// The asks the viewer's tests replay over the styled shop: the reader's and the agent's layers.
+const std::vector<std::string>& styledAsks() {
+  static const std::vector<std::string> list = {
+      "{}",
+      R"({"layers":{"reader":"node row visibility -: hidden"}})",
+      R"({"layers":{"reader":"id shop.cart::Cart: layout rows"}})",
+      R"({"layers":{"agent":"id shop.pay::Card: fill #3a3320","reader":"id shop.cart: layout collapsed"}})",
+  };
+  return list;
+}
+
+/// A scene with style sources is placed by the looks its rules resolve to, as the core placed the page; the reader's
+/// and the agent's layers are read after the scene's own, and the looks come back shaped as the scene's (REQ-01744-1).
+TEST(TestPagePlacer, ItResolvesTheLayersAfterTheScenesOwnAndPlacesByTheLooks) {
+  const SceneDocument doc = styledShop();
+  const std::string scene = described(doc);
+  PagePlacer page(scene);
+  ASSERT_TRUE(page.ready()) << page.error();
+  const nlohmann::json written = nlohmann::json::parse(scene);
+  // its first answer is the page's own placement: the boxes the core wrote, the table's rows lower
+  for (int i = 0; i < page.nodes(); ++i) {
+    const auto& box = written["nodes"][i][7];
+    ASSERT_FALSE(box.is_null());
+    EXPECT_EQ(page.result()[4 + 5 * i + 1], box[0].get<double>()) << doc.nodes[i].id;
+  }
+  const nlohmann::json looks = nlohmann::json::parse(page.looks());
+  EXPECT_EQ(looks["sets"], written["looks"]["sets"]);
+  EXPECT_EQ(looks["unmatched"], nlohmann::json::array({4}));  // id shop.gone
+  // the reader's rows win over the design's table: Cart's first row one header row higher
+  const int cart = 2, lines = 3;
+  const double table = page.result()[4 + 5 * lines + 2] - page.result()[4 + 5 * cart + 2];
+  ASSERT_TRUE(page.place(styledAsks()[2])) << page.error();
+  EXPECT_LT(page.result()[4 + 5 * lines + 2] - page.result()[4 + 5 * cart + 2], table);
+  // the reader hides private rows; the agent's rule is in the looks, after the scene's own rules
+  ASSERT_TRUE(page.place(styledAsks()[1])) << page.error();
+  EXPECT_EQ(page.result()[4 + 5 * 5], 0.0);  // Cart#cache, private
+  ASSERT_TRUE(page.place(styledAsks()[3])) << page.error();
+  const nlohmann::json after = nlohmann::json::parse(page.looks());
+  EXPECT_EQ(after["rules"].back(), nlohmann::json::parse(R"(["reader","",1,"id shop.cart"])"));
+  EXPECT_EQ(after["rules"][after["rules"].size() - 2], nlohmann::json::parse(R"(["agent","",1,"id shop.pay::Card"])"));
+  EXPECT_EQ(page.result()[4 + 5 * cart], 0.0);  // inside the folded module
+  EXPECT_FALSE(page.place(R"({"layers":{"reader":3}})"));
+  EXPECT_EQ(page.error(), "the reader's layer is not text");
+}
+
+/// The styled shop as the core describes it, and what the native placer answers to each of its asks with the looks
+/// it resolves, for the viewer's tests of the looks. DRIFTCORE_WRITE_FIXTURES=1 writes both anew (REQ-01744-1).
+TEST(TestPagePlacer, TheViewerTestsStyledSceneAndAnswersAreWhatTheCoreWrites) {
+  const std::string scene = described(styledShop());
+  PagePlacer page(scene);
+  nlohmann::json answers = nlohmann::json::array();
+  for (const std::string& ask : styledAsks()) {
+    ASSERT_TRUE(page.place(ask)) << page.error();
+    answers.push_back({{"ask", nlohmann::json::parse(ask)}, {"result", page.result()}, {"looks", nlohmann::json::parse(page.looks())}});
+  }
+  const std::string dir = std::string(DRIFTCORE_SOURCE_DIR) + "/tests/fixtures/viewer/";
+  const char* write = std::getenv("DRIFTCORE_WRITE_FIXTURES");
+  if (write != nullptr && std::string(write) == "1") {
+    std::ofstream(dir + "styled.scene.json", std::ios::binary) << scene << "\n";
+    std::ofstream(dir + "styled.answers.json", std::ios::binary) << answers.dump(1) << "\n";
+  }
+  EXPECT_EQ(fileText(dir + "styled.scene.json"), scene + "\n");
+  EXPECT_EQ(nlohmann::json::parse(fileText(dir + "styled.answers.json")), answers);
+}
+
 }  // namespace

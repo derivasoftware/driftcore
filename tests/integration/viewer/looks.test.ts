@@ -1,0 +1,162 @@
+// The scene's looks in the viewer (DS-1336): the parts of viewer/scene.html that read what the core resolved of each
+// node and relation, lay a relation's look over its notation, write the reader's choices as rules of the reader's layer
+// and trace a property to its rule, taken as they ship, over the styled shop the core describes
+// (tests/fixtures/viewer/styled.scene.json) and placer.wasm's answers to the reader's and the agent's layers
+// (tests/fixtures/viewer/styled.answers.json; both held equal to what the core writes by
+// TestPagePlacer.TheViewerTestsStyledSceneAndAnswersAreWhatTheCoreWrites). Run by vitest from the viewer-js job and
+// ctest: ROOT is the source tree.
+import { describe, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = process.env.ROOT;
+assert.ok(ROOT, 'ROOT is set');
+const page = readFileSync(join(ROOT, 'viewer', 'scene.html'), 'utf8');
+const part = (name: string): string => {
+  const from = page.indexOf(`// ---- ${name} (`);
+  const to = page.indexOf(`// ---- ${name}: end ----`);
+  assert.ok(from >= 0 && to > from, `the viewer marks the part: ${name}`);
+  return page.slice(from, to);
+};
+type Value = { v: string; r: number; f: number };
+type Look = Record<string, Value>;
+type Looks = { rules: { layer: string; file: string; line: number; selector: string }[]; sets: Look[]; problems: unknown[]; unmatched: number[] };
+type Style = { dash: number[]; end?: string; start?: string; color?: string; width?: number; muted?: boolean };
+const looks = new Function(`${part("the scene's looks")}\nreturn {looksOf, lk, colourOf, linkStyle, drawAtRest, readerLayer, traceOf, quoteId};`)() as {
+  looksOf: (raw: unknown) => Looks | null;
+  lk: (o: { look?: Look | null } | null, p: string, d: unknown) => unknown;
+  colourOf: (v: string, token: (t: string) => string) => string;
+  linkStyle: (st: Style, look: Look | null | undefined, token: (t: string) => string) => Style;
+  drawAtRest: (look: Look | null | undefined, restOn: boolean) => boolean;
+  readerLayer: (showPriv: boolean, layouts: Map<string, string>) => string;
+  traceOf: (look: Look, rules: Looks['rules'], name: (i: number) => string) => { property: string; value: string; from: string }[];
+  quoteId: (id: string) => string;
+};
+const core = new Function(`${part("the core's placer")}\nreturn {placerOf, sizeRules, LAYOUTS};`)() as {
+  placerOf: (bytes: Uint8Array, scene: string) => Promise<{ place: (ask: unknown) => { world: number[]; boxes: (number[] | null)[]; looks?: unknown } }>;
+  sizeRules: unknown; LAYOUTS: Record<string, string[]>;
+};
+const wasm = readFileSync(join(ROOT, 'viewer', 'placer.wasm'));
+const fixtures = join(ROOT, 'tests', 'fixtures', 'viewer');
+const sceneText = readFileSync(join(fixtures, 'styled.scene.json'), 'utf8');
+const scene = JSON.parse(sceneText);
+const answers = JSON.parse(readFileSync(join(fixtures, 'styled.answers.json'), 'utf8')) as { ask: unknown; result: number[]; looks: { nodes: number[]; links: number[] } }[];
+const col = (record: string, name: string) => (scene.fields[record] as string[]).indexOf(name);
+const ids: string[] = scene.nodes.map((n: unknown[]) => n[0]);
+const at = (id: string) => ids.indexOf(id);
+const L = looks.looksOf(scene.looks)!;
+const nodeLook = (id: string) => ({ look: L.sets[scene.nodes[at(id)][col('node', 'look')]] });
+const linkLook = (i: number) => L.sets[scene.links[i][col('link', 'look')]];
+
+// a viewer of the styled shop, as placedagain.test.ts makes one, with the scene's looks
+type Node = { id: string; kind: string; x: number; y: number; w: number; h: number; hidden?: boolean; look?: Look | null };
+const viewer = async () => {
+  const N: Record<string, Node> = {}, ORDER: string[] = [];
+  scene.nodes.forEach((r: unknown[]) => {
+    const [x, y, w, h] = (r[7] as number[]) || [0, 0, 0, 0];
+    N[r[0] as string] = { id: r[0] as string, kind: r[1] as string, x, y, w, h, look: L.sets[r[col('node', 'look')] as number] };
+    ORDER.push(r[0] as string);
+  });
+  const LINKS = scene.links.map((l: unknown[]) => ({ look: L.sets[l[col('link', 'look')] as number] }));
+  const placer = await core.placerOf(wasm, sceneText);
+  let clock = 0;
+  const env: Record<string, unknown> = {
+    N, ORDER, ISO: new Set<string>(), showPriv: true, WORLD: { x: 0, y: 0, w: 0, h: 0 }, SEL: null,
+    box: (a: number[]) => ({ x: a[0], y: a[1], w: a[2], h: a[3] }), sizeRules: core.sizeRules, LAYOUTS: core.LAYOUTS,
+    placerOn: () => true, placer: async () => placer, performance: { now: () => clock }, loop: () => {},
+    lanim: null, ROUTES: new Map(), RQ: new Map(), computeClosed: () => {}, select: () => {},
+    isRegion: (n: Node) => n.kind === 'module' || n.kind === 'package', console,
+    LOOKS: looks.looksOf(scene.looks), LINKS, looksOf: looks.looksOf, readerLayer: looks.readerLayer,
+  };
+  const names = Object.keys(env);
+  const v = new Function(...names, `${part('placed again')}
+    return {placeAgain, setLayout, asked: () => PLACED_ASK, run: () => lanim && lanim(), priv: (on) => { showPriv = on; }};`)(
+    ...names.map((n) => env[n])) as {
+      placeAgain: () => Promise<boolean>; setLayout: (id: string, v: string | null) => boolean; asked: () => string;
+      run: () => boolean; priv: (on: boolean) => void };
+  const settle = () => { clock += 1000; v.run(); };
+  return { v, N, ORDER, LINKS, settle };
+};
+const shown = (r: number[]) => { const out: boolean[] = []; for (let o = 4; o < r.length; o += 5) out.push(!!r[o]); return out; };
+
+describe("the scene's looks in the viewer", () => {
+  test("hiding private members is a rule of the reader's layer, resolved and placed again by the core", async () => {
+    assert.equal(looks.readerLayer(true, new Map()), '');
+    assert.equal(looks.readerLayer(false, new Map()), 'node row visibility -: hidden');
+    const t = await viewer();
+    t.v.priv(false);
+    assert.equal(await t.v.placeAgain(), true);
+    assert.deepEqual(JSON.parse(t.v.asked()), { layers: { reader: 'node row visibility -: hidden' }, isolated: [], follow: true });
+    t.settle();
+    const a = answers.find((x) => JSON.stringify(x.ask) === JSON.stringify({ layers: { reader: 'node row visibility -: hidden' } }))!;
+    assert.deepEqual(t.ORDER.map((id) => !t.N[id].hidden), shown(a.result));
+    assert.equal(t.N['shop.cart::Cart#cache'].hidden, true);
+    assert.equal(t.N['shop.cart::Cart#lines'].hidden, false);
+    // painted with what the core resolved again: the payments still dimmed by the design
+    assert.equal(looks.lk(t.N['shop.pay::Card'], 'dim', 'no'), 'yes');
+  });
+
+  test("a box's layout from its card is a rule of the reader's layer", async () => {
+    const layouts = new Map([['shop.cart::Cart', 'rows'], ['odd: one', 'list']]);
+    assert.equal(looks.readerLayer(true, layouts), 'id shop.cart::Cart: layout rows\nid "odd: one": layout list');
+    assert.equal(looks.quoteId('driftspec:artefacts.requirement#attr:parent'), 'driftspec:artefacts.requirement#attr:parent');
+    const t = await viewer();
+    const cart = t.N['shop.cart::Cart'], lines = t.N['shop.cart::Cart#lines'];
+    const asTable = lines.y - cart.y;
+    t.v.setLayout('shop.cart::Cart', 'rows');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(JSON.parse(t.v.asked()), { layers: { reader: 'id shop.cart::Cart: layout rows' }, isolated: [], follow: true });
+    t.settle();
+    assert.ok(lines.y - cart.y < asTable, "the reader's rows win over the design's table");
+  });
+
+  test('a node is painted with its look and what no rule sets as before', () => {
+    assert.equal(looks.lk(nodeLook('shop.cart::Cart'), 'accent', 'k-class'), 'hue-1');  // the tool's layer
+    assert.equal(looks.lk(nodeLook('shop.cart::Cart'), 'letter', 'X'), 'C');
+    assert.equal(looks.lk(nodeLook('shop.pay::Card'), 'dim', 'no'), 'yes');  // inside shop.pay
+    assert.equal(looks.lk(nodeLook('shop.pay::Card#number'), 'dim', 'no'), 'yes');  // a row inside it too
+    assert.equal(looks.lk(nodeLook('shop.cart'), 'fill', 'as today'), 'as today');  // no rule
+    assert.equal(looks.lk({ look: null }, 'accent', 'as today'), 'as today');  // a scene without rules
+    assert.equal(looks.lk(null, 'accent', 'as today'), 'as today');
+    assert.equal(scene.nodes[at('shop.cart::Cart')][7] !== null, true);
+  });
+
+  test('a relation is drawn at rest, lit on touch or hidden as its look says', () => {
+    const realises = scene.links.findIndex((l: unknown[]) => l[2] === 'realises'), uses = scene.links.findIndex((l: unknown[]) => l[2] === 'uses');
+    assert.equal(looks.drawAtRest(linkLook(realises), false), true);  // draw arrow
+    assert.equal(looks.drawAtRest(linkLook(uses), false), false);  // no rule: the reader's list
+    assert.equal(looks.drawAtRest(linkLook(uses), true), true);
+    assert.equal(looks.drawAtRest({ draw: { v: 'touch', r: 0, f: -1 } }, true), false);
+    assert.equal(looks.drawAtRest({ draw: { v: 'hidden', r: 0, f: -1 } }, true), false);
+    const notation: Style = { dash: [6, 4], end: 'tri' };
+    const token = () => '';
+    assert.equal(looks.linkStyle(notation, null, token), notation);
+    assert.deepEqual(looks.linkStyle(notation, linkLook(realises), token), { dash: [6, 4], end: 'tri', color: '#4f8f7a' });
+    const over = { dash: { v: 'none', r: 0, f: -1 }, head: { v: 'open', r: 0, f: -1 }, tail: { v: 'diamond', r: 0, f: -1 }, width: { v: '2', r: 0, f: -1 } };
+    assert.deepEqual(looks.linkStyle(notation, over, token), { dash: [], end: 'open', start: 'diamond', width: 2 });
+  });
+
+  test('a colour token follows the theme', () => {
+    const light = (t: string) => ({ 'hue-1': '#3567a0' }[t] || ''), dark = (t: string) => ({ 'hue-1': '#7aa2d8' }[t] || '');
+    assert.equal(looks.colourOf('hue-1', light), '#3567a0');
+    assert.equal(looks.colourOf('hue-1', dark), '#7aa2d8');
+    assert.equal(looks.colourOf('#4f8f7a', dark), '#4f8f7a');  // written as it is
+    assert.equal(looks.colourOf('no-such-token', dark), 'no-such-token');
+  });
+
+  test('the hover names the layer and the rule of each property', () => {
+    const name = (i: number) => ids[i];
+    assert.deepEqual(looks.traceOf(nodeLook('shop.pay::Card#number').look!, L.rules, name),
+      [{ property: 'dim', value: 'yes', from: 'design · in shop.pay (design/style.ds:1)' }]);
+    assert.deepEqual(looks.traceOf(nodeLook('shop.pay::Card').look!, L.rules, name), [
+      { property: 'accent', value: 'hue-1', from: 'tool · kind class' },
+      { property: 'dim', value: 'yes', from: 'design · in shop.pay (design/style.ds:1)' },
+      { property: 'letter', value: 'C', from: 'tool · kind class' }]);
+    const inherited = { text: { v: '#999999', r: 1, f: at('shop.pay') } };
+    assert.deepEqual(looks.traceOf(inherited, L.rules, name), [{ property: 'text', value: '#999999', from: 'inherited from shop.pay' }]);
+    assert.deepEqual(looks.traceOf(nodeLook('shop.cart::Cart').look!, L.rules, name).find((t) => t.property === 'layout'),
+      { property: 'layout', value: 'table', from: 'design · id shop.cart::Cart (design/style.ds:2)' });
+    assert.deepEqual(looks.traceOf({}, L.rules, name), []);
+  });
+});

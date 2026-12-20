@@ -78,6 +78,12 @@ ResolvedSizes Placer::resolve(const std::vector<SizeRule>& rules) const {
       if (rule.property == "layout") (container(i) ? r.boxLayout : r.unitLayout)[i] = rule.value;
     }
   }
+  fold(r);
+  return r;
+}
+
+void Placer::fold(ResolvedSizes& r) const {
+  const int n = static_cast<int>(document_.nodes.size());
   // what a container's layout folds or shortens, and what a unit's layout hides
   for (int i = 0; i < n; ++i) {
     for (int a = parent_[i]; a >= 0; a = parent_[a]) {
@@ -90,6 +96,26 @@ ResolvedSizes Placer::resolve(const std::vector<SizeRule>& rules) const {
     const std::string& l = r.unitLayout[parent_[i]];
     if (l == "collapsed" || l == "bar") r.hidden[i] = true;
   }
+}
+
+ResolvedSizes Placer::sizes(const Looks& looks, bool hidePrivate) const {
+  const int n = static_cast<int>(document_.nodes.size());
+  ResolvedSizes r{std::vector<bool>(n, false), std::vector<std::string>(n, "rows"), std::vector<std::string>(n, "grid")};
+  static const std::set<std::string> boxLayouts = {"grid", "list", "collapsed"}, unitLayouts = {"rows", "list", "table", "collapsed"};
+  for (int i = 0; i < n && i < static_cast<int>(looks.nodes.size()); ++i) {
+    const int set = looks.nodes[i];
+    if (set < 0 || set >= static_cast<int>(looks.sets.size())) continue;
+    for (const LookValue& v : looks.sets[set]) {
+      if (v.property == "hidden") r.hidden[i] = v.value == "yes";
+      if (v.property != "layout" || v.inherited >= 0) continue;
+      if (container(i) && boxLayouts.count(v.value)) r.boxLayout[i] = v.value;  // a layout a box cannot take is left
+      if (!container(i) && unitLayouts.count(v.value)) r.unitLayout[i] = v.value;
+    }
+  }
+  if (hidePrivate)
+    for (int i = 0; i < n; ++i)
+      if (document_.nodes[i].kind == "row" && document_.nodes[i].visibility == "-") r.hidden[i] = true;
+  fold(r);
   return r;
 }
 
@@ -290,8 +316,12 @@ Frame Placer::build(int node, const ResolvedSizes& r) const {
 
 PlacedScene Placer::place(const std::vector<SizeRule>& rules, const std::map<std::string, double>* follow,
                           const std::set<std::string>* isolated) const {
+  return placeAs(resolve(rules), follow, isolated);
+}
+
+PlacedScene Placer::placeAs(const ResolvedSizes& r, const std::map<std::string, double>* follow,
+                          const std::set<std::string>* isolated) const {
   const int n = static_cast<int>(document_.nodes.size());
-  const ResolvedSizes r = resolve(rules);
   // isolating (DS-1349): the nodes kept are those of the isolated identities, a row's unit for a row, and what is inside
   // them; a kept node whose parent is not kept goes to the top, so the boxes around take no room
   std::vector<bool> kept(n, true);

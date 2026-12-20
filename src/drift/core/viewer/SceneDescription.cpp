@@ -6,6 +6,7 @@
 
 #include "drift/core/viewer/SceneDescription.hpp"
 
+#include "drift/core/scene/Cascade.hpp"
 #include "drift/core/scene/Placer.hpp"
 
 namespace drift {
@@ -19,9 +20,20 @@ SceneDescription::SceneDescription(const drift::core::scene::SceneDocument& docu
   for (size_t i = 0; i < document.requirements.size(); ++i) requirementAt_[document.requirements[i].id] = static_cast<int>(i);
   // the core places every scene: hiding private members is a rule, following every member (DS-1334, DS-1348)
   const drift::core::scene::Placer placer(document, document.placement);
-  full_ = placer.place({});
-  lean_ = placer.place({{"*", "hide-private", "yes"}}, &full_.widths);
   if (!document.kinds.empty() || !document.tags.empty()) words_.emplace(document);  // roles, tags and parts (DS-1335)
+  if (document.styles.empty()) {
+    full_ = placer.place({});
+    lean_ = placer.place({{"*", "hide-private", "yes"}}, &full_.widths);
+    return;
+  }
+  // the style sources read and resolved; the placer takes hidden and layout from the looks (DS-1336)
+  sheet_.emplace(document.styles);
+  std::vector<std::string> roles;
+  if (words_)
+    for (const auto& n : document.nodes) roles.push_back(drift::core::scene::Vocabulary::word(words_->role(n)));
+  looks_ = drift::core::scene::Cascade(document, *sheet_, roles).resolve();
+  full_ = placer.placeAs(placer.sizes(looks_));
+  lean_ = placer.placeAs(placer.sizes(looks_, true), &full_.widths);
 }
 
 int SceneDescription::node(const std::string& id) const {
@@ -104,6 +116,37 @@ void SceneDescription::words(const drift::core::scene::Node& n, drift::core::emi
 
 std::string SceneDescription::name() const { return "scene"; }
 
+std::vector<drift::core::scene::StyleProblem> SceneDescription::warnings() const {
+  if (!sheet_) return {};
+  std::vector<drift::core::scene::StyleProblem> out = sheet_->problems();
+  for (int r : looks_.unmatched) {
+    const auto& rule = sheet_->rules()[r];
+    out.push_back({rule.file, rule.line, "the rule \"" + rule.selector + "\" matches nothing"});
+  }
+  return out;
+}
+
+void SceneDescription::looks(drift::core::emit::ISink& out_sink) const {
+  using drift::core::scene::StyleSheet;
+  out_sink.field("looks").beginRecord().field("problems").beginList();
+  for (const auto& p : sheet_->problems()) out_sink.beginList().value(p.file).integer(p.line).value(p.message).endList();
+  out_sink.endList().field("rules").beginList();
+  for (const auto& r : sheet_->rules())
+    out_sink.beginList().value(StyleSheet::word(r.layer)).value(r.file).integer(r.line).value(r.selector).endList();
+  out_sink.endList().field("sets").beginList();
+  for (const auto& set : looks_.sets) {
+    out_sink.beginList();
+    for (const auto& v : set) out_sink.beginList().value(v.property).value(v.value).integer(v.rule).integer(v.inherited).endList();
+    out_sink.endList();
+  }
+  out_sink.endList().field("sources").beginList();
+  for (const auto& s : document_.styles)
+    out_sink.beginList().value(StyleSheet::word(s.layer)).value(s.file).integer(s.line).value(s.text).endList();
+  out_sink.endList().field("unmatched").beginList();
+  for (int r : looks_.unmatched) out_sink.integer(r);
+  out_sink.endList().endRecord();
+}
+
 // The document says how to read itself: every record is an array whose columns "fields" names, and a node, a
 // behaviour or a link is named by its index. The keys of the one record with keys, the document itself, are
 // written in byte order.
@@ -145,10 +188,10 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   texts({"name", "kind", "nodes"}, out_sink);
   out_sink.field("link");
   // a scene that declares its words appends each link's role and each node's role, tags and parts (DS-1335)
-  if (words_)
-    texts({"from", "to", "kind", "count", "multiplicity", "behaviours", "role"}, out_sink);
-  else
-    texts({"from", "to", "kind", "count", "multiplicity", "behaviours"}, out_sink);
+  std::vector<std::string> linkFields = {"from", "to", "kind", "count", "multiplicity", "behaviours"};
+  if (words_) linkFields.push_back("role");
+  if (sheet_) linkFields.push_back("look");  // each link's look, by its index in looks.sets (DS-1336)
+  texts(linkFields, out_sink);
   out_sink.field("node");
   // language is the last column: appended, so a reader that decodes by the names of the fields reads it or ignores
   // it, and the scene stays version 2 (DS-1264)
@@ -156,6 +199,7 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   // words appends each node's role, tags and parts (DS-1335)
   std::vector<std::string> nodeFields = {"id", "kind", "parent", "label", "stereotype", "visibility", "requirements", "full", "lean", "language", "measures"};
   if (words_) nodeFields.insert(nodeFields.end(), {"role", "tags", "member"});
+  if (sheet_) nodeFields.push_back("look");  // each node's look, by its index in looks.sets (DS-1336)
   texts(nodeFields, out_sink);
   out_sink.field("requirement");
   texts({"id", "kind", "title", "status", "text", "parent", "scope", "nodes", "signature", "outcomes", "binds"}, out_sink);
@@ -185,15 +229,21 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     }
     out_sink.endList();
     if (words_) out_sink.value(drift::core::scene::Vocabulary::role(l));
+    if (sheet_) out_sink.integer(looks_.links[&l - doc.links.data()]);
     out_sink.endList();
   }
-  out_sink.endList().field("nodes").beginList();
+  out_sink.endList();
+  if (sheet_) looks(out_sink);  // "looks" sorts between "links" and "nodes" (DS-1336)
+  out_sink.field("nodes").beginList();
   for (size_t i = 0; i < doc.nodes.size(); ++i) {
     const auto& n = doc.nodes[i];
     out_sink.beginList().value(n.id).value(n.kind).integer(node(n.parent)).value(words_ ? words_->label(n) : n.label);
     out_sink.value(n.stereotype).value(n.visibility);
     texts(n.requirements, out_sink);
-    box(full_.boxes[i], out_sink);
+    if (sheet_ && !full_.shown[i])  // a node its scene's rules fold or hide has no box (DS-1336)
+      out_sink.null();
+    else
+      box(full_.boxes[i], out_sink);
     if (lean_.shown[i])
       box(lean_.boxes[i], out_sink);
     else
@@ -202,6 +252,7 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     const auto& m = n.measures;
     out_sink.beginList().number(m.head).number(m.text).number(m.name).number(m.pad).endList();
     if (words_) words(n, out_sink);
+    if (sheet_) out_sink.integer(looks_.nodes[i]);
     out_sink.endList();
   }
   out_sink.endList();

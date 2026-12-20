@@ -1245,6 +1245,113 @@ package driftcore@drift {
       + roomForModules: bool = false
     }
 
+    // a layer of the presentation layer, in the order they apply: a later layer's rule wins whatever its specificity (DS-1336)
+    enum StyleLayer {
+      @requirement REQ-01742-1
+      Core, Tool, Design, Agent, Reader
+    }
+
+    // rules as written, with where: a design's style block, a tool's layer, the agent's or the reader's
+    dataclass StyleSource {
+      @requirement REQ-01741-1
+      @requirement REQ-01743-1
+      + layer: StyleLayer
+      + file: std::string                                    // "" for a layer no file holds
+      + line: int = 1                                        // the file's line of the text's first line
+      + text: std::string
+    }
+
+    // one key of a selector and the values it accepts, any of them
+    dataclass StyleClause {
+      @requirement REQ-01741-1
+      + key: std::string                                     // role, node, kind, tag, visibility, in, id; kind, role, from, to for a relation
+      + values: std::vector<std::string>
+    }
+
+    // a rule read: its clauses, its specificity, its properties in order and where it is written
+    dataclass StyleRule {
+      @requirement REQ-01741-1
+      + link: bool = false
+      + clauses: std::vector<StyleClause>
+      + specificity: int = 0
+      + properties: std::vector<std::pair<std::string, std::string>>
+      + layer: StyleLayer
+      + source: int = 0
+      + file: std::string
+      + line: int = 0
+      + selector: std::string
+    }
+
+    // a rule left out, or one that matches nothing, with where it is written
+    dataclass StyleProblem {
+      @requirement REQ-01741-1
+      @requirement REQ-01742-1
+      + file: std::string
+      + line: int = 0
+      + message: std::string
+    }
+
+    // the presentation layer's rules read once, in one language for every layer; it throws nothing
+    class StyleSheet {
+      @requirement REQ-01741-1
+      + StyleSheet(sources: std::vector<StyleSource>)
+      + rules() -> std::vector<StyleRule>
+      + problems() -> std::vector<StyleProblem>
+      + static weight(key: std::string) -> int
+      + static word(layer: StyleLayer) -> std::string
+      + static named(word: std::string, out_layer: StyleLayer) -> bool
+      - read(source: StyleSource, index: int) -> void
+      - rule(source: StyleSource, index: int, line: int, text: std::string) -> void
+      - selector(text: std::string, out_rule: StyleRule, out_why: std::string) -> bool
+      - static property(link: bool, name: std::string, value: std::string, out_why: std::string) -> bool
+      - static words(text: std::string) -> std::vector<std::string>
+      - static split(text: std::string, at: char) -> std::vector<std::string>
+      - static trim(text: std::string) -> std::string
+      - static unquote(text: std::string) -> std::string
+      - static colour(value: std::string) -> bool
+      - rules_: std::vector<StyleRule>
+      - problems_: std::vector<StyleProblem>
+    }
+
+    // one property of a look resolved: its value, the rule that set it, the node it is inherited from
+    dataclass LookValue {
+      @requirement REQ-01742-1
+      + property: std::string
+      + value: std::string
+      + rule: int = -1
+      + inherited: int = -1
+    }
+
+    // each distinct look once, and each node's and relation's by its index; the rules that hold for nothing
+    dataclass Looks {
+      @requirement REQ-01742-1
+      @requirement REQ-01743-1
+      + sets: std::vector<std::vector<LookValue>>
+      + nodes: std::vector<int>
+      + links: std::vector<int>
+      + unmatched: std::vector<int>
+    }
+
+    // resolves each node's and relation's look from a sheet: layer, then specificity, then as written
+    class Cascade {
+      @requirement REQ-01742-1
+      + Cascade(document: SceneDocument, sheet: StyleSheet, roles: std::vector<std::string>)
+      + resolve() -> Looks
+      + holds(rule: StyleRule, node: int) -> bool
+      + holdsForLink(rule: StyleRule, link: int) -> bool
+      + static roleOfKind(kind: std::string) -> std::string
+      + static roleOfLink(kind: std::string) -> std::string
+      - within(node: int, id: std::string) -> bool
+      - clause(c: StyleClause, node: int) -> bool
+      - linkClause(c: StyleClause, link: int) -> bool
+      - refs document_: SceneDocument
+      - refs sheet_: StyleSheet
+      - roles_: std::vector<std::string>
+      - parent_: std::vector<int>
+      - from_: std::vector<int>
+      - to_: std::vector<int>
+    }
+
     // a style rule that changes a size, applied before the scene is placed: *, id X or in X; hide-private or layout
     dataclass SizeRule {
       @requirement REQ-01727-1
@@ -1271,7 +1378,14 @@ package driftcore@drift {
         @requirement REQ-01732-1               // only the isolated boxes, together at the top (DS-1349)
       }
       + resolve(rules: std::vector<SizeRule>) -> ResolvedSizes
+      + placeAs(sizes: ResolvedSizes, follow: std::map<std::string, double>, isolated: std::set<std::string>) -> PlacedScene {
+        @requirement REQ-01744-1               // placed as the resolved looks size it (DS-1336)
+      }
+      + sizes(looks: Looks, hidePrivate: bool) -> ResolvedSizes {
+        @requirement REQ-01744-1               // hidden and layout from the looks, whichever layer set them (DS-1336)
+      }
       - matches(node: int, selector: std::string) -> bool
+      - fold(r: ResolvedSizes) -> void
       - container(node: int) -> bool
       - build(node: int, r: ResolvedSizes) -> driftcore@drift@core::layout::Frame
       - leaf(node: int, r: ResolvedSizes) -> driftcore@drift@core::layout::Frame
@@ -1416,6 +1530,7 @@ package driftcore@drift {
       @requirement REQ-01724-1   // the workspaces read together (DS-952)
       @requirement REQ-01735-1   // the words a tool declares, with their roles (DS-1335)
       @requirement REQ-01738-1   // categories written from the kinds declared (DS-1335)
+      @requirement REQ-01743-1   // the style sources a tool hands (DS-1336)
       + categories: std::vector<std::pair<std::string, std::string>> // each kind's category, for the viewer to group by (DS-427)
       + nodes: std::vector<Node>
       + links: std::vector<Link>
@@ -1431,6 +1546,7 @@ package driftcore@drift {
       + placement: PlacementProfile                          // how the tool measures and arranges, for the core to place the scene (DS-1334, DS-1348)
       + kinds: std::vector<SceneKind>                        // each word of a node's stereotype, with its role, category and notation (DS-1335)
       + tags: std::vector<SceneTag>                          // each tag word, and whether a label shows it (DS-1335)
+      + styles: std::vector<StyleSource>                     // the tool's layer and the design's style blocks, in order (DS-1336)
     }
 
     // how a tool spells a behaviour's identity: the one thing of the tool the scene asks
@@ -1462,8 +1578,10 @@ package driftcore@drift {
       @requirement REQ-01728-2   // places every scene, the tool giving no box (DS-1334, DS-1348)
       @requirement REQ-01733-3   // writes each node's measures and the profile, for the page's placer (DS-1349)
       @requirement REQ-01738-1   // writes each node's role, tags and parts (DS-1335)
+      @requirement REQ-01743-1   // writes the style sources and the looks, placed by them (DS-1336)
       + SceneDescription(document: driftcore@drift@core::scene::SceneDocument, identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
+      + warnings() -> std::vector<driftcore@drift@core::scene::StyleProblem>
       - say(out_sink: driftcore@drift@core::emit::ISink) -> void
       - words(n: driftcore@drift@core::scene::Node, out_sink: driftcore@drift@core::emit::ISink) -> void
       - node(id: std::string) -> int
@@ -1473,6 +1591,7 @@ package driftcore@drift {
       - static texts(texts: std::vector<std::string>, out_sink: driftcore@drift@core::emit::ISink) -> void
       - static placement(p: driftcore@drift@core::scene::PlacementProfile, out_sink: driftcore@drift@core::emit::ISink) -> void
       - static pairs(pairs: std::vector<std::pair<std::string, std::string>>, out_sink: driftcore@drift@core::emit::ISink) -> void
+      - looks(out_sink: driftcore@drift@core::emit::ISink) -> void
       - refs document_: driftcore@drift@core::scene::SceneDocument
       - refs identities_: driftcore@drift@core::scene::IIdentities
       - nodeAt_: std::map<std::string, int>
@@ -1482,6 +1601,8 @@ package driftcore@drift {
       - full_: driftcore@drift@core::scene::PlacedScene
       - lean_: driftcore@drift@core::scene::PlacedScene
       - words_: std::optional<driftcore@drift@core::scene::Vocabulary>   // the words the document declares, when any (DS-1335)
+      - sheet_: std::optional<driftcore@drift@core::scene::StyleSheet>   // its style sources read, when any (DS-1336)
+      - looks_: driftcore@drift@core::scene::Looks
     }
 
     // the viewer as one self-contained page with the scene inside, or that page as an iframe
@@ -1521,6 +1642,7 @@ package driftcore@drift {
       @requirement REQ-01721-1   // the source perspective, tested by viewer-js (DS-952)
       @requirement REQ-01722-1   // a card's asked-for doors first, tested by viewer-js (DS-952)
       @requirement REQ-01723-1   // wires round the cards, tested by viewer-js (DS-952)
+      @requirement REQ-01745-1   // each node and relation painted with its look, tested by viewer-js (DS-1336)
       @requirement REQ-01318-1
       + static page() -> std::string
       + static walk() -> std::string
@@ -1539,6 +1661,7 @@ package driftcore@drift {
       + static placer() -> std::string {       // viewer/placer.wasm, its bytes: the core's placer for the browser (DS-1349)
         @requirement REQ-01733-3
         @requirement REQ-01734-2             // the viewer's code that places again with it, tested by viewer-js
+        @requirement REQ-01744-1             // the reader's layer resolved again in the page, tested by viewer-js (DS-1336)
       }
       + static placerPack() -> std::string {   // viewer/placer.pack: placer.wasm packed as a page carries it (DS-1351)
         @requirement REQ-01733-3
@@ -1556,12 +1679,18 @@ package driftcore@drift {
       + nodes() -> int
       + place(ask: std::string_view) -> bool
       + result() -> std::vector<double>
+      + looks() -> std::string {
+        @requirement REQ-01744-1             // the looks resolved again with the reader's and the agent's layers (DS-1336)
+      }
       - read(scene: std::string_view) -> bool
+      - resolve(layers: std::vector<driftcore@drift@core::scene::StyleSource>) -> driftcore@drift@core::scene::ResolvedSizes
       - owns document_: driftcore@drift@core::scene::SceneDocument
       - owns placer_: std::unique_ptr<driftcore@drift@core::scene::Placer>   // made once the scene is read; none when it is not ready
       - widths_: std::map<std::string, double>
       - result_: std::vector<double>
       - error_: std::string
+      - roles_: std::vector<std::string>
+      - looks_: std::string
     }
 
     // what changed, laid over the later version's scene (DS-1081)

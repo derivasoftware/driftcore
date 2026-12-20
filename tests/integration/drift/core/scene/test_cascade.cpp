@@ -1,0 +1,179 @@
+#include <gtest/gtest.h>
+
+#include <map>
+#include <string>
+#include <vector>
+
+#include "drift/core/scene/Cascade.hpp"
+
+namespace {
+
+using drift::core::scene::Cascade;
+using drift::core::scene::Link;
+using drift::core::scene::Looks;
+using drift::core::scene::LookValue;
+using drift::core::scene::Node;
+using drift::core::scene::SceneDocument;
+using drift::core::scene::StyleLayer;
+using drift::core::scene::StyleSheet;
+using drift::core::scene::StyleSource;
+
+/// The looks a scene's rules resolve to (DS-1336): a scene of the tests' own, a package holding a module of two units
+/// and an interface, their rows, and the relations between them; rules written in the layers a tool, a design, an
+/// agent and a reader would write them in.
+class TestCascade : public ::testing::Test {
+ protected:
+  SceneDocument doc;
+  std::vector<std::string> roles;
+
+  TestCascade() {
+    add("p", "package", "", "package");
+    add("p::m", "module", "p", "module");
+    add("p::m::A", "unit", "p::m", "class");
+    add("p::m::A#x", "row", "p::m::A", "attribute");
+    add("p::m::A#y", "row", "p::m::A", "attribute", "-");
+    add("p::m::B", "unit", "p::m", "record", "+", "value");
+    add("p::m::B#z", "row", "p::m::B", "attribute");
+    add("p::I", "interface", "p", "interface");
+    doc.nodes[2].tags = {{"abstract", ""}, {"layer", "core"}};
+    doc.nodes[5].tags = {{"layer", "tool"}};
+    doc.links = {link("p::m::A", "p::I", "realises"), link("p::m::A#x", "p::m::B", "owns"), link("p::m::B", "p::m::A", "uses")};
+  }
+
+  void add(const std::string& id, const std::string& kind, const std::string& parent, const std::string& stereotype,
+           const std::string& visibility = "+", const std::string& role = "") {
+    Node n;
+    n.id = id;
+    n.kind = kind;
+    n.parent = parent;
+    n.stereotype = stereotype;
+    n.visibility = visibility;
+    doc.nodes.push_back(n);
+    roles.push_back(role);
+  }
+  static Link link(const std::string& from, const std::string& to, const std::string& kind) {
+    Link l;
+    l.from = from;
+    l.to = to;
+    l.kind = kind;
+    return l;
+  }
+  int at(const std::string& id) const {
+    for (std::size_t i = 0; i < doc.nodes.size(); ++i)
+      if (doc.nodes[i].id == id) return static_cast<int>(i);
+    return -1;
+  }
+
+  struct Resolved {
+    StyleSheet sheet;
+    Looks looks;
+    /// a node's property, "" when unset
+    std::string node(int i, const std::string& p) const { return value(looks.sets[looks.nodes[i]], p).value; }
+    std::string link(int j, const std::string& p) const { return value(looks.sets[looks.links[j]], p).value; }
+    LookValue nodeValue(int i, const std::string& p) const { return value(looks.sets[looks.nodes[i]], p); }
+    static LookValue value(const std::vector<LookValue>& set, const std::string& p) {
+      for (const LookValue& v : set)
+        if (v.property == p) return v;
+      return {};
+    }
+  };
+
+  Resolved resolve(const std::vector<StyleSource>& sources) const {
+    Resolved r{StyleSheet(sources), {}};
+    r.looks = Cascade(doc, r.sheet, roles).resolve();
+    return r;
+  }
+};
+
+/// A rule of a later layer wins over a rule of an earlier one, however much more specific that is (REQ-01742-1).
+TEST_F(TestCascade, AHigherLayerWinsOverAMoreSpecificRuleBelow) {
+  const auto r = resolve({{StyleLayer::Tool, "", 1, "id p::m::A: accent #111111\nkind interface: accent hue-2"},
+                          {StyleLayer::Design, "style.ds", 1, "role type: accent #222222\nrole contract: accent #4f8f7a"}});
+  EXPECT_EQ(r.node(at("p::m::A"), "accent"), "#222222");
+  EXPECT_EQ(r.node(at("p::I"), "accent"), "#4f8f7a");
+  EXPECT_EQ(r.sheet.rules()[r.nodeValue(at("p::m::A"), "accent").rule].layer, StyleLayer::Design);
+}
+
+/// Within a layer the more specific rule wins, and between rules as specific the later written (REQ-01742-1).
+TEST_F(TestCascade, WithinALayerSpecificityThenOrderDecide) {
+  const auto r = resolve({{StyleLayer::Design, "a.ds", 1, "id p::m::A: fill #aaaaaa\nrole type|value: fill #bbbbbb\nkind class: text #111111"},
+                          {StyleLayer::Design, "b.ds", 1, "tag abstract: text #222222"}});
+  EXPECT_EQ(r.node(at("p::m::A"), "fill"), "#aaaaaa");  // id, though written before
+  EXPECT_EQ(r.node(at("p::m::B"), "fill"), "#bbbbbb");
+  EXPECT_EQ(r.node(at("p::m::A"), "text"), "#222222");  // kind and tag weigh the same: the later source wins
+}
+
+/// text and dim come down from the parent when a node sets none, hidden reaches everything inside and nothing undoes
+/// it; layout is not inherited (REQ-01742-1).
+TEST_F(TestCascade, TextAndDimAreInheritedAndHiddenReachesWhatIsInside) {
+  const auto r = resolve({{StyleLayer::Design, "style.ds", 1,
+                           "id p::m: dim, text #999999, layout list\nid p::m::B: text #ffffff\nid p::m::A: hidden\nid p::m::A#x: hidden no"}});
+  EXPECT_EQ(r.node(at("p::m::A#y"), "dim"), "yes");
+  EXPECT_EQ(r.nodeValue(at("p::m::A#y"), "dim").inherited, at("p::m"));
+  EXPECT_EQ(r.node(at("p::m::B#z"), "text"), "#ffffff");  // its parent's own, not the module's
+  EXPECT_EQ(r.nodeValue(at("p::m::B#z"), "text").inherited, at("p::m::B"));
+  EXPECT_EQ(r.node(at("p::m::A#x"), "hidden"), "yes");
+  EXPECT_EQ(r.node(at("p::m::A"), "layout"), "");
+  EXPECT_EQ(r.node(at("p::I"), "dim"), "");
+}
+
+/// A relation's rule picks by the relation's kind, its role (the core's, from its kind) and its ends, an end being
+/// that node or inside it; a node's rule never holds for a relation (REQ-01742-1).
+TEST_F(TestCascade, ARelationIsMatchedByKindRoleAndItsEnds) {
+  const auto r = resolve({{StyleLayer::Core, "", 1, "link: draw touch\nlink role contract: draw arrow, dash 6 4"},
+                          {StyleLayer::Design, "style.ds", 1, "link owns|uses: color #aa0000\nlink from p::m::A to p::m::B: width 2\n*: dim"}});
+  EXPECT_EQ(r.link(0, "draw"), "arrow");
+  EXPECT_EQ(r.link(0, "dash"), "6 4");
+  EXPECT_EQ(r.link(1, "draw"), "touch");
+  EXPECT_EQ(r.link(1, "color"), "#aa0000");
+  EXPECT_EQ(r.link(2, "color"), "#aa0000");
+  EXPECT_EQ(r.link(1, "width"), "2");  // from a row inside A to B
+  EXPECT_EQ(r.link(2, "width"), "");   // the other way round
+  EXPECT_EQ(r.link(0, "dim"), "");
+}
+
+/// Each property resolved keeps the rule that set it, and nodes that resolve alike share one look (REQ-01742-1).
+TEST_F(TestCascade, EachPropertyKeepsTheRuleThatSetIt) {
+  const auto r = resolve({{StyleLayer::Tool, "", 1, "kind attribute: text #777777"},
+                          {StyleLayer::Design, "style.ds", 4, "visibility -: italic\nrole value: accent #333333"}});
+  const LookValue italic = r.nodeValue(at("p::m::A#y"), "italic");
+  ASSERT_GE(italic.rule, 0);
+  EXPECT_EQ(r.sheet.rules()[italic.rule].selector, "visibility -");
+  EXPECT_EQ(r.sheet.rules()[italic.rule].line, 4);
+  EXPECT_EQ(r.node(at("p::m::B"), "accent"), "#333333");  // its own role, value
+  EXPECT_EQ(r.looks.nodes[at("p::m::A#x")], r.looks.nodes[at("p::m::B#z")]);
+  EXPECT_NE(r.looks.nodes[at("p::m::A#x")], r.looks.nodes[at("p::m::A#y")]);
+  EXPECT_TRUE(r.looks.sets[0].empty());
+  EXPECT_EQ(r.looks.nodes[at("p")], 0);
+}
+
+/// A tag rule holds for any value of its word, or for the one value given (REQ-01742-1).
+TEST_F(TestCascade, ATagRuleHoldsForAnyValueOrTheOneGiven) {
+  const auto r = resolve({{StyleLayer::Design, "style.ds", 1, "tag layer: dim\ntag layer=core: bold\ntag abstract: italic"}});
+  EXPECT_EQ(r.node(at("p::m::A"), "dim"), "yes");
+  EXPECT_EQ(r.node(at("p::m::B"), "dim"), "yes");
+  EXPECT_EQ(r.node(at("p::m::A"), "bold"), "yes");
+  EXPECT_EQ(r.node(at("p::m::B"), "bold"), "");
+  EXPECT_EQ(r.node(at("p::m::A"), "italic"), "yes");
+}
+
+/// A rule that holds for no node and no relation is named, by its index, so its origin can be said (REQ-01742-1).
+TEST_F(TestCascade, ARuleThatMatchesNothingIsNamedWithItsOrigin) {
+  const auto r = resolve({{StyleLayer::Design, "style.dd", 5, "id p::m::Aa: bold\nrole type: bold\nlink calls: draw arrow\nin p::I: dim"}});
+  ASSERT_EQ(r.looks.unmatched, (std::vector<int>{0, 2, 3}));
+  EXPECT_EQ(r.sheet.rules()[0].file, "style.dd");
+  EXPECT_EQ(r.sheet.rules()[0].line, 5);
+}
+
+/// A node whose scene says no role takes its node kind's.
+TEST_F(TestCascade, ANodeWithoutARoleTakesItsNodeKinds) {
+  EXPECT_EQ(Cascade::roleOfKind("package"), "container");
+  EXPECT_EQ(Cascade::roleOfKind("interface"), "contract");
+  EXPECT_EQ(Cascade::roleOfKind("row"), "member");
+  EXPECT_EQ(Cascade::roleOfKind("unit"), "type");
+  const auto r = resolve({{StyleLayer::Design, "", 1, "role container: bold\nrole contract: italic"}});
+  EXPECT_EQ(r.node(at("p::m"), "bold"), "yes");
+  EXPECT_EQ(r.node(at("p::I"), "italic"), "yes");
+}
+
+}  // namespace

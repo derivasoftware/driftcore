@@ -1,6 +1,9 @@
 #include "drift/core/viewer/PagePlacer.hpp"
 
 #include <set>
+
+#include "drift/core/scene/Cascade.hpp"
+#include "drift/core/scene/StyleSheet.hpp"
 #include <utility>
 
 #include <nlohmann/json.hpp>
@@ -93,12 +96,35 @@ const auto profileOf = [](const Json& p) -> drift::core::scene::PlacementProfile
   return out;
 };
 
+// a text as a JSON string: quotes, backslashes and control characters escaped
+const auto quoted = [](const std::string& t) -> std::string {
+  static const char* hex = "0123456789abcdef";
+  std::string out = "\"";
+  for (const char c : t) {
+    const auto u = static_cast<unsigned char>(c);
+    if (c == '"' || c == '\\') out += {'\\', c};
+    else if (c == '\n') out += "\\n";
+    else if (u < 0x20) out += std::string("\\u00") + hex[u >> 4] + hex[u & 15];
+    else out += c;
+  }
+  return out + "\"";
+};
+
+const auto numbers = [](const std::vector<int>& v) -> std::string {
+  std::string out = "[";
+  for (std::size_t i = 0; i < v.size(); ++i) out += (i ? "," : "") + std::to_string(v[i]);
+  return out + "]";
+};
+
 }  // namespace
 
 PagePlacer::PagePlacer(std::string_view scene) {
   if (!read(scene)) return;
   placer_ = std::make_unique<drift::core::scene::Placer>(document_, document_.placement);
-  widths_ = placer_->place({}).widths;
+  if (document_.styles.empty())
+    widths_ = placer_->place({}).widths;
+  else
+    widths_ = placer_->placeAs(resolve({})).widths;  // as the core placed the page: by the scene's own looks (DS-1336)
   place("{}");
 }
 
@@ -129,6 +155,15 @@ bool PagePlacer::read(std::string_view scene) {
     if (const Json* v = cell(r, node, "id")) n.id = text(*v);
     if (const Json* v = cell(r, node, "kind")) n.kind = text(*v);
     if (const Json* v = cell(r, node, "visibility")) n.visibility = text(*v);
+    if (const Json* v = cell(r, node, "stereotype")) n.stereotype = text(*v);
+    if (const Json* v = cell(r, node, "role")) roles_.push_back(text(*v));
+    else roles_.emplace_back();
+    if (const Json* v = cell(r, node, "tags"); v && v->is_array())
+      for (const Json& t : *v) {  // "word" or "word value", as the core writes a tag (DS-1335)
+        const std::string tag = text(t);
+        const auto space = tag.find(' ');
+        n.tags.push_back({tag.substr(0, space), space == std::string::npos ? "" : tag.substr(space + 1)});
+      }
     parents[i] = index(cell(r, node, "parent"));
     const Json* m = cell(r, node, "measures");
     if (m && m->is_array() && m->size() == 4 && (*m)[0].is_number() && (*m)[1].is_number() && (*m)[2].is_number() &&
@@ -145,16 +180,27 @@ bool PagePlacer::read(std::string_view scene) {
   const auto link = columns(linkFields ? *linkFields : Json());
   if (links && links->is_array())
     for (const Json& r : *links) {
+      // every link is kept, one whose end is not drawn with that end empty, so its index is the scene's (DS-1336)
       const int from = index(cell(r, link, "from")), to = index(cell(r, link, "to"));
       const Json* kind = cell(r, link, "kind");
-      if (from < 0 || to < 0 || from >= count || to >= count || !kind) continue;
       drift::core::scene::Link l;
-      l.from = document_.nodes[from].id;
-      l.to = document_.nodes[to].id;
-      l.kind = text(*kind);
+      if (from >= 0 && from < count) l.from = document_.nodes[from].id;
+      if (to >= 0 && to < count) l.to = document_.nodes[to].id;
+      if (kind) l.kind = text(*kind);
       document_.links.push_back(std::move(l));
     }
   document_.placement = profileOf(*placement);
+  if (const Json* looks = member(j, "looks"))  // the tool's and the design's rules, as the core wrote them (DS-1336)
+    if (const Json* sources = member(*looks, "sources"); sources && sources->is_array())
+      for (const Json& r : *sources) {
+        if (!r.is_array() || r.size() != 4 || !r[2].is_number_integer()) continue;
+        drift::core::scene::StyleSource source;
+        if (!drift::core::scene::StyleSheet::named(text(r[0]), source.layer)) continue;
+        source.file = text(r[1]);
+        source.line = r[2].get<int>();
+        source.text = text(r[3]);
+        document_.styles.push_back(std::move(source));
+      }
   return true;
 }
 
@@ -194,8 +240,28 @@ bool PagePlacer::place(std::string_view ask) {
     for (const Json& id : *is)
       if (id.is_string()) isolated.insert(id.get<std::string>());
   }
+  std::vector<drift::core::scene::StyleSource> layers;
+  if (const Json* ls = member(j, "layers")) {
+    if (!ls->is_object()) {
+      error_ = "the layers are not an object";
+      return false;
+    }
+    for (const auto layer : {drift::core::scene::StyleLayer::Agent, drift::core::scene::StyleLayer::Reader}) {
+      const std::string word = drift::core::scene::StyleSheet::word(layer);
+      const Json* t = member(*ls, word.c_str());
+      if (!t) continue;
+      if (!t->is_string()) {
+        error_ = "the " + word + "'s layer is not text";
+        return false;
+      }
+      layers.push_back({layer, "", 1, t->get<std::string>()});
+    }
+  }
   const bool follow = flag(j, "follow", true);
-  const drift::core::scene::PlacedScene placed = placer_->place(rules, follow ? &widths_ : nullptr, &isolated);
+  const bool styled = !document_.styles.empty() || member(j, "layers");
+  const drift::core::scene::PlacedScene placed =
+      styled ? placer_->placeAs(resolve(layers), follow ? &widths_ : nullptr, &isolated)
+             : placer_->place(rules, follow ? &widths_ : nullptr, &isolated);
   result_.assign({placed.world.x, placed.world.y, placed.world.w, placed.world.h});
   result_.reserve(4 + 5 * placed.boxes.size());
   for (std::size_t i = 0; i < placed.boxes.size(); ++i) {
@@ -207,6 +273,40 @@ bool PagePlacer::place(std::string_view ask) {
 }
 
 const std::vector<double>& PagePlacer::result() const { return result_; }
+
+const std::string& PagePlacer::looks() const { return looks_; }
+
+drift::core::scene::ResolvedSizes PagePlacer::resolve(const std::vector<drift::core::scene::StyleSource>& layers) {
+  std::vector<drift::core::scene::StyleSource> sources = document_.styles;
+  sources.insert(sources.end(), layers.begin(), layers.end());
+  const drift::core::scene::StyleSheet sheet(sources);
+  const drift::core::scene::Looks looks = drift::core::scene::Cascade(document_, sheet, roles_).resolve();
+  // written by hand: nlohmann's serializer would double what the browser's build carries (DS-1336)
+  std::string& o = looks_;
+  o = "{\"links\":" + numbers(looks.links) + ",\"nodes\":" + numbers(looks.nodes) + ",\"problems\":[";
+  for (std::size_t i = 0; i < sheet.problems().size(); ++i) {
+    const auto& p = sheet.problems()[i];
+    o += (i ? ",[" : "[") + quoted(p.file) + "," + std::to_string(p.line) + "," + quoted(p.message) + "]";
+  }
+  o += "],\"rules\":[";
+  for (std::size_t i = 0; i < sheet.rules().size(); ++i) {
+    const auto& r = sheet.rules()[i];
+    o += (i ? ",[" : "[") + quoted(drift::core::scene::StyleSheet::word(r.layer)) + "," + quoted(r.file) + "," +
+         std::to_string(r.line) + "," + quoted(r.selector) + "]";
+  }
+  o += "],\"sets\":[";
+  for (std::size_t i = 0; i < looks.sets.size(); ++i) {
+    o += i ? ",[" : "[";
+    for (std::size_t k = 0; k < looks.sets[i].size(); ++k) {
+      const auto& v = looks.sets[i][k];
+      o += (k ? ",[" : "[") + quoted(v.property) + "," + quoted(v.value) + "," + std::to_string(v.rule) + "," +
+           std::to_string(v.inherited) + "]";
+    }
+    o += "]";
+  }
+  o += "],\"unmatched\":" + numbers(looks.unmatched) + "}";
+  return placer_->sizes(looks);
+}
 
 }  // namespace viewer
 }  // namespace core

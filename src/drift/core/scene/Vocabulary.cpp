@@ -3,6 +3,8 @@
 #include <stdexcept>
 #include <string>
 
+#include "drift/core/scene/Cascade.hpp"
+
 namespace drift {
 namespace core {
 namespace scene {
@@ -43,13 +45,7 @@ Role Vocabulary::role(const Node& node) const {
   return Role::Type;
 }
 
-std::string Vocabulary::role(const Link& link) {
-  if (link.kind == "inherits") return "hierarchy";
-  if (link.kind == "realises") return "contract";
-  if (link.kind == "owns") return "ownership";
-  if (link.kind == "shares" || link.kind == "refs" || link.kind == "uses" || link.kind == "calls") return "use";
-  return "";
-}
+std::string Vocabulary::role(const Link& link) { return Cascade::roleOfLink(link.kind); }
 
 std::string Vocabulary::label(const Node& node) const {
   if (!node.member) return node.label;

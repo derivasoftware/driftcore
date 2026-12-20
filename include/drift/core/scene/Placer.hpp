@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "drift/core/layout/Frame.hpp"
+#include "drift/core/scene/Looks.hpp"
 #include "drift/core/scene/PlacedScene.hpp"
 #include "drift/core/scene/PlacementProfile.hpp"
 #include "drift/core/scene/ResolvedSizes.hpp"
@@ -36,9 +37,17 @@ class Placer {
   /// What `rules` make of each node, a later rule winning: whether it is hidden and how it is laid out. A container
   /// collapsed hides everything inside it; a unit collapsed, or in a container laid out as a list, hides its rows.
   ResolvedSizes resolve(const std::vector<SizeRule>& rules) const;
+  /// Places every node as `sizes` says, folded already (resolve, sizes), following and isolating as place does.
+  PlacedScene placeAs(const ResolvedSizes& sizes, const std::map<std::string, double>* follow = nullptr,
+                    const std::set<std::string>* isolated = nullptr) const;
+  /// What the resolved looks make of each node (DS-1336): hidden and layout, whichever layer set them, a layout a box
+  /// cannot take left as it is, an inherited layout not taken; with `hidePrivate`, a private row hidden too. Folded
+  /// as resolve folds.
+  ResolvedSizes sizes(const Looks& looks, bool hidePrivate = false) const;
 
  private:
   bool matches(int node, const std::string& selector) const;
+  void fold(ResolvedSizes& r) const;
   bool container(int node) const;
   drift::core::layout::Frame build(int node, const ResolvedSizes& r) const;
   drift::core::layout::Frame leaf(int node, const ResolvedSizes& r) const;

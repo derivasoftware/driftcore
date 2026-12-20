@@ -51,6 +51,7 @@ const viewer = async () => {
     placerOn: () => true, placer: async () => placer, performance: { now: () => clock }, loop: () => { frames++; },
     lanim: null, ROUTES: new Map([['old', 1]]), RQ: new Map([['old', 1]]), computeClosed: () => {}, select: () => {},
     isRegion: (n: Node) => n.kind === 'module' || n.kind === 'package', console,
+    LOOKS: null, LINKS: [], looksOf: () => null, readerLayer: () => '',  // a scene without rules (DS-1336)
   };
   const names = Object.keys(env);
   const v = new Function(...names, `${part('placed again')}

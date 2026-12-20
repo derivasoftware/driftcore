@@ -11,6 +11,7 @@
 #include "drift/core/scene/PlacementProfile.hpp"
 #include "drift/core/scene/SceneKind.hpp"
 #include "drift/core/scene/SceneTag.hpp"
+#include "drift/core/scene/StyleSource.hpp"
 #include "drift/core/scene/DiagramView.hpp"
 #include "drift/core/scene/WalkView.hpp"
 #include "drift/core/scene/Behaviour.hpp"
@@ -43,6 +44,7 @@ struct SceneDocument {
   PlacementProfile placement;  ///< how the tool measures and arranges, for the core to place the scene (DS-1334, DS-1348)
   std::vector<SceneKind> kinds;  ///< each word of a node's stereotype, with its role, category and notation (DS-1335)
   std::vector<SceneTag> tags;    ///< each tag word, and whether a label shows it (DS-1335)
+  std::vector<StyleSource> styles;  ///< the tool's layer and the design's style blocks, as written, in order (DS-1336)
 };
 
 }  // namespace scene
