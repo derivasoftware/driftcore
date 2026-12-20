@@ -21,10 +21,9 @@ namespace viewer {
 /// The scene, for the viewer (ds render -f json, and the scene inside the viewer's page), moved from ds by DS-1071:
 /// every record an array whose columns "fields" names, and a node, a behaviour or a link named by its index, so the
 /// document says how to read itself. The keys of the one record with keys, the document itself, are written in byte
-/// order. It refers to the document and the identities it is given, which outlive it. A document that carries a
-/// placement is placed here, every member and then private members hidden following it, and written with those boxes,
-/// each node's measures and the profile, for the browser's placer to place it again (DS-1349); one without is written
-/// with the boxes its tool gave (DS-1334).
+/// order. It refers to the document and the identities it is given, which outlive it. The document is placed here,
+/// every member and then private members hidden following it, and written with those boxes, each node's measures and
+/// the profile, for the browser's placer to place it again (DS-1349); its tool gives no box (DS-1348).
 class SceneDescription : public drift::core::format::ADescription {
  public:
   SceneDescription(const drift::core::scene::SceneDocument& document, const drift::core::scene::IIdentities& identities);
@@ -41,7 +40,7 @@ class SceneDescription : public drift::core::format::ADescription {
   /// A box as its four whole numbers: x, y, w, h.
   static void box(const drift::core::layout::Box& b, drift::core::emit::ISink& out_sink);
   static void texts(const std::vector<std::string>& texts, drift::core::emit::ISink& out_sink);
-  /// The profile a placed scene was placed with, as the field "placement" (DS-1349).
+  /// The profile the scene was placed with, as the field "placement" (DS-1349).
   static void placement(const drift::core::scene::PlacementProfile& p, drift::core::emit::ISink& out_sink);
   static void pairs(const std::vector<std::pair<std::string, std::string>>& pairs, drift::core::emit::ISink& out_sink);
 
@@ -51,7 +50,6 @@ class SceneDescription : public drift::core::format::ADescription {
   std::map<std::string, int> behaviourAt_;    ///< "subject / scenario" -> its index
   std::map<std::string, int> requirementAt_;  ///< each requirement's index
   drift::core::scene::Map landing_;                        ///< where a link's sequence lands: the behaviour it is
-  bool placed_ = false;                                    ///< whether the document carries a placement (DS-1334)
   drift::core::scene::PlacedScene full_;                   ///< placed: every member drawn
   drift::core::scene::PlacedScene lean_;                   ///< placed: private members hidden, following full_
 };

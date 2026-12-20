@@ -97,7 +97,7 @@ const auto profileOf = [](const Json& p) -> drift::core::scene::PlacementProfile
 
 PagePlacer::PagePlacer(std::string_view scene) {
   if (!read(scene)) return;
-  placer_ = std::make_unique<drift::core::scene::Placer>(document_, *document_.placement);
+  placer_ = std::make_unique<drift::core::scene::Placer>(document_, document_.placement);
   widths_ = placer_->place({}).widths;
   place("{}");
 }

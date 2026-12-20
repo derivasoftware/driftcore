@@ -90,10 +90,11 @@ std::string ViewerPage::page(const drift::core::scene::SceneDocument& document, 
     if (end != std::string::npos) code.insert(end, Assets::deltatab() + "\n");
   }
   if (!delta.empty()) drawn += "const DELTA='" + drift::core::format::common::Packing::pack(delta) + "';\n";
-  // a page whose scene carries a placement carries the core's placer beside the scene, packed as the scene is, for the
-  // viewer to place the scene again when a size rule changes (DS-1349): a second resource of the page, not a file
-  // beside it, so the page stays one file; any other page is written as it was
-  if (document.placement) drawn += "const PLACER='" + drift::core::format::common::Packing::pack(Assets::placer()) + "';\n";
+  // the page carries the core's placer beside the scene, packed as the scene is, for the viewer to place the scene
+  // again when a size rule changes (DS-1349): a second resource of the page, not a file beside it, so the page stays
+  // one file. Every scene is placed by the core (DS-1348); a page of several workspaces set apart places none again,
+  // as the viewer does not, and goes without it
+  if (document.specs.size() < 2) drawn += "const PLACER='" + drift::core::format::common::Packing::pack(Assets::placer()) + "';\n";
   const size_t codeFrom = out.find(open, out.find("<body>")), codeTo = out.rfind(close);
   const std::string inflate =
       "const inflate=async p=>new Response(new Blob([Uint8Array.from(atob(p),c=>c.charCodeAt(0))]).stream()"

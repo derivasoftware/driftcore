@@ -17,12 +17,10 @@ SceneDescription::SceneDescription(const drift::core::scene::SceneDocument& docu
   for (size_t i = 0; i < document.nodes.size(); ++i) nodeAt_[document.nodes[i].id] = static_cast<int>(i);
   for (size_t i = 0; i < document.behaviours.size(); ++i) behaviourAt_[document.behaviours[i].id] = static_cast<int>(i);
   for (size_t i = 0; i < document.requirements.size(); ++i) requirementAt_[document.requirements[i].id] = static_cast<int>(i);
-  if (document.placement) {  // the core places the scene: hiding private members is a rule, following every member (DS-1334)
-    const drift::core::scene::Placer placer(document, *document.placement);
-    placed_ = true;
-    full_ = placer.place({});
-    lean_ = placer.place({{"*", "hide-private", "yes"}}, &full_.widths);
-  }
+  // the core places every scene: hiding private members is a rule, following every member (DS-1334, DS-1348)
+  const drift::core::scene::Placer placer(document, document.placement);
+  full_ = placer.place({});
+  lean_ = placer.place({{"*", "hide-private", "yes"}}, &full_.widths);
 }
 
 int SceneDescription::node(const std::string& id) const {
@@ -123,12 +121,8 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   out_sink.field("node");
   // language is the last column: appended, so a reader that decodes by the names of the fields reads it or ignores
   // it, and the scene stays version 2 (DS-1264)
-  // a placed scene appends each node's measures, for the browser's placer to place it again (DS-1349); a scene the tool
-  // placed is written as it was
-  if (placed_)
-    texts({"id", "kind", "parent", "label", "stereotype", "visibility", "requirements", "full", "lean", "language", "measures"}, out_sink);
-  else
-    texts({"id", "kind", "parent", "label", "stereotype", "visibility", "requirements", "full", "lean", "language"}, out_sink);
+  // each node's measures come after it, for the browser's placer to place it again (DS-1349)
+  texts({"id", "kind", "parent", "label", "stereotype", "visibility", "requirements", "full", "lean", "language", "measures"}, out_sink);
   out_sink.field("requirement");
   texts({"id", "kind", "title", "status", "text", "parent", "scope", "nodes", "signature", "outcomes", "binds"}, out_sink);
   out_sink.field("rule");
@@ -147,7 +141,7 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     texts({"name", "title", "steps"}, out_sink);
   }
   out_sink.endRecord().field("lean_world");
-  box(placed_ ? lean_.world : doc.leanWorld, out_sink);
+  box(lean_.world, out_sink);
   out_sink.field("links").beginList();
   for (const auto& l : doc.links) {
     out_sink.beginList().integer(node(l.from)).integer(node(l.to)).value(l.kind).integer(l.count).value(l.multiplicity).beginList();
@@ -162,20 +156,18 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     const auto& n = doc.nodes[i];
     out_sink.beginList().value(n.id).value(n.kind).integer(node(n.parent)).value(n.label).value(n.stereotype).value(n.visibility);
     texts(n.requirements, out_sink);
-    box(placed_ ? full_.boxes[i] : n.full, out_sink);
-    if (placed_ ? lean_.shown[i] : n.lean)
-      box(placed_ ? lean_.boxes[i] : n.leanBox, out_sink);
+    box(full_.boxes[i], out_sink);
+    if (lean_.shown[i])
+      box(lean_.boxes[i], out_sink);
     else
       out_sink.null();
     out_sink.value(n.language);
-    if (placed_) {
-      const auto& m = n.measures;
-      out_sink.beginList().number(m.head).number(m.text).number(m.name).number(m.pad).endList();
-    }
+    const auto& m = n.measures;
+    out_sink.beginList().number(m.head).number(m.text).number(m.name).number(m.pad).endList();
     out_sink.endList();
   }
   out_sink.endList();
-  if (placed_) placement(*doc.placement, out_sink);
+  placement(doc.placement, out_sink);
   out_sink.field("requirements").beginList();
   for (const auto& r : doc.requirements) {
     out_sink.beginList().value(r.id).value(r.kind).value(r.title).value(r.status).value(r.text).integer(requirement(r.parent));
@@ -240,7 +232,7 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     out_sink.endList();
   }
   out_sink.field("world");
-  box(placed_ ? full_.world : doc.world, out_sink);
+  box(full_.world, out_sink);
   out_sink.endRecord();
 }
 
