@@ -944,7 +944,7 @@ package driftcore@drift {
 
   requirement REQ-01741-1 {
     tags: scene, viewer, style
-    status: draft
+    status: approved
     @refines REQ-01315-1
     title: The core shall read the presentation layer's rules in one language for every layer, each rule a selector and its properties from a closed list, keep where each is written, and refuse a broken rule naming its file and line
     text:
@@ -968,7 +968,7 @@ package driftcore@drift {
       language read once by the core serves the design's style block, the tool's and the core's layers and the agent's,
       and tells a broken rule where it is written.
     verification VER-01741-1 {
-      status: draft
+      status: approved
       @requirement REQ-01741-1
       title: Integration tests confirm a sheet is read rule by rule with each selector's keys, alternatives, tag values and specificity, identities of both tools read whole, continued lines and quoted values, and each broken rule left out as a problem naming its file and line
       method: test
@@ -984,7 +984,7 @@ package driftcore@drift {
 
   requirement REQ-01742-1 {
     tags: scene, viewer, style
-    status: draft
+    status: approved
     @refines REQ-01741-1
     title: The core shall resolve each node's and each relation's look from the layers in order core, tool, design, agent and reader, then by specificity, then by where the rule is written, inherit text and dim by containment, and name every rule that matches nothing
     text:
@@ -1001,7 +1001,7 @@ package driftcore@drift {
       kept as the Owner showed them, and the spike's warning for a rule that matches nothing, which is what a typo in an
       identity silently became.
     verification VER-01742-1 {
-      status: draft
+      status: approved
       @requirement REQ-01742-1
       title: Integration tests confirm a higher layer wins over a more specific rule below, specificity then order decide within a layer, text and dim are inherited and hidden reaches what is inside, each property keeps its rule, and a rule that matches nothing is named with its origin
       method: test
@@ -1017,7 +1017,7 @@ package driftcore@drift {
 
   requirement REQ-01743-1 {
     tags: scene, viewer, style
-    status: draft
+    status: approved
     @refines REQ-01742-1
     title: The scene shall carry its tool's and its design's style sources and each node's and relation's resolved look, written once for all that share it, so the viewer paints at once, and a scene without styles is written as before
     text:
@@ -1032,7 +1032,7 @@ package driftcore@drift {
       through the page by hand. Resolved by the core, the first paint needs no rule engine in the page; written once
       per distinct look, the scene grows by a column, since most nodes share the look of their kind.
     verification VER-01743-1 {
-      status: draft
+      status: approved
       @requirement REQ-01743-1
       title: Integration tests confirm a scene with sources is written with them, each distinct look once and each node and relation its index, the problems and the rules that match nothing, and a scene without sources byte for byte as before
       method: test
@@ -1046,7 +1046,7 @@ package driftcore@drift {
 
   requirement REQ-01744-1 {
     tags: scene, viewer, style
-    status: draft
+    status: approved
     @refines REQ-01742-1
     @refines REQ-01734-2
     title: The placer shall take hidden and layout from the resolved looks, and the viewer's own choices (private members, a box's layout) shall be rules of the reader's layer, resolved again with the core's placer in the page
@@ -1062,7 +1062,7 @@ package driftcore@drift {
       (*, id X, in X; hide-private, layout), written by the viewer only. One language and one resolution make a design's
       layout and the reader's toggle the same kind of rule, the reader's on top.
     verification VER-01744-1 {
-      status: draft
+      status: approved
       @requirement REQ-01744-1
       title: Integration tests confirm the placer places by the hidden and layout a design's rule sets, a reader's rule wins over the design's, and the page re-resolves and places again through placer.wasm when the reader hides private members or changes a layout
       method: test
@@ -1076,7 +1076,7 @@ package driftcore@drift {
 
   requirement REQ-01745-1 {
     tags: viewer, style
-    status: draft
+    status: approved
     @refines REQ-01743-1
     title: The viewer shall paint each node and each relation with its resolved look, and draw what no rule sets as it draws it today
     text:
@@ -1091,7 +1091,7 @@ package driftcore@drift {
       value the fallback, so a page with no rule is unchanged. Shapes, ports, badges and notes wait for the one painter
       (DS-1338) and the agent's channel (DS-1339).
     verification VER-01745-1 {
-      status: draft
+      status: approved
       @requirement REQ-01745-1
       title: Tests run the viewer's code over a scene with looks and confirm each property is painted, a token follows the theme, what no rule sets is drawn as before, and the hover names the layer and rule of each property
       method: test
@@ -1105,7 +1105,7 @@ package driftcore@drift {
 
   requirement REQ-01746-1 {
     tags: viewer, style
-    status: draft
+    status: approved
     @refines REQ-01742-1
     title: The core's layer shall hold the viewer's look by role, node kind and relation kind as rules compiled into the core, and the viewer shall keep no table of any tool's words
     text:
@@ -1119,7 +1119,7 @@ package driftcore@drift {
       DS-1337, DS-1329's friction 2: the viewer's vocabularies were closed tables of ds's words, so dd's entity and
       trait fell to a grey C. The core keeps what it owns, roles and its own kinds, and each tool brings its words.
     verification VER-01746-1 {
-      status: draft
+      status: approved
       @requirement REQ-01746-1
       title: Tests confirm the core's layer names no word outside the core's roles and kinds, every scene resolves it first, a kind no layer styles takes its role's look, and viewer/scene.html holds none of the old tables
       method: test
@@ -1132,7 +1132,7 @@ package driftcore@drift {
 
   requirement REQ-01747-1 {
     tags: scene, viewer, style
-    status: draft
+    status: approved
     @refines REQ-01746-1
     title: A tool shall hand its own layer as rules in the scene, the look of each kind it declares, so the viewer draws a word the core does not know as its tool says
     text:
@@ -1143,7 +1143,7 @@ package driftcore@drift {
       DS-1337: a tool declares each word it writes with its role (DS-1335); its look goes with it, written as rules, so
       the Owner reads and overrides it in the same language and ds's class and dd's entity each keep their own badge.
     verification VER-01747-1 {
-      status: draft
+      status: approved
       @requirement REQ-01747-1
       title: Integration tests confirm a tool's layer styles its declared kinds above the core's, and a word the tool does not declare is a problem of its sheet
       method: test
