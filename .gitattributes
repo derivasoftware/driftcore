@@ -1,2 +1,4 @@
 # every text file is checked out with LF on every system: goldens and fixtures are compared byte for byte (DS-913)
 * text=auto eol=lf
+# the placer the viewer's page carries (DS-1349) is a build kept byte for byte
+*.wasm binary

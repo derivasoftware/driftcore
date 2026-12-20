@@ -2,6 +2,7 @@
 #define DRIFTCORE_SCENE_PLACER_HPP
 
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -20,14 +21,18 @@ namespace scene {
 /// profile, after the size rules (DS-1334), through the packing engine. One call serves a static page and a restyle,
 /// and the same source compiles to WebAssembly for the browser (DS-1349). A parent or link names the last node of its
 /// identity; a node whose parent is missing or whose parents come back to it sits at the top, a row there undrawn.
-/// It keeps the document it is given by reference: the document outlives it.
+/// It places through the packing engine alone, so the browser's build links no other engine. It keeps the document it
+/// is given by reference: the document outlives it.
 class Placer {
  public:
   /// Reads the tree and the inheritance of `document` as `profile` says; the document's boxes are not read.
   Placer(const SceneDocument& document, const PlacementProfile& profile);
   /// Places every node after `rules`, a later rule winning; with `follow`, no container's shelves come out wider than
-  /// the widths it names, as an earlier placement kept them (PlacedScene::widths).
-  PlacedScene place(const std::vector<SizeRule>& rules, const std::map<std::string, double>* follow = nullptr) const;
+  /// the widths it names, as an earlier placement kept them (PlacedScene::widths). With `isolated` not empty, only the
+  /// nodes of those identities are placed, each with what is inside it, at the top, together: the boxes around them
+  /// are not drawn and take no room (DS-1349); an identity no node has is ignored, and a row stands for its unit.
+  PlacedScene place(const std::vector<SizeRule>& rules, const std::map<std::string, double>* follow = nullptr,
+                    const std::set<std::string>* isolated = nullptr) const;
   /// What `rules` make of each node, a later rule winning: whether it is hidden and how it is laid out. A container
   /// collapsed hides everything inside it; a unit collapsed, or in a container laid out as a list, hides its rows.
   ResolvedSizes resolve(const std::vector<SizeRule>& rules) const;

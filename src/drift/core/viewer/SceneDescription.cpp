@@ -57,6 +57,34 @@ void SceneDescription::pairs(const std::vector<std::pair<std::string, std::strin
   out_sink.endList();
 }
 
+// the profile the scene was placed with, its keys in byte order, for the browser's placer (DS-1349)
+void SceneDescription::placement(const drift::core::scene::PlacementProfile& p, drift::core::emit::ISink& out_sink) {
+  const auto leaf = [&out_sink](const char* name, const drift::core::scene::LeafMeasures& m) {
+    out_sink.field(name).beginRecord().field("fixedW").number(m.fixedW).field("head").number(m.head).field("inset").number(m.inset);
+    out_sink.field("maxW").number(m.maxW).field("minH").number(m.minH).field("minW").number(m.minW).field("pad").number(m.pad);
+    out_sink.field("rowH").number(m.rowH).field("step").number(m.step).endRecord();
+  };
+  const auto container = [&out_sink](const char* name, const drift::core::scene::ContainerMeasures& m) {
+    out_sink.field(name).beginRecord().field("atLeast").number(m.atLeast).field("bottom").number(m.bottom).field("factor").number(m.factor);
+    out_sink.field("gap").number(m.gap).field("left").number(m.left).field("portGap").number(m.portGap).field("portLeft").number(m.portLeft);
+    out_sink.field("portTop").number(m.portTop).field("right").number(m.right).field("top").number(m.top).endRecord();
+  };
+  out_sink.field("placement").beginRecord();
+  leaf("iface", p.iface);
+  out_sink.field("ifacesFirst").boolean(p.ifacesFirst).field("inheritOrder").boolean(p.inheritOrder).field("inherits");
+  texts(p.inherits, out_sink);
+  container("module", p.module);
+  container("package", p.package);
+  out_sink.field("ports").boolean(p.ports);
+  container("room", p.room);
+  out_sink.field("roomForModules").boolean(p.roomForModules);
+  container("root", p.root);
+  out_sink.field("sortByHeight").boolean(p.sortByHeight).field("treeDrop").number(p.treeDrop).field("treeGap").number(p.treeGap);
+  out_sink.field("trees").boolean(p.trees).field("treesFirst").boolean(p.treesFirst);
+  leaf("unit", p.unit);
+  out_sink.endRecord();
+}
+
 std::string SceneDescription::name() const { return "scene"; }
 
 // The document says how to read itself: every record is an array whose columns "fields" names, and a node, a
@@ -95,7 +123,12 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   out_sink.field("node");
   // language is the last column: appended, so a reader that decodes by the names of the fields reads it or ignores
   // it, and the scene stays version 2 (DS-1264)
-  texts({"id", "kind", "parent", "label", "stereotype", "visibility", "requirements", "full", "lean", "language"}, out_sink);
+  // a placed scene appends each node's measures, for the browser's placer to place it again (DS-1349); a scene the tool
+  // placed is written as it was
+  if (placed_)
+    texts({"id", "kind", "parent", "label", "stereotype", "visibility", "requirements", "full", "lean", "language", "measures"}, out_sink);
+  else
+    texts({"id", "kind", "parent", "label", "stereotype", "visibility", "requirements", "full", "lean", "language"}, out_sink);
   out_sink.field("requirement");
   texts({"id", "kind", "title", "status", "text", "parent", "scope", "nodes", "signature", "outcomes", "binds"}, out_sink);
   out_sink.field("rule");
@@ -135,9 +168,15 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     else
       out_sink.null();
     out_sink.value(n.language);
+    if (placed_) {
+      const auto& m = n.measures;
+      out_sink.beginList().number(m.head).number(m.text).number(m.name).number(m.pad).endList();
+    }
     out_sink.endList();
   }
-  out_sink.endList().field("requirements").beginList();
+  out_sink.endList();
+  if (placed_) placement(*doc.placement, out_sink);
+  out_sink.field("requirements").beginList();
   for (const auto& r : doc.requirements) {
     out_sink.beginList().value(r.id).value(r.kind).value(r.title).value(r.status).value(r.text).integer(requirement(r.parent));
     out_sink.integer(node(r.scope)).beginList();

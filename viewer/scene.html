@@ -404,7 +404,9 @@ const PACKED='/*SCENE*/';
 async function unpack(b64){const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')); return JSON.parse(await new Response(stream).text());}
 if(typeof DecompressionStream==='undefined'){document.getElementById('stage').innerHTML='<p style="padding:20px;font-family:sans-serif">This browser cannot inflate the scene (it lacks DecompressionStream). Open the page in a current one.</p>'; return;}
-const SCENE=decode(await unpack(PACKED));
+// a page that carries the core's placer keeps the scene's text too: the placer reads it as the core wrote it (DS-1349)
+let SCENE_TEXT=await new Response(new Blob([Uint8Array.from(atob(PACKED),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
+const SCENE=decode(JSON.parse(SCENE_TEXT)); if(typeof PLACER==='undefined') SCENE_TEXT='';
 // ---- the scene, decoded (tests/integration/viewer runs this part as it is: keep it free of the page) ----
 // the scene comes compact (version 2): records are arrays whose columns `fields` names, and nodes and
 // behaviours are named by index; a tour is a behaviour expanded through the behaviours its calls go on into:
@@ -569,7 +571,7 @@ new ResizeObserver(resize).observe(stage);
 document.body.classList.toggle('narrow',innerWidth<900);
 const sx=x=>(x-cam.x)*cam.s+W/2, sy=y=>(y-cam.y)*cam.s+H/2, wx=X=>(X-W/2)/cam.s+cam.x, wy=Y=>(Y-H/2)/cam.s+cam.y;
 function fit(r,pad=.12){const s=Math.min((W-80)/(r.w*(1+pad)),(H-120)/(r.h*(1+pad)),8); return {x:r.x+r.w/2,y:r.y+r.h/2,s:Math.max(.03,s)};}
-function fly(t,ms=600){const a={...cam}, t0=performance.now(); anim={step(now){let k=Math.min(1,(now-t0)/ms); k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function fly(t,ms=600){const a={...cam}, t0=performance.now(); anim={step(){let k=Math.max(0,Math.min(1,(performance.now()-t0)/ms));  /* the clock, as the boxes' glide reads it (DS-1349) */ k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
   cam.s=Math.exp(Math.log(a.s)+(Math.log(t.s)-Math.log(a.s))*k); cam.x=a.x+(t.x-a.x)*k; cam.y=a.y+(t.y-a.y)*k; return k<1;}}; loop();}
 let raf=0; function loop(){if(raf) return; raf=requestAnimationFrame(t=>{raf=0; let more=false; if(lanim) more=lanim(t)||more; if(anim){const m=anim.step(t); if(!m) anim=null; more=m||more;} draw(); if(typeof anchor==='function') anchor(); if(more) loop();});}
 
@@ -1261,9 +1263,12 @@ function anchor(){if(!SEL||card.hidden||!document.body.classList.contains('narro
 const lastOf=id=>{let c=id; while(c&&onlyChild(c)) c=onlyChild(c); return c;};
 // a block or a class folded from its card, or everything inside it opened, down to the members (DS-1162)
 function foldBlock(id){const n=N[id]; if(!n) return;
+  if(placerOn()&&(isRegion(n)||n.kind==='unit')){setLayout(id,'collapsed'); select(id); return;}  // folded is a layout: the core places it (DS-1349)
   if(n.kind==='unit'){UOPEN.delete(id); USHUT.add(id); drawLayers(); loop(); return;}
   if(!DM()){computeClosed(); setAbs('d'+(MAXD+1));} OPENED.delete(id); SHUT.add(id); computeClosed(); try{if(T.id) buildSteps();}catch(e){} select(id); loop();}
-function unfoldAll(id){const n=N[id]; if(!n) return; if(!DM()){computeClosed(); setAbs('d'+(MAXD+1));}
+function unfoldAll(id){const n=N[id]; if(!n) return;
+  if(placerOn()&&[...LAYOUT.keys()].some(k=>anc(k).includes(id))){[...LAYOUT.keys()].forEach(k=>{if(anc(k).includes(id)) LAYOUT.delete(k);}); placeAgain();}
+  if(!DM()){computeClosed(); setAbs('d'+(MAXD+1));}
   const walk=x=>{const m=N[x]; if(!m) return; if(isRegion(m)){SHUT.delete(x); OPENED.add(x);} else if(m.kind==='unit'){USHUT.delete(x); UOPEN.add(x);} (KIDS[x]||[]).forEach(walk);};
   walk(id); computeClosed(); drawLayers(); try{if(T.id) buildSteps();}catch(e){} select(id); fly(fit(N[id])); loop();}
 function dbl(id){const n=N[id]; if(!n) return false; const u=n.kind==='row'?n.parent:id, un=N[u];
@@ -1315,7 +1320,7 @@ function select(id){if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&
     rules:()=>rulesIn.map(r=>{const bad=(r.breaches||[]).length; return `<div class="kr" style="--k:var(--k-abstract)"><span class="kchip">RULE</span><span class="nm">${esc(r.name||r.id)}</span><span class="tx"></span><span class="tx" style="flex:none;color:${bad?'var(--bad)':'var(--ok)'}">${bad?bad+' broken':'holds'}</span></div>`;}).join(''),
     tours:()=>inTours.map(([t,i])=>`<div class="kr" data-tour="${esc(t.id)}" data-i="${i}" style="--k:var(--r-calls)"><span class="kchip">▶</span><span class="tx" style="color:var(--fg)">${esc(tourName(t))}</span><span class="tx" style="flex:none">${i+1}</span></div>`).join(''),
     diagrams:()=>dg.map(d=>`<div class="kr" data-dia="${esc(d)}" style="--k:var(--r-uses);cursor:pointer"><span class="kchip">DIA</span><span class="nm">${esc(d)}</span></div>`).join('')};
-  const head=`<span class="nub"></span><div class="h2" style="--k:${kcol(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="acts"><button data-zoom="1" aria-label="Go to it">→</button>${isRegion(n)||n.kind==='unit'?'<button data-fold="1" aria-label="Collapse">⊟</button><button data-unfold="1" aria-label="Expand everything inside">⊞</button>':''}<button data-iso="1" aria-label="Isolate">◎</button><button data-src="1" aria-label="Where it is written">✎</button><button data-sheet="1" class="nw" aria-label="Details">⇲</button><button data-close="1" aria-label="Close">✕</button></span></div><div class="path">${esc(where)}</div>`;
+  const head=`<span class="nub"></span><div class="h2" style="--k:${kcol(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="acts"><button data-zoom="1" aria-label="Go to it">→</button>${isRegion(n)||n.kind==='unit'?'<button data-fold="1" aria-label="Collapse">⊟</button><button data-unfold="1" aria-label="Expand everything inside">⊞</button>':''}${placerOn()&&(isRegion(n)||n.kind==='unit')?`<button data-lay="1" aria-label="Layout" title="layout: ${esc(LAYOUT.get(n.id)||(isRegion(n)?'grid':'rows'))} (the next on a click)">▤</button>`:''}<button data-iso="1" aria-label="Isolate">◎</button><button data-src="1" aria-label="Where it is written">✎</button><button data-sheet="1" class="nw" aria-label="Details">⇲</button><button data-close="1" aria-label="Close">✕</button></span></div><div class="path">${esc(where)}</div>`;
   const tabBar=`<div class="ktabs" role="tablist">`+tabs.map(([k,c,col])=>`<button role="tab" data-ktab="${k}" aria-selected="${k===CARDTAB}" class="${c?'':'none'}" style="--c:${col}"><i></i>${k}<em>${c}</em></button>`).join('')+`</div>`;
   const summary=`<div class="counts">`+tabs.map(([k,c,col])=>`<button data-ktab="${k}" data-open="1" style="--c:${c?col:'var(--muted)'}"><i></i>${k}<em>${c}</em></button>`).join('')+`</div>`+
     (reqs.length?`<div class="kbody">${body.reqs()}</div>`:'');
@@ -1333,6 +1338,7 @@ card.addEventListener('click',e=>{if(e.target.closest('[data-close]')) return se
   if(e.target.closest('[data-sheet]')){document.body.classList.toggle('sheet'); return select(SEL);}
   if(SEL&&e.target.closest('[data-fold]')){foldBlock(SEL); return;}
   if(SEL&&e.target.closest('[data-unfold]')){unfoldAll(SEL); return;}
+  if(SEL&&e.target.closest('[data-lay]')){nextLayout(SEL); select(SEL); return;}
   if(e.target.closest('[data-iso]')){const b=document.getElementById('iso'); if(b) b.click(); return;}
   const li=e.target.closest('[data-light]'); if(li&&!e.target.closest('[data-node]')){if(e.detail>1){const x=li.dataset.light, u=N[x].kind==='row'?N[x].parent:x; select(u); fly(fit(N[u])); return;} ACTIVE=new Set([li.dataset.light]); loop(); return;}
   const q=e.target.closest('[data-req]'); if(q) return selectReq(q.dataset.req,true);
@@ -1642,9 +1648,57 @@ function openReqs(k){if(k) R.kind=k; document.body.classList.remove('seqside'); 
 document.getElementById('reqs').onclick=()=>(!tourEl.hidden&&tourEl.classList.contains('listing'))?closeTours():openReqs();
 window.dsViewer={box:id=>N[id]&&{...scr(N[id]),U},select,selectReq,selectVer};  // where a box is on screen, for tests and for a host page
 
+/* ---------- placed again by the core (DS-1349) ---------- */
+// ---- the core's placer (tests/integration/viewer runs this part as it is: keep it free of the page) ----
+// placer.wasm, the core's own placer, which a page whose scene carries a placement carries packed beside it: it reads the
+// scene's text through its memory (never the stack of a call) and answers every ask, a broken one refused with its error
+async function placerOf(bytes,sceneText){
+  const {instance}=await WebAssembly.instantiate(bytes,{env:{emscripten_notify_memory_growth(){}}}); const x=instance.exports;
+  if(x._initialize) x._initialize();
+  const enc=new TextEncoder(), dec=new TextDecoder();
+  const put=t=>{const b=enc.encode(t), at=x.placer_input(b.length); new Uint8Array(x.memory.buffer,at,b.length).set(b); return b.length;};
+  const why=()=>dec.decode(new Uint8Array(x.memory.buffer,x.placer_error(),x.placer_error_size()));
+  const nodes=x.placer_load(put(sceneText)); if(nodes<0) throw new Error('placer: '+why());
+  return {nodes,place(ask){if(!x.placer_place(put(JSON.stringify(ask)))) throw new Error('placer: '+why());
+    const r=new Float64Array(x.memory.buffer,x.placer_result(),x.placer_result_size()).slice(), boxes=[];
+    for(let i=0;i<nodes;i++){const o=4+5*i; boxes.push(r[o]?[r[o+1],r[o+2],r[o+3],r[o+4]]:null);}
+    return {world:[r[0],r[1],r[2],r[3]],boxes};}};}
+// the size rules the reader is looking at, in order, a later one winning: private members hidden, then the layout set
+// on each box (a module or a unit folded, a module as a list)
+function sizeRules(showPriv,layouts){const rs=showPriv?[]:[['*','hide-private','yes']]; layouts.forEach((v,id)=>rs.push(['id '+id,'layout',v])); return rs;}
+// the layouts a box can take, in the order a click goes through them
+const LAYOUTS={region:['grid','list','collapsed'],unit:['rows','list','table','collapsed']};
+// ---- the core's placer: end ----
+// With the page's placer, every change of a size rule (private members, isolating, folding a box or changing its
+// layout) places the scene again, following the page's own placement so the rest of the page does not jump; the boxes
+// glide to their new places and the routes are asked of the worker again. Several workspaces apart keep their boxes.
+let PLACING=null;
+const placerOn=()=>typeof PLACER!=='undefined'&&SPECS.length<2;
+function placer(){if(!PLACING) PLACING=(async()=>{const s=new Blob([Uint8Array.from(atob(PLACER),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return placerOf(await new Response(s).arrayBuffer(),SCENE_TEXT);})(); return PLACING;}
+// the placer is made ready while the page rests, so the first change does not wait for it
+if(placerOn()) setTimeout(()=>{placer().catch(e=>console.warn(e));},1200);
+// ---- placed again (tests/integration/viewer runs this part as it is: keep it free of the page) ----
+const LAYOUT=new Map(); let PLACED_ASK='';
+async function placeAgain(after){if(!placerOn()) return false; let at;
+  const ask={rules:sizeRules(showPriv,LAYOUT),isolated:[...ISO],follow:true};
+  try{at=(await placer()).place(ask);}catch(e){console.warn(e); return false;} PLACED_ASK=JSON.stringify(ask);
+  const moves=[]; ORDER.forEach((id,i)=>{const n=N[id], b=at.boxes[i]; if(!n) return; n.hidden=!b; if(b) moves.push([n,[n.x,n.y,n.w,n.h],b]);});
+  Object.assign(WORLD,box(at.world));
+  // the clock read here, not the frame's stamp, which a page whose time is driven (a headless check) does not move
+  const t0=performance.now(); lanim=()=>{let k=Math.max(0,Math.min(1,(performance.now()-t0)/450)); k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    moves.forEach(([n,a,b])=>{n.x=a[0]+(b[0]-a[0])*k; n.y=a[1]+(b[1]-a[1])*k; n.w=a[2]+(b[2]-a[2])*k; n.h=a[3]+(b[3]-a[3])*k;});
+    if(k>=1){lanim=null; ROUTES=new Map(); RQ=new Map(); try{computeClosed();}catch(e){} if(SEL&&N[SEL]&&!N[SEL].hidden) select(SEL); if(after) after(); return false;} return true;};
+  loop(); return true;}
+// a box's layout set by the reader, or taken back (null); a fold is the layout collapsed
+function setLayout(id,v){if(!N[id]) return false; if(v) LAYOUT.set(id,v); else LAYOUT.delete(id); placeAgain(); return true;}
+function nextLayout(id){const n=N[id]; if(!n) return; const ls=isRegion(n)?LAYOUTS.region:LAYOUTS.unit; const now=LAYOUT.get(id)||ls[0]; const v=ls[(ls.indexOf(now)+1)%ls.length];
+  setLayout(id,v===ls[0]?null:v); return v;}
+// ---- placed again: end ----
 /* ---------- private members: in or out, the boxes follow ---------- */
 let showPriv=true;
 document.getElementById('priv').onclick=e=>{showPriv=!showPriv; e.target.setAttribute('aria-pressed',String(!showPriv)); e.target.textContent=showPriv?'hide private':'show private';
+  if(placerOn()){placeAgain(); return;}
   const moves=ORDER.map(id=>{const n=N[id]; return [n,[n.x,n.y,n.w,n.h],showPriv?n.full:n.lean];});
   if(!showPriv) moves.forEach(([n,,to])=>{if(!to) n.hidden=true;});
   Object.assign(WORLD,box(showPriv?SCENE.world:SCENE.lean_world));
@@ -1815,7 +1869,10 @@ function isolate(ids){
   else GLINKS=[];
   const b=document.getElementById('iso'); if(b){b.setAttribute('aria-pressed',String(ISO.size>0)); b.textContent=ISO.size?`isolated ${ISO.size} ×`:'isolate';}
   try{parent!==window&&parent.postMessage({ds:'isolate',ids:[...ISO]},'*');}catch(e){}
-  try{computeClosed();}catch(e){} if(ISO.size) frameIds([...ISO]); loop(); return [...ISO];}
+  try{computeClosed();}catch(e){}
+  // with the page's placer the boxes left are placed again, together and compact, and framed where they land (DS-1349)
+  if(placerOn()) placeAgain(()=>{if(ISO.size) frameIds([...ISO]); else fly(fit(WORLD,.02),400);}); else if(ISO.size) frameIds([...ISO]);
+  loop(); return [...ISO];}
 function toggleIso(){if(!SEL&&REQSEL&&REQSEL.ids&&REQSEL.ids.length){const want=[...new Set(REQSEL.ids.map(unitOf).filter(i=>N[i]))]; const same=want.length===ISO.size&&want.every(i=>ISO.has(i)); return isolate(same?[]:want);}
   const id=SEL?unitOf(SEL):null; if(!id) return isolate([]); const next=new Set(ISO); if(next.has(id)) next.delete(id); else next.add(id); return isolate([...next]);}
 document.getElementById('layers').addEventListener('click',e=>{const h=e.target.closest('[data-hld]'); if(h){try{localStorage.setItem('ds-viewer-hld',h.dataset.hld);}catch(x){} location.reload(); return;} const b=e.target.closest('[data-l]'); if(!b) return; OPENED.clear(); SHUT.clear(); setAbs(b.dataset.l); if(touringNow()&&b.dataset.l!=='auto'){T.level=b.dataset.l; fillTlvl();}}); setTimeout(()=>setAbs(ABS),0);
@@ -1965,6 +2022,9 @@ window.DS_VIEW={
   highlight(list){HILITE=new Map(); (list||[]).forEach(h=>idsOf(h.id).forEach(i=>HILITE.set(i,h.tone||'accent'))); loop(); return HILITE.size;},
   notes(list){NOTES=(list||[]).slice(); try{drawLayers();}catch(e){} loop(); return NOTES.length;},
   isolate(ids){return isolate(ids);}, get isolated(){return [...ISO];},
+  // a box's layout (grid, list, collapsed; a unit's rows, list, table, collapsed), placed again by the core (DS-1349)
+  layout(id,v){return placerOn()&&setLayout(id,v||null);}, get layouts(){return Object.fromEntries(LAYOUT);},
+  get placing(){return placerOn();}, get placed(){return PLACED_ASK;},
   hover(ids){hoverIds(ids);},
   at(X,Y){const r=cv.getBoundingClientRect(); return hit((X-r.left)/U,(Y-r.top)/U);},
   nodesNear(X,Y,d){const r=cv.getBoundingClientRect(), x=wx((X-r.left)/U), y=wy((Y-r.top)/U), e=d/cam.s; return ORDER.filter(id=>{const n=N[id]; return !n.hidden&&x>=n.x-e&&x<=n.x+n.w+e&&y>=n.y-e&&y<=n.y+n.h+e;}).map(id=>id+'|'+N[id].kind+'|'+INSIDE.has(id)+'|'+Math.round(N[id].w*cam.s)+'x'+Math.round(N[id].h*cam.s)).filter(s=>!s.includes('|true|'));},
