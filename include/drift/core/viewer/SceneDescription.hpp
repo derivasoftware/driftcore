@@ -2,6 +2,7 @@
 #define DRIFTCORE_VIEWER_SCENEDESCRIPTION_HPP
 
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -13,6 +14,7 @@
 #include "drift/core/scene/Map.hpp"
 #include "drift/core/scene/PlacedScene.hpp"
 #include "drift/core/scene/SceneDocument.hpp"
+#include "drift/core/scene/Vocabulary.hpp"
 
 namespace drift {
 namespace core {
@@ -23,7 +25,10 @@ namespace viewer {
 /// document says how to read itself. The keys of the one record with keys, the document itself, are written in byte
 /// order. It refers to the document and the identities it is given, which outlive it. The document is placed here,
 /// every member and then private members hidden following it, and written with those boxes, each node's measures and
-/// the profile, for the browser's placer to place it again (DS-1349); its tool gives no box (DS-1348).
+/// the profile, for the browser's placer to place it again (DS-1349); its tool gives no box (DS-1348). A document that declares its words (kinds or tags) is
+/// written with each node's role, tags and parts, each link's role, a row's label composed by the core and categories
+/// from the kinds; it throws std::invalid_argument when those declarations are broken (DS-1335). One that declares
+/// none is written as before.
 class SceneDescription : public drift::core::format::ADescription {
  public:
   SceneDescription(const drift::core::scene::SceneDocument& document, const drift::core::scene::IIdentities& identities);
@@ -42,6 +47,8 @@ class SceneDescription : public drift::core::format::ADescription {
   static void texts(const std::vector<std::string>& texts, drift::core::emit::ISink& out_sink);
   /// The profile the scene was placed with, as the field "placement" (DS-1349).
   static void placement(const drift::core::scene::PlacementProfile& p, drift::core::emit::ISink& out_sink);
+  /// A node's role, tags and parts, appended to its record when the document declares its words (DS-1335).
+  void words(const drift::core::scene::Node& n, drift::core::emit::ISink& out_sink) const;
   static void pairs(const std::vector<std::pair<std::string, std::string>>& pairs, drift::core::emit::ISink& out_sink);
 
   const drift::core::scene::SceneDocument& document_;
@@ -52,6 +59,7 @@ class SceneDescription : public drift::core::format::ADescription {
   drift::core::scene::Map landing_;                        ///< where a link's sequence lands: the behaviour it is
   drift::core::scene::PlacedScene full_;                   ///< placed: every member drawn
   drift::core::scene::PlacedScene lean_;                   ///< placed: private members hidden, following full_
+  std::optional<drift::core::scene::Vocabulary> words_;    ///< the words the document declares, when it declares any (DS-1335)
 };
 
 }  // namespace viewer
