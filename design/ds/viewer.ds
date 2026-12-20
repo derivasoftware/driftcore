@@ -1417,7 +1417,9 @@ package driftcore@drift {
       - static trim(text: std::string) -> std::string
       - static unquote(text: std::string) -> std::string
       - static colour(value: std::string) -> bool
-      - static takes(link: bool) -> std::map<std::string, std::string>   // what each property takes: colour, flag, word, dash, number or one of:a|b
+      - static takes(link: bool) -> std::map<std::string, std::string> {   // what each property takes: colour, flag, word, dash, number or one of:a|b
+        @requirement REQ-01756-1   // a node's draw, shape and badge, a relation's badge and draw badge (DS-1338)
+      }
       - static keys(link: bool) -> std::set<std::string>   // the keys a node's or a relation's selector is written with
       - static number(value: std::string) -> bool
       - rules_: std::vector<StyleRule>
@@ -1782,6 +1784,7 @@ package driftcore@drift {
       }
       + static coreStyle() -> std::string {    // viewer/core.style: the core's layer of rules (DS-1337)
         @requirement REQ-01746-1
+        @requirement REQ-01756-1   // each node kind's form, corners and colours for the one painter (DS-1338)
       }
       + static placer() -> std::string {       // viewer/placer.wasm, its bytes: the core's placer for the browser (DS-1349)
         @requirement REQ-01733-3

@@ -224,7 +224,7 @@ describe("the scene's looks in the viewer", () => {
     assert.match(core, /^link inherits: /m);
   });
   // REQ-01756-1: one painter, its form and every property from the look; the node kinds' differences are the core's rules
-  test('one painter draws every form from its look, an interface\'s included', () => {
+  test("one painter draws every form from its look, an interface's included", () => {
     const forms = { frame: { shape: 'round', fill: 'PKG', stroke: 'LINE', text: 'MUTED', accent: 'MUTED' },
       box: { shape: 'round', fill: 'PANEL', stroke: 'RULE', text: 'FG', accent: 'MUTED' }, port: { shape: 'square', fill: 'PANEL', stroke: 'LINE', text: 'FG', accent: 'MUTED' } };
     const colour = (v: string) => (v[0] === '#' ? v : `token:${v}`);
