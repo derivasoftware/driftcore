@@ -1204,6 +1204,41 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01757-1 {
+    tags: viewer, style, live
+    status: draft
+    @refines REQ-01745-2
+    @refines REQ-01744-1
+    title: The agent's channel to the viewer shall be two, a style layer of the agent's rules above the design's and a list of annotations apart from every look, and the live tools shall keep their names and parameters
+    text:
+      What an agent marks on the viewer goes by two channels. Its style is the agent's layer of rules, in the same
+      language as every layer and above the design's: highlight, a colour, rings a node in it; dim dims it; note, a
+      short text, is written beside it. Both join the closed list for a node. The page writes what the agent highlights
+      (DS_VIEW.highlight, live_highlight) as rules of that layer, id X: highlight C for each node an identity names, a
+      requirement or a sequence naming its nodes, a tone read as its colour of the palette, and asks placer.wasm to
+      resolve the looks again with the agent's and the reader's layers, without placing the boxes again; a page that
+      cannot ask the core applies those id rules itself. A highlight a design writes is drawn the same. The
+      annotations are a list apart: numbered notes with their tone, whether the reader has seen them and where a click
+      takes the reader (DS_VIEW.notes, live_note), which name identities and change no look. live_highlight, live_note,
+      live_focus, live_clear and the other live tools keep their names, parameters and answers.
+    rationale:
+      DS-1339, DS-1329's friction 7: the agent's highlights, change marks and numbered notes went by one channel, and a
+      note's number, seen state and click target are interaction, not style. The agent's highlights as rules of its
+      own layer win as any rule of a higher layer does and trace on hover; the notes keep what makes them
+      conversation.
+    verification VER-01757-1 {
+      status: draft
+      @requirement REQ-01757-1
+      title: Tests confirm the sheet reads highlight and note for a node, the page writes the agent's highlights as rules of the agent's layer that win over the design's and resolve again without placing, a note of the annotations' list changes no look, and the live tools keep their contract
+      method: test
+      tests:
+        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.ANodeTakesItsHighlightAndItsNote
+        tests/integration/viewer/looks.test.ts::the agent's highlights are rules of the agent's layer and win over every other layer
+        tests/integration/viewer/looks.test.ts::a note of the annotations' list leaves the look as it is
+        tests/unit/drift_core/live/test_live_contract.py::TestLiveContract.test_the_agents_tools_keep_their_names_and_parameters
+    }
+  }
+
   module scene {
     dataclass Node {
       @requirement REQ-01315-1
