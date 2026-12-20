@@ -1169,7 +1169,7 @@ package driftcore@drift {
 
   requirement REQ-01756-1 {
     tags: viewer, style
-    status: draft
+    status: approved
     @refines REQ-01745-2
     @refines REQ-01746-1
     title: The viewer shall paint every node with one painter from its resolved look and its box, the differences between node kinds being rules of the core's layer, every property working on every form, and a relation's badge on its source's header the one mechanism of badges
@@ -1192,7 +1192,7 @@ package driftcore@drift {
       beside the spike's draw badge. The measures of the semantic zoom (a frame's header height, its corners' radius and
       its line) stay measures of the core's node kinds, as REQ-01746-1 kept them.
     verification VER-01756-1 {
-      status: draft
+      status: approved
       @requirement REQ-01756-1
       title: Tests confirm the sheet reads draw, shape and badge for a node and badge and draw badge for a relation, the core's layer gives each node kind its form, every property is painted on every form including an interface, and a relation's badge names its far end on its source's header and draw badge draws no arrow
       method: test
