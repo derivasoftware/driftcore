@@ -25,37 +25,54 @@ class HashIdentities : public drift::core::scene::IIdentities {
   }
 };
 
-/// A small shop laid out by hand, as a tool would hand it to the viewer: a package with a cart, its lines, money and a
-/// payment interface; who owns whom, who calls whom along a checkout, into the card's charge, and its declined path;
-/// one requirement and its verification; a walkthrough of two steps.
+/// A small shop measured, as a tool would hand it to the viewer, the core placing it (DS-1348): a package with a cart,
+/// its lines, money and a payment interface; who owns whom, who calls whom along a checkout, into the card's charge,
+/// and its declined path; one requirement and its verification; a walkthrough of two steps.
 class ShopScene {
  public:
   static drift::core::scene::SceneDocument make() {
-    using drift::core::layout::Box;
     using drift::core::scene::Node;
     drift::core::scene::SceneDocument d;
     d.categories = {{"class", "structure"}, {"interface", "structure"}, {"package", "structure"}};
-    const auto unit = [&d](const std::string& id, const std::string& label, const std::string& stereotype, Box at,
-                           const std::vector<std::pair<std::string, std::string>>& rows, const std::string& kind) {
-      d.nodes.push_back(Node{id, kind, "shop", label, stereotype, "+", {}, at, false, {}});
-      double y = at.y + 34;
+    // a box's measures by its words, as a tool that knows its font would give them
+    const auto node = [](const std::string& id, const std::string& kind, const std::string& parent, const std::string& label,
+                         const std::string& stereotype) {
+      Node n;
+      n.id = id;
+      n.kind = kind;
+      n.parent = parent;
+      n.label = label;
+      n.stereotype = stereotype;
+      n.visibility = "+";
+      return n;
+    };
+    const auto unit = [&d, &node](const std::string& id, const std::string& label, const std::string& stereotype,
+                                  const std::vector<std::pair<std::string, std::string>>& rows) {
+      Node u = node(id, "unit", "shop", label, stereotype);
+      u.measures.head = 60 + 8.0 * static_cast<double>(label.size());
+      d.nodes.push_back(u);
       for (const auto& r : rows) {
         const std::string member = r.second.find('(') == std::string::npos ? "attribute" : "method";
-        d.nodes.push_back(Node{id + "::" + r.first, "row", id, r.second, member, "+", {}, Box{at.x + 8, y, at.w - 16, 20}, false, {}});
-        y += 22;
+        Node row = node(id + "::" + r.first, "row", id, r.second, member);
+        row.measures.text = 16 + 7.0 * static_cast<double>(r.second.size());
+        row.measures.name = 16 + 7.0 * static_cast<double>(r.first.size());
+        d.nodes.push_back(row);
       }
     };
-    d.nodes.push_back(Node{"shop", "package", "", "shop", "package", "+", {}, Box{0, 0, 960, 420}, false, {}});
-    unit("shop::Cart", "Cart", "class", Box{40, 60, 260, 132}, {{"add", "add(line: Line)"}, {"total", "total() -> Money"}, {"checkout", "checkout(card: IPayment)"}, {"lines", "lines: Line[*]"}}, "unit");
-    unit("shop::Line", "Line", "class", Box{360, 60, 220, 88}, {{"price", "price() -> Money"}, {"quantity", "quantity: int"}}, "unit");
-    unit("shop::Money", "Money", "class", Box{660, 60, 260, 66}, {{"plus", "plus(other: Money) -> Money"}}, "unit");
-    unit("shop::IPayment", "IPayment", "interface", Box{40, 280, 280, 66}, {{"charge", "charge(amount: Money) -> bool"}}, "unit");
-    unit("shop::Card", "Card", "class", Box{360, 280, 280, 66}, {{"charge", "charge(amount: Money) -> bool"}}, "unit");
+    Node shop = node("shop", "package", "", "shop", "package");
+    shop.measures.head = 80;
+    d.nodes.push_back(shop);
+    unit("shop::Cart", "Cart", "class", {{"add", "add(line: Line)"}, {"total", "total() -> Money"}, {"checkout", "checkout(card: IPayment)"}, {"lines", "lines: Line[*]"}});
+    unit("shop::Line", "Line", "class", {{"price", "price() -> Money"}, {"quantity", "quantity: int"}});
+    unit("shop::Money", "Money", "class", {{"plus", "plus(other: Money) -> Money"}});
+    unit("shop::IPayment", "IPayment", "interface", {{"charge", "charge(amount: Money) -> bool"}});
+    unit("shop::Card", "Card", "class", {{"charge", "charge(amount: Money) -> bool"}});
     d.nodes[1].requirements = {"REQ-1"};
     for (auto& n : d.nodes)  // each box says its language, one of another; a member row says none (DS-1264)
       if (n.kind != "row") n.language = n.id == "shop::Card" ? "python" : "cpp";
-    d.world = Box{0, 0, 960, 420};
-    d.leanWorld = d.world;
+    d.placement.unit = {34, 22, 20, 8, 10, 180, 300, 0, 0};
+    d.placement.package = {40, 60, 40, 40, 60, 1.6, 0, 0, 0, 0};
+    d.placement.root = {0, 0, 0, 0, 80, 1.6, 0};
     d.links = {{"shop::Cart::lines", "shop::Line", "owns", 1, "*", {}},
                {"shop::Line", "shop::Money", "uses", 1, "", {}},
                {"shop::Card", "shop::IPayment", "realises", 1, "", {}},

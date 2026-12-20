@@ -1650,7 +1650,7 @@ window.dsViewer={box:id=>N[id]&&{...scr(N[id]),U},select,selectReq,selectVer};  
 
 /* ---------- placed again by the core (DS-1349) ---------- */
 // ---- the core's placer (tests/integration/viewer runs this part as it is: keep it free of the page) ----
-// placer.wasm, the core's own placer, which a page whose scene carries a placement carries packed beside it: it reads the
+// placer.wasm, the core's own placer, which every page of one workspace carries packed beside its scene: it reads the
 // scene's text through its memory (never the stack of a call) and answers every ask, a broken one refused with its error
 async function placerOf(bytes,sceneText){
   const {instance}=await WebAssembly.instantiate(bytes,{env:{emscripten_notify_memory_growth(){}}}); const x=instance.exports;

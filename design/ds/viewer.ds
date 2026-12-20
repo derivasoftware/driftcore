@@ -665,31 +665,35 @@ package driftcore@drift {
     }
   }
 
-  requirement REQ-01728-1 {
+  requirement REQ-01728-2 {
     tags: scene, viewer
     status: approved
     @refines REQ-01726-1
-    title: The core shall write a scene whose tool gives its placement with the boxes it places, the boxes with private members hidden following the ones with every member, and a scene without one with the tool's boxes as before
+    title: The core shall place every scene itself and write it with the boxes it places, the boxes with private members hidden following the ones with every member, so a tool hands the scene no box
     text:
-      SceneDescription places a scene that carries a placement profile itself: each node's box with every member is
-      placed under no size rule, and its box with private members hidden under hide-private yes on every node,
-      following the first placement so that no container's shelves come out wider than the first made them, so the
-      rest of the page does not move when the reader hides private members. A node the second placement does not
-      show has no lean box. The world and the lean world are those the two placements give. A scene with no
-      placement is written with the boxes the tool gave, byte for byte as before.
+      The scene's document carries no box: each node gives its measures and the document the tool's placement profile
+      (a tool that sets none gives the profile's defaults), never a box with every member, a box with private members
+      hidden or a world. SceneDescription places every scene itself: each node's box with every member is placed under
+      no size rule, and its box with private members hidden under hide-private yes on every node, following the first
+      placement so that no container's shelves come out wider than the first made them, so the rest of the page does
+      not move when the reader hides private members. Hiding private members is that size rule, not a variant a tool
+      places. A node the second placement does not show has no lean box. The world and the lean world are those the
+      two placements give.
     rationale:
       DS-1333's spike: the lean variant is the hide-private rule placed following the full one; with it the world came
-      out equal to ds's (7,826 x 3,536). Written by the core, a static page needs no box from the tool; ds and dd
-      switch over in their own tasks, and the boxes leave the scene after them (the spike's proposal, step 5).
-    verification VER-01728-1 {
+      out equal to ds's (7,826 x 3,536). Written by the core, a static page needs no box from the tool. -2 (DS-1348,
+      the spike's proposal step 5): ds and dd give measures (DS-1346, DS-1347), so the boxes leave the scene
+      (Node.full, lean, leanBox, SceneDocument.world, leanWorld) and a scene the tool placed is no longer written;
+      ds's and dd's scenes keep the same box, node by node.
+    verification VER-01728-2 {
       status: approved
-      @requirement REQ-01728-1
-      title: Integration tests confirm a scene with a placement is written with the boxes the core places and lean boxes no wider, following them, a hidden row with none, and a scene without one with the tool's boxes
+      @requirement REQ-01728-2
+      title: Integration tests confirm a scene is written with the boxes the core places and lean boxes no wider, following them, a hidden row with none, and a scene whose tool sets no profile placed with the defaults
       method: test
       tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithAPlacementIsWrittenWithTheBoxesTheCorePlaces
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneIsWrittenWithTheBoxesTheCorePlaces
         tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheLeanBoxesFollowTheFullOnesAndAHiddenRowHasNone
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithoutAPlacementKeepsTheToolsBoxes
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWhoseToolSetsNoProfileIsPlacedWithTheDefaults
     }
   }
 
@@ -722,15 +726,14 @@ package driftcore@drift {
     }
   }
 
-  requirement REQ-01733-1 {
+  requirement REQ-01733-2 {
     tags: scene, viewer
     status: approved
-    @refines REQ-01728-1
-    title: The viewer's page shall carry the core's placer built for the browser beside a scene that carries a placement, so the page can place its scene again with the core's own code
+    @refines REQ-01728-2
+    title: The viewer's page shall carry the core's placer built for the browser beside its scene, so the page can place its scene again with the core's own code
     text:
-      A scene that carries a placement is written with each node's measures (head, text, name, room below), appended as
-      the node's last column, and with the profile it was placed with (the field placement); a scene without one is
-      written as before, byte for byte. viewer::PagePlacer reads such a scene as it is written and places it with
+      A scene is written with each node's measures (head, text, name, room below), appended as the node's last column,
+      and with the profile it was placed with (the field placement). viewer::PagePlacer reads such a scene as it is written and places it with
       scene::Placer after the size rules and isolated identities it is asked for, following the shelves' widths of the
       page's own placement unless the ask says not to; its first answer is the page's placement. It throws nothing: a
       scene it cannot read, or one without a placement, leaves it not ready, and a broken ask is refused, each saying
@@ -739,8 +742,8 @@ package driftcore@drift {
       module whose one import is the memory growing, with no exceptions, that takes the scene and each ask through its
       memory, never the stack of a call, and answers the world and each node's shown flag and box as numbers; under
       100 KB with gzip. The copy kept in viewer/ is compiled into the core (Assets::placer), and ViewerPage packs it
-      beside the scene of a page whose scene carries a placement, a second resource of the one page, not a file beside
-      it; CI's wasm-placer job builds it again and fails when the copy differs. The browser's answers are the native
+      beside the scene of every page but one of several workspaces set apart, which the viewer places nowhere again, a
+      second resource of the one page, not a file beside it; CI's wasm-placer job builds it again and fails when the copy differs. The browser's answers are the native
       placer's, number for number.
     rationale:
       DS-1349, DS-1333's proposal step 3 and its friction 8: the spike's placer.wasm took the scene on the stack of a
@@ -748,11 +751,13 @@ package driftcore@drift {
       through EngineFactory. Packaging: the page must stay one file that opens anywhere (a tool writes it, ds's wasm
       writes it in the browser, a reader mails it), so the placer travels inside it, packed as the scene is; a tool's
       build cannot be asked to run Emscripten, so the build is kept in the repository and CI proves it is the sources'.
-      It is carried only where the scene can be placed again: a scene without a placement gains nothing from it.
-    verification VER-01733-1 {
+      It is carried only where the scene can be placed again. -2 (DS-1348): every scene carries a placement, the tool
+      giving no box, so every page carries the placer but one of several workspaces set apart, where the viewer keeps
+      the boxes it was written with; a scene written without a placement is one PagePlacer still refuses.
+    verification VER-01733-2 {
       status: approved
-      @requirement REQ-01733-1
-      title: Tests confirm the page's placer reads a placed scene as the core writes it and places it as the core does, refuses what it cannot read or place saying why, the page carries placer.wasm only beside a placed scene, the copy compiled in is viewer's, and placer.wasm stands alone, small, answering every ask as the native placer
+      @requirement REQ-01733-2
+      title: Tests confirm the page's placer reads a scene as the core writes it and places it as the core does, refuses what it cannot read or place saying why, the page carries placer.wasm but where its workspaces are set apart, the copy compiled in is viewer's, and placer.wasm stands alone, small, answering every ask as the native placer
       method: test
       tests:
         tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ItReadsTheSceneAsTheCoreWritesItAndPlacesItAsTheCoreDoes
@@ -760,7 +765,7 @@ package driftcore@drift {
         tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ASceneItCannotPlaceLeavesItNotReadySayingWhy
         tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ARecordOfTheWrongTypesIsReadAsWhatItLacks
         tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ABrokenAskIsRefusedAndTheLastPlacementKept
-        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.APageWhoseSceneCarriesAPlacementCarriesThePlacer
+        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.APageCarriesThePlacerUnlessItsWorkspacesAreSetApart
         tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ThePlacerCompiledInIsViewersPlacerWasm
         tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.TheViewerTestsPlacedSceneAndAnswersAreWhatTheCoreWrites
         tests/integration/viewer/placer.test.ts::places every ask as the native placer does, number for number
@@ -769,10 +774,10 @@ package driftcore@drift {
     }
   }
 
-  requirement REQ-01734-1 {
+  requirement REQ-01734-2 {
     tags: viewer
     status: approved
-    @refines REQ-01733-1
+    @refines REQ-01733-2
     title: The viewer shall place its scene again with the core's placer whenever a size rule changes, following its own placement so the page does not jump, and ask for the routes again once placed
     text:
       In a page that carries the core's placer, every change of what sizes the boxes places the scene again in the
@@ -785,14 +790,15 @@ package driftcore@drift {
       to its new place, what the placer does not show is hidden, the world is the placer's, the routes and the queue of
       routes are forgotten once the boxes land, so they are asked of the worker again, and isolated boxes are framed
       where they land. The placer is made ready while the page rests. A page without the placer, or with several
-      workspaces set apart, keeps the tool's boxes and behaves as before.
+      workspaces set apart, keeps the boxes the core wrote it with and behaves as before.
     rationale:
       DS-1349, DS-1333's proposal step 3: isolating, folding and changing a layout are size rules of the presentation
       layer (DS-1332); placed by the core in the browser they leave the page compact, where patching the tool's boxes
-      left gaps (DS-1329). Following keeps what is not touched where the reader saw it.
-    verification VER-01734-1 {
+      left gaps (DS-1329). Following keeps what is not touched where the reader saw it. -2 (DS-1348): no tool places
+      boxes any more, so a page that places nothing again keeps the core's.
+    verification VER-01734-2 {
       status: approved
-      @requirement REQ-01734-1
+      @requirement REQ-01734-2
       title: Tests run the viewer's own code over a placed scene with placer.wasm and confirm isolating asks the core for only those boxes following the page, the boxes glide to its answer and the rest hides, the routes are forgotten once placed, a fold or layout is a size rule in order and the layouts cycle back to none, and the asked rules put private members first
       method: test
       tests:
@@ -814,11 +820,8 @@ package driftcore@drift {
       + stereotype: std::string                              // the model kind it stands for: class, dataclass, function, enum, method, attribute, operation...
       + visibility: std::string                              // + or -
       + requirements: std::vector<std::string>               // the requirements and constraints it is linked to
-      + full: driftcore@drift@core::layout::Box              // its place with every member drawn
-      + lean: bool = false                                   // whether it keeps a place when private members are hidden
-      + leanBox: driftcore@drift@core::layout::Box           // its place with private members hidden
       + language: std::string                                // the language its entity is written in, as the tool derives it; "" when none (DS-1264)
-      + measures: Measures                                   // what it asks of its box, read when the scene carries a placement (DS-1334)
+      + measures: Measures                                   // what it asks of its box: the core places it, the tool gives no box (DS-1334, DS-1348)
     }
 
     // what a node asks of its box, measured by the tool that knows its words and its font (DS-1334)
@@ -1047,11 +1050,10 @@ package driftcore@drift {
     dataclass SceneDocument {
       @requirement REQ-01315-1
       @requirement REQ-01726-1   // the placement a tool gives instead of boxes (DS-1334)
+      @requirement REQ-01728-2   // no box in it: the core places every scene (DS-1348)
       @requirement REQ-01724-1   // the workspaces read together (DS-952)
       + categories: std::vector<std::pair<std::string, std::string>> // each kind's category, for the viewer to group by (DS-427)
       + nodes: std::vector<Node>
-      + world: driftcore@drift@core::layout::Box
-      + leanWorld: driftcore@drift@core::layout::Box
       + links: std::vector<Link>
       + diagrams: std::vector<DiagramView>
       + titles: std::map<std::string, std::string>           // the title of every requirement and constraint a node links
@@ -1062,7 +1064,7 @@ package driftcore@drift {
       + rules: std::vector<RuleView>                         // every rule and definition, with what breaks each
       + walkthroughs: std::vector<WalkView>                  // every walkthrough, its steps in order (DS-471)
       + specs: std::vector<std::string>                      // the root node of each workspace read together (DS-947), as read (DS-952, REQ-01724-1)
-      + placement: std::optional<PlacementProfile>           // how the tool measures and arranges, when the core places the scene (DS-1334)
+      + placement: PlacementProfile                          // how the tool measures and arranges, for the core to place the scene (DS-1334, DS-1348)
     }
 
     // how a tool spells a behaviour's identity: the one thing of the tool the scene asks
@@ -1091,8 +1093,8 @@ package driftcore@drift {
     class SceneDescription : driftcore@drift@core::format::ADescription {
       @requirement REQ-01315-1
       @requirement REQ-01724-1   // writes them by their roots (DS-952)
-      @requirement REQ-01728-1   // places a scene that carries a placement (DS-1334)
-      @requirement REQ-01733-1   // writes a placed scene's measures and profile, for the page's placer (DS-1349)
+      @requirement REQ-01728-2   // places every scene, the tool giving no box (DS-1334, DS-1348)
+      @requirement REQ-01733-2   // writes each node's measures and the profile, for the page's placer (DS-1349)
       + SceneDescription(document: driftcore@drift@core::scene::SceneDocument, identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       - say(out_sink: driftcore@drift@core::emit::ISink) -> void
@@ -1109,7 +1111,6 @@ package driftcore@drift {
       - behaviourAt_: std::map<std::string, int>
       - requirementAt_: std::map<std::string, int>
       - landing_: driftcore@drift@core::scene::Map
-      - placed_: bool = false
       - full_: driftcore@drift@core::scene::PlacedScene
       - lean_: driftcore@drift@core::scene::PlacedScene
     }
@@ -1117,7 +1118,7 @@ package driftcore@drift {
     // the viewer as one self-contained page with the scene inside, or that page as an iframe
     class ViewerPage : driftcore@drift@core::format::IFormat<driftcore@drift@core::scene::SceneDocument> {
       @requirement REQ-01315-1
-      @requirement REQ-01733-1   // carries placer.wasm beside a placed scene (DS-1349)
+      @requirement REQ-01733-2   // carries placer.wasm beside the scene (DS-1349, DS-1348)
       + ViewerPage(identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       + write(document: driftcore@drift@core::scene::SceneDocument, options: driftcore@drift@core::format::FormatOptions, out_sink: driftcore@drift@core::emit::ISink) -> std::string
@@ -1167,15 +1168,15 @@ package driftcore@drift {
         @requirement REQ-01612-1
       }
       + static placer() -> std::string {       // viewer/placer.wasm, its bytes: the core's placer for the browser (DS-1349)
-        @requirement REQ-01733-1
-        @requirement REQ-01734-1             // the viewer's code that places again with it, tested by viewer-js
+        @requirement REQ-01733-2
+        @requirement REQ-01734-2             // the viewer's code that places again with it, tested by viewer-js
       }
     }
 
     // the viewer's page placing its scene again: the scene read as written, placed after the rules and isolation asked;
     // what placer.wasm runs in the browser, throwing nothing (DS-1349)
     class PagePlacer <<=>> {
-      @requirement REQ-01733-1
+      @requirement REQ-01733-2
       + PagePlacer(scene: std::string_view)
       operator =(other: PagePlacer) -> PagePlacer          // deleted, as the copy: its placer refers to its own document
       + ready() -> bool

@@ -2,12 +2,10 @@
 #define DRIFTCORE_SCENE_SCENEDOCUMENT_HPP
 
 #include <map>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
-#include "drift/core/layout/Box.hpp"
 #include "drift/core/scene/Node.hpp"
 #include "drift/core/scene/Link.hpp"
 #include "drift/core/scene/PlacementProfile.hpp"
@@ -24,13 +22,11 @@ namespace core {
 namespace scene {
 
 /// The scene's document (DS-126), moved from ds (DS-1071): the data the layout, the map, the layers and the formats
-/// share. The whole model laid out once, nested, in two variants: every member, public members only. A tool that
-/// gives a placement gives each node its measures instead, and the core places it (DS-1334).
+/// share. The whole model, nested: each node with its measures and the tool's placement profile, never a box. The core
+/// places it (DS-1334), every member and private members hidden alike, the latter a size rule (DS-1348).
 struct SceneDocument {
   std::vector<std::pair<std::string, std::string>> categories;  ///< each kind's category, for the viewer to group by (DS-427)
   std::vector<Node> nodes;
-  drift::core::layout::Box world;
-  drift::core::layout::Box leanWorld;
   std::vector<Link> links;
   std::vector<DiagramView> diagrams;
   std::map<std::string, std::string> titles;  ///< the title of every requirement and constraint a node links
@@ -41,7 +37,7 @@ struct SceneDocument {
   std::vector<RuleView> rules;         ///< every rule and definition, with what breaks each
   std::vector<WalkView> walkthroughs;  ///< every walkthrough, its steps in order (DS-471)
   std::vector<std::string> specs;      ///< the root node of each workspace read together (DS-947), as read; written from two (DS-952)
-  std::optional<PlacementProfile> placement;  ///< how the tool measures and arranges, when the core places the scene (DS-1334)
+  PlacementProfile placement;  ///< how the tool measures and arranges, for the core to place the scene (DS-1334, DS-1348)
 };
 
 }  // namespace scene

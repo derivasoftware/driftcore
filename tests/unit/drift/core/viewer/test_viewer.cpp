@@ -30,7 +30,7 @@ TEST(TestAssets, ThePageHoldsThePlacesASceneFills) {
 TEST(TestSceneDescription, ALinksSequencesAreTheBehavioursTheyAre) {
   const HashIdentities identities;
   SceneDocument document;
-  document.nodes = {{"a", "unit", "", "a", "class", "+", {}, {}, false, {}}, {"b", "unit", "", "b", "class", "+", {}, {}, false, {}}};
+  document.nodes = {{"a", "unit", "", "a", "class", "+", {}}, {"b", "unit", "", "b", "class", "+", {}}};
   document.behaviours = {{"a", "a", "", {}}, {"a / late", "a", "late", {}}};
   document.links = {{"a", "b", "calls", 1, "", {"a#seq/late", "a#seq", "nowhere#seq"}}};
   auto sink = SinkFactory::json(false);
@@ -40,18 +40,18 @@ TEST(TestSceneDescription, ALinksSequencesAreTheBehavioursTheyAre) {
   EXPECT_NE(sink->result().find("\"links\":[[0,1,\"calls\",1,\"\",[1,0]]]"), std::string::npos) << sink->result();
 }
 
-/// A node's language is the last of its columns, appended, so a reader that decodes by the fields' names reads it or
-/// ignores it; one with none says "" (DS-1264).
-TEST(TestSceneDescription, ANodesLanguageIsItsLastColumn) {
+/// A node's language comes after its boxes and before its measures, the column DS-1349 appended, so a reader that
+/// decodes by the fields' names reads it or ignores it; one with none says "" (DS-1264, DS-1348).
+TEST(TestSceneDescription, ANodesLanguageComesBeforeItsMeasures) {
   const HashIdentities identities;
   SceneDocument document;
-  document.nodes = {{"a", "unit", "", "a", "class", "+", {}, {}, false, {}, "python"}, {"b", "row", "a", "b", "method", "+", {}, {}, false, {}}};
+  document.nodes = {{"a", "unit", "", "a", "class", "+", {}, "python", {100}}, {"b", "row", "a", "b", "method", "+", {}, "", {0, 60, 20}}};
   auto sink = SinkFactory::json(false);
   SceneDescription(document, identities).describe(*sink);
   const std::string scene = sink->result();
-  EXPECT_NE(scene.find("\"node\":[\"id\",\"kind\",\"parent\",\"label\",\"stereotype\",\"visibility\",\"requirements\",\"full\",\"lean\",\"language\"]"), std::string::npos) << scene;
-  EXPECT_NE(scene.find(",null,\"python\"]"), std::string::npos) << scene;
-  EXPECT_NE(scene.find(",null,\"\"]"), std::string::npos) << scene;
+  EXPECT_NE(scene.find("\"node\":[\"id\",\"kind\",\"parent\",\"label\",\"stereotype\",\"visibility\",\"requirements\",\"full\",\"lean\",\"language\",\"measures\"]"), std::string::npos) << scene;
+  EXPECT_NE(scene.find("],\"python\",[100.0,0.0,0.0,-1.0]]"), std::string::npos) << scene;
+  EXPECT_NE(scene.find("],\"\",[0.0,60.0,20.0,-1.0]]"), std::string::npos) << scene;
   EXPECT_NE(scene.find("\"version\":2"), std::string::npos) << scene;
 }
 
