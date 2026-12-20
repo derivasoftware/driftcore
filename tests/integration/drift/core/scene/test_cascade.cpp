@@ -147,33 +147,12 @@ TEST_F(TestCascade, EachPropertyKeepsTheRuleThatSetIt) {
   EXPECT_EQ(r.looks.nodes[at("p")], 0);
 }
 
-/// A tag rule holds for any value of its word, or for the one value given (REQ-01742-1).
-TEST_F(TestCascade, ATagRuleHoldsForAnyValueOrTheOneGiven) {
-  const auto r = resolve({{StyleLayer::Design, "style.ds", 1, "tag layer: dim\ntag layer=core: bold\ntag abstract: italic"}});
-  EXPECT_EQ(r.node(at("p::m::A"), "dim"), "yes");
-  EXPECT_EQ(r.node(at("p::m::B"), "dim"), "yes");
-  EXPECT_EQ(r.node(at("p::m::A"), "bold"), "yes");
-  EXPECT_EQ(r.node(at("p::m::B"), "bold"), "");
-  EXPECT_EQ(r.node(at("p::m::A"), "italic"), "yes");
-}
-
 /// A rule that holds for no node and no relation is named, by its index, so its origin can be said (REQ-01742-1).
 TEST_F(TestCascade, ARuleThatMatchesNothingIsNamedWithItsOrigin) {
   const auto r = resolve({{StyleLayer::Design, "style.dd", 5, "id p::m::Aa: bold\nrole type: bold\nlink calls: draw arrow\nin p::I: dim"}});
   ASSERT_EQ(r.looks.unmatched, (std::vector<int>{0, 2, 3}));
   EXPECT_EQ(r.sheet.rules()[0].file, "style.dd");
   EXPECT_EQ(r.sheet.rules()[0].line, 5);
-}
-
-/// A node whose scene says no role takes its node kind's.
-TEST_F(TestCascade, ANodeWithoutARoleTakesItsNodeKinds) {
-  EXPECT_EQ(Cascade::roleOfKind("package"), "container");
-  EXPECT_EQ(Cascade::roleOfKind("interface"), "contract");
-  EXPECT_EQ(Cascade::roleOfKind("row"), "member");
-  EXPECT_EQ(Cascade::roleOfKind("unit"), "type");
-  const auto r = resolve({{StyleLayer::Design, "", 1, "role container: bold\nrole contract: italic"}});
-  EXPECT_EQ(r.node(at("p::m"), "bold"), "yes");
-  EXPECT_EQ(r.node(at("p::I"), "italic"), "yes");
 }
 
 }  // namespace

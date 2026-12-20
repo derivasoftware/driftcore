@@ -1309,6 +1309,9 @@ package driftcore@drift {
       - static trim(text: std::string) -> std::string
       - static unquote(text: std::string) -> std::string
       - static colour(value: std::string) -> bool
+      - static takes(link: bool) -> std::map<std::string, std::string>   // what each property takes: colour, flag, word, dash, number or one of:a|b
+      - static keys(link: bool) -> std::set<std::string>   // the keys a node's or a relation's selector is written with
+      - static number(value: std::string) -> bool
       - rules_: std::vector<StyleRule>
       - problems_: std::vector<StyleProblem>
     }

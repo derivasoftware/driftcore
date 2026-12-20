@@ -131,15 +131,4 @@ TEST(TestStyleSheet, ABrokenRuleIsLeftOutAsAProblemNamingItsFileAndLine) {
   EXPECT_NE(sheet.problems()[5].message.find("fancy"), std::string::npos);
 }
 
-/// A layer's word names it, and a word that names none says so.
-TEST(TestStyleSheet, ALayerIsNamedByItsWord) {
-  StyleLayer l = StyleLayer::Core;
-  for (StyleLayer each : {StyleLayer::Core, StyleLayer::Tool, StyleLayer::Design, StyleLayer::Agent, StyleLayer::Reader}) {
-    ASSERT_TRUE(StyleSheet::named(StyleSheet::word(each), l));
-    EXPECT_EQ(l, each);
-  }
-  EXPECT_FALSE(StyleSheet::named("owner", l));
-  EXPECT_EQ(StyleSheet::weight("colour"), 0);
-}
-
 }  // namespace

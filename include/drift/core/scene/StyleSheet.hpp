@@ -1,6 +1,8 @@
 #ifndef DRIFTCORE_SCENE_STYLESHEET_HPP
 #define DRIFTCORE_SCENE_STYLESHEET_HPP
 
+#include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -43,6 +45,9 @@ class StyleSheet {
   static std::string trim(const std::string& text);
   static std::string unquote(const std::string& text);
   static bool colour(const std::string& value);
+  static const std::map<std::string, std::string>& takes(bool link);
+  static const std::set<std::string>& keys(bool link);
+  static bool number(const std::string& value);
 
   std::vector<StyleRule> rules_;
   std::vector<StyleProblem> problems_;

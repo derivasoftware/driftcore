@@ -1,5 +1,6 @@
 #include "drift/core/scene/StyleSheet.hpp"
 
+#include <algorithm>
 #include <cctype>
 #include <map>
 #include <set>
@@ -8,46 +9,32 @@ namespace drift {
 namespace core {
 namespace scene {
 
-namespace {
-
-// what a property takes: a colour, a flag, a word of its list, a dash, a number or any word
-enum class Takes { Colour, Flag, OneOf, Dash, Number, Word };
-
-struct Property {
-  Takes takes;
-  std::set<std::string> words;  // for OneOf
-};
-
-const std::map<std::string, Property>& nodeProperties() {
-  static const std::map<std::string, Property> p = {
-      {"accent", {Takes::Colour, {}}}, {"letter", {Takes::Word, {}}}, {"chip", {Takes::Word, {}}},
-      {"fill", {Takes::Colour, {}}},   {"stroke", {Takes::Colour, {}}}, {"text", {Takes::Colour, {}}},
-      {"italic", {Takes::Flag, {}}},   {"bold", {Takes::Flag, {}}},     {"dim", {Takes::Flag, {}}},
-      {"dash", {Takes::Dash, {}}},     {"hidden", {Takes::Flag, {}}},
-      {"layout", {Takes::OneOf, {"grid", "list", "collapsed", "rows", "table"}}}};
-  return p;
+// what each property takes (DS-1336): colour, flag, word, dash, number, or one of the words after the colon, by |
+const std::map<std::string, std::string>& StyleSheet::takes(bool link) {
+  static const std::map<std::string, std::string> node = {
+      {"accent", "colour"}, {"letter", "word"},  {"chip", "word"},  {"fill", "colour"}, {"stroke", "colour"},
+      {"text", "colour"},   {"italic", "flag"},  {"bold", "flag"},  {"dim", "flag"},    {"dash", "dash"},
+      {"hidden", "flag"},   {"layout", "one of:grid|list|collapsed|rows|table"}};
+  static const std::map<std::string, std::string> relation = {
+      {"draw", "one of:arrow|touch|hidden"},
+      {"color", "colour"},
+      {"dash", "dash"},
+      {"width", "number"},
+      {"head", "one of:open|arrow|triangle|diamond|hollow|none"},
+      {"tail", "one of:open|arrow|triangle|diamond|hollow|none"}};
+  return link ? relation : node;
 }
 
-const std::map<std::string, Property>& linkProperties() {
-  static const std::set<std::string> ends = {"open", "arrow", "triangle", "diamond", "hollow", "none"};
-  static const std::map<std::string, Property> p = {
-      {"draw", {Takes::OneOf, {"arrow", "touch", "hidden"}}}, {"color", {Takes::Colour, {}}}, {"dash", {Takes::Dash, {}}},
-      {"width", {Takes::Number, {}}}, {"head", {Takes::OneOf, ends}}, {"tail", {Takes::OneOf, ends}}};
-  return p;
+// the keys a selector is written with: a node's, or a relation's after link
+const std::set<std::string>& StyleSheet::keys(bool link) {
+  static const std::set<std::string> node = {"role", "node", "kind", "tag", "visibility", "in", "id"};
+  static const std::set<std::string> relation = {"kind", "role", "from", "to"};
+  return link ? relation : node;
 }
 
-const std::set<std::string>& nodeKeys() {
-  static const std::set<std::string> k = {"role", "node", "kind", "tag", "visibility", "in", "id"};
-  return k;
-}
-
-const std::set<std::string>& linkKeys() {
-  static const std::set<std::string> k = {"kind", "role", "from", "to"};
-  return k;
-}
-
-bool number(const std::string& v) {
-  if (v.empty()) return false;
+// digits with at most one point
+bool StyleSheet::number(const std::string& v) {
+  if (v.empty() || v == ".") return false;
   bool dot = false;
   for (char c : v) {
     if (c == '.' && !dot) {
@@ -56,10 +43,8 @@ bool number(const std::string& v) {
     }
     if (c < '0' || c > '9') return false;
   }
-  return v != ".";
+  return true;
 }
-
-}  // namespace
 
 StyleSheet::StyleSheet(const std::vector<StyleSource>& sources) {
   for (std::size_t i = 0; i < sources.size(); ++i) read(sources[i], static_cast<int>(i));
@@ -264,7 +249,7 @@ bool StyleSheet::selector(const std::string& text, StyleRule& out_rule, std::str
   static const std::set<std::string> nodeKinds = {"package", "module", "interface", "unit", "row"};
   for (std::size_t i = 0; i < w.size(); i += 2) {
     const std::string& key = w[i];
-    if (!(out_rule.link ? linkKeys() : nodeKeys()).count(key)) {
+    if (!keys(out_rule.link).count(key)) {
       out_why = "the selector \"" + text + "\" has no key '" + key + "' for " + (out_rule.link ? "a relation" : "a node");
       return false;
     }
@@ -284,38 +269,32 @@ bool StyleSheet::selector(const std::string& text, StyleRule& out_rule, std::str
 }
 
 bool StyleSheet::property(bool link, const std::string& name, const std::string& value, std::string& out_why) {
-  const auto& known = link ? linkProperties() : nodeProperties();
+  const auto& known = takes(link);
   const auto p = known.find(name);
   if (p == known.end()) {
     out_why = "there is no property '" + name + "' for " + std::string(link ? "a relation" : "a node");
     return false;
   }
+  const std::string& kind = p->second;
   bool ok = true;
-  switch (p->second.takes) {
-    case Takes::Colour:
-      ok = colour(value);
-      break;
-    case Takes::Flag:
-      ok = value == "yes" || value == "no";
-      break;
-    case Takes::OneOf:
-      ok = p->second.words.count(value) > 0;
-      break;
-    case Takes::Dash: {
-      ok = value == "none";
-      if (!ok) {
-        const std::vector<std::string> parts = words(value);
-        ok = !parts.empty();
-        for (const std::string& d : parts) ok = ok && number(d);
-      }
-      break;
+  if (kind == "colour") {
+    ok = colour(value);
+  } else if (kind == "flag") {
+    ok = value == "yes" || value == "no";
+  } else if (kind == "number") {
+    ok = number(value);
+  } else if (kind == "word") {
+    ok = !value.empty() && value.find_first_of(" \t") == std::string::npos;
+  } else if (kind == "dash") {
+    ok = value == "none";
+    if (!ok) {
+      const std::vector<std::string> parts = words(value);
+      ok = !parts.empty();
+      for (const std::string& d : parts) ok = ok && number(d);
     }
-    case Takes::Number:
-      ok = number(value);
-      break;
-    case Takes::Word:
-      ok = !value.empty() && value.find_first_of(" \t") == std::string::npos;
-      break;
+  } else {  // one of:a|b|c
+    const std::vector<std::string> list = split(kind.substr(kind.find(':') + 1), '|');
+    ok = std::find(list.begin(), list.end(), value) != list.end();
   }
   if (!ok) out_why = "the property '" + name + "' does not take '" + value + "'";
   return ok;

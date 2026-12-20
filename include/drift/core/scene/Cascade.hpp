@@ -42,7 +42,8 @@ class Cascade {
   const StyleSheet& sheet_;
   std::vector<std::string> roles_;
   std::vector<int> parent_;           ///< by node: its parent's index, -1 at the top
-  std::vector<int> from_, to_;        ///< by relation: its ends' indices, -1 when not drawn
+  std::vector<int> from_;  ///< by relation: its from end's index, -1 when not drawn
+  std::vector<int> to_;    ///< by relation: its to end's index, -1 when not drawn
 };
 
 }  // namespace scene
