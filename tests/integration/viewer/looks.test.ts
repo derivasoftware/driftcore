@@ -35,6 +35,13 @@ const looks = new Function(`${part("the scene's looks")}\nreturn {looksOf, lk, c
   traceOf: (look: Look, rules: Looks['rules'], name: (i: number) => string) => { property: string; value: string; from: string }[];
   quoteId: (id: string) => string;
 };
+const painter = new Function(`${part("the one painter's style")}\nreturn {styleOf, cornerOf, badgesOf, badgeLine};`)() as {
+  styleOf: (look: Look | null | undefined, defaults: Record<string, Record<string, string>>, colour: (v: string) => string) => Record<string, unknown>;
+  cornerOf: (shape: string, w: number, h: number, r: number) => number;
+  badgesOf: (links: { from: string; to: string; look?: Look | null }[], lkf: (o: unknown, p: string, d: unknown) => unknown,
+    boxOf: (id: string) => string, unitOf: (id: string) => string, short: (id: string) => string) => Record<string, { word: string; names: string[] }[]>;
+  badgeLine: (gs: { word: string; names: string[] }[] | undefined) => string;
+};
 const core = new Function(`${part("the core's placer")}\nreturn {placerOf, sizeRules, LAYOUTS};`)() as {
   placerOf: (bytes: Uint8Array, scene: string) => Promise<{ place: (ask: unknown) => { world: number[]; boxes: (number[] | null)[]; looks?: unknown } }>;
   sizeRules: unknown; LAYOUTS: Record<string, string[]>;
@@ -118,7 +125,7 @@ describe("the scene's looks in the viewer", () => {
     assert.equal(looks.lk(nodeLook('shop.cart::Cart'), 'letter', 'X'), 'C');
     assert.equal(looks.lk(nodeLook('shop.pay::Card'), 'dim', 'no'), 'yes');  // inside shop.pay
     assert.equal(looks.lk(nodeLook('shop.pay::Card#number'), 'dim', 'no'), 'yes');  // a row inside it too
-    assert.equal(looks.lk(nodeLook('shop.cart'), 'fill', 'as today'), 'as today');  // no rule
+    assert.equal(looks.lk(nodeLook('shop.cart'), 'text', 'as today'), 'as today');  // no rule
     assert.equal(looks.lk({ look: null }, 'accent', 'as today'), 'as today');  // a scene without rules
     assert.equal(looks.lk(null, 'accent', 'as today'), 'as today');
     assert.equal(scene.nodes[at('shop.cart::Cart')][7] !== null, true);
@@ -156,7 +163,11 @@ describe("the scene's looks in the viewer", () => {
       { property: 'accent', value: 'hue-1', from: 'tool · kind class' },
       { property: 'chip', value: 'TYP', from: 'core · role type (core.style:5)' },  // the core's layer, by its role (DS-1337)
       { property: 'dim', value: 'yes', from: 'design · in shop.pay (design/style.ds:1)' },
-      { property: 'letter', value: 'C', from: 'tool · kind class' }]);
+      { property: 'draw', value: 'box', from: 'core · node unit (core.style:16)' },  // the one painter's form (DS-1338)
+      { property: 'fill', value: 'panel', from: 'core · node unit (core.style:16)' },
+      { property: 'letter', value: 'C', from: 'tool · kind class' },
+      { property: 'shape', value: 'round', from: 'core · node unit (core.style:16)' },
+      { property: 'stroke', value: 'rule', from: 'core · node unit (core.style:16)' }]);
     const inherited = { text: { v: '#999999', r: 1, f: at('shop.pay') } };
     assert.deepEqual(looks.traceOf(inherited, L.rules, name), [{ property: 'text', value: '#999999', from: 'inherited from shop.pay' }]);
     assert.deepEqual(looks.traceOf(nodeLook('shop.cart::Cart').look!, L.rules, name).find((t) => t.property === 'layout'),
@@ -211,5 +222,63 @@ describe("the scene's looks in the viewer", () => {
     const core = readFileSync(join(ROOT!, 'viewer', 'core.style'), 'utf8');
     assert.match(core, /^role type: /m);
     assert.match(core, /^link inherits: /m);
+  });
+  // REQ-01756-1: one painter, its form and every property from the look; the node kinds' differences are the core's rules
+  test('one painter draws every form from its look, an interface\'s included', () => {
+    const forms = { frame: { shape: 'round', fill: 'PKG', stroke: 'LINE', text: 'MUTED', accent: 'MUTED' },
+      box: { shape: 'round', fill: 'PANEL', stroke: 'RULE', text: 'FG', accent: 'MUTED' }, port: { shape: 'square', fill: 'PANEL', stroke: 'LINE', text: 'FG', accent: 'MUTED' } };
+    const colour = (v: string) => (v[0] === '#' ? v : `token:${v}`);
+    const kindOf = (id: string) => scene.nodes[at(id)][1] as string;
+    // the core's layer gives each kind its form: the package a frame, the class a box, the interface a port
+    const formOf = (id: string) => painter.styleOf(nodeLook(id).look, forms, colour).form;
+    for (const id of ids) {
+      const k = kindOf(id);
+      assert.equal(formOf(id), { package: 'frame', module: 'frame', unit: 'box', interface: 'port', row: '' }[k], `${id} (${k})`);
+    }
+    const iface = ids.find((id) => kindOf(id) === 'interface')!;
+    const port = painter.styleOf(nodeLook(iface).look, forms, colour);
+    assert.equal(port.italic, true);
+    assert.equal(port.badge, 'none');
+    assert.equal(port.shape, 'square');
+    // what no rule sets is the form's: a look of a form alone
+    const by = (o: Record<string, string>): Look => Object.fromEntries(Object.entries(o).map(([p, v]) => [p, { v, r: 0, f: -1 }]));
+    assert.deepEqual(painter.styleOf(by({ draw: 'box' }), forms, colour), { form: 'box', shape: 'round', fill: 'PANEL', stroke: 'RULE', text: 'FG',
+      accent: 'MUTED', dash: null, italic: false, bold: null, dim: false, letter: '', badge: 'letter' });
+    // every property works on every form, an interface's as a class's
+    const all = { fill: '#111111', stroke: 'bad', text: '#222222', accent: 'hue-3', dash: '5 4', italic: 'yes', bold: 'no', dim: 'yes', letter: 'Q', shape: 'pill', badge: 'letter' };
+    for (const form of ['frame', 'box', 'port'])
+      assert.deepEqual(painter.styleOf(by({ draw: form, ...all }), forms, colour), { form, shape: 'pill', fill: '#111111', stroke: 'token:bad', text: '#222222',
+        accent: 'token:hue-3', dash: [5, 4], italic: true, bold: 'no', dim: true, letter: 'Q', badge: 'letter' }, form);
+    assert.deepEqual(painter.styleOf(by({ draw: 'port', dash: 'none' }), forms, colour).dash, []);
+    // corners: round is the form's radius, square none, a pill as round as the box lets it
+    assert.equal(painter.cornerOf('round', 100, 40, 6), 6);
+    assert.equal(painter.cornerOf('square', 100, 40, 6), 0);
+    assert.equal(painter.cornerOf('pill', 100, 40, 6), 20);
+    // the page paints by form, never by the node's kind
+    const draw = page.slice(page.indexOf('// ---- the one painter (DS-1338'), page.indexOf('// ---- the one painter: end ----'));
+    assert.ok(draw.length > 0, 'the page marks its painter');
+    assert.doesNotMatch(draw, /\.kind\s*[!=]==/, 'no branch by node kind');
+    assert.match(page, /FORM_ORDER\.forEach\(f=>ORDER\.forEach/);
+    assert.doesNotMatch(page, /\bBASE_FAR\b/, 'one mechanism of badges');
+  });
+
+  test("a relation's badge names its far end on its source's header and draw badge draws no arrow", () => {
+    const by = (o: Record<string, string>): Look => Object.fromEntries(Object.entries(o).map(([p, v]) => [p, { v, r: 0, f: -1 }]));
+    const box: Record<string, string> = { A: 'm', B: 'm', C: 'n', D: 'n' };
+    const links = [{ from: 'A', to: 'C', look: by({ badge: '\u25c1' }) }, { from: 'A', to: 'B', look: by({ badge: '\u25c1' }) },
+      { from: 'A', to: 'D', look: by({ badge: '\u25c1' }) }, { from: 'A', to: 'B', look: by({ draw: 'badge' }) },
+      { from: 'B', to: 'C', look: by({ badge: 'none' }) }, { from: 'B', to: 'D', look: null }];
+    const got = painter.badgesOf(links, looks.lk as never, (id) => box[id], (id) => id, (id) => id.toLowerCase());
+    // far ends only, unless drawn as a badge; one word for its names, in the order the relations come
+    assert.deepEqual(got, { A: [{ word: '\u25c1', names: ['c', 'd'] }, { word: '\u2192', names: ['b'] }] });
+    assert.equal(painter.badgeLine(got.A), ' \u25c1 c, d \u2192 b');
+    assert.equal(painter.badgeLine(undefined), '');
+    // drawn as its badge: not at rest, never lit
+    const design = L.rules.findIndex((r) => r.layer === 'design');
+    assert.equal(looks.drawAtRest({ draw: { v: 'badge', r: design, f: -1 } }, true, L.rules), false);
+    assert.equal(looks.lightsUp({ draw: { v: 'badge', r: design, f: -1 } }, 'touch', L.rules, true), false);
+    // the far inheritance the header named is the core's rule
+    const coreStyle = readFileSync(join(ROOT!, 'viewer', 'core.style'), 'utf8');
+    assert.match(coreStyle, /^link inherits\|realises: badge \u25c1$/m);
   });
 });

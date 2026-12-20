@@ -9,14 +9,17 @@ namespace drift {
 namespace core {
 namespace scene {
 
-// what each property takes (DS-1336): colour, flag, word, dash, number, or one of the words after the colon, by |
+// what each property takes (DS-1336): colour, flag, word, dash, number, or one of the words after the colon, by |; a
+// node's form, corners and badge, a relation's badge and its draw as a badge (DS-1338, REQ-01756-1)
 const std::map<std::string, std::string>& StyleSheet::takes(bool link) {
   static const std::map<std::string, std::string> node = {
       {"accent", "colour"}, {"letter", "word"},  {"chip", "word"},  {"fill", "colour"}, {"stroke", "colour"},
       {"text", "colour"},   {"italic", "flag"},  {"bold", "flag"},  {"dim", "flag"},    {"dash", "dash"},
-      {"hidden", "flag"},   {"layout", "one of:grid|list|collapsed|rows|table"}};
+      {"hidden", "flag"},   {"layout", "one of:grid|list|collapsed|rows|table"},
+      {"draw", "one of:frame|box|port"},  {"shape", "one of:round|square|pill"},  {"badge", "one of:letter|none"}};
   static const std::map<std::string, std::string> relation = {
-      {"draw", "one of:arrow|touch|hidden"},
+      {"draw", "one of:arrow|touch|hidden|badge"},
+      {"badge", "word"},
       {"color", "colour"},
       {"dash", "dash"},
       {"width", "number"},

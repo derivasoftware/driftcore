@@ -164,8 +164,11 @@ TEST_F(TestCascade, TheCoresLayerNamesOnlyRolesAndTheCoresKinds) {
   ASSERT_FALSE(core.rules().empty());
   for (const auto& rule : core.rules())
     for (const auto& c : rule.clauses) {
-      EXPECT_TRUE(c.key == "role" || c.key == "node" || (rule.link && c.key == "kind")) << rule.selector;
-      for (const std::string& v : c.values) EXPECT_EQ(StyleSheet::coreWords().count(v), 1u) << rule.selector << ": " << v;
+      // a node's visibility is the core's too, its marks no tool's word: a private class's stroke (DS-1338)
+      EXPECT_TRUE(c.key == "role" || c.key == "node" || c.key == "visibility" || (rule.link && c.key == "kind")) << rule.selector;
+      for (const std::string& v : c.values)
+        EXPECT_TRUE(c.key == "visibility" ? (v == "+" || v == "-" || v == "#") : StyleSheet::coreWords().count(v) == 1u)
+            << rule.selector << ": " << v;
     }
 }
 
@@ -192,6 +195,30 @@ TEST_F(TestCascade, AToolsLayerStylesItsKindsAboveTheCores) {
   EXPECT_EQ(r.node(at("p::m::A"), "accent"), "hue-1");
   EXPECT_EQ(r.sheet.rules()[r.nodeValue(at("p::m::A"), "letter").rule].layer, StyleLayer::Tool);
   EXPECT_EQ(r.node(at("p::m::B"), "letter"), "V");
+}
+
+/// The core's layer gives each node kind the form the viewer's one painter draws it in, its corners, fill and stroke; a
+/// private class its stroke and dash; an interface its italic and no disc; a relation of inheritance its badge
+/// (REQ-01756-1).
+TEST_F(TestCascade, TheCoresLayerGivesEachNodeKindItsForm) {
+  const auto r = resolve({{StyleLayer::Core, "core.style", 1, drift::core::viewer::Assets::coreStyle()}});
+  EXPECT_EQ(r.node(at("p"), "draw"), "frame");
+  EXPECT_EQ(r.node(at("p"), "fill"), "pkg");
+  EXPECT_EQ(r.node(at("p::m"), "draw"), "frame");
+  EXPECT_EQ(r.node(at("p::m"), "fill"), "mod");
+  EXPECT_EQ(r.node(at("p::m::A"), "draw"), "box");
+  EXPECT_EQ(r.node(at("p::m::A"), "stroke"), "rule");
+  EXPECT_EQ(r.node(at("p::I"), "draw"), "port");
+  EXPECT_EQ(r.node(at("p::I"), "shape"), "square");
+  EXPECT_EQ(r.node(at("p::I"), "italic"), "yes");
+  EXPECT_EQ(r.node(at("p::I"), "badge"), "none");
+  EXPECT_EQ(r.node(at("p::m::A#x"), "draw"), "");  // a row is drawn by its box
+  EXPECT_EQ(r.link(0, "badge"), "\u25c1");      // A realises I
+  EXPECT_EQ(r.link(1, "badge"), "");
+  add("p::m::C", "unit", "p::m", "class", "-");
+  const auto priv = resolve({{StyleLayer::Core, "core.style", 1, drift::core::viewer::Assets::coreStyle()}});
+  EXPECT_EQ(priv.node(at("p::m::C"), "stroke"), "priv");
+  EXPECT_EQ(priv.node(at("p::m::C"), "dash"), "5 3");
 }
 
 }  // namespace

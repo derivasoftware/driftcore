@@ -471,14 +471,14 @@ function bySource(scene){const ns=scene.nodes, byId={}; ns.forEach(x=>byId[x.id]
   const shift=(x,w,dx,dy)=>{if(x[w]){x[w][0]+=dx; x[w][1]+=dy;} (kids[x.id]||[]).forEach(k=>shift(k,w,dx,dy));};
   const REMAP={}, gone=new Set(isRoot), made=[];
   groups.forEach((ms,label)=>{if(ms.length<2){ms[0].parent=''; return;}
-    const g={id:'code:'+label,kind:'package',parent:'',label,stereotype:'namespace',visibility:'+',requirements:[],full:[0,0,0,0],lean:[0,0,0,0],members:ms};
+    const g={id:'code:'+label,kind:'package',parent:'',label,stereotype:'namespace',visibility:'+',requirements:[],full:[0,0,0,0],lean:[0,0,0,0],members:ms,page:true};
     ms.forEach(m=>{gone.add(m.id); REMAP[m.id]=g.id; (kids[m.id]||[]).forEach(k=>k.parent=g.id);}); made.push(g);});
   const tops=[...made,...[...groups.values()].filter(ms=>ms.length<2).map(ms=>ms[0])];
   // above the namespaces, the languages the scene gives: one box each, its namespaces packed inside; none given, none drawn
   const langOf=x=>{for(let y=x;y;y=byId[y.parent]) if(y.language) return y.language; return '';};
   const LNAME={cpp:'C++',python:'Python',javascript:'JavaScript',js:'JavaScript',c:'C',rust:'Rust',typescript:'TypeScript'};
   const byLang=new Map(); tops.forEach(t=>{const l=langOf(t.members?t.members[0]:t); (byLang.get(l)||byLang.set(l,[]).get(l)).push(t);});
-  const langs=[...byLang.keys()].some(Boolean)?[...byLang.keys()].map(l=>({id:'lang:'+(l||'?'),kind:'package',parent:'',label:LNAME[l]||l||'?',stereotype:'language',visibility:'+',requirements:[],full:[0,0,0,0],lean:[0,0,0,0],key:l})):[];
+  const langs=[...byLang.keys()].some(Boolean)?[...byLang.keys()].map(l=>({id:'lang:'+(l||'?'),kind:'package',parent:'',label:LNAME[l]||l||'?',stereotype:'language',visibility:'+',requirements:[],full:[0,0,0,0],lean:[0,0,0,0],key:l,page:true})):[];
   langs.forEach(L=>byLang.get(L.key).forEach(t=>t.parent=L.id)); made.unshift(...langs);
   // a box too small to say anything (only artefacts, as the grammar, or a few modules) is drawn bigger, its inside with
   // it, towards 70% of the biggest; one with nothing drawn inside gets the room of a card, so it says what it holds
@@ -511,6 +511,7 @@ const REPOAREAS=HLD==='source'?bySource(SCENE):[];
 const N={}, ORDER=[], KIDS={};
 SCENE.nodes.forEach(s=>{const [x,y,w,h]=s.full||[0,0,0,0]; const n={id:s.id,kind:s.kind==='interface'?'iface':s.kind,parent:s.parent||null,x,y,w,h,label:s.label,st:s.stereotype,vis:s.visibility,reqs:s.requirements,lean:s.lean,full:s.full,op:s.stereotype==='operation'};
   if(!s.full) n.hidden=true;  // a box the scene's own rules fold or hide (DS-1336)
+  if(s.page) n.page=true;  // a box the page made itself, which the core never saw
   N[n.id]=n; ORDER.push(n.id); (KIDS[n.parent]=KIDS[n.parent]||[]).push(n.id);});
 // ---- the scene's looks (tests/integration/viewer runs this part as it is: keep it free of the page) ----
 // what the core resolved of each node and relation from the scene's rules (DS-1336): the rules with their layer and
@@ -537,15 +538,15 @@ function linkStyle(st,look,token){if(!look) return st; const o={...st}, g=p=>loo
   if(g('color')) o.color=colourOf(g('color'),token);
   if(g('width')) o.width=+g('width');
   return o;}
-// whether a relation is drawn at rest: arrow always, touch and hidden never, else as the reader's list says (DS-504)
+// whether a relation is drawn at rest: arrow always, touch, hidden and badge never, else as the reader's list says (DS-504)
 // a relation's draw by the layer that set it: the core's and a tool's give the reader's default (which kinds the list
 // starts with on, which light up when a box is touched), a design's, the agent's or the reader's decide (REQ-01745-2)
 const lowLayer=r=>!r||r.layer==='core'||r.layer==='tool';
 function drawOf(look,rules,low){const d=look&&look.draw; return d&&lowLayer(rules[d.r])===low?d.v:'';}
-function drawAtRest(look,restOn,rules){const d=drawOf(look,rules,false); return d==='arrow'?true:d==='touch'||d==='hidden'?false:restOn;}
+function drawAtRest(look,restOn,rules){const d=drawOf(look,rules,false); return d==='arrow'?true:d==='touch'||d==='hidden'||d==='badge'?false:restOn;}
 // whether a relation lights its far box up when its own is touched: a kind the low layers draw on touch, unless a
 // design, the agent or the reader say otherwise; the reader's list decides when none of them does
-function lightsUp(look,kindDraw,rules,listOn){const own=drawOf(look,rules,false); if(own==='hidden') return false;
+function lightsUp(look,kindDraw,rules,listOn){const own=drawOf(look,rules,false); if(own==='hidden'||own==='badge') return false;
   if(own!=='touch'&&(drawOf(look,rules,true)||kindDraw)!=='touch') return false; return own?true:listOn;}
 // the colour a box lights up in: the light token of the relation kind that lit it, from the core's palette, or one of
 // the page's own for a requirement or a use case (`fixed`)
@@ -559,8 +560,33 @@ function readerLayer(showPriv,layouts){const rs=showPriv?[]:['node row visibilit
 function traceOf(look,rules,name){return Object.keys(look||{}).sort().map(p=>{const x=look[p], r=rules[x.r]||{};
   return {property:p,value:x.v,from:x.f>=0?`inherited from ${name(x.f)}`:`${r.layer} · ${r.selector}${r.file?` (${r.file}:${r.line})`:''}`};});}
 // ---- the scene's looks: end ----
+// ---- the one painter's style (tests/integration/viewer runs this part as it is: keep it free of the page) ----
+// what the one painter paints a node with (DS-1338, REQ-01756-1): its look over its form's defaults. The form (draw:
+// frame, box or port) is what the core's layer says of its kind; `defaults` are each form's colours as the page reads
+// its palette, and `colour` reads a colour as a rule writes it. bold is a header's unless a rule says no, a row's if one
+// says yes; a dash no rule sets is none
+function styleOf(look,defaults,colour){const g=p=>look&&look[p]?look[p].v:null, form=g('draw')||'', d=defaults[form]||{};
+  const c=p=>{const v=g(p); return v===null?d[p]:(colour(v)||d[p]);}, dash=g('dash');
+  return {form,shape:g('shape')||d.shape||'square',fill:c('fill'),stroke:c('stroke'),text:c('text'),accent:c('accent'),
+    dash:dash===null?null:dash==='none'?[]:dash.split(/\s+/).map(Number),italic:g('italic')==='yes',bold:g('bold'),
+    dim:g('dim')==='yes',letter:g('letter')||'',badge:g('badge')||'letter'};}
+// a frame's corners on screen: round is the form's own radius, `r`; a pill is as round as its box lets it be
+function cornerOf(shape,w,h,r){return shape==='square'?0:shape==='pill'?Math.min(w,h)/2:r;}
+// the one mechanism of badges (REQ-01756-1): a relation's badge names its far end on its source's header, after its
+// word, when the far end is in another box, or always when the relation is drawn as its badge; each source's badges
+// as words, each with the names after it in the order the relations come
+function badgesOf(links,lkf,boxOf,unitOf,short){const out={};
+  links.forEach(l=>{const d=lkf(l,'draw',''), w=lkf(l,'badge',d==='badge'?'→':'');
+    if(!w||w==='none'||(d!=='badge'&&boxOf(l.from)===boxOf(l.to))) return;
+    const u=unitOf(l.from), gs=out[u]=out[u]||[]; let g=gs.find(x=>x.word===w); if(!g) gs.push(g={word:w,names:[]}); g.names.push(short(l.to));});
+  return out;}
+// a header's badges as one line: each word with its names, the line starting with a space so it follows the name
+const badgeLine=gs=>gs&&gs.length?' '+gs.map(g=>g.word+' '+g.names.join(', ')).join(' '):'';
+// ---- the one painter's style: end ----
 const LOOKS=looksOf(SCENE.looks);  // the looks the core resolved, when the scene carries rules (DS-1336)
-if(LOOKS){SCENE.nodes.forEach(s=>{N[s.id].look=LOOKS.sets[s.look]||null;}); (SCENE.links||[]).forEach(l=>{l.look=LOOKS.sets[l.look]||null;});
+// a box the page makes itself (a workspace's or a language's, above) no rule has seen: a frame with its form's defaults
+const PAGE_LOOK={draw:{v:'frame',r:-1,f:-1}};
+if(LOOKS){SCENE.nodes.forEach(s=>{N[s.id].look=LOOKS.sets[s.look]||(s.page?PAGE_LOOK:null);}); (SCENE.links||[]).forEach(l=>{l.look=LOOKS.sets[l.look]||null;});
   LOOKS.problems.forEach(p=>console.warn(`style: ${p.file}:${p.line}: ${p.message}`));
   LOOKS.unmatched.forEach(i=>{const r=LOOKS.rules[i]; console.warn(`style: ${r.file}:${r.line}: the rule "${r.selector}" matches nothing`);});}
 // a relation kind's draw as the core's layer or a tool's give it: arrow, drawn at rest by default; touch, lit (DS-1337)
@@ -595,7 +621,7 @@ function linksOf(id){const n=N[id]; if(!n) return []; if(n.kind==='unit'||n.kind
 let SEL_LINKS={id:undefined,set:new Set()};
 const selLinks=()=>{if(SEL_LINKS.id!==SEL) SEL_LINKS={id:SEL,set:new Set(SEL?linksOf(SEL):[])}; return SEL_LINKS.set;};
 let RELATED=new Set();
-const BASE_FAR={}; LINKS.forEach(l=>{if(atRest(l.kind)&&boxOf(l.from)!==boxOf(l.to)) (BASE_FAR[unitOf(l.from)]=BASE_FAR[unitOf(l.from)]||[]).push(short(l.to));});
+const BADGES=badgesOf(LINKS,lk,boxOf,unitOf,short);  // each header's badges, from its relations' looks (DS-1338)
 const hasReq=id=>{const n=N[id]; if(n._rq===undefined) n._rq=!!(n.reqs.length||(KIDS[id]||[]).some(k=>N[k].reqs.length)); return n._rq;};
 
 /* ---------- canvas and camera ---------- */
@@ -608,10 +634,13 @@ const token=v=>{if(!TOKC.has(v)) TOKC.set(v,getComputedStyle(document.documentEl
 const lit=g=>lightOf(g,token,{req:K.req,uc:K.accent})||K.muted;
 const kol=(n,p,d)=>colourOf(lk(n,p,null),token)||d;  // a node's colour by its look, else what the viewer draws
 const dashOf=(n,d)=>{const v=lk(n,'dash',null); return v===null?d:v==='none'?[]:v.split(/\s+/).map(Number);};
-let K; function css(){TOKC.clear(); const c=getComputedStyle(document.documentElement), g=v=>c.getPropertyValue(v).trim();
+let K, FORMC; function css(){TOKC.clear(); const c=getComputedStyle(document.documentElement), g=v=>c.getPropertyValue(v).trim();
   K={bg:g('--bg'),panel:g('--panel'),fg:g('--fg'),muted:g('--muted'),line:g('--line'),soft:g('--soft'),accent:g('--accent'),as:g('--accent-soft'),req:g('--req'),rs:g('--req-soft'),priv:g('--priv'),pkg:g('--pkg'),mod:g('--mod'),ifc:g('--ifc'),you:g('--you'),shadow:g('--shadow'),ok:g('--ok'),warn:g('--warn'),bad:g('--bad'),mono:g('--mono'),sans:g('--sans'),
     rc:{uses:g('--r-uses')},
-    rule:g('--rule')||g('--fg'),vpub:g('--v-pub')||g('--ok'),vprot:g('--v-prot')||g('--warn'),vpriv:g('--v-priv')||g('--priv'),ty:g('--s-ty')||g('--fg'),pn:g('--s-pn')||g('--fg')};}
+    rule:g('--rule')||g('--fg'),vpub:g('--v-pub')||g('--ok'),vprot:g('--v-prot')||g('--warn'),vpriv:g('--v-priv')||g('--priv'),ty:g('--s-ty')||g('--fg'),pn:g('--s-pn')||g('--fg')};
+  // what each form of the one painter draws when no rule says (DS-1338): its corners and its colours in this palette
+  FORMC={frame:{shape:'round',fill:K.pkg,stroke:K.line,text:K.muted,accent:K.muted},box:{shape:'round',fill:K.panel,stroke:K.rule,text:K.fg,accent:K.muted},
+    port:{shape:'square',fill:K.panel,stroke:K.line,text:K.fg,accent:K.muted}};}
 css(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{css(); loop();});
 // the playground's look (DS-495): the theme set on the page, and the fonts once they arrive, redraw the map in them
 new MutationObserver(()=>{css(); loop();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -712,9 +741,9 @@ const labelled=id=>{const n=N[id]; return HDR[n.kind]&&!n.hidden&&mapMode(n)&&ma
 const mapNamed=id=>DM()?(isRegion(N[id])&&!INSIDE.has(id)&&!onlyChild(id)&&scr(N[id]).w>=56):labelled(id)&&!(KIDS[id]||[]).some(labelled);
 // far off, a region is named the way a map names a frame: a small tab on its corner, the same size at every zoom
 const TABPX=11; let TABS=[];
-function mapLabel(n,b){const pkg=n.kind==='package', t=(DM()?chainName(n.id):n.label).toUpperCase(); ctx.save(); ctx.font=`600 ${TABPX}px ${K.mono}`; if('letterSpacing' in ctx) ctx.letterSpacing='1px';
+function mapLabel(n,b){const t=(DM()?chainName(n.id):n.label).toUpperCase(); ctx.save(); ctx.font=`600 ${TABPX}px ${K.mono}`; if('letterSpacing' in ctx) ctx.letterSpacing='1px';
   let s2=t, w=ctx.measureText(s2).width; const room=b.w-16; if(w>room){s2=fitted(s2,room); w=ctx.measureText(s2).width;}
-  let x=Math.max(b.x,0)+1; const y=Math.max(b.y,0)+1, h=TABPX+9; for(const t of TABS){if(y<t.y+t.h&&t.y<y+h&&x<t.x+t.w&&t.x<x+w+14) x=t.x+t.w+2;} TABS.push({x,y,w:w+14,h}); ctx.fillStyle=pkg?K.pkg:K.mod; ctx.fillRect(x,y,w+14,h);
+  let x=Math.max(b.x,0)+1; const y=Math.max(b.y,0)+1, h=TABPX+9; for(const t of TABS){if(y<t.y+t.h&&t.y<y+h&&x<t.x+t.w&&t.x<x+w+14) x=t.x+t.w+2;} TABS.push({x,y,w:w+14,h}); ctx.fillStyle=styleN(n).fill; ctx.fillRect(x,y,w+14,h);
   ctx.strokeStyle=K.line; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x+w+14.5,y); ctx.lineTo(x+w+14.5,y+h+.5); ctx.lineTo(x,y+h+.5); ctx.stroke();
   ctx.fillStyle=K.fg; ctx.globalAlpha=.78; ctx.textBaseline='middle'; ctx.fillText(s2,x+7,y+h/2+.5); ctx.restore();}
 // a closed block is a card of its own level: what it holds by kind, how much answers to a requirement, its rules,
@@ -838,66 +867,88 @@ function rr(x,y,w,h,r){ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x,y,w,h,
 function text(t,x,y,px,color,weight=''){ctx.font=`${weight} ${px}px ${K.mono}`; ctx.fillStyle=color; ctx.fillText(t,x,y);}
 function chip(reqs,xr,yb){const px=Math.min(11,Math.max(8,5*cam.s)); ctx.font=`${px}px ${K.mono}`; let x=xr;
   reqs.slice(0,3).reverse().forEach(r=>{const t=r.replace(/^(S?REQ|CST)-0*(\d+)-\d+$/,'$1-$2'); const w=ctx.measureText(t).width+8; x-=w+4; rr(x,yb-px,w,px+5,3); ctx.fillStyle=K.rs; ctx.fill(); ctx.fillStyle=K.req; ctx.fillText(t,x+4,yb+1);});}
-function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
-  ctx.setTransform(DPR*U,0,0,DPR*U,0,0); ctx.fillStyle=K.bg; ctx.fillRect(0,0,W,H);
-  // packages and modules
-  ORDER.forEach(id=>{const n=N[id]; if(n.kind!=='package'&&n.kind!=='module'||n.hidden) return; const b=scr(n); if(!onScreen(b)) return;
-    if(INSIDE.has(id)) return; const shut=CLOSED.has(id);
-    const pkg=n.kind==='package', sel=SEL===id||ACTIVE.has(id), hl=HLBOX.get(id), ga=lk(n,'dim','no')==='yes'?.35:1; ctx.globalAlpha=ga; rr(b.x,b.y,b.w,b.h,pkg?8:6); ctx.fillStyle=shut?K.panel:kol(n,'fill',pkg?K.pkg:K.mod); ctx.fill(); if(shut){ctx.fillStyle=K.fg; ctx.globalAlpha=.035*ga; ctx.fill(); ctx.globalAlpha=ga;} ctx.strokeStyle=sel?K.accent:hl?lit(hl):kol(n,'stroke',K.line); ctx.lineWidth=sel||hl?2.6:pkg?1.4:1.1; ctx.setLineDash(dashOf(n,[])); ctx.stroke(); ctx.setLineDash([]);
-    if(mapMode(n)){ctx.globalAlpha=1; return;} const px=Math.min(HDR[n.kind]*cam.s*.45,fitPx(n.label,'700',b.w-40),40);
-    ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
-    const br=px*.42; badge(b.x+10+br,b.y+px*.64+8,br,kol(n,'accent',K.muted),lk(n,'letter','')); text(n.label,b.x+10+2*br+px*.4,b.y+px+8,px,kol(n,'text',K.muted),`${lk(n,'italic','no')==='yes'?'italic ':''}700`); ctx.restore(); ctx.globalAlpha=1;});
-  // units with their rows
-  try{BADS=new Set(RULES.flatMap(r=>(r.breaches||[]).map(x=>N[x.node]?unitOf(x.node):null)).filter(Boolean));}catch(e){}
-  UNITS.forEach(id=>{const n=N[id], b=scr(n); if(n.hidden||!onScreen(b)||b.w<3) return; if(INSIDE.has(id)) return; const lab=visible(n); const dim=(SEL||REQSEL)&&SEL!==id&&!(SEL&&anc(id).includes(SEL))&&!RELATED.has(id);
-    const ua=(lab?1:.55)*(dim?.35:1)*(GHOST.has(id)?.38:1)*(lk(n,'dim','no')==='yes'?.35:1), ital=lk(n,'italic','no')==='yes', fg=kol(n,'text',K.fg);
-    ctx.globalAlpha=ua; rr(b.x,b.y,b.w,b.h,Math.min(4,b.w/8)); ctx.fillStyle=kol(n,'fill',K.panel); ctx.fill();
+// ---- the one painter (DS-1338, REQ-01756-1): every node from its resolved look and its box on screen ----
+// a frame's measures by the core's node kind, as the semantic zoom's HDR: its corners' radius and its line
+const MEASURE={package:{r:8,lw:1.4},module:{r:6,lw:1.1}};
+// the forms in the order they are painted, one over the other: frames, then boxes, then ports
+const FORM_ORDER=['frame','box','port'];
+// a node's style, resolved once for its look and the palette it is read in
+const styleN=n=>{if(n._sl!==n.look||n._sk!==K){n._st=styleOf(n.look,FORMC,v=>colourOf(v,token)); n._sl=n.look; n._sk=K;} return n._st;};
+// a header's weight: bold unless a rule says no
+const headWt=S=>S.bold==='no'?'':'700';
+const fontOf=(S,wt)=>`${S.italic?'italic ':''}${wt}`;
+// the header's badges after its name: the relations' words and the far ends they name (REQ-01756-1)
+function headBadges(id,S,label,x,y,px){const t=badgeLine(BADGES[id]); if(!t) return; ctx.font=`${headWt(S)} ${px}px ${K.mono}`; text(t,x+ctx.measureText(label).width,y,px*.85,K.muted);}
+function paint(n,S){const b=scr(n); if(!onScreen(b)||INSIDE.has(n.id)) return;
+  if(S.form==='frame') paintFrame(n,b,S); else if(S.form==='box') paintBox(n,b,S); else if(S.form==='port') paintPort(n,b,S);}
+// a frame: a region, its header at the top left sized by the semantic zoom; far off, only its outline
+function paintFrame(n,b,S){const id=n.id, shut=CLOSED.has(id), m=MEASURE[n.kind]||MEASURE.module, sel=SEL===id||ACTIVE.has(id), hl=HLBOX.get(id), ga=S.dim?.35:1;
+  ctx.globalAlpha=ga; rr(b.x,b.y,b.w,b.h,cornerOf(S.shape,b.w,b.h,m.r)); ctx.fillStyle=shut?K.panel:S.fill; ctx.fill(); if(shut){ctx.fillStyle=K.fg; ctx.globalAlpha=.035*ga; ctx.fill(); ctx.globalAlpha=ga;} ctx.strokeStyle=sel?K.accent:hl?lit(hl):S.stroke; ctx.lineWidth=sel||hl?2.6:m.lw; ctx.setLineDash(S.dash||[]); ctx.stroke(); ctx.setLineDash([]);
+  if(mapMode(n)){ctx.globalAlpha=1; return;} const wt=headWt(S), px=Math.min((HDR[n.kind]||HDR.module)*cam.s*.45,fitPx(n.label,wt,b.w-40),40);
+  ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
+  const br=px*.42; let x=b.x+10; if(S.badge!=='none'){badge(x+br,b.y+px*.64+8,br,S.accent,S.letter); x+=2*br+px*.4;}
+  text(n.label,x,b.y+px+8,px,S.text,fontOf(S,wt)); headBadges(id,S,n.label,x,b.y+px+8,px); ctx.restore(); ctx.globalAlpha=1;}
+// a box: a class, its accent as a band; open, its header and its members as rows; shut, its name in the middle
+function paintBox(n,b,S){const id=n.id; if(b.w<3) return; const lab=visible(n); const dim=(SEL||REQSEL)&&SEL!==id&&!(SEL&&anc(id).includes(SEL))&&!RELATED.has(id);
+    const ua=(lab?1:.55)*(dim?.35:1)*(GHOST.has(id)?.38:1)*(S.dim?.35:1), ital=S.italic, fg=S.text, wt=headWt(S);
+    ctx.globalAlpha=ua; rr(b.x,b.y,b.w,b.h,cornerOf(S.shape,b.w,b.h,Math.min(4,b.w/8))); ctx.fillStyle=S.fill; ctx.fill();
     const hl=HLBOX.get(id); if(hl){ctx.globalAlpha=.13; ctx.fillStyle=lit(hl); ctx.fill(); ctx.globalAlpha=ua;}
-    ctx.setLineDash(GHOST.has(id)?[3,3]:dashOf(n,n.vis==='-'?[5,3]:[])); ctx.strokeStyle=(SEL===id||ACTIVE.has(id))?K.accent:hl?lit(hl):kol(n,'stroke',n.vis==='-'?K.priv:K.rule); ctx.lineWidth=SEL===id?3:ACTIVE.has(id)?2.2:hl?2.6:(lab?1:.6); ctx.stroke(); ctx.setLineDash([]);
-    const kc=kol(n,'accent',K.muted), sw=Math.max(2.5,Math.min(6,5*cam.s));
+    ctx.setLineDash(GHOST.has(id)?[3,3]:(S.dash||[])); ctx.strokeStyle=(SEL===id||ACTIVE.has(id))?K.accent:hl?lit(hl):S.stroke; ctx.lineWidth=SEL===id?3:ACTIVE.has(id)?2.2:hl?2.6:(lab?1:.6); ctx.stroke(); ctx.setLineDash([]);
+    const kc=S.accent, sw=Math.max(2.5,Math.min(6,5*cam.s));
     const k0=(KIDS[id]||[]).find(r=>!N[r].hidden), rowsOn=!!(lab&&k0&&visible(N[k0]));
     const kid=(KIDS[id]||[]).find(r=>visible(N[r])), hh=Math.max(0,Math.min((kid?scr(N[kid]).y:b.y+b.h)-b.y,b.h));
     if(rowsOn&&hh>1&&hh<b.h){ctx.strokeStyle=kc; ctx.lineWidth=Math.max(1,Math.min(2.5,2*cam.s)); ctx.beginPath(); ctx.moveTo(b.x+.5,b.y+hh); ctx.lineTo(b.x+b.w-.5,b.y+hh); ctx.stroke();}
     else {const a0=ctx.globalAlpha; ctx.globalAlpha=a0*.13; ctx.fillStyle=kc; ctx.fillRect(b.x+1,b.y+1,Math.max(1,b.w-2),Math.max(1,b.h-2)); ctx.globalAlpha=a0; ctx.fillRect(b.x+1,b.y+1,Math.max(1,b.w-2),Math.max(1,Math.min(sw,b.h-2)));}
     if(BADS.has(id)&&!rowsOn){ctx.strokeStyle=K.bad; ctx.lineWidth=1.6; ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);}
     const dr=Math.max(2.5,Math.min(5.5,4.5*cam.s)); if(b.w>16&&b.h>12){rr(b.x+b.w-2*dr-4,b.y+4,2*dr,2*dr,dr*.35); ctx.fillStyle=hasReq(id)?K.ok:K.warn; ctx.fill();}
-    if(!rowsOn){if(b.w>24){const map=inMap(id), px=map?10:Math.min(b.h*.42,fitPx(n.label,'700',b.w-14),28);
-        if(map?(b.w>=44&&b.h>=16):px>=7){ctx.save(); ctx.font=`${ital?'italic ':''}${map?600:700} ${px}px ${K.mono}`; let t=n.label; const room=b.w-12;
+    if(!rowsOn){if(b.w>24){const map=inMap(id), px=map?10:Math.min(b.h*.42,fitPx(n.label,wt,b.w-14),28);
+        if(map?(b.w>=44&&b.h>=16):px>=7){ctx.save(); ctx.font=`${ital?'italic ':''}${map?600:wt} ${px}px ${K.mono}`; let t=n.label; const room=b.w-12;
           if(ctx.measureText(t).width>room) t=fitted(t,room);
           ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=map?K.muted:fg; ctx.fillText(t,b.x+b.w/2,b.y+b.h/2+Math.min(sw,b.h/4)/2+1); ctx.restore();}}
       ctx.globalAlpha=1; return;}
     ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
-    const hdr=(N[k0].y-n.y)*cam.s, px=Math.max(8,Math.min(hdr*.5,fitPx(n.label,'700',b.w-hdr*.9-20))), hy=b.y+hdr*.5+px*.36; const br=px*.5; badge(b.x+5+br,hy-px*.34,br,kc,lk(n,'letter',''));
-    const st=n.vis==='-'?'− ':''; ctx.font=`${px*.72}px ${K.mono}`; const off=2*br+9+ctx.measureText(st).width; text(st,b.x+2*br+9,hy,px*.72,K.priv);
-    ctx.font=`${ital?'italic ':''}700 ${px}px ${K.mono}`; ctx.fillStyle=fg; ctx.fillText(n.label,b.x+off,hy);
-    if(BASE_FAR[id]){ctx.font=`700 ${px}px ${K.mono}`; const lw=ctx.measureText(n.label).width; text(' ◁ '+BASE_FAR[id].join(', '),b.x+off+lw,hy,px*.85,K.muted);}
+    const hdr=(N[k0].y-n.y)*cam.s, px=Math.max(8,Math.min(hdr*.5,fitPx(n.label,wt,b.w-hdr*.9-20))), hy=b.y+hdr*.5+px*.36; const br=px*.5;
+    let x0=b.x+4; if(S.badge!=='none'){badge(b.x+5+br,hy-px*.34,br,kc,S.letter); x0=b.x+2*br+9;}
+    const st=n.vis==='-'?'− ':''; ctx.font=`${px*.72}px ${K.mono}`; const off=x0-b.x+ctx.measureText(st).width; text(st,x0,hy,px*.72,K.priv);
+    ctx.font=`${fontOf(S,wt)} ${px}px ${K.mono}`; ctx.fillStyle=fg; ctx.fillText(n.label,b.x+off,hy);
+    headBadges(id,S,n.label,b.x+off,hy,px);
     if(n.reqs.length&&cam.s>2) chip(n.reqs,b.x+b.w-2*dr-12,hy);
     (KIDS[id]||[]).forEach(rid=>{const r=N[rid]; if(!visible(r)) return; const rb=scr(r); if(rb.y>H||rb.y+rb.h<0) return;
-      const f=FORCED.has(rid), rpx=f?Math.max(9.5,r.h*cam.s*.6):r.h*cam.s*.6;
+      const R=styleN(r), f=FORCED.has(rid), rpx=f?Math.max(9.5,r.h*cam.s*.6):r.h*cam.s*.6;
       if(ACTIVE.has(rid)){ctx.fillStyle=K.as; ctx.fillRect(rb.x+1,rb.y,rb.w-2,Math.max(rb.h,rpx+4));}
       const rh=HLROW.get(rid); if(rh&&!ACTIVE.has(rid)){const hh=Math.max(rb.h,rpx+4); ctx.globalAlpha=.2; ctx.fillStyle=lit(rh); ctx.fillRect(rb.x+1,rb.y,rb.w-2,hh); ctx.globalAlpha=1; ctx.fillStyle=lit(rh); ctx.fillRect(rb.x+rb.w-5,rb.y+1,4,hh-2);}
-      const ra=ctx.globalAlpha; if(lk(r,'dim','no')==='yes') ctx.globalAlpha=ra*.35;
-      member(r.label,rb.x+6,rb.y+Math.max(rb.h,rpx+4)/2+rpx*.36,rpx,r.vis,`${lk(r,'italic','no')==='yes'?'italic ':''}${(ACTIVE.has(rid)||HLROW.has(rid)||lk(r,'bold','no')==='yes')?'700':''}`,kol(r,'text',null)); ctx.globalAlpha=ra;
+      const ra=ctx.globalAlpha; if(R.dim) ctx.globalAlpha=ra*.35;
+      member(r.label,rb.x+6,rb.y+Math.max(rb.h,rpx+4)/2+rpx*.36,rpx,r.vis,`${R.italic?'italic ':''}${(ACTIVE.has(rid)||HLROW.has(rid)||R.bold==='yes')?'700':''}`,R.text||null); ctx.globalAlpha=ra;
       if(r.label.includes('(')&&rpx>=7){const rd=Math.max(2,Math.min(3.6,rpx*.28)); rr(rb.x+rb.w-2*rd-6,rb.y+rb.h/2-rd,2*rd,2*rd,rd*.35);
         if(r.reqs.length){ctx.fillStyle=K.ok; ctx.fill();} else {ctx.strokeStyle=K.line; ctx.lineWidth=1.2; ctx.stroke();}}
       if(r.reqs.length&&cam.s>2.6) chip(r.reqs,rb.x+rb.w-18,rb.y+rb.h/2+rpx*.36);});
-    ctx.restore(); ctx.globalAlpha=1;});
-  // interfaces, on their package's border: a port card — a stripe of its colour, its name, and its operations when
-  // they can be read, else how many it has
-  ORDER.forEach(id=>{const n=N[id]; if(n.kind!=='iface'||n.hidden||INSIDE.has(id)) return; const b=scr(n); if(!onScreen(b)||b.w<4) return;
-    const ihl=HLBOX.get(id), col=kol(n,'accent',K.muted), sel=SEL===id||ACTIVE.has(id); ctx.save(); if(lk(n,'dim','no')==='yes') ctx.globalAlpha=.35; ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
-    ctx.fillStyle=kol(n,'fill',K.panel); ctx.fillRect(b.x,b.y,b.w,b.h); if(ihl){ctx.globalAlpha=.15; ctx.fillStyle=lit(ihl); ctx.fillRect(b.x,b.y,b.w,b.h); ctx.globalAlpha=1;}
+    ctx.restore(); ctx.globalAlpha=1;}
+// a port: an interface on its package's border, a card with its accent as a stripe on its left edge, its name and its
+// operations when they can be read, else how many it has
+function paintPort(n,b,S){const id=n.id; if(b.w<4) return;
+    const ihl=HLBOX.get(id), col=S.accent, sel=SEL===id||ACTIVE.has(id), ga=S.dim?.35:1, cr=cornerOf(S.shape,b.w,b.h,Math.min(4,b.w/8)), wt=headWt(S);
+    ctx.save(); ctx.globalAlpha=ga; ctx.beginPath(); if(cr) rr(b.x,b.y,b.w,b.h,cr); else ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
+    ctx.fillStyle=S.fill; ctx.fillRect(b.x,b.y,b.w,b.h); if(ihl){ctx.globalAlpha=.15*ga; ctx.fillStyle=lit(ihl); ctx.fillRect(b.x,b.y,b.w,b.h); ctx.globalAlpha=ga;}
     const sw=Math.max(2,Math.min(5,b.w*.04)); ctx.fillStyle=col; ctx.fillRect(b.x,b.y,sw,b.h);
     const ops=(KIDS[id]||[]).filter(r=>!N[r].hidden), rh=ops.length?N[ops[0]].h*cam.s:0, rowsOn=rh>=12&&b.w>=60;
-    const hh=rowsOn?(scr(N[ops[0]]).y-b.y):Math.min(b.h,Math.max(14,b.h)), px=Math.max(7,Math.min(rowsOn?hh*.5:Math.min(b.h*.38,12),fitPx(n.label,'700',b.w-sw-10)));
-    if(px>=7&&b.w>=24){let t=n.label; ctx.font=`italic 700 ${px}px ${K.mono}`; const room=b.w-sw-10; if(ctx.measureText(t).width>room) t=fitted(t,room);
-      ctx.fillStyle=kol(n,'text',K.fg); ctx.textBaseline='middle'; const ty=rowsOn?b.y+hh/2:b.y+Math.min(b.h/2,px*1.1+4); ctx.fillText(t,b.x+sw+6,ty);
+    const hh=rowsOn?(scr(N[ops[0]]).y-b.y):Math.min(b.h,Math.max(14,b.h)), px=Math.max(7,Math.min(rowsOn?hh*.5:Math.min(b.h*.38,12),fitPx(n.label,wt,b.w-sw-10)));
+    if(px>=7&&b.w>=24){const ty=rowsOn?b.y+hh/2:b.y+Math.min(b.h/2,px*1.1+4), br=px*.42; let x=b.x+sw+6;
+      if(S.badge!=='none'){badge(x+br,ty,br,col,S.letter); x+=2*br+px*.3;}
+      let t=n.label; ctx.font=`${fontOf(S,wt)} ${px}px ${K.mono}`; const room=b.x+b.w-4-x; if(ctx.measureText(t).width>room) t=fitted(t,room);
+      ctx.fillStyle=S.text; ctx.textBaseline='middle'; ctx.fillText(t,x,ty); if(t===n.label) headBadges(id,S,t,x,ty,px);
       if(!rowsOn&&ops.length&&b.h>=px*2.6+8){ctx.font=`600 ${px*.75}px ${K.mono}`; ctx.fillStyle=K.muted; ctx.fillText(`${ops.length} ${ops.length===1?'op':'ops'}`,b.x+sw+6,ty+px*1.2);} ctx.textBaseline='alphabetic';}
     if(rowsOn){ctx.strokeStyle=col; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(b.x+sw,b.y+hh); ctx.lineTo(b.x+b.w,b.y+hh); ctx.stroke();
-      ops.forEach(rid=>{const r=N[rid], rb=scr(r); if(rb.y>H||rb.y+rb.h<0) return; const rpx=Math.max(8,Math.min(r.h*cam.s*.6,14)), orh=HLROW.get(rid);
-        if(orh){ctx.globalAlpha=.2; ctx.fillStyle=lit(orh); ctx.fillRect(b.x+sw,rb.y,b.w-sw,rb.h); ctx.globalAlpha=1;}
-        text(r.label.replace(/^[+\-#~]\s*/,''),b.x+sw+8,rb.y+rb.h/2+rpx*.36,rpx,K.fg,orh?'700':'');});}
-    ctx.restore(); ctx.strokeStyle=ihl?lit(ihl):sel?K.accent:kol(n,'stroke',K.line); ctx.lineWidth=sel||ihl?2.4:1; ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);});
+      ops.forEach(rid=>{const r=N[rid], rb=scr(r); if(rb.y>H||rb.y+rb.h<0) return; const R=styleN(r), rpx=Math.max(8,Math.min(r.h*cam.s*.6,14)), orh=HLROW.get(rid);
+        if(orh){ctx.globalAlpha=.2*ga; ctx.fillStyle=lit(orh); ctx.fillRect(b.x+sw,rb.y,b.w-sw,rb.h); ctx.globalAlpha=ga;}
+        if(R.dim) ctx.globalAlpha=ga*.35; text(r.label.replace(/^[+\-#~]\s*/,''),b.x+sw+8,rb.y+rb.h/2+rpx*.36,rpx,R.text||K.fg,`${R.italic?'italic ':''}${orh||R.bold==='yes'?'700':''}`); ctx.globalAlpha=ga;});}
+    ctx.restore(); ctx.globalAlpha=ga; ctx.strokeStyle=ihl?lit(ihl):sel?K.accent:S.stroke; ctx.lineWidth=sel||ihl?2.4:1; ctx.setLineDash(S.dash||[]);
+    if(cr){rr(b.x+.5,b.y+.5,b.w-1,b.h-1,cr); ctx.stroke();} else ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1); ctx.setLineDash([]); ctx.globalAlpha=1;}
+// ---- the one painter: end ----
+function draw(){TABS=[]; PORTHIT=[]; CARDHIT=[];
+  ctx.setTransform(DPR*U,0,0,DPR*U,0,0); ctx.fillStyle=K.bg; ctx.fillRect(0,0,W,H);
+  try{BADS=new Set(RULES.flatMap(r=>(r.breaches||[]).map(x=>N[x.node]?unitOf(x.node):null)).filter(Boolean));}catch(e){}
+  // every node by the one painter, form by form: frames, then boxes, then ports over them
+  FORM_ORDER.forEach(f=>ORDER.forEach(id=>{const n=N[id]; if(n.hidden) return; const S=styleN(n); if(S.form===f) paint(n,S);}));
   ORDER.forEach(id=>{const n=N[id]; if(!mapNamed(id)) return; const b=scr(n); if(onScreen(b)){const card=CLOSED.has(id); if(!card||cardUnit(n)*cam.s<5) mapLabel(n,b); if(card) regionSummary(n,b);}});
   drawLinks();
   drawWires();
@@ -939,7 +990,7 @@ function drawLinks(){drawn=[]; WANTED=new Set(); if(T.idx>=0&&!SEL) return;  // 
   // touches lights as it always did (DS-504)
   const before=l=>PERSP!=='logic'&&((atRest(l.kind)&&touched(l))||shown(l));
   const on=l=>drawAtRest(l.look,REL_ON[restKind(l,inBox)],LOOKS?LOOKS.rules:[]);  // a design's, the agent's or the reader's draw first (DS-1336, DS-1337)
-  const list=LINKS.filter(l=>lk(l,'draw','')!=='hidden'&&linkWanted(!!touched(l),before(l),!!REL_ON[l.kind],on(l))&&isoBoth(l)).concat(RLINKS.filter(l=>(PERSP==='logic'||REL_ON.breaks)&&on(l)&&isoBoth(l)));
+  const list=LINKS.filter(l=>lk(l,'draw','')!=='hidden'&&lk(l,'draw','')!=='badge'&&linkWanted(!!touched(l),before(l),!!REL_ON[l.kind],on(l))&&isoBoth(l)).concat(RLINKS.filter(l=>(PERSP==='logic'||REL_ON.breaks)&&on(l)&&isoBoth(l)));
   const agg=new Map();
   const keepRows=SEL&&N[SEL].kind==='unit';  // a class selected keeps its own members; everything else is lifted to its class
   list.forEach(l=>{const inSel=x=>SEL&&unitOf(x)===SEL;
@@ -1244,7 +1295,7 @@ function showHov(id,X,Y,port){const n=N[id]; if(!n) return;
   const up=(n.parent&&N[n.parent])?N[n.parent].label:'';
   hov.innerHTML=`<div class="t" style="--k:${accentOf(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="st">${esc(up)}</span></div>`+(n.doc?`<div class="d">${esc(n.doc)}</div>`:'')+(c.length?`<div class="c">${c.join('')}</div>`:'')+
     // each property of its look, with the layer and the rule that set it (REQ-01745-2)
-    (LOOKS&&n.look?`<div class="lk">${traceOf(n.look,LOOKS.rules,i=>N[ORDER[i]]?N[ORDER[i]].label:'').map(t=>`<div><b>${esc(t.property)}</b> ${esc(t.value)} ← ${esc(t.from)}</div>`).join('')}</div>`:'');
+    (LOOKS&&n.look&&n.look!==PAGE_LOOK?`<div class="lk">${traceOf(n.look,LOOKS.rules,i=>N[ORDER[i]]?N[ORDER[i]].label:'').map(t=>`<div><b>${esc(t.property)}</b> ${esc(t.value)} ← ${esc(t.from)}</div>`).join('')}</div>`:'');
   hov.hidden=false; const CW=W*U, CH=H*U, hw=hov.offsetWidth, hh=hov.offsetHeight; let x=X*U+14, y=Y*U-hh-14; if(x+hw>CW-8) x=X*U-hw-14; if(y<40) y=Y*U+18;
   hov.style.left=Math.max(8,x)+'px'; hov.style.top=Math.max(8,Math.min(CH-hh-8,y))+'px';}
 function hideHov(){clearTimeout(hovT); hov.hidden=true; hovId=null;}
