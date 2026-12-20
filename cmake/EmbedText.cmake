@@ -44,17 +44,20 @@ function(driftcore_embed_viewer out_source)
   driftcore_embedded_pieces("${film}" film_pieces)
   driftcore_embedded_pieces("${delta}" delta_pieces)
   driftcore_embedded_pieces("${deltatab}" deltatab_pieces)
-  set(body "#include <string>\n\n#include \"drift/core/viewer/Assets.hpp\"\n\nnamespace drift {\nnamespace core {\nnamespace viewer {\n")
+  set(body "#include <string>\n\n#include \"drift/core/format/Format.hpp\"\n#include \"drift/core/viewer/Assets.hpp\"\n\nnamespace drift {\nnamespace core {\nnamespace viewer {\n")
   foreach(asset page walk drawings globalmap film delta deltatab)
     string(APPEND body
            "const std::string& Assets::${asset}() {\n  static const char* const pieces[] = {\n${${asset}_pieces}  };\n  static const std::string whole = [] {\n    std::string out;\n    for (const char* piece : pieces) out += piece;\n    return out;\n  }();\n  return whole;\n}\n")
   endforeach()
-  # placer.wasm is bytes, not text (DS-1349): an array of them, which no literal's cap limits and a NUL does not cut
-  file(READ ${dir}/placer.wasm placer HEX)
-  string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," placer "${placer}")
-  string(REGEX REPLACE "((0x..,){24})" "\\1\n" placer "${placer}")
+  # the placer is compiled in packed as a page carries it (DS-1351): viewer/placer.pack, placer.wasm's bytes deflated
+  # and written in base64, which tools/placer_wasm.sh writes beside it; a page copies it, and placer() unpacks it
+  file(READ ${dir}/placer.pack placer)
+  string(STRIP "${placer}" placer)
+  driftcore_embedded_pieces("${placer}" placer_pieces)
   string(APPEND body
-         "const std::string& Assets::placer() {\n  static const unsigned char bytes[] = {\n${placer}};\n  static const std::string whole(reinterpret_cast<const char*>(bytes), sizeof bytes);\n  return whole;\n}\n")
+         "const std::string& Assets::placerPack() {\n  static const char* const pieces[] = {\n${placer_pieces}  };\n  static const std::string whole = [] {\n    std::string out;\n    for (const char* piece : pieces) out += piece;\n    return out;\n  }();\n  return whole;\n}\n")
+  string(APPEND body
+         "const std::string& Assets::placer() {\n  static const std::string whole = drift::core::format::common::Packing::unpack(placerPack());\n  return whole;\n}\n")
   string(APPEND body "}  // namespace viewer\n}  // namespace core\n}  // namespace drift\n")
   set(source ${CMAKE_CURRENT_BINARY_DIR}/generated/drift/core/viewer/Assets.cpp)
   file(WRITE ${source}.in "${body}")
@@ -63,7 +66,7 @@ function(driftcore_embed_viewer out_source)
     DIRECTORY
     APPEND
     PROPERTY CMAKE_CONFIGURE_DEPENDS ${dir}/scene.html ${dir}/walkplayer.js ${dir}/walk.js ${dir}/drawings.js
-             ${dir}/globalmap.js ${dir}/film.js ${dir}/delta.js ${dir}/deltatab.js ${dir}/placer.wasm)
+             ${dir}/globalmap.js ${dir}/film.js ${dir}/delta.js ${dir}/deltatab.js ${dir}/placer.pack)
   set(${out_source}
       ${source}
       PARENT_SCOPE)

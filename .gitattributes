@@ -2,3 +2,5 @@
 * text=auto eol=lf
 # the placer the viewer's page carries (DS-1349) is a build kept byte for byte
 *.wasm binary
+# and the same bytes packed as a page carries them (DS-1351): one line of base64, compared whole
+viewer/placer.pack -diff

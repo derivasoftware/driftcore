@@ -28,9 +28,12 @@ class Assets {
   /// viewer/deltatab.js: the Delta tab (DS-1153), a design's line read from the live session, put into a page only
   /// when it is asked to carry it, after the delta's mode, which it draws through.
   static const std::string& deltatab();
-  /// viewer/placer.wasm, as its bytes: the core's placer built for the browser (DS-1349), put into a page only when its
-  /// scene carries a placement, for the viewer to place the scene again when a size rule changes.
+  /// viewer/placer.wasm, as its bytes: the core's placer built for the browser (DS-1349), for the viewer to place the
+  /// scene again when a size rule changes; unpacked from placerPack() at its first use.
   static const std::string& placer();
+  /// viewer/placer.pack: placer.wasm's bytes packed as a page carries them, compiled in packed (DS-1351), so a page
+  /// copies it and packs nothing; every page but one of several workspaces set apart carries it as PLACER.
+  static const std::string& placerPack();
 };
 
 }  // namespace viewer

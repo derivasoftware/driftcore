@@ -726,7 +726,7 @@ package driftcore@drift {
     }
   }
 
-  requirement REQ-01733-2 {
+  requirement REQ-01733-3 {
     tags: scene, viewer
     status: approved
     @refines REQ-01728-2
@@ -741,10 +741,14 @@ package driftcore@drift {
       by Emscripten from the placer's sources and the packing engine alone, never the other engines: a standalone
       module whose one import is the memory growing, with no exceptions, that takes the scene and each ask through its
       memory, never the stack of a call, and answers the world and each node's shown flag and box as numbers; under
-      100 KB with gzip. The copy kept in viewer/ is compiled into the core (Assets::placer), and ViewerPage packs it
-      beside the scene of every page but one of several workspaces set apart, which the viewer places nowhere again, a
-      second resource of the one page, not a file beside it; CI's wasm-placer job builds it again and fails when the copy differs. The browser's answers are the native
-      placer's, number for number.
+      100 KB with gzip. The copy kept in viewer/ is kept packed beside it as a page carries it, zlib-deflated and
+      written in base64 (viewer/placer.pack, which tools/placer_wasm.sh writes with it), and that pack is compiled into
+      the core (Assets::placerPack; Assets::placer unpacks it, giving placer.wasm's bytes). ViewerPage writes the pack as
+      it is, packing nothing for it when it writes a page, beside the scene of every page but one of several workspaces
+      set apart, which the viewer places nowhere again: a resource of its own in the one page (PLACER), apart from the
+      viewer's code and from the scene, not a file beside it, so a tool can bound the viewer's code, the scene and the
+      placer each on its own. CI's wasm-placer job builds placer.wasm again and fails when the copy differs. The
+      browser's answers are the native placer's, number for number.
     rationale:
       DS-1349, DS-1333's proposal step 3 and its friction 8: the spike's placer.wasm took the scene on the stack of a
       ccall (64 KB, too small for a scene), aborted on broken JSON with exceptions off, and dragged in every engine
@@ -753,11 +757,14 @@ package driftcore@drift {
       build cannot be asked to run Emscripten, so the build is kept in the repository and CI proves it is the sources'.
       It is carried only where the scene can be placed again. -2 (DS-1348): every scene carries a placement, the tool
       giving no box, so every page carries the placer but one of several workspaces set apart, where the viewer keeps
-      the boxes it was written with; a scene written without a placement is one PagePlacer still refuses.
-    verification VER-01733-2 {
+      the boxes it was written with; a scene written without a placement is one PagePlacer still refuses. -3 (DS-1351): packing the placer on every page cost
+      ds's render of a hundred classes about 45 million instructions of its 125 million, and counted as the tool's own
+      code it took ds's page over the 112 KB its viewer's code is bounded by; kept packed and compiled in packed, a page
+      only copies it, and as a resource of its own a tool bounds it apart (the Owner, 2026-12-20).
+    verification VER-01733-3 {
       status: approved
-      @requirement REQ-01733-2
-      title: Tests confirm the page's placer reads a scene as the core writes it and places it as the core does, refuses what it cannot read or place saying why, the page carries placer.wasm but where its workspaces are set apart, the copy compiled in is viewer's, and placer.wasm stands alone, small, answering every ask as the native placer
+      @requirement REQ-01733-3
+      title: Tests confirm the page's placer reads a scene as the core writes it and places it as the core does, refuses what it cannot read or place saying why, the page carries the placer's pack as it is compiled in, as a resource of its own, but where its workspaces are set apart, the pack compiled in is viewer's and unpacks to placer.wasm, and placer.wasm stands alone, small, answering every ask as the native placer
       method: test
       tests:
         tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ItReadsTheSceneAsTheCoreWritesItAndPlacesItAsTheCoreDoes
@@ -767,6 +774,7 @@ package driftcore@drift {
         tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ABrokenAskIsRefusedAndTheLastPlacementKept
         tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.APageCarriesThePlacerUnlessItsWorkspacesAreSetApart
         tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ThePlacerCompiledInIsViewersPlacerWasm
+        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ThePackCompiledInIsViewersPlacerPackAndUnpacksToPlacerWasm
         tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.TheViewerTestsPlacedSceneAndAnswersAreWhatTheCoreWrites
         tests/integration/viewer/placer.test.ts::places every ask as the native placer does, number for number
         tests/integration/viewer/placer.test.ts::a broken scene is refused with its reason, and so is a broken ask, the next one placed
@@ -777,7 +785,7 @@ package driftcore@drift {
   requirement REQ-01734-2 {
     tags: viewer
     status: approved
-    @refines REQ-01733-2
+    @refines REQ-01733-3
     title: The viewer shall place its scene again with the core's placer whenever a size rule changes, following its own placement so the page does not jump, and ask for the routes again once placed
     text:
       In a page that carries the core's placer, every change of what sizes the boxes places the scene again in the
@@ -1291,7 +1299,7 @@ package driftcore@drift {
       @requirement REQ-01315-1
       @requirement REQ-01724-1   // writes them by their roots (DS-952)
       @requirement REQ-01728-2   // places every scene, the tool giving no box (DS-1334, DS-1348)
-      @requirement REQ-01733-2   // writes each node's measures and the profile, for the page's placer (DS-1349)
+      @requirement REQ-01733-3   // writes each node's measures and the profile, for the page's placer (DS-1349)
       @requirement REQ-01738-1   // writes each node's role, tags and parts (DS-1335)
       + SceneDescription(document: driftcore@drift@core::scene::SceneDocument, identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
@@ -1318,7 +1326,7 @@ package driftcore@drift {
     // the viewer as one self-contained page with the scene inside, or that page as an iframe
     class ViewerPage : driftcore@drift@core::format::IFormat<driftcore@drift@core::scene::SceneDocument> {
       @requirement REQ-01315-1
-      @requirement REQ-01733-2   // carries placer.wasm beside the scene (DS-1349, DS-1348)
+      @requirement REQ-01733-3   // carries placer.wasm beside the scene (DS-1349, DS-1348)
       + ViewerPage(identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       + write(document: driftcore@drift@core::scene::SceneDocument, options: driftcore@drift@core::format::FormatOptions, out_sink: driftcore@drift@core::emit::ISink) -> std::string
@@ -1368,15 +1376,18 @@ package driftcore@drift {
         @requirement REQ-01612-1
       }
       + static placer() -> std::string {       // viewer/placer.wasm, its bytes: the core's placer for the browser (DS-1349)
-        @requirement REQ-01733-2
+        @requirement REQ-01733-3
         @requirement REQ-01734-2             // the viewer's code that places again with it, tested by viewer-js
+      }
+      + static placerPack() -> std::string {   // viewer/placer.pack: placer.wasm packed as a page carries it (DS-1351)
+        @requirement REQ-01733-3
       }
     }
 
     // the viewer's page placing its scene again: the scene read as written, placed after the rules and isolation asked;
     // what placer.wasm runs in the browser, throwing nothing (DS-1349)
     class PagePlacer <<=>> {
-      @requirement REQ-01733-2
+      @requirement REQ-01733-3
       + PagePlacer(scene: std::string_view)
       operator =(other: PagePlacer) -> PagePlacer          // deleted, as the copy: its placer refers to its own document
       + ready() -> bool
