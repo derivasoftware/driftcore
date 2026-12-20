@@ -6,7 +6,9 @@
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
+#include <optional>
 #include <string>
+#include <vector>
 
 #include "drift/core/emit/SinkFactory.hpp"
 #include "drift/core/format/Format.hpp"
@@ -296,6 +298,110 @@ TEST(TestViewerPage, ASceneWithoutAPlacementKeepsTheToolsBoxes) {
   EXPECT_EQ(scene["nodes"][1][8], boxJson(doc.nodes[1].leanBox));
   EXPECT_TRUE(scene["nodes"][0][8].is_null());
   EXPECT_EQ(scene["world"], boxJson(doc.world));
+}
+
+/// The shop with its words declared (DS-1335): class a type, interface a contract, each row's kind with a notation,
+/// Cart's lines with its parts and two tags, one written in the label, Cart's own role a value.
+drift::core::scene::SceneDocument shopWithWords() {
+  using drift::core::scene::Role;
+  auto doc = ShopScene::make();
+  doc.kinds = {{"class", Role::Type, "structure", ""},
+               {"interface", Role::Contract, "structure", ""},
+               {"package", Role::Container, "structure", ""},
+               {"attribute", Role::Member, "structure", "{name}: {type}{[mult]}"},
+               {"method", Role::Member, "structure", "{name}({params}){ -> type}"}};
+  doc.tags = {{"abstract", false}, {"derived", true}};
+  for (auto& n : doc.nodes) {
+    if (n.id == "shop::Cart") n.role = Role::Value;
+    if (n.id == "shop::Cart::lines") {
+      n.member = drift::core::scene::Member{"lines", std::nullopt, "Line", "*", "", ""};
+      n.tags = {{"abstract", ""}, {"derived", ""}};
+    }
+    if (n.id == "shop::Cart::total") n.member = drift::core::scene::Member{"total", std::vector<std::string>{}, "Money", "", "", ""};
+  }
+  return doc;
+}
+
+/// A record's columns by the names its fields give them.
+int column(const nlohmann::json& scene, const std::string& record, const std::string& name) {
+  const nlohmann::json& fields = scene["fields"][record];
+  for (std::size_t i = 0; i < fields.size(); ++i)
+    if (fields[i] == name) return static_cast<int>(i);
+  return -1;
+}
+
+nlohmann::json nodeNamed(const nlohmann::json& scene, const std::string& id) {
+  for (const auto& n : scene["nodes"])
+    if (n[0] == id) return n;
+  return nlohmann::json();
+}
+
+/// A scene that declares its words is written with each node's role, its tags and a row's parts, appended after its
+/// other columns, and each link's role after the link's (REQ-01738-1).
+TEST(TestViewerPage, ASceneWithKindsIsWrittenWithRolesTagsAndParts) {
+  const auto doc = shopWithWords();
+  const nlohmann::json scene = describedJson(doc);
+  const int role = column(scene, "node", "role"), tags = column(scene, "node", "tags"), member = column(scene, "node", "member");
+  ASSERT_EQ(role, 10);
+  EXPECT_EQ(tags, 11);
+  EXPECT_EQ(member, 12);
+  EXPECT_EQ(nodeNamed(scene, "shop")[role], "container");
+  EXPECT_EQ(nodeNamed(scene, "shop::Cart")[role], "value");  // its own
+  EXPECT_EQ(nodeNamed(scene, "shop::Line")[role], "type");
+  EXPECT_EQ(nodeNamed(scene, "shop::IPayment")[role], "contract");
+  EXPECT_EQ(nodeNamed(scene, "shop::Cart::lines")[role], "member");
+  EXPECT_EQ(nodeNamed(scene, "shop::Cart::lines")[tags], nlohmann::json::array({"abstract", "derived"}));
+  EXPECT_EQ(nodeNamed(scene, "shop::Cart::lines")[member], nlohmann::json::parse(R"(["lines",null,"Line","*","",""])"));
+  EXPECT_EQ(nodeNamed(scene, "shop::Cart::total")[member], nlohmann::json::parse(R"(["total",[],"Money","","",""])"));
+  EXPECT_TRUE(nodeNamed(scene, "shop::Line")[member].is_null());
+  EXPECT_EQ(nodeNamed(scene, "shop::Line")[tags], nlohmann::json::array());
+  const int linkRole = column(scene, "link", "role");
+  ASSERT_EQ(linkRole, 6);
+  std::vector<std::string> roles;
+  for (const auto& l : scene["links"]) roles.push_back(l[linkRole]);
+  EXPECT_EQ(roles, (std::vector<std::string>{"ownership", "use", "contract", "use", "use"}));
+}
+
+/// A row with parts is written with the label the core composes, its shown tags after; a row without keeps its
+/// tool's label (REQ-01738-1).
+TEST(TestViewerPage, ARowWithPartsIsWrittenWithTheLabelTheCoreComposes) {
+  const auto doc = shopWithWords();
+  const nlohmann::json scene = describedJson(doc);
+  EXPECT_EQ(nodeNamed(scene, "shop::Cart::lines")[3], "lines: Line[*]  «derived»");
+  EXPECT_EQ(nodeNamed(scene, "shop::Cart::total")[3], "total() -> Money");
+  EXPECT_EQ(nodeNamed(scene, "shop::Cart::add")[3], "add(line: Line)");
+}
+
+/// categories is written from the kinds declared, each word with its category once, not from what the tool put there
+/// (REQ-01738-1).
+TEST(TestViewerPage, CategoriesAreWrittenFromTheKindsDeclared) {
+  auto doc = shopWithWords();
+  doc.categories = {{"shop::Cart", "logic"}};  // a node's fact in the wrong place: not written
+  doc.kinds.push_back({"class", drift::core::scene::Role::Type, "structure", ""});
+  doc.kinds.push_back({"enum", drift::core::scene::Role::Value, "", ""});
+  const nlohmann::json scene = describedJson(doc);
+  EXPECT_EQ(scene["categories"], nlohmann::json::parse(R"({"attribute":"structure","class":"structure","interface":"structure","method":"structure","package":"structure"})"));
+}
+
+/// A scene that declares no word is written byte for byte as before, whatever its nodes carry: no column added, the
+/// tool's labels and categories (REQ-01738-1).
+TEST(TestViewerPage, ASceneThatDeclaresNothingIsWrittenAsBefore) {
+  const auto plain = ShopScene::make();
+  auto carried = shopWithWords();
+  carried.kinds.clear();
+  carried.tags.clear();
+  for (auto& n : carried.nodes) n.tags.clear();  // a tag of no declared word would be refused
+  const HashIdentities identities;
+  const auto described = [&](const drift::core::scene::SceneDocument& d) {
+    auto sink = SinkFactory::json(false);
+    SceneDescription(d, identities).describe(*sink);
+    return sink->result();
+  };
+  EXPECT_EQ(described(carried), described(plain));
+  const nlohmann::json scene = nlohmann::json::parse(described(plain));
+  EXPECT_EQ(column(scene, "node", "role"), -1);
+  EXPECT_EQ(column(scene, "link", "role"), -1);
+  EXPECT_EQ(scene["categories"], nlohmann::json::parse(R"({"class":"structure","interface":"structure","package":"structure"})"));
 }
 
 }  // namespace

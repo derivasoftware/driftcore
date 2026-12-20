@@ -1,11 +1,15 @@
 #ifndef DRIFTCORE_SCENE_NODE_HPP
 #define DRIFTCORE_SCENE_NODE_HPP
 
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "drift/core/layout/Box.hpp"
 #include "drift/core/scene/Measures.hpp"
+#include "drift/core/scene/Member.hpp"
+#include "drift/core/scene/Role.hpp"
+#include "drift/core/scene/Tag.hpp"
 
 namespace drift {
 namespace core {
@@ -26,6 +30,9 @@ struct Node {
   drift::core::layout::Box leanBox;       ///< its place with private members hidden
   std::string language;  ///< the language its entity is written in, as the tool derives it; "" when it has none (DS-1264)
   Measures measures;     ///< what it asks of its box, read when the scene carries a placement (DS-1334)
+  std::optional<Role> role;     ///< its own role, when its model gives one; else its kind's (DS-1335)
+  std::vector<Tag> tags;        ///< the tags its model gives it, in the tool's order (DS-1335)
+  std::optional<Member> member;  ///< a row's parts, from which the core composes its label (DS-1335)
 };
 
 }  // namespace scene

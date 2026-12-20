@@ -998,12 +998,18 @@ package driftcore@drift {
       @requirement REQ-01735-1
       @requirement REQ-01736-1
       @requirement REQ-01737-1
-      + Vocabulary(document: SceneDocument)
+      + Vocabulary(document: SceneDocument) fails InvalidArgument   // a word declared two ways, a notation naming no known part, a tag not declared
       + role(node: Node) -> Role
-      + role(link: Link) -> std::string
+      + static role(link: Link) -> std::string
       + label(node: Node) -> std::string
       + static word(role: Role) -> std::string
-      - compose(notation: std::string, node: Node) -> std::string
+      + static named(word: std::string) -> Role fails InvalidArgument
+      + static coreNotation() -> std::string
+      - static compose(notation: std::string, node: Node) -> std::string
+      - static check(notation: std::string) -> void fails InvalidArgument
+      - static split(text: std::string, out_before: std::string, out_part: std::string, out_after: std::string) -> bool
+      - static known(part: std::string) -> bool
+      - static value(part: std::string, node: Node, out_said: std::string) -> bool
       - kinds_: std::map<std::string, SceneKind>
       - tags_: std::map<std::string, SceneTag>
     }
@@ -1288,6 +1294,7 @@ package driftcore@drift {
       + SceneDescription(document: driftcore@drift@core::scene::SceneDocument, identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       - say(out_sink: driftcore@drift@core::emit::ISink) -> void
+      - words(n: driftcore@drift@core::scene::Node, out_sink: driftcore@drift@core::emit::ISink) -> void
       - node(id: std::string) -> int
       - requirement(id: std::string) -> int
       - behaviourOf(sequence: std::string) -> int
@@ -1304,6 +1311,7 @@ package driftcore@drift {
       - placed_: bool = false
       - full_: driftcore@drift@core::scene::PlacedScene
       - lean_: driftcore@drift@core::scene::PlacedScene
+      - words_: std::optional<driftcore@drift@core::scene::Vocabulary>   // the words the document declares, when any (DS-1335)
     }
 
     // the viewer as one self-contained page with the scene inside, or that page as an iframe
