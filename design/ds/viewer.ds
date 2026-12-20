@@ -1015,32 +1015,36 @@ package driftcore@drift {
     }
   }
 
-  requirement REQ-01743-1 {
+  requirement REQ-01743-2 {
     tags: scene, viewer, style
-    status: approved
+    status: draft
     @refines REQ-01742-1
-    title: The scene shall carry its tool's and its design's style sources and each node's and relation's resolved look, written once for all that share it, so the viewer paints at once, and a scene without styles is written as before
+    title: The scene shall carry its style sources, the core's layer first, and each node's and relation's resolved look, written once for all that share it, so the viewer paints at once
     text:
       A tool hands its layer and its design's style blocks as sources (SceneDocument.styles, scene::StyleSource: the
       layer, the file, the first line and the text). The core writes them into the scene with the looks it resolves:
       each distinct look once, a property with its value and the rule that set it, and each node and each relation the
       index of its look, a column after the others; the problems of the sheet and the rules that match nothing go with
-      them, and the tool says them on its output as warnings. A scene that carries no source is written byte for byte
-      as before.
+      them, and the tool says them on its output as warnings. The core's layer (REQ-01746-1) is the first source of
+      every scene, written with the others, so a scene whose tool and design hand none still carries its sources and
+      looks. A rule of the core's layer or of a tool's that matches nothing is no warning: those layers say how every
+      word they know looks, whether the scene has it or not; a rule of the design's layer or above is.
     rationale:
       DS-1336, DS-1329's friction 6: the scene had no field for the design's style block, so the spike passed the layers
       through the page by hand. Resolved by the core, the first paint needs no rule engine in the page; written once
-      per distinct look, the scene grows by a column, since most nodes share the look of their kind.
-    verification VER-01743-1 {
-      status: approved
-      @requirement REQ-01743-1
-      title: Integration tests confirm a scene with sources is written with them, each distinct look once and each node and relation its index, the problems and the rules that match nothing, and a scene without sources byte for byte as before
+      per distinct look, the scene grows by a column, since most nodes share the look of their kind. Revision 2
+      (DS-1337): the core's layer enters every scene, so the viewer keeps no table of its own; the scene without
+      sources that was written as before is no more.
+    verification VER-01743-2 {
+      status: draft
+      @requirement REQ-01743-2
+      title: Integration tests confirm a scene is written with its sources, the core's layer first, each distinct look once and each node and relation its index, the problems and the rules of the design's layer that match nothing, and a scene whose tool hands no source carries the core's layer
       method: test
       tests:
         tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithStylesIsWrittenWithItsSourcesAndLooks
         tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.EachDistinctLookIsWrittenOnce
         tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ProblemsAndRulesThatMatchNothingAreWritten
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithoutStylesIsWrittenAsBefore
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithNoStyleOfItsOwnCarriesTheCoresLayer
     }
   }
 
@@ -1074,30 +1078,38 @@ package driftcore@drift {
     }
   }
 
-  requirement REQ-01745-1 {
+  requirement REQ-01745-2 {
     tags: viewer, style
-    status: approved
-    @refines REQ-01743-1
-    title: The viewer shall paint each node and each relation with its resolved look, and draw what no rule sets as it draws it today
+    status: draft
+    @refines REQ-01743-2
+    title: The viewer shall paint each node and each relation with its resolved look, take a relation's draw from the core's and a tool's layers as the reader's default, and light a touched box's relations in the palette's light tokens
     text:
       The viewer reads each node's and relation's look from the scene and paints with it: for a node accent (its kind's
       colour: the badge, the chip, the stripe), letter, chip, fill, stroke, text, italic, bold, dim and dash; for a
       relation draw (arrow: drawn at rest; touch: lit when a box is touched; hidden), color, dash, head, tail and width.
-      A colour that is a token is read from the page's palette, so it follows the light and the dark theme. A property
-      no rule sets is drawn as the viewer draws it today. Hovering a node shows each property with the layer and the
-      rule that set it.
+      A colour that is a token is read from the page's palette, so it follows the light and the dark theme. A
+      relation's draw set by the core's layer or a tool's is the reader's default: it says which kinds the reader's
+      list starts with on (inheritance), and which light up when a box is touched; the reader's list then decides. A
+      draw set by the design's layer, the agent's or the reader's decides over the list. color is the relation's
+      stroke; the colour a touched box's relations light up in is a token of the core's palette, one for each kind of
+      relation (light-owns, light-refs, light-shares, light-uses, light-consumes, light-calls). Hovering a node shows
+      each property with the layer and the rule that set it.
     rationale:
       DS-1336, DS-1329's point 1: the spike hooked the styles into the drawing where a value was written fixed, the old
       value the fallback, so a page with no rule is unchanged. Shapes, ports, badges and notes wait for the one painter
-      (DS-1338) and the agent's channel (DS-1339).
-    verification VER-01745-1 {
-      status: approved
-      @requirement REQ-01745-1
-      title: Tests run the viewer's code over a scene with looks and confirm each property is painted, a token follows the theme, what no rule sets is drawn as before, and the hover names the layer and rule of each property
+      (DS-1338) and the agent's channel (DS-1339). Revision 2 (DS-1337): the core's layer holds what the viewer's
+      tables held, so no property is drawn from a table of the page; its draw is a default, as the list was, and the
+      light of a touched box stays a colour of the palette apart from the stroke, without a property of its own.
+    verification VER-01745-2 {
+      status: draft
+      @requirement REQ-01745-2
+      title: Tests run the viewer's code over a scene with looks and confirm each property is painted, a token follows the theme, a draw from the core's or a tool's layer is the reader's default and a design's decides, a touched box lights up in the light token of each relation's kind, and the hover names the layer and rule of each property
       method: test
       tests:
         tests/integration/viewer/looks.test.ts::a node is painted with its look and what no rule sets as before
         tests/integration/viewer/looks.test.ts::a relation is drawn at rest, lit on touch or hidden as its look says
+        tests/integration/viewer/looks.test.ts::a draw from the core's or a tool's layer is the reader's default, a design's decides
+        tests/integration/viewer/looks.test.ts::a touched box lights up in the light token of each relation's kind
         tests/integration/viewer/looks.test.ts::a colour token follows the theme
         tests/integration/viewer/looks.test.ts::the hover names the layer and the rule of each property
     }
@@ -1304,7 +1316,7 @@ package driftcore@drift {
     // rules as written, with where: a design's style block, a tool's layer, the agent's or the reader's
     dataclass StyleSource {
       @requirement REQ-01741-1
-      @requirement REQ-01743-1
+      @requirement REQ-01743-2
       + layer: StyleLayer
       + file: std::string                                    // "" for a layer no file holds
       + line: int = 1                                        // the file's line of the text's first line
@@ -1378,7 +1390,7 @@ package driftcore@drift {
     // each distinct look once, and each node's and relation's by its index; the rules that hold for nothing
     dataclass Looks {
       @requirement REQ-01742-1
-      @requirement REQ-01743-1
+      @requirement REQ-01743-2
       + sets: std::vector<std::vector<LookValue>>
       + nodes: std::vector<int>
       + links: std::vector<int>
@@ -1583,7 +1595,7 @@ package driftcore@drift {
       @requirement REQ-01724-1   // the workspaces read together (DS-952)
       @requirement REQ-01735-1   // the words a tool declares, with their roles (DS-1335)
       @requirement REQ-01738-1   // categories written from the kinds declared (DS-1335)
-      @requirement REQ-01743-1   // the style sources a tool hands (DS-1336)
+      @requirement REQ-01743-2   // the style sources a tool hands (DS-1336)
       + categories: std::vector<std::pair<std::string, std::string>> // each kind's category, for the viewer to group by (DS-427)
       + nodes: std::vector<Node>
       + links: std::vector<Link>
@@ -1631,7 +1643,7 @@ package driftcore@drift {
       @requirement REQ-01728-2   // places every scene, the tool giving no box (DS-1334, DS-1348)
       @requirement REQ-01733-3   // writes each node's measures and the profile, for the page's placer (DS-1349)
       @requirement REQ-01738-1   // writes each node's role, tags and parts (DS-1335)
-      @requirement REQ-01743-1   // writes the style sources and the looks, placed by them (DS-1336)
+      @requirement REQ-01743-2   // writes the style sources and the looks, placed by them (DS-1336)
       + SceneDescription(document: driftcore@drift@core::scene::SceneDocument, identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       + warnings() -> std::vector<driftcore@drift@core::scene::StyleProblem>
@@ -1695,7 +1707,7 @@ package driftcore@drift {
       @requirement REQ-01721-1   // the source perspective, tested by viewer-js (DS-952)
       @requirement REQ-01722-1   // a card's asked-for doors first, tested by viewer-js (DS-952)
       @requirement REQ-01723-1   // wires round the cards, tested by viewer-js (DS-952)
-      @requirement REQ-01745-1   // each node and relation painted with its look, tested by viewer-js (DS-1336)
+      @requirement REQ-01745-2   // each node and relation painted with its look, tested by viewer-js (DS-1336, DS-1337)
       @requirement REQ-01318-1
       + static page() -> std::string
       + static walk() -> std::string
