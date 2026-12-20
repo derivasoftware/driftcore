@@ -693,6 +693,117 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01729-1 {
+    tags: scene, layout
+    status: draft
+    @refines REQ-01726-1
+    title: The scene's placer shall place only the boxes isolated, each with what is inside it, together at the top, so isolating leaves them compact
+    text:
+      scene::Placer places a scene with a set of isolated identities as it places the whole, after the same size rules
+      and following the same widths, but only the nodes of those identities are placed, each with everything inside
+      it, and each at the top: the boxes around them are not drawn and take no room, so the boxes isolated land next to
+      one another in the top's shelves, each the size it has when the whole is placed. A row stands for its unit; an
+      identity no node has is ignored, and with none known every box is placed as without isolating. What the size
+      rules hide stays hidden inside what is isolated.
+    rationale:
+      DS-1349, after DS-1333's spike (its proposal, step 3): isolating (DS-139) hid every other box but left the ones
+      isolated where the whole page put them, scattered over the modules with empty room between them. Placed again by
+      the core, isolating is one more input of the placement, as hiding private members is one more rule.
+    verification VER-01729-1 {
+      status: draft
+      @requirement REQ-01729-1
+      title: Integration tests confirm isolating shows only the isolated boxes and what they hold, side by side at the top in a world of their own, each the size it had, a row standing for its unit, an unknown identity ignored, the size rules applied and an earlier placement followed
+      method: test
+      tests:
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacerIsolating.OnlyTheIsolatedBoxesArePlacedTogetherAtTheTop
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacerIsolating.AnIsolatedBoxKeepsItsSize
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacerIsolating.ARowStandsForItsUnitAndAnUnknownIdentityIsIgnored
+        tests/integration/drift/core/scene/test_placer.cpp::TestPlacerIsolating.IsolatingFollowsAnEarlierPlacement
+    }
+  }
+
+  requirement REQ-01730-1 {
+    tags: scene, viewer
+    status: draft
+    @refines REQ-01728-1
+    title: The viewer's page shall carry the core's placer built for the browser beside a scene that carries a placement, so the page can place its scene again with the core's own code
+    text:
+      A scene that carries a placement is written with each node's measures (head, text, name, room below), appended as
+      the node's last column, and with the profile it was placed with (the field placement); a scene without one is
+      written as before, byte for byte. viewer::PagePlacer reads such a scene as it is written and places it with
+      scene::Placer after the size rules and isolated identities it is asked for, following the shelves' widths of the
+      page's own placement unless the ask says not to; its first answer is the page's placement. It throws nothing: a
+      scene it cannot read, or one without a placement, leaves it not ready, and a broken ask is refused, each saying
+      why, the last answer kept; a record of the wrong types is read as what it lacks. placer.wasm is PagePlacer built
+      by Emscripten from the placer's sources and the packing engine alone, never the other engines: a standalone
+      module whose one import is the memory growing, with no exceptions, that takes the scene and each ask through its
+      memory, never the stack of a call, and answers the world and each node's shown flag and box as numbers; under
+      100 KB with gzip. The copy kept in viewer/ is compiled into the core (Assets::placer), and ViewerPage packs it
+      beside the scene of a page whose scene carries a placement, a second resource of the one page, not a file beside
+      it; CI's wasm-placer job builds it again and fails when the copy differs. The browser's answers are the native
+      placer's, number for number.
+    rationale:
+      DS-1349, DS-1333's proposal step 3 and its friction 8: the spike's placer.wasm took the scene on the stack of a
+      ccall (64 KB, too small for a scene), aborted on broken JSON with exceptions off, and dragged in every engine
+      through EngineFactory. Packaging: the page must stay one file that opens anywhere (a tool writes it, ds's wasm
+      writes it in the browser, a reader mails it), so the placer travels inside it, packed as the scene is; a tool's
+      build cannot be asked to run Emscripten, so the build is kept in the repository and CI proves it is the sources'.
+      It is carried only where the scene can be placed again: a scene without a placement gains nothing from it.
+    verification VER-01730-1 {
+      status: draft
+      @requirement REQ-01730-1
+      title: Tests confirm the page's placer reads a placed scene as the core writes it and places it as the core does, refuses what it cannot read or place saying why, the page carries placer.wasm only beside a placed scene, the copy compiled in is viewer's, and placer.wasm stands alone, small, answering every ask as the native placer
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ItReadsTheSceneAsTheCoreWritesItAndPlacesItAsTheCoreDoes
+        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ItsRulesAndIsolationAreTheCoresFollowingThePagesPlacement
+        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ASceneItCannotPlaceLeavesItNotReadySayingWhy
+        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ARecordOfTheWrongTypesIsReadAsWhatItLacks
+        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ABrokenAskIsRefusedAndTheLastPlacementKept
+        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.APageWhoseSceneCarriesAPlacementCarriesThePlacer
+        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ThePlacerCompiledInIsViewersPlacerWasm
+        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.TheViewerTestsPlacedSceneAndAnswersAreWhatTheCoreWrites
+        tests/integration/viewer/placer.test.ts::places every ask as the native placer does, number for number
+        tests/integration/viewer/placer.test.ts::a broken scene is refused with its reason, and so is a broken ask, the next one placed
+        tests/integration/viewer/placer.test.ts::it stands alone and is small: no import but the memory growing, under 100 KB with gzip
+    }
+  }
+
+  requirement REQ-01731-1 {
+    tags: viewer
+    status: draft
+    @refines REQ-01730-1
+    title: The viewer shall place its scene again with the core's placer whenever a size rule changes, following its own placement so the page does not jump, and ask for the routes again once placed
+    text:
+      In a page that carries the core's placer, every change of what sizes the boxes places the scene again in the
+      browser: hiding or showing private members, isolating boxes or showing everything again (from the viewer, or from
+      a live session through the viewer's isolate), folding a module, a package or a unit from its card (its layout
+      collapsed) and opening it again, and changing a box's layout (a module's or package's grid, list or collapsed, a
+      unit's rows, list, table or collapsed, one after another from its card, or set through the viewer's layout). The
+      size rules are asked in order, private members first, then each layout as set; the isolated boxes are asked as
+      isolated. The placement follows the page's own by default, so the rest of the page does not jump; each box glides
+      to its new place, what the placer does not show is hidden, the world is the placer's, the routes and the queue of
+      routes are forgotten once the boxes land, so they are asked of the worker again, and isolated boxes are framed
+      where they land. The placer is made ready while the page rests. A page without the placer, or with several
+      workspaces set apart, keeps the tool's boxes and behaves as before.
+    rationale:
+      DS-1349, DS-1333's proposal step 3: isolating, folding and changing a layout are size rules of the presentation
+      layer (DS-1332); placed by the core in the browser they leave the page compact, where patching the tool's boxes
+      left gaps (DS-1329). Following keeps what is not touched where the reader saw it.
+    verification VER-01731-1 {
+      status: draft
+      @requirement REQ-01731-1
+      title: Tests run the viewer's own code over a placed scene with placer.wasm and confirm isolating asks the core for only those boxes following the page, the boxes glide to its answer and the rest hides, the routes are forgotten once placed, a fold or layout is a size rule in order and the layouts cycle back to none, and the asked rules put private members first
+      method: test
+      tests:
+        tests/integration/viewer/placedagain.test.ts::isolating asks the core for only those boxes, following the page, and they glide there; the rest hides
+        tests/integration/viewer/placedagain.test.ts::once placed, the routes are forgotten, so the worker is asked for them again
+        tests/integration/viewer/placedagain.test.ts::a box's layout is a size rule: folding a module places it as its head, and the layouts cycle back to none
+        tests/integration/viewer/placer.test.ts::isolating leaves only the isolated boxes, together in a world smaller than the page
+        tests/integration/viewer/placer.test.ts::the size rules: private members hidden first, then each layout set, in the order set
+    }
+  }
+
   module scene {
     dataclass Node {
       @requirement REQ-01315-1
@@ -791,7 +902,9 @@ package driftcore@drift {
       @requirement REQ-01726-1
       @requirement REQ-01727-1
       + Placer(document: SceneDocument, profile: PlacementProfile)
-      + place(rules: std::vector<SizeRule>, follow: std::map<std::string, double>) -> PlacedScene
+      + place(rules: std::vector<SizeRule>, follow: std::map<std::string, double>, isolated: std::set<std::string>) -> PlacedScene {
+        @requirement REQ-01729-1               // only the isolated boxes, together at the top (DS-1349)
+      }
       + resolve(rules: std::vector<SizeRule>) -> ResolvedSizes
       - matches(node: int, selector: std::string) -> bool
       - container(node: int) -> bool
@@ -979,6 +1092,7 @@ package driftcore@drift {
       @requirement REQ-01315-1
       @requirement REQ-01724-1   // writes them by their roots (DS-952)
       @requirement REQ-01728-1   // places a scene that carries a placement (DS-1334)
+      @requirement REQ-01730-1   // writes a placed scene's measures and profile, for the page's placer (DS-1349)
       + SceneDescription(document: driftcore@drift@core::scene::SceneDocument, identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       - say(out_sink: driftcore@drift@core::emit::ISink) -> void
@@ -987,6 +1101,7 @@ package driftcore@drift {
       - behaviourOf(sequence: std::string) -> int
       - static box(b: driftcore@drift@core::layout::Box, out_sink: driftcore@drift@core::emit::ISink) -> void
       - static texts(texts: std::vector<std::string>, out_sink: driftcore@drift@core::emit::ISink) -> void
+      - static placement(p: driftcore@drift@core::scene::PlacementProfile, out_sink: driftcore@drift@core::emit::ISink) -> void
       - static pairs(pairs: std::vector<std::pair<std::string, std::string>>, out_sink: driftcore@drift@core::emit::ISink) -> void
       - refs document_: driftcore@drift@core::scene::SceneDocument
       - refs identities_: driftcore@drift@core::scene::IIdentities
@@ -1002,6 +1117,7 @@ package driftcore@drift {
     // the viewer as one self-contained page with the scene inside, or that page as an iframe
     class ViewerPage : driftcore@drift@core::format::IFormat<driftcore@drift@core::scene::SceneDocument> {
       @requirement REQ-01315-1
+      @requirement REQ-01730-1   // carries placer.wasm beside a placed scene (DS-1349)
       + ViewerPage(identities: driftcore@drift@core::scene::IIdentities)
       + name() -> std::string
       + write(document: driftcore@drift@core::scene::SceneDocument, options: driftcore@drift@core::format::FormatOptions, out_sink: driftcore@drift@core::emit::ISink) -> std::string
@@ -1050,6 +1166,29 @@ package driftcore@drift {
       + static deltatab() -> std::string {     // viewer/deltatab.js: the Delta tab (DS-1153)
         @requirement REQ-01612-1
       }
+      + static placer() -> std::string {       // viewer/placer.wasm, its bytes: the core's placer for the browser (DS-1349)
+        @requirement REQ-01730-1
+        @requirement REQ-01731-1             // the viewer's code that places again with it, tested by viewer-js
+      }
+    }
+
+    // the viewer's page placing its scene again: the scene read as written, placed after the rules and isolation asked;
+    // what placer.wasm runs in the browser, throwing nothing (DS-1349)
+    class PagePlacer <<=>> {
+      @requirement REQ-01730-1
+      + PagePlacer(scene: std::string_view)
+      operator =(other: PagePlacer) -> PagePlacer          // deleted, as the copy: its placer refers to its own document
+      + ready() -> bool
+      + error() -> std::string
+      + nodes() -> int
+      + place(ask: std::string_view) -> bool
+      + result() -> std::vector<double>
+      - read(scene: std::string_view) -> bool
+      - owns document_: driftcore@drift@core::scene::SceneDocument
+      - owns placer_: std::unique_ptr<driftcore@drift@core::scene::Placer>   // made once the scene is read; none when it is not ready
+      - widths_: std::map<std::string, double>
+      - result_: std::vector<double>
+      - error_: std::string
     }
 
     // what changed, laid over the later version's scene (DS-1081)

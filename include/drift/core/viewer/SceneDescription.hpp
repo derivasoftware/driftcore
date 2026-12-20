@@ -22,8 +22,9 @@ namespace viewer {
 /// every record an array whose columns "fields" names, and a node, a behaviour or a link named by its index, so the
 /// document says how to read itself. The keys of the one record with keys, the document itself, are written in byte
 /// order. It refers to the document and the identities it is given, which outlive it. A document that carries a
-/// placement is placed here, every member and then private members hidden following it, and written with those boxes;
-/// one without is written with the boxes its tool gave (DS-1334).
+/// placement is placed here, every member and then private members hidden following it, and written with those boxes,
+/// each node's measures and the profile, for the browser's placer to place it again (DS-1349); one without is written
+/// with the boxes its tool gave (DS-1334).
 class SceneDescription : public drift::core::format::ADescription {
  public:
   SceneDescription(const drift::core::scene::SceneDocument& document, const drift::core::scene::IIdentities& identities);
@@ -40,6 +41,8 @@ class SceneDescription : public drift::core::format::ADescription {
   /// A box as its four whole numbers: x, y, w, h.
   static void box(const drift::core::layout::Box& b, drift::core::emit::ISink& out_sink);
   static void texts(const std::vector<std::string>& texts, drift::core::emit::ISink& out_sink);
+  /// The profile a placed scene was placed with, as the field "placement" (DS-1349).
+  static void placement(const drift::core::scene::PlacementProfile& p, drift::core::emit::ISink& out_sink);
   static void pairs(const std::vector<std::pair<std::string, std::string>>& pairs, drift::core::emit::ISink& out_sink);
 
   const drift::core::scene::SceneDocument& document_;

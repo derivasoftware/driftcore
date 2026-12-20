@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -296,6 +298,99 @@ TEST_F(TestPlacer, ANodeWhoseParentIsMissingSitsAtTheTopAndARowThereIsNotDrawn) 
   EXPECT_FALSE(p.shown[r]);
   EXPECT_FALSE(p.shown[note]);  // a unit's child that is no row is not drawn as one
   EXPECT_DOUBLE_EQ(p.boxes[owner].h, 22 + 6);
+}
+
+/// Two modules of four units each, a unit with a private row: the scene the isolation tests cut from.
+class TestPlacerIsolating : public TestPlacer {
+ protected:
+  void build() {
+    for (const std::string m : {"a", "b"}) {
+      add(m, "module", "", {60});
+      for (const std::string u : {"U1", "U2", "U3", "U4"}) {
+        unit(m + "::" + u, m, 160);
+        row(m + "::" + u + "#x", m + "::" + u, 200);
+        row(m + "::" + u + "#y", m + "::" + u, 120, 40, "-");
+      }
+    }
+  }
+  int at(const std::string& id) const {
+    for (std::size_t i = 0; i < doc.nodes.size(); ++i)
+      if (doc.nodes[i].id == id) return static_cast<int>(i);
+    return -1;
+  }
+  PlacedScene isolate(const std::set<std::string>& ids, const std::vector<SizeRule>& rules = {}) const {
+    return Placer(doc, profile).place(rules, nullptr, &ids);
+  }
+};
+
+/// Isolating places only the isolated boxes, with what is inside them, together at the top: the modules around them
+/// and every other box are not shown, and the world holds only what is left (REQ-01729-1, DS-1349).
+TEST_F(TestPlacerIsolating, OnlyTheIsolatedBoxesArePlacedTogetherAtTheTop) {
+  profile.root.atLeast = 1000;  // room for both on one shelf
+  build();
+  const PlacedScene all = place();
+  const PlacedScene p = isolate({"a::U3", "b::U2"});
+  for (std::size_t i = 0; i < doc.nodes.size(); ++i) {
+    const std::string& id = doc.nodes[i].id;
+    const bool kept = id.rfind("a::U3", 0) == 0 || id.rfind("b::U2", 0) == 0;
+    EXPECT_EQ(p.shown[i], kept) << id;
+  }
+  const Box& u3 = p.boxes[at("a::U3")];
+  const Box& u2 = p.boxes[at("b::U2")];
+  EXPECT_DOUBLE_EQ(u3.y, u2.y);  // one shelf, side by side
+  EXPECT_DOUBLE_EQ(u2.x, u3.x + u3.w + profile.root.gap);
+  EXPECT_DOUBLE_EQ(p.world.w, u3.w + profile.root.gap + u2.w);
+  EXPECT_DOUBLE_EQ(p.world.h, std::max(u3.h, u2.h));
+  EXPECT_LT(p.world.w * p.world.h, all.world.w * all.world.h / 4);
+  EXPECT_TRUE(inside(p.boxes[at("a::U3#x")], u3));
+}
+
+/// A box keeps its size when isolated: what is inside it is placed as it was, only where it lands moves
+/// (REQ-01729-1, DS-1349).
+TEST_F(TestPlacerIsolating, AnIsolatedBoxKeepsItsSize) {
+  build();
+  const PlacedScene all = place();
+  const PlacedScene p = isolate({"a"});
+  const Box& before = all.boxes[at("a")];
+  const Box& after = p.boxes[at("a")];
+  EXPECT_DOUBLE_EQ(after.w, before.w);
+  EXPECT_DOUBLE_EQ(after.h, before.h);
+  EXPECT_FALSE(p.shown[at("b")]);
+  for (const std::string u : {"a::U1", "a::U4#y"}) {
+    EXPECT_DOUBLE_EQ(p.boxes[at(u)].x - after.x, all.boxes[at(u)].x - before.x) << u;
+    EXPECT_DOUBLE_EQ(p.boxes[at(u)].y - after.y, all.boxes[at(u)].y - before.y) << u;
+  }
+}
+
+/// Isolating a row isolates its unit; an identity no node has is ignored, and when none is known every box is placed
+/// as without isolating; the size rules still apply to what is left (REQ-01729-1, DS-1349).
+TEST_F(TestPlacerIsolating, ARowStandsForItsUnitAndAnUnknownIdentityIsIgnored) {
+  build();
+  const PlacedScene row = isolate({"b::U4#x", "nowhere"});
+  EXPECT_TRUE(row.shown[at("b::U4")]);
+  EXPECT_TRUE(row.shown[at("b::U4#y")]);
+  EXPECT_FALSE(row.shown[at("b::U3")]);
+  const PlacedScene none = isolate({"nowhere"});
+  const PlacedScene all = place();
+  for (std::size_t i = 0; i < doc.nodes.size(); ++i) {
+    EXPECT_EQ(none.shown[i], all.shown[i]) << doc.nodes[i].id;
+    EXPECT_DOUBLE_EQ(none.boxes[i].x, all.boxes[i].x) << doc.nodes[i].id;
+  }
+  const PlacedScene lean = isolate({"a::U1"}, {{"*", "hide-private", "yes"}});
+  EXPECT_FALSE(lean.shown[at("a::U1#y")]);
+  EXPECT_DOUBLE_EQ(lean.boxes[at("a::U1")].h, 22 + 11 + 6);
+}
+
+/// Isolating follows an earlier placement as placing does: the top's shelves come out no wider than it kept them
+/// (REQ-01729-1, DS-1349).
+TEST_F(TestPlacerIsolating, IsolatingFollowsAnEarlierPlacement) {
+  build();
+  const PlacedScene all = place();
+  const std::set<std::string> ids{"a::U1", "a::U2", "a::U3", "a::U4", "b::U1", "b::U2", "b::U3", "b::U4"};
+  const PlacedScene p = Placer(doc, profile).place({}, &all.widths, &ids);
+  EXPECT_LE(p.world.w, all.world.w);
+  EXPECT_TRUE(p.shown[at("b::U4")]);
+  EXPECT_FALSE(p.shown[at("a")]);
 }
 
 }  // namespace

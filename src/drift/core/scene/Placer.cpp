@@ -6,8 +6,8 @@
 #include <unordered_map>
 #include <utility>
 
-#include "drift/core/layout/EngineFactory.hpp"
 #include "drift/core/layout/Graph.hpp"
+#include "drift/core/layout/PackingEngine.hpp"
 #include "drift/core/layout/Placement.hpp"
 
 namespace drift {
@@ -288,18 +288,39 @@ Frame Placer::build(int node, const ResolvedSizes& r) const {
   return f;
 }
 
-PlacedScene Placer::place(const std::vector<SizeRule>& rules, const std::map<std::string, double>* follow) const {
+PlacedScene Placer::place(const std::vector<SizeRule>& rules, const std::map<std::string, double>* follow,
+                          const std::set<std::string>* isolated) const {
   const int n = static_cast<int>(document_.nodes.size());
   const ResolvedSizes r = resolve(rules);
+  // isolating (DS-1349): the nodes kept are those of the isolated identities, a row's unit for a row, and what is inside
+  // them; a kept node whose parent is not kept goes to the top, so the boxes around take no room
+  std::vector<bool> kept(n, true);
+  if (isolated && !isolated->empty()) {
+    std::vector<bool> chosen(n, false);
+    bool any = false;
+    for (int i = 0; i < n; ++i)
+      if (isolated->count(document_.nodes[i].id)) {
+        const int at = document_.nodes[i].kind == "row" && parent_[i] >= 0 ? parent_[i] : i;
+        chosen[at] = any = true;
+      }
+    if (any)
+      for (int i = 0; i < n; ++i) {
+        bool in = false;
+        for (int a = i; a >= 0 && !in; a = parent_[a]) in = chosen[a];
+        kept[i] = in;
+      }
+  }
   Frame root = shelves("", profile_.root);
-  for (int i = 0; i < n; ++i)
-    if (parent_[i] < 0 && !r.hidden[i] && document_.nodes[i].kind != "row") root.kids.push_back(build(i, r));  // a row lives in a unit
+  for (int i = 0; i < n; ++i) {
+    const bool top = parent_[i] < 0 || !kept[parent_[i]];
+    if (top && kept[i] && !r.hidden[i] && document_.nodes[i].kind != "row") root.kids.push_back(build(i, r));  // a row lives in a unit
+  }
 
   drift::core::layout::Graph graph;
   graph.root = &root;
   if (follow) graph.widths = *follow;
   graph.following = follow != nullptr;
-  const drift::core::layout::Placement placement = drift::core::layout::EngineFactory::packing()->place(graph);
+  const drift::core::layout::Placement placement = drift::core::layout::PackingEngine().place(graph);
 
   PlacedScene out;
   out.boxes.assign(n, {});

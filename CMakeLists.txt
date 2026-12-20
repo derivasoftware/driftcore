@@ -144,6 +144,28 @@ if(DRIFTCORE_WARNINGS AND NOT MSVC)
   target_compile_options(driftcore PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+# ---- placer.wasm: the core's placer for the viewer's page (DS-1349) ---------------
+# Built only by Emscripten, from the placer's sources and the packing engine alone, never the other engines: a
+# standalone module with no JavaScript beside it and no exceptions. The page carries the copy kept in viewer/, compiled
+# into Assets like the viewer's other files, so a tool's build needs no Emscripten; CI's wasm-placer job builds it
+# again and fails when the copy differs (tools/placer_wasm.sh writes it).
+if(EMSCRIPTEN)
+  add_executable(
+    driftcore_placer
+    ${CMAKE_CURRENT_SOURCE_DIR}/app/placer/main.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/viewer/PagePlacer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/scene/Placer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/drift/core/layout/PackingEngine.cpp)
+  target_include_directories(driftcore_placer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  target_link_libraries(driftcore_placer PRIVATE nlohmann_json::nlohmann_json)
+  target_compile_features(driftcore_placer PRIVATE cxx_std_17)
+  # the sources' paths left out of the module, so the copy is the same wherever it is built
+  target_compile_options(driftcore_placer PRIVATE -O2 -DNDEBUG -fno-exceptions -ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=
+                                                  -ffile-prefix-map=${CMAKE_BINARY_DIR}/=)
+  target_link_options(driftcore_placer PRIVATE -O2 -sSTANDALONE_WASM=1 --no-entry -sALLOW_MEMORY_GROWTH=1
+                      -sEXPORTED_FUNCTIONS=_placer_input,_placer_load,_placer_place,_placer_result,_placer_result_size,_placer_error,_placer_error_size)
+  set_target_properties(driftcore_placer PROPERTIES OUTPUT_NAME placer SUFFIX .wasm)
+endif()
+
 # ---- tests: only when asked, by default when driftcore is the top level ---------
 if(DRIFTCORE_BUILD_TESTS)
   third_party(

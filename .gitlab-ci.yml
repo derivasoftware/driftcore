@@ -142,6 +142,41 @@ wasm-syntax:
       emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DDRIFTCORE_BUILD_TESTS=OFF > /dev/null
       python3 tools/wasm_syntax.py build-wasm --jobs 2
 
+# placer.wasm, the core's placer the viewer's page carries (DS-1349): built again from the sources, with the Emscripten
+# wasm-syntax pins and its SDK, and compared byte for byte with the copy kept in viewer/, which the core compiles in and
+# a tool's build takes without Emscripten. A difference fails the job: tools/placer_wasm.sh writes the copy anew. The
+# build is the same wherever it runs (the sources' paths are kept out of it).
+wasm-placer:
+  stage: test
+  rules:
+    - if: $ARGOS_ON_DEMAND
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    EMSDK_VERSION: "7.0.0"
+  script:
+    - |
+      set -euo pipefail
+      EMSDK_HOME="$HOME/.cache/emsdk-$EMSDK_VERSION"
+      (
+        flock -x 202
+        if [ ! -f "$EMSDK_HOME/.installed" ]; then
+          rm -rf "$EMSDK_HOME"
+          git clone -q --depth 1 https://github.com/emscripten-core/emsdk.git "$EMSDK_HOME"
+          "$EMSDK_HOME/emsdk" install "$EMSDK_VERSION" && "$EMSDK_HOME/emsdk" activate "$EMSDK_VERSION"
+          touch "$EMSDK_HOME/.installed"
+        fi
+      ) 202>"/tmp/emsdk-$EMSDK_VERSION.install.lock"
+      . "$EMSDK_HOME/emsdk_env.sh" > /dev/null
+      cp viewer/placer.wasm placer.kept.wasm
+      tools/placer_wasm.sh build-placer
+      if ! cmp placer.kept.wasm viewer/placer.wasm; then
+        echo "viewer/placer.wasm is not what the sources build: run tools/placer_wasm.sh and commit it"
+        exit 1
+      fi
+      echo "viewer/placer.wasm: the sources' build, $(wc -c < viewer/placer.wasm) bytes, $(gzip -9c viewer/placer.wasm | wc -c) with gzip"
+
 # The live session's Python (DS-1071), run with a tool of the tests' own: standard library only, so the runner's python3
 # is all it needs. ds's own live tests run it again through ds, in driftspec's pipeline.
 python-live:
