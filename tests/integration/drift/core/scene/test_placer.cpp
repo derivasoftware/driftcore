@@ -324,7 +324,7 @@ class TestPlacerIsolating : public TestPlacer {
 };
 
 /// Isolating places only the isolated boxes, with what is inside them, together at the top: the modules around them
-/// and every other box are not shown, and the world holds only what is left (REQ-01729-1, DS-1349).
+/// and every other box are not shown, and the world holds only what is left (REQ-01732-1, DS-1349).
 TEST_F(TestPlacerIsolating, OnlyTheIsolatedBoxesArePlacedTogetherAtTheTop) {
   profile.root.atLeast = 1000;  // room for both on one shelf
   build();
@@ -346,7 +346,7 @@ TEST_F(TestPlacerIsolating, OnlyTheIsolatedBoxesArePlacedTogetherAtTheTop) {
 }
 
 /// A box keeps its size when isolated: what is inside it is placed as it was, only where it lands moves
-/// (REQ-01729-1, DS-1349).
+/// (REQ-01732-1, DS-1349).
 TEST_F(TestPlacerIsolating, AnIsolatedBoxKeepsItsSize) {
   build();
   const PlacedScene all = place();
@@ -363,7 +363,7 @@ TEST_F(TestPlacerIsolating, AnIsolatedBoxKeepsItsSize) {
 }
 
 /// Isolating a row isolates its unit; an identity no node has is ignored, and when none is known every box is placed
-/// as without isolating; the size rules still apply to what is left (REQ-01729-1, DS-1349).
+/// as without isolating; the size rules still apply to what is left (REQ-01732-1, DS-1349).
 TEST_F(TestPlacerIsolating, ARowStandsForItsUnitAndAnUnknownIdentityIsIgnored) {
   build();
   const PlacedScene row = isolate({"b::U4#x", "nowhere"});
@@ -382,7 +382,7 @@ TEST_F(TestPlacerIsolating, ARowStandsForItsUnitAndAnUnknownIdentityIsIgnored) {
 }
 
 /// Isolating follows an earlier placement as placing does: the top's shelves come out no wider than it kept them
-/// (REQ-01729-1, DS-1349).
+/// (REQ-01732-1, DS-1349).
 TEST_F(TestPlacerIsolating, IsolatingFollowsAnEarlierPlacement) {
   build();
   const PlacedScene all = place();

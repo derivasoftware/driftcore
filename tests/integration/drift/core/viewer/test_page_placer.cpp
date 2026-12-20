@@ -121,7 +121,7 @@ const std::vector<std::string>& asks() {
 }
 
 /// The page's placer reads the scene as the core writes it and places it as the core does: its first answer is the
-/// page's own placement, every member drawn (REQ-01730-1, DS-1349).
+/// page's own placement, every member drawn (REQ-01733-1, DS-1349).
 TEST(TestPagePlacer, ItReadsTheSceneAsTheCoreWritesItAndPlacesItAsTheCoreDoes) {
   const SceneDocument doc = placedShop();
   PagePlacer page(described(doc));
@@ -131,7 +131,7 @@ TEST(TestPagePlacer, ItReadsTheSceneAsTheCoreWritesItAndPlacesItAsTheCoreDoes) {
 }
 
 /// Its rules and isolation are the core's, and it follows the page's placement unless the ask says not to
-/// (REQ-01730-1, DS-1349).
+/// (REQ-01733-1, DS-1349).
 TEST(TestPagePlacer, ItsRulesAndIsolationAreTheCoresFollowingThePagesPlacement) {
   const SceneDocument doc = placedShop();
   const Placer placer(doc, *doc.placement);
@@ -147,7 +147,7 @@ TEST(TestPagePlacer, ItsRulesAndIsolationAreTheCoresFollowingThePagesPlacement) 
 }
 
 /// A scene it cannot place leaves it not ready, saying why, and throws nothing: broken JSON, no object, no nodes, no
-/// placement (REQ-01730-1, DS-1349).
+/// placement (REQ-01733-1, DS-1349).
 TEST(TestPagePlacer, ASceneItCannotPlaceLeavesItNotReadySayingWhy) {
   SceneDocument plain = placedShop();
   plain.placement.reset();
@@ -161,7 +161,7 @@ TEST(TestPagePlacer, ASceneItCannotPlaceLeavesItNotReadySayingWhy) {
 }
 
 /// A node or link of the wrong types is read as what it lacks, not thrown on: an identity that is a number, measures
-/// that are text, a parent past the end (REQ-01730-1, DS-1349).
+/// that are text, a parent past the end (REQ-01733-1, DS-1349).
 TEST(TestPagePlacer, ARecordOfTheWrongTypesIsReadAsWhatItLacks) {
   const std::string scene = R"({"fields":{"node":["id","kind","parent","visibility","measures"],"link":["from","to","kind"]},
     "nodes":[["m","module",-1,"+",[80,0,0,-1]],[7,"unit",0,"+","wide"],["m::B","unit",99,"+",[100,0,0,-1]],"odd"],
@@ -172,7 +172,7 @@ TEST(TestPagePlacer, ARecordOfTheWrongTypesIsReadAsWhatItLacks) {
   EXPECT_EQ(page.result().size(), 4u + 5u * 4u);
 }
 
-/// A broken ask is refused, saying why, and the last placement is kept (REQ-01730-1, DS-1349).
+/// A broken ask is refused, saying why, and the last placement is kept (REQ-01733-1, DS-1349).
 TEST(TestPagePlacer, ABrokenAskIsRefusedAndTheLastPlacementKept) {
   PagePlacer page(described(placedShop()));
   ASSERT_TRUE(page.place(R"({"rules":[["*","hide-private","yes"]]})"));
@@ -188,7 +188,7 @@ TEST(TestPagePlacer, ABrokenAskIsRefusedAndTheLastPlacementKept) {
 }
 
 /// A page whose scene carries a placement carries the core's placer, placer.wasm's bytes packed beside the scene; a
-/// page whose scene carries none is written as it was (REQ-01730-1, DS-1349).
+/// page whose scene carries none is written as it was (REQ-01733-1, DS-1349).
 TEST(TestPagePlacer, APageWhoseSceneCarriesAPlacementCarriesThePlacer) {
   const HashIdentities identities;
   auto sink = SinkFactory::json(false);
@@ -204,14 +204,14 @@ TEST(TestPagePlacer, APageWhoseSceneCarriesAPlacementCarriesThePlacer) {
   EXPECT_EQ(plain.find(mark), std::string::npos);
 }
 
-/// The placer compiled in is viewer/placer.wasm, byte for byte (REQ-01730-1, DS-1349).
+/// The placer compiled in is viewer/placer.wasm, byte for byte (REQ-01733-1, DS-1349).
 TEST(TestPagePlacer, ThePlacerCompiledInIsViewersPlacerWasm) {
   EXPECT_EQ(Assets::placer(), fileText(std::string(DRIFTCORE_VIEWER_DIR) + "/placer.wasm"));
 }
 
 /// The scene the viewer's tests place through placer.wasm (tests/integration/viewer/placer.test.ts) is the measured
 /// shop as the core describes it, and beside it what the native placer answers to each of their asks, so the browser's
-/// build is held to the native one, number for number. DRIFTCORE_WRITE_FIXTURES=1 writes both anew (REQ-01730-1).
+/// build is held to the native one, number for number. DRIFTCORE_WRITE_FIXTURES=1 writes both anew (REQ-01733-1).
 TEST(TestPagePlacer, TheViewerTestsPlacedSceneAndAnswersAreWhatTheCoreWrites) {
   const std::string scene = described(placedShop());
   PagePlacer page(scene);
