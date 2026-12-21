@@ -1206,7 +1206,7 @@ package driftcore@drift {
 
   requirement REQ-01757-1 {
     tags: viewer, style, live
-    status: approved
+    status: draft
     @refines REQ-01745-2
     @refines REQ-01744-1
     title: The agent's channel to the viewer shall be two, a style layer of the agent's rules above the design's and a list of annotations apart from every look, and the live tools shall keep their names and parameters
@@ -1227,7 +1227,7 @@ package driftcore@drift {
       own layer win as any rule of a higher layer does and trace on hover; the notes keep what makes them
       conversation.
     verification VER-01757-1 {
-      status: approved
+      status: draft
       @requirement REQ-01757-1
       title: Tests confirm the sheet reads highlight and note for a node, the page writes the agent's highlights as rules of the agent's layer that win over the design's and resolve again without placing, a note of the annotations' list changes no look, and the live tools keep their contract
       method: test
@@ -1235,7 +1235,7 @@ package driftcore@drift {
         tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.ANodeTakesItsHighlightAndItsNote
         tests/integration/viewer/looks.test.ts::the agent's highlights are rules of the agent's layer and win over every other layer
         tests/integration/viewer/looks.test.ts::a note of the annotations' list leaves the look as it is
-        tests/unit/drift_core/live/test_live_contract.py::TestLiveContract::test_the_agents_tools_keep_their_names_and_parameters
+        tests/integration/drift_core/live/test_live_agent_channel.py::TestLiveAgentChannel::test_the_agents_tools_keep_their_names_and_parameters
     }
   }
 
