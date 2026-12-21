@@ -228,7 +228,7 @@ SceneDocument styledShop() {
   SceneDocument doc = placedShop();
   doc.styles = {{drift::core::scene::StyleLayer::Tool, "", 1, "kind class: accent hue-1, letter C"},
                 {drift::core::scene::StyleLayer::Design, "design/style.ds", 1,
-                 "in shop.pay: dim\nid shop.pay::Card: highlight ok\nid shop.cart::Cart: layout table\nlink realises: draw arrow, color #4f8f7a\nid shop.gone: bold"}};
+                 "in shop.pay: dim\nid shop.pay::Card: highlight ok\nid shop.cart::Cart: layout table\nlink realises: draw arrow, color #4f8f7a\nid shop.gone: bold\nkind requirement: accent #c0392b"}};
   return doc;
 }
 

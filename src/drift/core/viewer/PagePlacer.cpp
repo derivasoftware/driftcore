@@ -284,7 +284,10 @@ drift::core::scene::ResolvedSizes PagePlacer::resolve(const std::vector<drift::c
   const drift::core::scene::Looks looks = drift::core::scene::Cascade(document_, sheet, roles_).resolve();
   // written by hand: nlohmann's serializer would double what the browser's build carries (DS-1336)
   std::string& o = looks_;
-  o = "{\"kinds\":{";
+  o = "{\"artefacts\":{";
+  for (std::size_t i = 0; i < looks.artefacts.size(); ++i)
+    o += (i ? "," : "") + quoted(looks.artefacts[i].first) + ":" + std::to_string(looks.artefacts[i].second);
+  o += "},\"kinds\":{";
   for (std::size_t i = 0; i < looks.kinds.size(); ++i)
     o += (i ? "," : "") + quoted(looks.kinds[i].first) + ":" + std::to_string(looks.kinds[i].second);
   o += "},\"links\":" + numbers(looks.links) + ",\"nodes\":" + numbers(looks.nodes) + ",\"problems\":[";

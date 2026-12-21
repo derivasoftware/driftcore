@@ -1483,6 +1483,9 @@ package driftcore@drift {
       + kinds: std::vector<std::pair<std::string, int>> {   // the look of each kind the page draws a relation as, and * (DS-1337)
         @requirement REQ-01746-1
       }
+      + artefacts: std::vector<std::pair<std::string, int>> {   // the look of each artefact class the traces panel shows (DS-1355)
+        @requirement REQ-01759-1
+      }
     }
 
     // resolves each node's and relation's look from a sheet: layer, then specificity, then as written
@@ -1499,6 +1502,12 @@ package driftcore@drift {
       }
       + static linkKinds() -> std::vector<std::string> {   // the kinds the page draws a relation as: the core's, and * (DS-1337)
         @requirement REQ-01746-1
+      }
+      + static holdsForArtefact(rule: StyleRule, artefact: std::string) -> bool {   // a rule of artefact or kind alone, naming it (DS-1355)
+        @requirement REQ-01759-1
+      }
+      + static artefactKinds() -> std::vector<std::string> {   // the artefact classes the traces panel shows (DS-1355)
+        @requirement REQ-01759-1
       }
       - within(node: int, id: std::string) -> bool
       - clause(c: StyleClause, node: int) -> bool
@@ -1821,6 +1830,7 @@ package driftcore@drift {
       + static coreStyle() -> std::string {    // viewer/core.style: the core's layer of rules (DS-1337)
         @requirement REQ-01746-1
         @requirement REQ-01756-1   // each node kind's form, corners and colours for the one painter (DS-1338)
+        @requirement REQ-01759-1   // each artefact class's letter, chip and colour (DS-1355)
       }
       + static placer() -> std::string {       // viewer/placer.wasm, its bytes: the core's placer for the browser (DS-1349)
         @requirement REQ-01733-3
