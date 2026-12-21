@@ -1206,7 +1206,7 @@ package driftcore@drift {
 
   requirement REQ-01759-1 {
     tags: viewer, style, traces
-    status: draft
+    status: approved
     @refines REQ-01745-2
     @refines REQ-01746-1
     title: The traces panel and an artefact's card shall paint each requirement, constraint, use case and verification with the letter, chip and colour its class's look resolves through the layers, and nothing else of the view shall change
@@ -1225,7 +1225,7 @@ package driftcore@drift {
       no nodes, and the panel painted them with fixed colours, so a requirement did not show its R in its domain's
       colour.
     verification VER-01759-1 {
-      status: draft
+      status: approved
       @requirement REQ-01759-1
       title: Tests confirm each artefact class takes its look from the core, a tool's domain, a design's style and the agent in that order, a rule naming a node holds for none, and the panel's colours, letter and chip come from that look
       method: test
