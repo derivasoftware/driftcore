@@ -1445,6 +1445,7 @@ package driftcore@drift {
         @requirement REQ-01746-1
         @requirement REQ-01747-1
       }
+      + static tokens() -> std::set<std::string>   // the viewer page's tokens a colour may name, as ViewerPalette writes them (DS-1354)
       - read(source: StyleSource, index: int) -> void
       - rule(source: StyleSource, index: int, line: int, text: std::string) -> void
       - selector(text: std::string, out_rule: StyleRule, out_why: std::string) -> bool
