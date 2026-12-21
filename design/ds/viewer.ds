@@ -1874,6 +1874,18 @@ package driftcore@drift {
       + static placerPack() -> std::string {   // viewer/placer.pack: placer.wasm packed as a page carries it (DS-1351)
         @requirement REQ-01733-3
       }
+      + static viewerCode() -> std::string {   // the page's script as every page carries it, the title's place kept (DS-1357)
+        @requirement REQ-01315-1
+      }
+      + static viewerStyle() -> std::string {  // the page's own styles as every page carries them (DS-1357)
+        @requirement REQ-01315-1
+      }
+      + static viewerPack() -> std::string {   // viewer/viewer.pack: viewerCode packed, compiled in (DS-1357)
+        @requirement REQ-01315-1
+      }
+      + static stylePack() -> std::string {    // viewer/style.pack: viewerStyle packed, compiled in (DS-1357)
+        @requirement REQ-01315-1
+      }
     }
 
     // the viewer's page placing its scene again: the scene read as written, placed after the rules and isolation asked;

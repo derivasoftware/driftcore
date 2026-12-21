@@ -60,6 +60,18 @@ function(driftcore_embed_viewer out_source)
          "const std::string& Assets::placerPack() {\n  static const char* const pieces[] = {\n${placer_pieces}  };\n  static const std::string whole = [] {\n    std::string out;\n    for (const char* piece : pieces) out += piece;\n    return out;\n  }();\n  return whole;\n}\n")
   string(APPEND body
          "const std::string& Assets::placer() {\n  static const std::string whole = drift::core::format::common::Packing::unpack(placerPack());\n  return whole;\n}\n")
+  # the viewer's code and its own styles, compiled in packed as a page carries them (DS-1357): viewer/viewer.pack and
+  # viewer/style.pack, which the viewer's page test writes anew with DRIFTCORE_WRITE_FIXTURES=1 and holds to viewer/
+  foreach(pack viewer style)
+    set(packed "")
+    if(EXISTS ${dir}/${pack}.pack)
+      file(READ ${dir}/${pack}.pack packed)
+      string(STRIP "${packed}" packed)
+    endif()
+    driftcore_embedded_pieces("${packed}" packed_pieces)
+    string(APPEND body
+           "const std::string& Assets::${pack}Pack() {\n  static const char* const pieces[] = {\n${packed_pieces}  \"\"};\n  static const std::string whole = [] {\n    std::string out;\n    for (const char* piece : pieces) out += piece;\n    return out;\n  }();\n  return whole;\n}\n")
+  endforeach()
   string(APPEND body "}  // namespace viewer\n}  // namespace core\n}  // namespace drift\n")
   set(source ${CMAKE_CURRENT_BINARY_DIR}/generated/drift/core/viewer/Assets.cpp)
   file(WRITE ${source}.in "${body}")
@@ -68,7 +80,8 @@ function(driftcore_embed_viewer out_source)
     DIRECTORY
     APPEND
     PROPERTY CMAKE_CONFIGURE_DEPENDS ${dir}/scene.html ${dir}/walkplayer.js ${dir}/walk.js ${dir}/drawings.js
-             ${dir}/globalmap.js ${dir}/film.js ${dir}/delta.js ${dir}/deltatab.js ${dir}/core.style ${dir}/placer.pack)
+             ${dir}/globalmap.js ${dir}/film.js ${dir}/delta.js ${dir}/deltatab.js ${dir}/core.style ${dir}/placer.pack
+             ${dir}/viewer.pack ${dir}/style.pack)
   set(${out_source}
       ${source}
       PARENT_SCOPE)

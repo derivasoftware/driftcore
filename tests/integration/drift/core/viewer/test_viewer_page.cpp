@@ -96,6 +96,14 @@ TEST(TestViewerPage, AToolsSceneIsWrittenAsOnePageThatCarriesIt) {
   EXPECT_EQ(page.find("/*SCENE*/"), std::string::npos);
   EXPECT_NE(Packing::unpack(packAfter(page, "const VIEWER='")).find("function"), std::string::npos);
   EXPECT_EQ(page.find("const DRAWINGS='"), std::string::npos);  // no drawings given: no walkthroughs' mode
+  // with no mode of its own, the page copies the viewer's code and styles as they are compiled in, packing nothing for
+  // them, and fills the title in when it opens, the title written as the page writes it (DS-1357)
+  EXPECT_EQ(packAfter(page, "const VIEWER='"), Assets::viewerPack());
+  EXPECT_EQ(packAfter(page, "const STYLE='"), Assets::stylePack());
+  EXPECT_NE(page.find("const TITLE='shop &lt;1&gt;';"), std::string::npos);
+  EXPECT_NE(page.find("(await inflate(VIEWER)).split('/*TITLE*/').join(TITLE)"), std::string::npos);
+  const std::string quoted = ViewerPage(identities).write(document, FormatOptions{"it's a \\ shop"}, *sink);
+  EXPECT_NE(quoted.find("const TITLE='it\\'s a \\\\ shop';"), std::string::npos);
 }
 
 /// A scene with a walkthrough, given its drawings, carries the walkthroughs' mode and the drawings packed (DS-470).
@@ -169,6 +177,24 @@ TEST(TestViewerPage, TheCompiledInFilesAreTheViewersFiles) {
   EXPECT_EQ(Assets::globalmap(), fileText(dir + "/globalmap.js"));
   EXPECT_EQ(Assets::film(), fileText(dir + "/film.js"));
   EXPECT_EQ(Assets::delta(), fileText(dir + "/delta.js"));
+  // the viewer's code and its own styles are compiled in packed as a page carries them (DS-1357): viewer/viewer.pack
+  // and viewer/style.pack, the packs of what viewer/ holds now; DRIFTCORE_WRITE_FIXTURES=1 writes them anew
+  const std::string code = Packing::pack(Assets::viewerCode()), style = Packing::pack(Assets::viewerStyle());
+  const char* write = std::getenv("DRIFTCORE_WRITE_FIXTURES");
+  if (write != nullptr && std::string(write) == "1") {
+    std::ofstream(dir + "/viewer.pack", std::ios::binary) << code << "\n";
+    std::ofstream(dir + "/style.pack", std::ios::binary) << style << "\n";
+  }
+  EXPECT_EQ(fileText(dir + "/viewer.pack"), code + "\n") << "viewer/viewer.pack is not viewer/'s code: DRIFTCORE_WRITE_FIXTURES=1 writes it";
+  EXPECT_EQ(fileText(dir + "/style.pack"), style + "\n") << "viewer/style.pack is not viewer/'s styles: DRIFTCORE_WRITE_FIXTURES=1 writes it";
+  EXPECT_EQ(Assets::viewerPack(), code) << "the core was built with another viewer/viewer.pack: build it again";
+  EXPECT_EQ(Assets::stylePack(), style) << "the core was built with another viewer/style.pack: build it again";
+  // the code is the page's script, the scene and the identities it opens on left out, the title's place kept
+  EXPECT_NE(Assets::page().find(Assets::viewerCode().substr(Assets::viewerCode().size() - 2000) + "</script>"), std::string::npos);
+  EXPECT_EQ(Assets::viewerCode().find("/*SCENE*/"), std::string::npos);
+  EXPECT_EQ(Assets::viewerCode().find("/*FOCUS*/"), std::string::npos);
+  EXPECT_NE(Assets::viewerCode().find("/*TITLE*/"), std::string::npos);
+  EXPECT_NE(Assets::page().find("<style>" + Assets::viewerStyle() + "</style>"), std::string::npos);
 }
 
 /// The scene the viewer's own tests read (tests/integration/viewer, DS-1097) is the shop as the core describes it,

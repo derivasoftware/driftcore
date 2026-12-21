@@ -36,25 +36,19 @@ std::string ViewerPage::page(const drift::core::scene::SceneDocument& document, 
   put("/*FOCUS*/", framed);
   // the viewer's code travels packed as well: the page carries the scene and the code as two packs
   // and a loader that inflates the code and runs it, so the page stays small as the viewer grows
-  // (the scene and the focus stay outside the pack: they are what changes from one page to another)
+  // (the scene and the focus stay outside the pack: they are what changes from one page to another, and the title is
+  // filled in when the page opens, so the code is the same on every page: Assets::viewerCode, DS-1357)
   const std::string open = "<script>", close = "</script>";
   const std::string mark = "const PACKED='" + json + "';", aim = "const FOCUS=" + framed + ";";
   const size_t from = out.find(open, out.find("<body>")), to = out.rfind(close);  // a reader's stylesheet may hold "<script>"
-  if (from == std::string::npos || to == std::string::npos || to < from) return out;
-  std::string code = out.substr(from + open.size(), to - from - open.size());
-  for (const std::string* cut : {&mark, &aim}) {
-    const size_t at = code.find(*cut);
-    if (at == std::string::npos) return out;
-    code.erase(at, cut->size());
-  }
-  // the viewer's own styles travel packed too, and go in before the reader's (the theme), which wins
+  if (from == std::string::npos || to == std::string::npos || to < from || Assets::viewerCode().empty()) return out;
+  std::string code = Assets::viewerCode();
+  // the viewer's own styles travel packed too, and go in before the reader's (the theme), which wins; the same on
+  // every page, they are compiled in packed (Assets::stylePack, DS-1357)
   const std::string styleOpen = "<style>", styleClose = "</style>";
   const size_t styleFrom = out.find(styleOpen), styleTo = out.find(styleClose, styleFrom);
-  std::string own;
-  if (styleFrom != std::string::npos && styleTo != std::string::npos && styleTo < from) {
-    own = out.substr(styleFrom + styleOpen.size(), styleTo - styleFrom - styleOpen.size());
+  if (styleFrom != std::string::npos && styleTo != std::string::npos && styleTo < from)
     out.erase(styleFrom, styleTo + styleClose.size() - styleFrom);
-  }
   // a page whose scene has a walkthrough carries the mode that plays it, inside the viewer's code, and every
   // diagram drawn as render draws it, packed beside the scene; any other page is written as it was (DS-470)
   std::string drawn;
@@ -105,12 +99,17 @@ std::string ViewerPage::page(const drift::core::scene::SceneDocument& document, 
   const std::string theme =
       "(()=>{const r=document.documentElement;let t=null;try{t=localStorage.getItem('ds-viewer-theme');}catch(e){}"
       "r.dataset.theme=t==='light'||t==='dark'?t:(r.dataset.theme==='light'?'light':'dark');})();";
+  // a page with no mode of its own carries the viewer's code as it is compiled in, packing nothing for it (DS-1357); a
+  // page given a mode carries the code with it, packed as it is written
+  const std::string viewer = code == Assets::viewerCode() ? Assets::viewerPack() : drift::core::format::common::Packing::pack(code);
+  std::string named;  // the title as the code's string holds it: written as the page writes it, in quotes
+  for (const char c : safe) named += c == '\\' ? "\\\\" : c == '\'' ? "\\'" : c == '\n' ? "\\n" : c == '\r' ? "\\r" : std::string(1, c);
   const std::string loader =
-      "\n" + theme + "\n" + mark + "\n" + aim + "\n" + drawn + "const STYLE='" + drift::core::format::common::Packing::pack(own) +
-      "';\nconst VIEWER='" + drift::core::format::common::Packing::pack(code) + "';\n(async()=>{try{" + inflate +
+      "\n" + theme + "\n" + mark + "\n" + aim + "\n" + drawn + "const TITLE='" + named + "';\nconst STYLE='" + Assets::stylePack() +
+      "';\nconst VIEWER='" + viewer + "';\n(async()=>{try{" + inflate +
       "const st=document.createElement('style');st.textContent=await "
       "inflate(STYLE);document.head.insertBefore(st,document.getElementById('theme'));"
-      "const t=await inflate(VIEWER);"
+      "const t=(await inflate(VIEWER)).split('/*TITLE*/').join(TITLE);"
       "const s=document.createElement('script');s.textContent=t;document.body.appendChild(s);}"
       "catch(e){document.body.insertAdjacentHTML('beforeend','<p style=\"padding:20px;font-family:sans-serif\">"
       "This browser cannot inflate the viewer (it lacks DecompressionStream). Open the page in a current one.</p>');}})();\n";
