@@ -10,13 +10,15 @@ namespace core {
 namespace scene {
 
 // what each property takes (DS-1336): colour, flag, word, dash, number, or one of the words after the colon, by |; a
-// node's form, corners and badge, a relation's badge and its draw as a badge (DS-1338, REQ-01756-1)
+// node's form, corners and badge, a relation's badge and its draw as a badge (DS-1338, REQ-01756-1); a node's highlight
+// and its note, a short text, mostly the agent's (DS-1339, REQ-01757-1)
 const std::map<std::string, std::string>& StyleSheet::takes(bool link) {
   static const std::map<std::string, std::string> node = {
       {"accent", "colour"}, {"letter", "word"},  {"chip", "word"},  {"fill", "colour"}, {"stroke", "colour"},
       {"text", "colour"},   {"italic", "flag"},  {"bold", "flag"},  {"dim", "flag"},    {"dash", "dash"},
       {"hidden", "flag"},   {"layout", "one of:grid|list|collapsed|rows|table"},
-      {"draw", "one of:frame|box|port"},  {"shape", "one of:round|square|pill"},  {"badge", "one of:letter|none"}};
+      {"draw", "one of:frame|box|port"},  {"shape", "one of:round|square|pill"},  {"badge", "one of:letter|none"},
+      {"highlight", "colour"},            {"note", "text"}};
   static const std::map<std::string, std::string> relation = {
       {"draw", "one of:arrow|touch|hidden|badge"},
       {"badge", "word"},
@@ -311,6 +313,8 @@ bool StyleSheet::property(bool link, const std::string& name, const std::string&
     ok = value == "yes" || value == "no";
   } else if (kind == "number") {
     ok = number(value);
+  } else if (kind == "text") {
+    ok = !value.empty() && value.find('\n') == std::string::npos;
   } else if (kind == "word") {
     ok = !value.empty() && value.find_first_of(" \t") == std::string::npos;
   } else if (kind == "dash") {

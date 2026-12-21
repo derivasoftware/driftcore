@@ -583,6 +583,25 @@ function badgesOf(links,lkf,boxOf,unitOf,short){const out={};
 // a header's badges as one line: each word with its names, the line starting with a space so it follows the name
 const badgeLine=gs=>gs&&gs.length?' '+gs.map(g=>g.word+' '+g.names.join(', ')).join(' '):'';
 // ---- the one painter's style: end ----
+// ---- the agent's channel (tests/integration/viewer runs this part as it is: keep it free of the page) ----
+// what the agent marks goes by two channels (DS-1339, REQ-01757-1): its style, rules of the agent's layer, and the
+// annotations, a list apart (the notes: numbered, seen or not, a click's target), which change no look. A highlight is
+// written as rules, one for each node its identity names (`idsOf`: a requirement's nodes, a sequence's), its tone read
+// as a colour of the palette (`tones`), the later winning as a later rule does
+// a tone the agent names, as a colour a rule writes: a token of the palette, so it follows the theme, or #rrggbb
+const TONES={accent:'r-uses',info:'r-uses',ok:'ok',warn:'warn',bad:'bad',req:'req',you:'you','set-1':'#8fbcff','set-2':'#ffd166','set-3':'#6fd6c4','set-4':'#ff8552','set-5':'#f9a8d4','set-6':'#c9a8ff'};
+function agentLayer(list,idsOf,tones,quoteId){const rs=[];
+  (list||[]).forEach(h=>idsOf(h.id).forEach(i=>rs.push(`id ${quoteId(i)}: highlight ${tones[h.tone||'accent']||'accent'}`)));
+  return rs.join('\n');}
+// the nodes a highlight rings, from their looks, whatever layer set it: the agent's first in the order it named them,
+// then the rest in the scene's; a highlight none is none. With `fallback` (a page that cannot ask the core), the agent's
+// own id rules laid over the looks
+function hilitesOf(order,first,look,fallback){const out=new Map(), take=id=>{if(out.has(id)) return;
+    const v=fallback&&fallback.has(id)?fallback.get(id):(look(id)||{}).highlight?look(id).highlight.v:''; if(v&&v!=='none') out.set(id,v);};
+  first.forEach(take); order.forEach(take); return out;}
+// what a note of the style says, a short text beside its node, by node
+function notesOf(order,look){const out=new Map(); order.forEach(id=>{const l=look(id); if(l&&l.note) out.set(id,l.note.v);}); return out;}
+// ---- the agent's channel: end ----
 const LOOKS=looksOf(SCENE.looks);  // the looks the core resolved, when the scene carries rules (DS-1336)
 // a box the page makes itself (a workspace's or a language's, above) no rule has seen: a frame with its form's defaults
 const PAGE_LOOK={draw:{v:'frame',r:-1,f:-1}};
@@ -1806,10 +1825,10 @@ if(placerOn()) setTimeout(()=>{placer().catch(e=>console.warn(e));},1200);
 const LAYOUT=new Map(); let PLACED_ASK='';
 async function placeAgain(after){if(!placerOn()) return false; let at;
   // a scene with rules asks with the reader's layer, the same language as the design's (REQ-01744-1); one without, by size rules
-  const ask=LOOKS?{layers:{reader:readerLayer(showPriv,LAYOUT)},isolated:[...ISO],follow:true}:{rules:sizeRules(showPriv,LAYOUT),isolated:[...ISO],follow:true};
+  // and with the agent's layer above the design's when the agent marks something (REQ-01757-1)
+  const ask=LOOKS?{layers:layersNow(),isolated:[...ISO],follow:true}:{rules:sizeRules(showPriv,LAYOUT),isolated:[...ISO],follow:true};
   try{at=(await placer()).place(ask);}catch(e){console.warn(e); return false;} PLACED_ASK=JSON.stringify(ask);
-  if(LOOKS&&at.looks){const L=looksOf(at.looks); LOOKS.rules=L.rules; LOOKS.sets=L.sets; LOOKS.kinds=L.kinds;  // painted with what it resolved
-    ORDER.forEach((id,i)=>{if(N[id]) N[id].look=L.sets[at.looks.nodes[i]]||null;}); LINKS.forEach((l,i)=>{l.look=L.sets[at.looks.links[i]]||null;});}
+  takeLooks(at);
   const moves=[]; ORDER.forEach((id,i)=>{const n=N[id], b=at.boxes[i]; if(!n) return; n.hidden=!b; if(b) moves.push([n,[n.x,n.y,n.w,n.h],b]);});
   Object.assign(WORLD,box(at.world));
   // the clock read here, not the frame's stamp, which a page whose time is driven (a headless check) does not move
@@ -1817,6 +1836,17 @@ async function placeAgain(after){if(!placerOn()) return false; let at;
     moves.forEach(([n,a,b])=>{n.x=a[0]+(b[0]-a[0])*k; n.y=a[1]+(b[1]-a[1])*k; n.w=a[2]+(b[2]-a[2])*k; n.h=a[3]+(b[3]-a[3])*k;});
     if(k>=1){lanim=null; ROUTES=new Map(); RQ=new Map(); try{computeClosed();}catch(e){} if(SEL&&N[SEL]&&!N[SEL].hidden) select(SEL); if(after) after(); return false;} return true;};
   loop(); return true;}
+// the layers a page asks with: the agent's when it has rules, the reader's always
+function layersNow(){const agent=agentRules(), reader=readerLayer(showPriv,LAYOUT); return agent?{agent,reader}:{reader};}
+// painted with what the core resolved
+function takeLooks(at){if(!LOOKS||!at.looks) return false; const L=looksOf(at.looks); LOOKS.rules=L.rules; LOOKS.sets=L.sets; LOOKS.kinds=L.kinds;
+  ORDER.forEach((id,i)=>{if(N[id]) N[id].look=L.sets[at.looks.nodes[i]]||null;}); LINKS.forEach((l,i)=>{l.look=L.sets[at.looks.links[i]]||null;}); return true;}
+// the looks again when only the agent's layer changed: what the core resolved is taken, the boxes stay where they are
+// (DS-1339, REQ-01757-1); an answer the agent has written past since is left for the next
+let RESTYLED='';
+async function restyle(){if(!LOOKS||!placerOn()) return false; const layers=layersNow(); let at;
+  try{at=(await placer()).place({layers,isolated:[...ISO],follow:true});}catch(e){console.warn(e); return false;}
+  if((layers.agent||'')!==agentRules()||!takeLooks(at)) return false; RESTYLED=layers.agent||''; loop(); return true;}
 // a box's layout set by the reader, or taken back (null); a fold is the layout collapsed
 function setLayout(id,v){if(!N[id]) return false; if(v) LAYOUT.set(id,v); else LAYOUT.delete(id); placeAgain(); return true;}
 function nextLayout(id){const n=N[id]; if(!n) return; const ls=isRegion(n)?LAYOUTS.region:LAYOUTS.unit; const now=LAYOUT.get(id)||ls[0]; const v=ls[(ls.indexOf(now)+1)%ls.length];
@@ -1965,7 +1995,19 @@ new ResizeObserver(()=>{clearTimeout(seq._t); seq._t=setTimeout(seq,80);}).obser
 /* ---------- live: a page that embeds the viewer can follow it and steer it ---------- */
 // window.DS_VIEW: read and set the camera, select and frame an identity, mark what changed.
 // The viewer tells its parent what is selected, so a live session knows what the reader points at.
-let CHANGED=new Set(), MARKED_AT=0, HILITE=new Map(), NOTES=[], NOTEHIT=[];
+let CHANGED=new Set(), MARKED_AT=0, NOTES=[], NOTEHIT=[];
+// the agent's style (DS-1339): what it highlights, as rules of its layer, and any rules it writes itself; the nodes it
+// named in order, and its highlights laid over the looks until the core has resolved them (restyle, RESTYLED)
+let AGENT_HL=[], AGENT_OWN='', AGENT_IDS=[], AGENT_FALL=new Map();
+function agentRules(){return [AGENT_OWN,agentLayer(AGENT_HL,idsOf,TONES,quoteId)].filter(Boolean).join('\n');}
+function setAgent(){AGENT_IDS=[]; AGENT_FALL=new Map(); AGENT_HL.forEach(h=>idsOf(h.id).forEach(i=>{if(!AGENT_FALL.has(i)) AGENT_IDS.push(i); AGENT_FALL.set(i,TONES[h.tone||'accent']||'accent');}));
+  restyle(); loop();}
+// the nodes ringed and noted, worked out again when the looks or the agent change, not on every frame
+let HLC={key:null,hl:new Map(),notes:new Map()};
+const lookOf=id=>N[id]&&N[id].look;
+function marked(){const key=[LOOKS&&LOOKS.sets,RESTYLED,agentRules()]; if(HLC.key&&HLC.key.every((k,i)=>k===key[i])) return HLC;
+  const fall=LOOKS&&placerOn()&&RESTYLED===key[2]?null:AGENT_FALL;  // until the core answers, the agent's own id rules
+  HLC={key,hl:hilitesOf(ORDER,AGENT_IDS,lookOf,fall),notes:notesOf(ORDER,lookOf)}; return HLC;}
 // isolation (DS-139): only the chosen boxes, the boxes around them as frames, and what they use from outside as ghosts
 let ISO=new Set(), ISOSAVE=null, GHOST=new Set(), GLINKS=[], GHOSTHIT=[];
 const isoIn=id=>!ISO.size||anc(id).some(a=>ISO.has(a)); const isoBoth=l=>isoIn(l.from)&&isoIn(l.to);
@@ -2055,7 +2097,7 @@ tap=function(X,Y){const g=GHOSTHIT.find(r=>X>=r.x&&X<=r.x+r.w&&Y>=r.y&&Y<=r.y+r.
   if(h){const ids=h.act==='unfold'?NOTEHIT.filter(r=>r.act==='unfold'&&r.x===h.x&&r.y===h.y).map(r=>r.id):[h.id];
     try{parent!==window&&parent.postMessage({ds:'note',ids,act:h.act},'*');}catch(e){} return;}
   tapBase(X,Y);};
-const TONE=()=>({accent:K.rc.uses,info:K.rc.uses,ok:K.ok,warn:K.warn,bad:K.bad,req:K.req,you:K.you,'set-1':'#8fbcff','set-2':'#ffd166','set-3':'#6fd6c4','set-4':'#ff8552','set-5':'#f9a8d4','set-6':'#c9a8ff'});
+const TONE=()=>Object.fromEntries(Object.entries(TONES).map(([t,v])=>[t,colourOf(v,token)]));
 // what a mark on an entity lands on: the entity if it is drawn, else the closed block that holds it, else what is drawn around it
 const anchorOf=id=>{let n=N[id]; if(!n) return null; const c=closedOf(id); if(c) return N[c];
   while(n.parent&&(n.hidden||(n.kind==='row'&&!visible(n)))) n=N[n.parent]; return n;};
@@ -2123,13 +2165,17 @@ function drawLogic(){if(PERSP!=='logic'||!RULES.length) return; const home=new M
   if(on){const seen=new Set(); on.breaches.forEach(b=>{const n=anchorOf(b.node); if(!n||seen.has(n.id)) return; seen.add(n.id); bubble(n,'✗ '+on.name+': '+said(b),K.bad);});}}
 const drawBase=draw;
 draw=function(){drawBase(); drawLogic();
-  if(HILITE.size){ctx.save(); const done=new Set(); HILITE.forEach((tone,id)=>{const n=anchorOf(id); if(!n||done.has(n.id)) return; done.add(n.id); const b=scr(n); if(!onScreen(b)) return; const col=TONE()[tone]||K.accent;
+  const MK=marked();
+  if(MK.hl.size){ctx.save(); const done=new Set(); MK.hl.forEach((v,id)=>{const n=anchorOf(id); if(!n||done.has(n.id)) return; done.add(n.id); const b=scr(n); if(!onScreen(b)) return; const col=colourOf(v,token)||K.accent;
     if(lifted(id)){ctx.fillStyle=col; ctx.fillRect(b.x+b.w-9,b.y+b.h-9,6,6); return;}
     rr(b.x-4,b.y-4,b.w+8,b.h+8,0); ctx.globalAlpha=.16; ctx.fillStyle=col; ctx.fill(); ctx.globalAlpha=1; ctx.strokeStyle=col; ctx.lineWidth=3.2; ctx.stroke();}); ctx.restore();}
   if(CHANGED.size){const age=(performance.now()-MARKED_AT)/1000, a=age<6?1:Math.max(.35,1-(age-6)/10);
     ctx.save(); ctx.globalAlpha=a; ctx.strokeStyle=K.warn||K.accent; ctx.lineWidth=3; ctx.setLineDash([7,4]);
     CHANGED.forEach(id=>{const n=N[id]; if(!n||n.hidden) return; const b=scr(n); if(!onScreen(b)) return; rr(b.x-4,b.y-4,b.w+8,b.h+8,8); ctx.stroke();});
     ctx.restore(); if(age<16) loop();}
+  // a note of the style: its short text above its node's corner, in its highlight's colour or the page's muted
+  if(MK.notes.size){ctx.save(); ctx.font=`600 10px ${K.mono}`; MK.notes.forEach((t,id)=>{const n=N[id]; if(!n||n.hidden||INSIDE.has(id)) return; const b=scr(n); if(!onScreen(b)||b.w<24) return;
+      const v=MK.hl.get(id); ctx.fillStyle=v?colourOf(v,token)||K.muted:K.muted; let s2=t; if(ctx.measureText(s2).width>Math.max(40,b.w)) s2=fitted(s2,Math.max(40,b.w)); ctx.fillText(s2,b.x+2,b.y-5);}); ctx.restore();}
   drawGhosts(); drawNotes();};
 const selectBase=select;
 select=function(id){selectBase(id); try{parent!==window&&parent.postMessage({ds:'select',id:id||null,label:id&&N[id]?N[id].label:''},'*');}catch(e){}};
@@ -2145,7 +2191,9 @@ window.DS_VIEW={
   show(id){if(N[id]){select(id); frameIds([id]); return 'node';}
     if(RBY[id]){openReqs(); selectReq(id,true); return 'requirement';}
     const t=TBY[id]||TOURS.find(t=>t.subject===id); if(t){openTours(t.id); return 'tour';} return '';},
-  highlight(list){HILITE=new Map(); (list||[]).forEach(h=>idsOf(h.id).forEach(i=>HILITE.set(i,h.tone||'accent'))); loop(); return HILITE.size;},
+  // the agent's two channels (DS-1339): its highlights and its own rules are its style layer; its notes, the annotations
+  highlight(list){AGENT_HL=(list||[]).slice(); setAgent(); return AGENT_FALL.size;},
+  agent(rules){AGENT_OWN=String(rules||''); setAgent(); return AGENT_OWN;}, get agentLayer(){return agentRules();},
   notes(list){NOTES=(list||[]).slice(); try{drawLayers();}catch(e){} loop(); return NOTES.length;},
   isolate(ids){return isolate(ids);}, get isolated(){return [...ISO];},
   // a box's layout (grid, list, collapsed; a unit's rows, list, table, collapsed), placed again by the core (DS-1349)
