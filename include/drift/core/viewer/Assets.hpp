@@ -37,6 +37,17 @@ class Assets {
   /// viewer/placer.pack: placer.wasm's bytes packed as a page carries them, compiled in packed (DS-1351), so a page
   /// copies it and packs nothing; every page but one of several workspaces set apart carries it as PLACER.
   static const std::string& placerPack();
+  /// The viewer's code as a page carries it, taken from page(): its script, without the scene and the identities it
+  /// opens framed on, which change from one page to another; the title's place (/*TITLE*/) is kept, for the page to
+  /// fill when it opens (DS-1357).
+  static const std::string& viewerCode();
+  /// The viewer's own styles as a page carries them, taken from page(): its first stylesheet, ahead of the theme's.
+  static const std::string& viewerStyle();
+  /// viewer/viewer.pack: viewerCode() packed as a page carries it, compiled in packed (DS-1357), so a page with no
+  /// mode of its own copies it and packs nothing; DRIFTCORE_WRITE_FIXTURES=1 writes it anew from viewer/.
+  static const std::string& viewerPack();
+  /// viewer/style.pack: viewerStyle() packed as a page carries it, compiled in packed (DS-1357): every page copies it.
+  static const std::string& stylePack();
 };
 
 }  // namespace viewer
