@@ -2,6 +2,12 @@
  {
   "ask": {},
   "looks": {
+   "artefacts": {
+    "constraint": 20,
+    "requirement": 21,
+    "usecase": 22,
+    "verification": 23
+   },
    "kinds": {
     "*": 12,
     "breaks": 13,
@@ -185,6 +191,30 @@
      "link inherits|realises"
     ],
     [
+     "core",
+     "core.style",
+     37,
+     "artefact requirement"
+    ],
+    [
+     "core",
+     "core.style",
+     38,
+     "artefact constraint"
+    ],
+    [
+     "core",
+     "core.style",
+     39,
+     "artefact usecase"
+    ],
+    [
+     "core",
+     "core.style",
+     40,
+     "artefact verification"
+    ],
+    [
      "tool",
      "",
      1,
@@ -219,6 +249,12 @@
      "design/style.ds",
      5,
      "id shop.gone"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     6,
+     "kind requirement"
     ]
    ],
    "sets": [
@@ -303,7 +339,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -327,13 +363,13 @@
      [
       "layout",
       "table",
-      26,
+      30,
       -1
      ],
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -353,7 +389,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -377,7 +413,7 @@
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -415,7 +451,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -459,7 +495,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ]
     ],
@@ -467,7 +503,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -479,7 +515,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -497,13 +533,13 @@
      [
       "highlight",
       "ok",
-      25,
+      29,
       -1
      ],
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -523,7 +559,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -535,7 +571,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -553,7 +589,7 @@
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -579,7 +615,7 @@
      [
       "color",
       "#4f8f7a",
-      27,
+      31,
       -1
      ],
      [
@@ -591,7 +627,7 @@
      [
       "draw",
       "arrow",
-      27,
+      31,
       -1
      ],
      [
@@ -854,10 +890,90 @@
       18,
       -1
      ]
+    ],
+    [
+     [
+      "accent",
+      "warn",
+      24,
+      -1
+     ],
+     [
+      "chip",
+      "CST",
+      24,
+      -1
+     ],
+     [
+      "letter",
+      "K",
+      24,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "#c0392b",
+      33,
+      -1
+     ],
+     [
+      "chip",
+      "REQ",
+      23,
+      -1
+     ],
+     [
+      "letter",
+      "R",
+      23,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-2",
+      25,
+      -1
+     ],
+     [
+      "chip",
+      "UC",
+      25,
+      -1
+     ],
+     [
+      "letter",
+      "U",
+      25,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "r-uses",
+      26,
+      -1
+     ],
+     [
+      "chip",
+      "VER",
+      26,
+      -1
+     ],
+     [
+      "letter",
+      "V",
+      26,
+      -1
+     ]
     ]
    ],
    "unmatched": [
-    28
+    32
    ]
   },
   "result": [
@@ -984,6 +1100,12 @@
    }
   },
   "looks": {
+   "artefacts": {
+    "constraint": 22,
+    "requirement": 23,
+    "usecase": 24,
+    "verification": 25
+   },
    "kinds": {
     "*": 14,
     "breaks": 15,
@@ -1167,6 +1289,30 @@
      "link inherits|realises"
     ],
     [
+     "core",
+     "core.style",
+     37,
+     "artefact requirement"
+    ],
+    [
+     "core",
+     "core.style",
+     38,
+     "artefact constraint"
+    ],
+    [
+     "core",
+     "core.style",
+     39,
+     "artefact usecase"
+    ],
+    [
+     "core",
+     "core.style",
+     40,
+     "artefact verification"
+    ],
+    [
      "tool",
      "",
      1,
@@ -1201,6 +1347,12 @@
      "design/style.ds",
      5,
      "id shop.gone"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     6,
+     "kind requirement"
     ],
     [
      "reader",
@@ -1291,7 +1443,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -1315,13 +1467,13 @@
      [
       "layout",
       "table",
-      26,
+      30,
       -1
      ],
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -1341,7 +1493,7 @@
      [
       "hidden",
       "yes",
-      29,
+      34,
       -1
      ]
     ],
@@ -1349,7 +1501,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -1373,7 +1525,7 @@
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -1411,7 +1563,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -1455,7 +1607,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ]
     ],
@@ -1463,7 +1615,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -1475,7 +1627,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -1493,13 +1645,13 @@
      [
       "highlight",
       "ok",
-      25,
+      29,
       -1
      ],
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -1519,13 +1671,13 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
       "hidden",
       "yes",
-      29,
+      34,
       -1
      ]
     ],
@@ -1533,7 +1685,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -1545,7 +1697,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -1563,7 +1715,7 @@
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -1589,7 +1741,7 @@
      [
       "color",
       "#4f8f7a",
-      27,
+      31,
       -1
      ],
      [
@@ -1601,7 +1753,7 @@
      [
       "draw",
       "arrow",
-      27,
+      31,
       -1
      ],
      [
@@ -1864,10 +2016,90 @@
       18,
       -1
      ]
+    ],
+    [
+     [
+      "accent",
+      "warn",
+      24,
+      -1
+     ],
+     [
+      "chip",
+      "CST",
+      24,
+      -1
+     ],
+     [
+      "letter",
+      "K",
+      24,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "#c0392b",
+      33,
+      -1
+     ],
+     [
+      "chip",
+      "REQ",
+      23,
+      -1
+     ],
+     [
+      "letter",
+      "R",
+      23,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-2",
+      25,
+      -1
+     ],
+     [
+      "chip",
+      "UC",
+      25,
+      -1
+     ],
+     [
+      "letter",
+      "U",
+      25,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "r-uses",
+      26,
+      -1
+     ],
+     [
+      "chip",
+      "VER",
+      26,
+      -1
+     ],
+     [
+      "letter",
+      "V",
+      26,
+      -1
+     ]
     ]
    ],
    "unmatched": [
-    28
+    32
    ]
   },
   "result": [
@@ -1994,6 +2226,12 @@
    }
   },
   "looks": {
+   "artefacts": {
+    "constraint": 20,
+    "requirement": 21,
+    "usecase": 22,
+    "verification": 23
+   },
    "kinds": {
     "*": 12,
     "breaks": 13,
@@ -2177,6 +2415,30 @@
      "link inherits|realises"
     ],
     [
+     "core",
+     "core.style",
+     37,
+     "artefact requirement"
+    ],
+    [
+     "core",
+     "core.style",
+     38,
+     "artefact constraint"
+    ],
+    [
+     "core",
+     "core.style",
+     39,
+     "artefact usecase"
+    ],
+    [
+     "core",
+     "core.style",
+     40,
+     "artefact verification"
+    ],
+    [
      "tool",
      "",
      1,
@@ -2211,6 +2473,12 @@
      "design/style.ds",
      5,
      "id shop.gone"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     6,
+     "kind requirement"
     ],
     [
      "reader",
@@ -2301,7 +2569,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -2325,13 +2593,13 @@
      [
       "layout",
       "rows",
-      29,
+      34,
       -1
      ],
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -2351,7 +2619,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -2375,7 +2643,7 @@
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -2413,7 +2681,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -2457,7 +2725,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ]
     ],
@@ -2465,7 +2733,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -2477,7 +2745,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -2495,13 +2763,13 @@
      [
       "highlight",
       "ok",
-      25,
+      29,
       -1
      ],
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -2521,7 +2789,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -2533,7 +2801,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -2551,7 +2819,7 @@
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -2577,7 +2845,7 @@
      [
       "color",
       "#4f8f7a",
-      27,
+      31,
       -1
      ],
      [
@@ -2589,7 +2857,7 @@
      [
       "draw",
       "arrow",
-      27,
+      31,
       -1
      ],
      [
@@ -2852,10 +3120,90 @@
       18,
       -1
      ]
+    ],
+    [
+     [
+      "accent",
+      "warn",
+      24,
+      -1
+     ],
+     [
+      "chip",
+      "CST",
+      24,
+      -1
+     ],
+     [
+      "letter",
+      "K",
+      24,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "#c0392b",
+      33,
+      -1
+     ],
+     [
+      "chip",
+      "REQ",
+      23,
+      -1
+     ],
+     [
+      "letter",
+      "R",
+      23,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-2",
+      25,
+      -1
+     ],
+     [
+      "chip",
+      "UC",
+      25,
+      -1
+     ],
+     [
+      "letter",
+      "U",
+      25,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "r-uses",
+      26,
+      -1
+     ],
+     [
+      "chip",
+      "VER",
+      26,
+      -1
+     ],
+     [
+      "letter",
+      "V",
+      26,
+      -1
+     ]
     ]
    ],
    "unmatched": [
-    28
+    32
    ]
   },
   "result": [
@@ -2983,6 +3331,12 @@
    }
   },
   "looks": {
+   "artefacts": {
+    "constraint": 21,
+    "requirement": 22,
+    "usecase": 23,
+    "verification": 24
+   },
    "kinds": {
     "*": 13,
     "breaks": 14,
@@ -3166,6 +3520,30 @@
      "link inherits|realises"
     ],
     [
+     "core",
+     "core.style",
+     37,
+     "artefact requirement"
+    ],
+    [
+     "core",
+     "core.style",
+     38,
+     "artefact constraint"
+    ],
+    [
+     "core",
+     "core.style",
+     39,
+     "artefact usecase"
+    ],
+    [
+     "core",
+     "core.style",
+     40,
+     "artefact verification"
+    ],
+    [
      "tool",
      "",
      1,
@@ -3200,6 +3578,12 @@
      "design/style.ds",
      5,
      "id shop.gone"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     6,
+     "kind requirement"
     ],
     [
      "agent",
@@ -3276,7 +3660,7 @@
      [
       "layout",
       "collapsed",
-      30,
+      35,
       -1
      ],
      [
@@ -3302,7 +3686,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -3326,13 +3710,13 @@
      [
       "layout",
       "table",
-      26,
+      30,
       -1
      ],
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -3352,7 +3736,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -3376,7 +3760,7 @@
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -3452,7 +3836,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -3496,7 +3880,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ]
     ],
@@ -3504,7 +3888,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -3516,7 +3900,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -3528,19 +3912,19 @@
      [
       "fill",
       "#3a3320",
-      29,
+      34,
       -1
      ],
      [
       "highlight",
       "ok",
-      25,
+      29,
       -1
      ],
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -3560,7 +3944,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -3572,7 +3956,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -3590,7 +3974,7 @@
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -3616,7 +4000,7 @@
      [
       "color",
       "#4f8f7a",
-      27,
+      31,
       -1
      ],
      [
@@ -3628,7 +4012,7 @@
      [
       "draw",
       "arrow",
-      27,
+      31,
       -1
      ],
      [
@@ -3891,10 +4275,90 @@
       18,
       -1
      ]
+    ],
+    [
+     [
+      "accent",
+      "warn",
+      24,
+      -1
+     ],
+     [
+      "chip",
+      "CST",
+      24,
+      -1
+     ],
+     [
+      "letter",
+      "K",
+      24,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "#c0392b",
+      33,
+      -1
+     ],
+     [
+      "chip",
+      "REQ",
+      23,
+      -1
+     ],
+     [
+      "letter",
+      "R",
+      23,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-2",
+      25,
+      -1
+     ],
+     [
+      "chip",
+      "UC",
+      25,
+      -1
+     ],
+     [
+      "letter",
+      "U",
+      25,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "r-uses",
+      26,
+      -1
+     ],
+     [
+      "chip",
+      "VER",
+      26,
+      -1
+     ],
+     [
+      "letter",
+      "V",
+      26,
+      -1
+     ]
     ]
    ],
    "unmatched": [
-    28
+    32
    ]
   },
   "result": [
@@ -4022,6 +4486,12 @@
    }
   },
   "looks": {
+   "artefacts": {
+    "constraint": 20,
+    "requirement": 21,
+    "usecase": 22,
+    "verification": 23
+   },
    "kinds": {
     "*": 12,
     "breaks": 13,
@@ -4205,6 +4675,30 @@
      "link inherits|realises"
     ],
     [
+     "core",
+     "core.style",
+     37,
+     "artefact requirement"
+    ],
+    [
+     "core",
+     "core.style",
+     38,
+     "artefact constraint"
+    ],
+    [
+     "core",
+     "core.style",
+     39,
+     "artefact usecase"
+    ],
+    [
+     "core",
+     "core.style",
+     40,
+     "artefact verification"
+    ],
+    [
      "tool",
      "",
      1,
@@ -4239,6 +4733,12 @@
      "design/style.ds",
      5,
      "id shop.gone"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     6,
+     "kind requirement"
     ],
     [
      "agent",
@@ -4341,7 +4841,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -4365,19 +4865,19 @@
      [
       "highlight",
       "#ffd166",
-      30,
+      35,
       -1
      ],
      [
       "layout",
       "table",
-      26,
+      30,
       -1
      ],
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -4397,7 +4897,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -4421,7 +4921,7 @@
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -4459,7 +4959,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -4503,7 +5003,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ]
     ],
@@ -4511,7 +5011,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -4523,7 +5023,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -4541,13 +5041,13 @@
      [
       "highlight",
       "bad",
-      31,
+      36,
       -1
      ],
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -4567,7 +5067,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -4579,7 +5079,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -4597,7 +5097,7 @@
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -4623,7 +5123,7 @@
      [
       "color",
       "#4f8f7a",
-      27,
+      31,
       -1
      ],
      [
@@ -4635,7 +5135,7 @@
      [
       "draw",
       "arrow",
-      27,
+      31,
       -1
      ],
      [
@@ -4898,10 +5398,90 @@
       18,
       -1
      ]
+    ],
+    [
+     [
+      "accent",
+      "warn",
+      24,
+      -1
+     ],
+     [
+      "chip",
+      "CST",
+      24,
+      -1
+     ],
+     [
+      "letter",
+      "K",
+      24,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "#c0392b",
+      33,
+      -1
+     ],
+     [
+      "chip",
+      "REQ",
+      23,
+      -1
+     ],
+     [
+      "letter",
+      "R",
+      23,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-2",
+      25,
+      -1
+     ],
+     [
+      "chip",
+      "UC",
+      25,
+      -1
+     ],
+     [
+      "letter",
+      "U",
+      25,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "r-uses",
+      26,
+      -1
+     ],
+     [
+      "chip",
+      "VER",
+      26,
+      -1
+     ],
+     [
+      "letter",
+      "V",
+      26,
+      -1
+     ]
     ]
    ],
    "unmatched": [
-    28
+    32
    ]
   },
   "result": [
@@ -5029,6 +5609,12 @@
    }
   },
   "looks": {
+   "artefacts": {
+    "constraint": 20,
+    "requirement": 21,
+    "usecase": 22,
+    "verification": 23
+   },
    "kinds": {
     "*": 12,
     "breaks": 13,
@@ -5212,6 +5798,30 @@
      "link inherits|realises"
     ],
     [
+     "core",
+     "core.style",
+     37,
+     "artefact requirement"
+    ],
+    [
+     "core",
+     "core.style",
+     38,
+     "artefact constraint"
+    ],
+    [
+     "core",
+     "core.style",
+     39,
+     "artefact usecase"
+    ],
+    [
+     "core",
+     "core.style",
+     40,
+     "artefact verification"
+    ],
+    [
      "tool",
      "",
      1,
@@ -5246,6 +5856,12 @@
      "design/style.ds",
      5,
      "id shop.gone"
+    ],
+    [
+     "design",
+     "design/style.ds",
+     6,
+     "kind requirement"
     ],
     [
      "agent",
@@ -5336,7 +5952,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -5360,19 +5976,19 @@
      [
       "layout",
       "table",
-      26,
+      30,
       -1
      ],
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
       "note",
       "look here",
-      29,
+      34,
       -1
      ],
      [
@@ -5392,7 +6008,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -5416,7 +6032,7 @@
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -5454,7 +6070,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -5498,7 +6114,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ]
     ],
@@ -5506,7 +6122,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -5518,7 +6134,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -5536,13 +6152,13 @@
      [
       "highlight",
       "ok",
-      25,
+      29,
       -1
      ],
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -5562,7 +6178,7 @@
      [
       "accent",
       "hue-1",
-      23,
+      27,
       -1
      ],
      [
@@ -5574,7 +6190,7 @@
      [
       "dim",
       "yes",
-      24,
+      28,
       -1
      ],
      [
@@ -5592,7 +6208,7 @@
      [
       "letter",
       "C",
-      23,
+      27,
       -1
      ],
      [
@@ -5618,7 +6234,7 @@
      [
       "color",
       "#4f8f7a",
-      27,
+      31,
       -1
      ],
      [
@@ -5630,7 +6246,7 @@
      [
       "draw",
       "arrow",
-      27,
+      31,
       -1
      ],
      [
@@ -5893,10 +6509,90 @@
       18,
       -1
      ]
+    ],
+    [
+     [
+      "accent",
+      "warn",
+      24,
+      -1
+     ],
+     [
+      "chip",
+      "CST",
+      24,
+      -1
+     ],
+     [
+      "letter",
+      "K",
+      24,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "#c0392b",
+      33,
+      -1
+     ],
+     [
+      "chip",
+      "REQ",
+      23,
+      -1
+     ],
+     [
+      "letter",
+      "R",
+      23,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "hue-2",
+      25,
+      -1
+     ],
+     [
+      "chip",
+      "UC",
+      25,
+      -1
+     ],
+     [
+      "letter",
+      "U",
+      25,
+      -1
+     ]
+    ],
+    [
+     [
+      "accent",
+      "r-uses",
+      26,
+      -1
+     ],
+     [
+      "chip",
+      "VER",
+      26,
+      -1
+     ],
+     [
+      "letter",
+      "V",
+      26,
+      -1
+     ]
     ]
    ],
    "unmatched": [
-    28
+    32
    ]
   },
   "result": [

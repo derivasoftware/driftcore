@@ -23,6 +23,10 @@ struct Looks {
   /// kinds, which its list shows and whose draw is the reader's default, and "*", several kinds drawn as one; in
   /// byte order by kind, as a record's fields are written (DS-1337)
   std::vector<std::pair<std::string, int>> kinds;
+  /// the look of each artefact class the traces panel shows, whether the scene has one or not, by the rules that hold
+  /// for it with artefact or kind alone: requirement, constraint, use case and verification; in byte order by class
+  /// (DS-1355)
+  std::vector<std::pair<std::string, int>> artefacts;
 };
 
 }  // namespace scene

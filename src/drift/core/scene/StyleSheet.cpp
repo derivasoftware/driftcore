@@ -32,7 +32,8 @@ const std::map<std::string, std::string>& StyleSheet::takes(bool link) {
 
 // the keys a selector is written with: a node's, or a relation's after link
 const std::set<std::string>& StyleSheet::keys(bool link) {
-  static const std::set<std::string> node = {"role", "node", "kind", "tag", "visibility", "in", "id"};
+  // artefact: an artefact class of the traces panel, the core's word for it (DS-1355, REQ-01759-1)
+  static const std::set<std::string> node = {"role", "node", "kind", "tag", "visibility", "in", "id", "artefact"};
   static const std::set<std::string> relation = {"kind", "role", "from", "to"};
   return link ? relation : node;
 }
@@ -65,7 +66,7 @@ const std::vector<StyleRule>& StyleSheet::rules() const { return rules_; }
 const std::vector<StyleProblem>& StyleSheet::problems() const { return problems_; }
 
 int StyleSheet::weight(const std::string& key) {
-  if (key == "role" || key == "node") return 1;
+  if (key == "role" || key == "node" || key == "artefact") return 1;
   if (key == "kind" || key == "tag" || key == "visibility") return 2;
   if (key == "in" || key == "from" || key == "to") return 3;
   if (key == "id") return 5;
@@ -93,7 +94,8 @@ const std::set<std::string>& StyleSheet::coreWords() {
       "container", "contract", "type", "value", "function", "member",                                          // roles
       "package", "module", "interface", "unit", "row",                                                          // node kinds
       "inherits", "realises", "owns", "shares", "refs", "uses", "calls", "consumes", "depends", "breaks",      // relation kinds
-      "hierarchy", "ownership", "use"};                                                                         // their roles
+      "hierarchy", "ownership", "use",                                                                          // their roles
+      "constraint", "requirement", "usecase", "verification"};                                                  // artefact classes
   return words;
 }
 

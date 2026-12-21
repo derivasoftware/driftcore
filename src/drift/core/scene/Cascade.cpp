@@ -69,6 +69,20 @@ const std::vector<std::string>& Cascade::linkKinds() {
   return kinds;
 }
 
+const std::vector<std::string>& Cascade::artefactKinds() {
+  static const std::vector<std::string> kinds = {"constraint", "requirement", "usecase", "verification"};
+  return kinds;
+}
+
+bool Cascade::holdsForArtefact(const StyleRule& rule, const std::string& artefact) {
+  if (rule.link || rule.clauses.empty()) return false;
+  for (const StyleClause& c : rule.clauses) {
+    if (c.key != "artefact" && c.key != "kind") return false;
+    if (std::find(c.values.begin(), c.values.end(), artefact) == c.values.end()) return false;
+  }
+  return true;
+}
+
 bool Cascade::within(int node, const std::string& id) const {
   for (int a = node; a >= 0; a = parent_[a])
     if (document_.nodes[a].id == id) return true;
@@ -202,6 +216,16 @@ Looks Cascade::resolve() const {
       for (const auto& [prop, value] : rules[r].properties) look[prop] = {prop, value, r, -1};
     }
     out.kinds.emplace_back(kind, keep(look));
+  }
+  // each artefact class the traces panel paints, as the rules that name it say (DS-1355, REQ-01759-1)
+  for (const std::string& kind : artefactKinds()) {
+    std::map<std::string, LookValue> look;
+    for (int r : order) {
+      if (!holdsForArtefact(rules[r], kind)) continue;
+      used[r] = true;
+      for (const auto& [prop, value] : rules[r].properties) look[prop] = {prop, value, r, -1};
+    }
+    out.artefacts.emplace_back(kind, keep(look));
   }
   // the core's layer and a tool's say how every word they know looks, there or not: a rule of theirs that matches
   // nothing is no news (DS-1337)

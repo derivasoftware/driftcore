@@ -123,6 +123,7 @@ canvas.main{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .rtab tr.r{cursor:pointer}.rtab tr.r:hover{background:var(--soft)}.rtab tr.on{background:var(--accent-soft)}
 .rtab .id{font-family:var(--mono);white-space:nowrap;color:var(--req)}
 :root{--c-req:var(--req);--c-ver:var(--r-uses);--c-cst:var(--warn);--c-uc:var(--hue-2)}
+.al{display:inline-block;flex:none;width:14px;height:14px;margin-right:5px;border-radius:50%;background:var(--k);color:var(--bg);font:700 9px/14px var(--mono);text-align:center;font-style:normal;vertical-align:1px}
 .k-req{color:var(--c-req)!important} .k-ver{color:var(--c-ver)!important} .k-cst{color:var(--c-cst)!important} .k-uc{color:var(--c-uc)!important}
 .vchip.k-req{border-color:color-mix(in srgb,var(--c-req) 55%,transparent)} .vchip.k-ver{border-color:color-mix(in srgb,var(--c-ver) 55%,transparent)}
 .vchip.k-ver.untested{border-style:dashed;opacity:.75}
@@ -519,7 +520,8 @@ SCENE.nodes.forEach(s=>{const [x,y,w,h]=s.full||[0,0,0,0]; const n={id:s.id,kind
 // inherited from, or -1}
 function looksOf(L){if(!L) return null; return {rules:(L.rules||[]).map(([layer,file,line,selector])=>({layer,file,line,selector})),
   sets:(L.sets||[]).map(s=>{const o={}; s.forEach(([p,v,r,f])=>{o[p]={v,r,f};}); return o;}),
-  problems:(L.problems||[]).map(([file,line,message])=>({file,line,message})),unmatched:L.unmatched||[],kinds:L.kinds||{}};}
+  problems:(L.problems||[]).map(([file,line,message])=>({file,line,message})),unmatched:L.unmatched||[],kinds:L.kinds||{},
+  artefacts:L.artefacts||{}};}
 // a property of what a node or a relation looks like, or `d` when no rule sets it
 const lk=(o,p,d)=>{const x=o&&o.look&&o.look[p]; return x?x.v:d;};
 // a colour as a rule writes it: #rrggbb as it is, a token of the page's palette as `token` reads it, so it follows the theme
@@ -559,6 +561,14 @@ function readerLayer(showPriv,layouts){const rs=showPriv?[]:['node row visibilit
 // node it is inherited from, named by `name`
 function traceOf(look,rules,name){return Object.keys(look||{}).sort().map(p=>{const x=look[p], r=rules[x.r]||{};
   return {property:p,value:x.v,from:x.f>=0?`inherited from ${name(x.f)}`:`${r.layer} · ${r.selector}${r.file?` (${r.file}:${r.line})`:''}`};});}
+// the traces panel's artefacts (DS-1355, REQ-01759-1): each class by the short name the panel writes, and its look, the
+// one the core resolved for it (the core's letter, chip and colour, a tool's domain's above it, a design's style above
+// that); the colour as CSS writes it, a token of the palette as its variable so it follows the theme
+const ARTEFACTS={req:'requirement',cst:'constraint',uc:'usecase',ver:'verification'};
+function artefactLook(looks,kind){const i=looks&&looks.artefacts?looks.artefacts[kind]:undefined; return i===undefined?null:looks.sets[i]||{};}
+const cssColour=v=>v?(v[0]==='#'?v:`var(--${v})`):'';
+// the panel's colours as custom properties: --c-req, --c-cst, --c-uc, --c-ver, those the look gives
+function artefactColours(looks){const out={}; Object.entries(ARTEFACTS).forEach(([k,kind])=>{const l=artefactLook(looks,kind); if(l&&l.accent) out['--c-'+k]=cssColour(l.accent.v);}); return out;}
 // ---- the scene's looks: end ----
 // ---- the one painter's style (tests/integration/viewer runs this part as it is: keep it free of the page) ----
 // what the one painter paints a node with (DS-1338, REQ-01756-1): its look over its form's defaults. The form (draw:
@@ -1503,7 +1513,7 @@ function selectUseCase(id){const q=RBY[id], chain=ucChain(id); SEL=null;
   REQSEL={kind:'uc',id,ids:via.map(v=>v.op)}; markRow();
   const reqs=[...new Set(chain.flatMap(u=>RBY[u].binds))];
   const sig=chain.map(u=>RBY[u].signature).find(Boolean);
-  let h=`<div class="hd"><div><div class="st">«use case»${reqWhere(q)?' · '+esc(reqWhere(q)):''}</div><b class="${q.kind==='usecase'?'k-uc':q.kind==='constraint'?'k-cst':'k-req'}">${esc(q.id)}</b>`+
+  let h=`<div class="hd"><div><div class="st">«use case»${reqWhere(q)?' · '+esc(reqWhere(q)):''}</div>${artChip(artOf(q))}<b class="${q.kind==='usecase'?'k-uc':q.kind==='constraint'?'k-cst':'k-req'}">${esc(q.id)}</b>`+
     `<div class="sum"><span class="badge ${esc(q.status)}">${esc(q.status||'no status')}</span> · ${via.length?via.length+' realisation'+(via.length>1?'s':''):'<span class="warn">nothing realises it</span>'}</div></div>`+
     `<span class="acts">${via.length?'<button data-zoom="1">frame</button>':''}<button class="x" data-close="1" aria-label="Close">×</button></span></div>`;
   h+=`<p class="says"><b>${esc(q.title)}</b></p>`+(sig?`<p class="says" style="font-family:var(--mono)">${esc(sig)}</p>`:'');
@@ -1530,12 +1540,16 @@ function frameReq(){const ids=(REQSEL&&REQSEL.ids||[]).map(id=>N[id].kind==='row
   const x0=Math.min(...ids.map(i=>N[i].x)), y0=Math.min(...ids.map(i=>N[i].y)), x1=Math.max(...ids.map(i=>N[i].x+N[i].w)), y1=Math.max(...ids.map(i=>N[i].y+N[i].h));
   fly(fit({x:x0,y:y0,w:x1-x0,h:y1-y0},.35));}
 const nodeLine=id=>{const n=N[id], u=n.kind==='row'?N[n.parent]:n; return `<div class="rel" data-node="${esc(id)}"><span class="far">${esc(n.kind==='row'?qual(id):n.label)}</span><span class="mod">${esc(n.kind==='row'||n.kind==='unit'?(N[boxOf(id)]||{}).label||'':(LEVEL[n.kind]||n.kind))}</span></div>`;};
+// an artefact's letter in its disc and its chip, by its class's look (DS-1355); none when the scene resolves no look
+const artLetter=k=>{const l=artefactLook(LOOKS,ARTEFACTS[k]); return l&&l.letter?`<i class="al" style="--k:var(--c-${k})">${esc(l.letter.v)}</i>`:'';};
+const artChip=k=>{const l=artefactLook(LOOKS,ARTEFACTS[k]); return l&&l.chip?`<span class="kchip" style="--k:var(--c-${k})">${esc(l.chip.v)}</span> `:'';};
+const artOf=q=>q&&q.kind==='usecase'?'uc':q&&q.kind==='constraint'?'cst':'req';
 const reqLine=id=>{const q=RBY[id]; return `<div class="rel" data-req="${esc(id)}"><span><b class="rid ${q&&q.kind==='usecase'?'k-uc':q&&q.kind==='constraint'?'k-cst':'k-req'}">${esc(id)}</b> ${esc(q?q.title:'')}</span></div>`;};
 const verLine=id=>{const v=VBY[id]; return `<div class="rel" data-ver="${esc(id)}"><span><b class="rid k-ver">${esc(id)}</b> ${esc(v.method||'')} <span class="badge ${esc(v.status)}">${esc(v.status||'no status')}</span></span></div>`+
   (v.tests.length?`<div class="tests">${v.tests.map(t=>esc(t.replace(/^.*\//,''))).join('<br>')}</div>`:`<div class="tests miss">no tests named</div>`);};
 function selectReq(id,frame){const q=RBY[id]; if(!q) return; if(q.kind==='usecase') return selectUseCase(id); SEL=null; const ids=reqNodes(q); REQSEL={kind:'req',id,ids}; light(ids); markRow();
   const verified=q.vers.length;
-  let h=`<div class="hd"><div><div class="st">«${esc(q.kind)}»${reqWhere(q)?' · '+esc(reqWhere(q)):''}</div><b class="${q.kind==='usecase'?'k-uc':q.kind==='constraint'?'k-cst':'k-req'}">${esc(q.id)}</b>`+
+  let h=`<div class="hd"><div><div class="st">«${esc(q.kind)}»${reqWhere(q)?' · '+esc(reqWhere(q)):''}</div>${artChip(artOf(q))}<b class="${q.kind==='usecase'?'k-uc':q.kind==='constraint'?'k-cst':'k-req'}">${esc(q.id)}</b>`+
     `<div class="sum"><span class="badge ${esc(q.status)}">${esc(q.status||'no status')}</span> · ${ids.length} linked · <span class="${verified?'ok':'warn'}">${verified?verified+' verification'+(verified>1?'s':''):'not verified'}</span></div></div>`+
     `<span class="acts">${ids.length?'<button data-zoom="1">frame</button>':''}<button class="x" data-close="1" aria-label="Close">×</button></span></div>`;
   h+=`<p class="says"><b>${esc(q.title)}</b></p>`+(q.text?q.text.split(/\n\s*\n/).map(par=>`<p class="says">${esc(par.replace(/\s*\n\s*/g,' ').trim())}</p>`).join(''):'');
@@ -1547,7 +1561,7 @@ function selectReq(id,frame){const q=RBY[id]; if(!q) return; if(q.kind==='usecas
   h+=`<section style="--c:var(--c-ver)"><h4>Verified by <span class="n">${verified}</span></h4>${verified?q.vers.map(verLine).join(''):'<div class="miss">no verification proves it</div>'}</section>`;
   card.classList.remove('box'); card.innerHTML=h; card.hidden=false; dock(true); if(frame) frameReq(); loop();}
 function selectVer(id){const v=VBY[id]; if(!v) return; SEL=null; const ids=[...new Set(v.requirements.flatMap(r=>RBY[r]?reqNodes(RBY[r]):[]))]; REQSEL={kind:'ver',id,ids}; light(ids); markRow();
-  let h=`<div class="hd"><div><div class="st">«verification»</div><b class="k-ver">${esc(v.id)}</b><div class="sum"><span class="badge ${esc(v.status)}">${esc(v.status||'no status')}</span> · ${esc(v.method||'no method')} · ${v.tests.length} test${v.tests.length===1?'':'s'}</div></div>`+
+  let h=`<div class="hd"><div><div class="st">«verification»</div>${artChip('ver')}<b class="k-ver">${esc(v.id)}</b><div class="sum"><span class="badge ${esc(v.status)}">${esc(v.status||'no status')}</span> · ${esc(v.method||'no method')} · ${v.tests.length} test${v.tests.length===1?'':'s'}</div></div>`+
     `<span class="acts">${ids.length?'<button data-zoom="1">frame</button>':''}<button class="x" data-close="1" aria-label="Close">×</button></span></div>`;
   h+=`<p class="says"><b>${esc(v.title)}</b></p>`;
   h+=`<section style="--c:var(--req)"><h4>Proves <span class="n">${v.requirements.length}</span></h4>${v.requirements.map(reqLine).join('')}</section>`;
@@ -1579,7 +1593,7 @@ function listVers(){let shown=0; const t=R.q.toLowerCase();
     if(R.filter==='unverified') return !v.tests.length; if(R.filter==='unlinked') return !qs.length; if(R.filter==='draft') return v.status!=='approved'; return true;};
   let h=`<table class="rtab"><thead><tr><th>id</th><th>title</th><th class="st">status</th><th>proves</th><th class="n">tests</th></tr></thead><tbody>`;
   VERS.slice().sort((a,b)=>a.id.localeCompare(b.id)).forEach(v=>{if(!keepV(v)) return; shown++;
-    h+=`<tr class="r" data-ver="${esc(v.id)}"><td class="id k-ver">${esc(v.id)}</td><td class="t">${esc(v.title||'')}</td><td class="st"><span class="badge ${esc(v.status)}">${esc(v.status||'—')}</span></td>`+
+    h+=`<tr class="r" data-ver="${esc(v.id)}"><td class="id k-ver">${artLetter('ver')}${esc(v.id)}</td><td class="t">${esc(v.title||'')}</td><td class="st"><span class="badge ${esc(v.status)}">${esc(v.status||'—')}</span></td>`+
       `<td>${v.requirements.slice(0,3).map(r=>`<span class="vchip ${RBY[r]&&RBY[r].kind==='constraint'?'k-cst':'k-req'}" data-req="${esc(r)}">${esc(r)}</span>`).join('')}${v.requirements.length>3?` +${v.requirements.length-3}`:''}</td><td class="n">${v.tests.length?v.tests.length:'<span class="miss">0</span>'}</td></tr>`;});
   if(!shown) h+=`<tr><td colspan="5" class="miss" style="padding:14px 8px">nothing matches</td></tr>`;
   rbody.innerHTML=h+'</tbody></table>'; document.getElementById('rcount').textContent=`${shown} of ${VERS.length}`;}
@@ -1591,7 +1605,7 @@ function listDiagrams(){const t0=R.q.toLowerCase(); let shown=0; const ds=DIAGS.
   rbody.innerHTML=h+'</tbody></table>'; document.getElementById('rcount').textContent=`${shown} of ${DIAGS.length+WALKLIST.length}`;}
 function listReqs(){if(R.kind==='dia') return listDiagrams(); if(R.kind==='tours') return listTours(); if(R.kind==='ver') return listVers(); const {reqs,cs,ucs}=reqRows(); let shown=0;
   const row=(q,depth)=>{if(!keep(q)) return ''; shown++; const ln=reqNodes(q).length;
-    return `<tr class="r" data-req="${esc(q.id)}"><td class="id ${q.kind==='usecase'?'k-uc':q.kind==='constraint'?'k-cst':'k-req'}" style="padding-left:${8+depth*16}px">${depth?'↳ ':''}${esc(q.id)}</td><td class="t">${esc(q.title)}</td>`+
+    return `<tr class="r" data-req="${esc(q.id)}"><td class="id ${q.kind==='usecase'?'k-uc':q.kind==='constraint'?'k-cst':'k-req'}" style="padding-left:${8+depth*16}px">${depth?'↳ ':''}${artLetter(artOf(q))}${esc(q.id)}</td><td class="t">${esc(q.title)}</td>`+
       `<td class="st"><span class="badge ${esc(q.status)}">${esc(q.status||'—')}</span></td>`+
       `<td>${q.kind==='usecase'?ucOutcomes(q.id).map(o=>`<span class="vchip ${o.name==='default'?'test':''}" title="${esc(o.text)}">${o.name==='default'?'✓':'↯'} ${esc(o.name)}</span>`).join(''):q.vers.length?q.vers.map(v=>`<span class="vchip k-ver ${VBY[v].method==='test'&&VBY[v].tests.length?'':'untested'}" data-ver="${esc(v)}" title="${esc(VBY[v].title)}">${esc(v)}</span>`).join(''):'<span class="miss">none</span>'}</td>`+
       `<td class="n">${ln?ln:'<span class="miss">0</span>'}</td></tr>`;};
@@ -1888,7 +1902,10 @@ function focusBox(){const ids=new Set(FOCUS); const hit=ORDER.filter(id=>ids.has
 /* ---------- tours: a behaviour replayed over the structure ---------- */
 const TOURS=SCENE.tours||[], TBY={}; TOURS.forEach(t=>TBY[t.id]=t);
 const T={id:null,depth:3,idx:-1,playing:false,follow:true,level:(()=>{try{return localStorage.getItem('ds-viewer-tour-level')||'class';}catch(e){return 'class';}})()}; let steps=[], lanes=[], timer=0;
-const tourEl=document.getElementById('tour'), tsel=document.getElementById('tsel'), scrub=document.getElementById('tscrub'), depthEl=document.getElementById('tdepth');
+const tourEl=document.getElementById('tour');
+// the traces panel and the card an artefact opens in take its class's colours from its look (DS-1355)
+Object.entries(artefactColours(LOOKS)).forEach(([k,v])=>{tourEl.style.setProperty(k,v); card.style.setProperty(k,v);});
+const tsel=document.getElementById('tsel'), scrub=document.getElementById('tscrub'), depthEl=document.getElementById('tdepth');
 const caption=document.getElementById('caption'), playBtn=document.getElementById('tplay'), followBtn=document.getElementById('tfollow');
 function tourName(t){const s=N[t.subject]; const own=s&&s.kind==='row'&&N[s.parent].kind==='unit'?N[s.parent].label+'.':s&&s.kind==='row'&&N[s.parent].kind==='iface'?N[s.parent].label+' ':'';
   return own+t.subject.split('::').pop().replace('#sig','')+(t.scenario?' / '+t.scenario:'');}

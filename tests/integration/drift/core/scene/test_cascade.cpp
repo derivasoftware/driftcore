@@ -164,8 +164,11 @@ TEST_F(TestCascade, TheCoresLayerNamesOnlyRolesAndTheCoresKinds) {
   ASSERT_FALSE(core.rules().empty());
   for (const auto& rule : core.rules())
     for (const auto& c : rule.clauses) {
-      // a node's visibility is the core's too, its marks no tool's word: a private class's stroke (DS-1338)
-      EXPECT_TRUE(c.key == "role" || c.key == "node" || c.key == "visibility" || (rule.link && c.key == "kind")) << rule.selector;
+      // a node's visibility is the core's too, its marks no tool's word: a private class's stroke (DS-1338); and an
+      // artefact class of the traces panel, the core's word for it (DS-1355)
+      EXPECT_TRUE(c.key == "role" || c.key == "node" || c.key == "visibility" || c.key == "artefact" ||
+                  (rule.link && c.key == "kind"))
+          << rule.selector;
       for (const std::string& v : c.values)
         EXPECT_TRUE(c.key == "visibility" ? (v == "+" || v == "-" || v == "#") : StyleSheet::coreWords().count(v) == 1u)
             << rule.selector << ": " << v;
@@ -200,6 +203,45 @@ TEST_F(TestCascade, AToolsLayerStylesItsKindsAboveTheCores) {
 /// The core's layer gives each node kind the form the viewer's one painter draws it in, its corners, fill and stroke; a
 /// private class its stroke and dash; an interface its italic and no disc; a relation of inheritance its badge
 /// (REQ-01756-1).
+/// Each artefact class of the traces panel takes its look from the layers as a node does (REQ-01759-1): the core's
+/// letter, chip and colour, a tool's domain above it, a design's style above that and the agent's above all; a rule
+/// with a key an artefact has not (in, id, role) holds for none, and a design's rule for one is no unmatched rule.
+TEST_F(TestCascade, EachArtefactClassTakesItsLookFromItsLayers) {
+  const auto artefact = [](const Resolved& r, const std::string& kind, const std::string& p) {
+    for (const auto& [k, set] : r.looks.artefacts)
+      if (k == kind) return Resolved::value(r.looks.sets[set], p);
+    return LookValue{};
+  };
+  const StyleSource core{StyleLayer::Core, "core.style", 1, drift::core::viewer::Assets::coreStyle()};
+  const auto alone = resolve({core});
+  ASSERT_EQ(alone.looks.artefacts.size(), 4u);
+  EXPECT_EQ(alone.looks.artefacts[0].first, "constraint");  // in byte order, as the scene writes a record's fields
+  EXPECT_EQ(alone.looks.artefacts[3].first, "verification");
+  EXPECT_EQ(artefact(alone, "requirement", "letter").value, "R");
+  EXPECT_EQ(artefact(alone, "requirement", "chip").value, "REQ");
+  EXPECT_EQ(artefact(alone, "requirement", "accent").value, "req");
+  EXPECT_EQ(artefact(alone, "usecase", "accent").value, "hue-2");
+  const auto r = resolve({core,
+                          {StyleLayer::Tool, "domains/x/requirement.dd", 12, "kind requirement: letter R, chip REQ, accent hue-7"},
+                          {StyleLayer::Design, "design/style.ds", 1,
+                           "kind requirement: accent #c0392b\nin p kind requirement: bold\nid REQ-1: italic\nkind usecase|verification: dim"},
+                          {StyleLayer::Agent, "", 1, "artefact verification: accent bad"}});
+  EXPECT_EQ(artefact(r, "requirement", "accent").value, "#c0392b");
+  EXPECT_EQ(r.sheet.rules()[artefact(r, "requirement", "accent").rule].layer, StyleLayer::Design);
+  EXPECT_EQ(artefact(r, "requirement", "letter").value, "R");
+  EXPECT_EQ(r.sheet.rules()[artefact(r, "requirement", "letter").rule].layer, StyleLayer::Tool);
+  EXPECT_EQ(artefact(r, "requirement", "bold").value, "");    // in p names a node: an artefact is none
+  EXPECT_EQ(artefact(r, "requirement", "italic").value, "");  // nor an id: the look is the class's
+  EXPECT_EQ(artefact(r, "usecase", "dim").value, "yes");
+  EXPECT_EQ(artefact(r, "verification", "dim").value, "yes");
+  EXPECT_EQ(artefact(r, "verification", "accent").value, "bad");  // the agent's layer wins
+  EXPECT_EQ(artefact(r, "constraint", "accent").value, "warn");   // the core's, no other layer naming it
+  // the design's rules for artefacts are used; those for nodes in p and REQ-1 match nothing here
+  std::vector<std::string> unmatched;
+  for (int u : r.looks.unmatched) unmatched.push_back(r.sheet.rules()[u].selector);
+  EXPECT_EQ(unmatched, (std::vector<std::string>{"in p kind requirement", "id REQ-1"}));
+}
+
 TEST_F(TestCascade, TheCoresLayerGivesEachNodeKindItsForm) {
   const auto r = resolve({{StyleLayer::Core, "core.style", 1, drift::core::viewer::Assets::coreStyle()}});
   EXPECT_EQ(r.node(at("p"), "draw"), "frame");

@@ -134,7 +134,9 @@ std::vector<drift::core::scene::StyleProblem> SceneDescription::warnings() const
 
 void SceneDescription::looks(drift::core::emit::ISink& out_sink) const {
   using drift::core::scene::StyleSheet;
-  out_sink.field("looks").beginRecord().field("kinds").beginRecord();
+  out_sink.field("looks").beginRecord().field("artefacts").beginRecord();
+  for (const auto& [kind, set] : looks_.artefacts) out_sink.field(kind).integer(set);
+  out_sink.endRecord().field("kinds").beginRecord();
   for (const auto& [kind, set] : looks_.kinds) out_sink.field(kind).integer(set);
   out_sink.endRecord().field("problems").beginList();
   for (const auto& p : sheet_->problems()) out_sink.beginList().value(p.file).integer(p.line).value(p.message).endList();

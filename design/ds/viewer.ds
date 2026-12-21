@@ -1206,6 +1206,37 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01759-1 {
+    tags: viewer, style, traces
+    status: approved
+    @refines REQ-01745-2
+    @refines REQ-01746-1
+    title: The traces panel and an artefact's card shall paint each requirement, constraint, use case and verification with the letter, chip and colour its class's look resolves through the layers, and nothing else of the view shall change
+    text:
+      The core resolves one look for each artefact class of the traces panel (requirement, constraint, usecase,
+      verification) with the same layers as a node's (core < tool < design < agent < reader): a rule holds for a class
+      when its every clause is artefact or kind and names it, so a tool's domain (its drawn, as kind requirement) and a
+      design's style (kind requirement: accent #c0392b) style it, and a rule naming in, id or role holds for none. The
+      core's layer gives each class its letter, chip and colour (artefact requirement: accent req, letter R, chip REQ),
+      today's. The scene writes them under looks.artefacts and placer.wasm with every look it resolves again. The
+      panel colours each artefact's id with its class's colour, a token as the palette's variable, and writes its letter
+      in a disc before the id; an artefact's card writes its chip before its id. Nothing else of the view changes; the
+      panel's table makes room for the letter.
+    rationale:
+      DS-1355, closing the epic DS-1332: DS-1353 gives ds's artefacts their look in its tool's layer, but artefacts are
+      no nodes, and the panel painted them with fixed colours, so a requirement did not show its R in its domain's
+      colour.
+    verification VER-01759-1 {
+      status: approved
+      @requirement REQ-01759-1
+      title: Tests confirm each artefact class takes its look from the core, a tool's domain, a design's style and the agent in that order, a rule naming a node holds for none, and the panel's colours, letter and chip come from that look
+      method: test
+      tests:
+        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.EachArtefactClassTakesItsLookFromItsLayers
+        tests/integration/viewer/looks.test.ts::the traces panel's artefacts take the letter, chip and colour of their class's look
+    }
+  }
+
   requirement REQ-01757-1 {
     tags: viewer, style, live
     status: approved
@@ -1486,6 +1517,9 @@ package driftcore@drift {
       + kinds: std::vector<std::pair<std::string, int>> {   // the look of each kind the page draws a relation as, and * (DS-1337)
         @requirement REQ-01746-1
       }
+      + artefacts: std::vector<std::pair<std::string, int>> {   // the look of each artefact class the traces panel shows (DS-1355)
+        @requirement REQ-01759-1
+      }
     }
 
     // resolves each node's and relation's look from a sheet: layer, then specificity, then as written
@@ -1502,6 +1536,12 @@ package driftcore@drift {
       }
       + static linkKinds() -> std::vector<std::string> {   // the kinds the page draws a relation as: the core's, and * (DS-1337)
         @requirement REQ-01746-1
+      }
+      + static holdsForArtefact(rule: StyleRule, artefact: std::string) -> bool {   // a rule of artefact or kind alone, naming it (DS-1355)
+        @requirement REQ-01759-1
+      }
+      + static artefactKinds() -> std::vector<std::string> {   // the artefact classes the traces panel shows (DS-1355)
+        @requirement REQ-01759-1
       }
       - within(node: int, id: std::string) -> bool
       - clause(c: StyleClause, node: int) -> bool
@@ -1824,6 +1864,7 @@ package driftcore@drift {
       + static coreStyle() -> std::string {    // viewer/core.style: the core's layer of rules (DS-1337)
         @requirement REQ-01746-1
         @requirement REQ-01756-1   // each node kind's form, corners and colours for the one painter (DS-1338)
+        @requirement REQ-01759-1   // each artefact class's letter, chip and colour (DS-1355)
       }
       + static placer() -> std::string {       // viewer/placer.wasm, its bytes: the core's placer for the browser (DS-1349)
         @requirement REQ-01733-3
