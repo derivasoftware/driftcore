@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "drift/core/scene/StyleSheet.hpp"
+#include "drift/core/viewer/ViewerPalette.hpp"
 
 namespace {
 
@@ -130,6 +131,44 @@ TEST(TestStyleSheet, ABrokenRuleIsLeftOutAsAProblemNamingItsFileAndLine) {
   EXPECT_EQ(lines, (std::vector<int>{2, 3, 4, 5, 6, 7, 8, 9, 10}));
   EXPECT_NE(sheet.problems()[1].message.find("colour"), std::string::npos);
   EXPECT_NE(sheet.problems()[5].message.find("fancy"), std::string::npos);
+}
+
+/// A colour is #rrggbb or a token of the viewer's palette (DS-1354): a word the palette does not hold, hue-99, or a
+/// colour of three digits, #abc, is a broken rule, left out as a problem naming its file and line, and changes no look;
+/// a token it holds and #rrggbb read as before.
+TEST(TestStyleSheet, AColourIsSixDigitsOrATokenTheViewersPaletteHolds) {
+  const StyleSheet sheet = read(
+      "kind class: accent hue-7, fill panel, stroke #1a2b3c\n"
+      "kind class: accent hue-99\n"  // no such token
+      "kind enum: fill nonesuch\n"    // no such token
+      "link refs: color r-uses\n"
+      "link owns: color purple\n"     // a colour's name is no token either
+      "kind trait: accent #abc",      // three digits are no colour
+      StyleLayer::Design, "design/style.ds", 7);
+  ASSERT_EQ(sheet.rules().size(), 2u);
+  EXPECT_EQ(sheet.rules()[0].line, 7);
+  EXPECT_EQ(sheet.rules()[0].properties.at(0).second, "hue-7");
+  EXPECT_EQ(sheet.rules()[1].line, 10);
+  ASSERT_EQ(sheet.problems().size(), 4u);
+  std::vector<int> lines;
+  for (const auto& p : sheet.problems()) {
+    EXPECT_EQ(p.file, "design/style.ds");
+    lines.push_back(p.line);
+  }
+  EXPECT_EQ(lines, (std::vector<int>{8, 9, 11, 12}));
+  EXPECT_NE(sheet.problems()[0].message.find("hue-99"), std::string::npos) << sheet.problems()[0].message;
+  EXPECT_NE(sheet.problems()[0].message.find("palette"), std::string::npos) << sheet.problems()[0].message;
+  EXPECT_NE(sheet.problems()[3].message.find("#rrggbb"), std::string::npos) << sheet.problems()[3].message;
+}
+
+/// The tokens a colour may name are the viewer page's, as the palette writes them (DS-1354): every one it holds, and
+/// no other, so a token added to or taken from the page is one the sheet reads or refuses.
+TEST(TestStyleSheet, TheTokensAColourNamesAreTheViewerPagesTokens) {
+  std::set<std::string> page;
+  const auto pages = drift::core::viewer::ViewerPalette::pages();
+  for (const auto& token : pages.at("viewer")) page.insert(token.name);
+  for (const std::string& t : page) EXPECT_TRUE(StyleSheet::tokens().count(t)) << "the sheet does not read " << t;
+  for (const std::string& t : StyleSheet::tokens()) EXPECT_TRUE(page.count(t)) << "the page holds no " << t;
 }
 
 /// A tool's layer names the kinds and tags its tool declares, the core's roles, node kinds and relation kinds; a rule

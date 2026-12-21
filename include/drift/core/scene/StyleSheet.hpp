@@ -39,6 +39,10 @@ class StyleSheet {
   static bool named(const std::string& word, StyleLayer& out_layer);
   /// The words the core knows (DS-1337): its roles, its node kinds, its relation kinds and the relations' roles.
   static const std::set<std::string>& coreWords();
+  /// The tokens of the viewer's palette a colour may name (DS-1354): the viewer page's, as viewer::ViewerPalette writes
+  /// them, kept here so a sheet is read without the palette's values (placer.wasm reads sheets too); a test keeps the
+  /// two the same. A colour is #rrggbb or one of these: #rgb or any other word is a broken rule.
+  static const std::set<std::string>& tokens();
 
  private:
   void read(const StyleSource& source, int index);

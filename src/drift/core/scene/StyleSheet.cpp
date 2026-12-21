@@ -160,17 +160,27 @@ std::vector<std::string> StyleSheet::words(const std::string& text) {
 }
 
 bool StyleSheet::colour(const std::string& v) {
-  if (v.size() == 7 || v.size() == 4) {
+  if (v.size() == 7) {  // #rrggbb, and no #rgb (DS-1354)
     if (v[0] == '#') {
       for (std::size_t i = 1; i < v.size(); ++i)
         if (!std::isxdigit(static_cast<unsigned char>(v[i]))) return false;
       return true;
     }
   }
-  if (v.empty() || v[0] < 'a' || v[0] > 'z') return false;  // a token of the viewer's palette, as its CSS variable names it
-  for (char c : v)
-    if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) return false;
-  return true;
+  return tokens().count(v) > 0;  // a token of the viewer's palette, as its CSS variable names it (DS-1354)
+}
+
+const std::set<std::string>& StyleSheet::tokens() {
+  static const std::set<std::string> all = {
+      "bg",       "panel",      "fg",           "muted",         "line",         "soft",        "accent",
+      "accent-soft", "req",     "req-soft",     "priv",          "pkg",          "mod",         "ifc",
+      "hue-1",    "hue-2",      "hue-3",        "hue-4",         "hue-5",        "hue-6",       "hue-7",
+      "hue-8",    "role-type",  "role-contract", "role-value",   "role-function", "ok",         "warn",
+      "bad",      "r-owns",     "r-agg",        "r-uses",        "r-calls",      "light-owns",  "light-refs",
+      "light-shares", "light-uses", "light-consumes", "light-calls", "rule",     "r-inherits",  "r-has",
+      "r-refers", "v-pub",      "v-prot",       "v-priv",        "s-ty",         "s-pn",        "you",
+      "shadow",   "shadow-pop", "shadow-soft"};
+  return all;
 }
 
 void StyleSheet::read(const StyleSource& source, int index) {
@@ -331,6 +341,8 @@ bool StyleSheet::property(bool link, const std::string& name, const std::string&
     ok = std::find(list.begin(), list.end(), value) != list.end();
   }
   if (!ok) out_why = "the property '" + name + "' does not take '" + value + "'";
+  if (!ok && kind == "colour")  // DS-1354
+    out_why += !value.empty() && value[0] == '#' ? ": a colour is written #rrggbb" : ": it is no token of the viewer's palette";
   return ok;
 }
 
