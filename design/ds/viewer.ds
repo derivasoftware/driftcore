@@ -968,9 +968,9 @@ package driftcore@drift {
       language read once by the core serves the design's style block, the tool's and the core's layers and the agent's,
       and tells a broken rule where it is written.
     verification VER-01741-1 {
-      status: approved
+      status: draft
       @requirement REQ-01741-1
-      title: Integration tests confirm a sheet is read rule by rule with each selector's keys, alternatives, tag values and specificity, identities of both tools read whole, continued lines and quoted values, and each broken rule left out as a problem naming its file and line
+      title: Integration tests confirm a sheet is read rule by rule with each selector's keys, alternatives, tag values and specificity, identities of both tools read whole, continued lines and quoted values, each broken rule left out as a problem naming its file and line, and a colour of three digits or named by a token the viewer's palette does not hold a broken rule (DS-1354)
       method: test
       tests:
         tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.ARuleIsASelectorAndItsPropertiesWithItsOrigin
@@ -979,6 +979,8 @@ package driftcore@drift {
         tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.SpecificityIsTheSumOfItsKeys
         tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.ALineEndingInACommaGoesOnAndAQuotedValueKeepsItsSpaces
         tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.ABrokenRuleIsLeftOutAsAProblemNamingItsFileAndLine
+        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.AColourIsSixDigitsOrATokenTheViewersPaletteHolds
+        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.TheTokensAColourNamesAreTheViewerPagesTokens
     }
   }
 
