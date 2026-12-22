@@ -156,6 +156,32 @@ package driftcore@drift_core {
       }
     }
 
+    requirement REQ-01775-1 {
+      tags: viewer, live
+      status: draft
+      @refines REQ-01316-1
+      title: The live page shall show a rule by the clauses its tool gives, each its word and its text as the tool writes them, and by its fields when the tool gives none
+      text:
+        A rule or definition of the tool's model may carry its clauses, each a word and a text, in the order they are
+        written. The session's state gives them as the rule's lines unchanged: any word, a text of several lines or
+        with a semicolon whole. The rule's card in the rules tab writes each on its own line after its word, always
+        coloured as holds is. A rule with no clauses of its own is read from its fields for, where, holds, never and
+        if, split at each semicolon, as before.
+      rationale:
+        Owner, 2026-12-22 (DS-1374): dd-live's rules tab lists a domain's checks without their logic, where ds's shows
+        it. The session read only the five fields of ds's rules; a tool with other words (always, values, place at,
+        message) had no way to say them. ds gives no clauses, so its cards do not change.
+      verification VER-01775-1 {
+        status: draft
+        @requirement REQ-01775-1
+        title: Integration tests confirm a served session's rule lines are the clauses its tool gives, whole and in order, none when it gives an empty list, and its fields split as before when it gives none
+        method: test
+        tests:
+          tests/integration/drift_core/live/test_live_rules.py::TestLiveRules::test_a_rule_shows_the_clauses_its_tool_gives_whole_and_in_order
+          tests/integration/drift_core/live/test_live_rules.py::TestLiveRules::test_a_rule_whose_tool_gives_no_clauses_shows_its_fields_as_before
+      }
+    }
+
     // what the session asks the tool, set once by the tool (ds sets its module driftspec): engine.tool, with
     // files(workspace), read(workspace), Workspace(files) and severities()
     module engine {
@@ -212,6 +238,7 @@ package driftcore@drift_core {
       + reload() -> bool
       + rules_of(model, findings) -> list[dict] {
         @requirement REQ-01316-1
+        @requirement REQ-01775-1
       }
       + state() -> dict {
         @requirement REQ-01316-1                 // each finding and coverage item with its subject
