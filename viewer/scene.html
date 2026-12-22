@@ -2170,8 +2170,8 @@ const said=b=>b.bindings.concat(b.witness).map(p=>p[0]+' = '+(N[p[1]]||/[@:]/.te
 // one rule lit: the box it lives in, what breaks it ringed with its answer, framed
 function lightRule(id){RULE_ON=RULE_ON===id?null:id; const r=RULES.find(x=>x.id===RULE_ON);
   if(r){const ids=[r.scope].concat(r.breaches.map(b=>b.node)).filter(Boolean); if(DM()) ids.forEach(i=>{if(N[i]) openTo(i);}); if(ids.length) frameIds(ids);} loop(); return RULE_ON;}
-// a rule pressed on a box: lit where it stands, the map left as it is, and the page around told to open it (DS-1375)
-function pickRule(id){RULE_ON=id; try{parent!==window&&parent.postMessage({ds:'rule',id},'*');}catch(e){} loop();}
+// a rule pressed on a box: lit where it stands, the viewer's own list closed, and the page around told to open it (DS-1375)
+function pickRule(id){RULE_ON=id; closeTours(); try{parent!==window&&parent.postMessage({ds:'rule',id},'*');}catch(e){} loop();}
 function setPersp(p){if(!['structure','behaviour','logic'].includes(p)) return; PERSP=p;
   document.querySelectorAll('.persp button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===p)));
   if(p==='behaviour') openTours(); else if(p==='logic') openReqs(); else closeTours();
