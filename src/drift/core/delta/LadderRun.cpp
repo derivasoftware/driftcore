@@ -379,7 +379,10 @@ std::uint32_t LadderRun::liftRound() {
 }
 
 void LadderRun::fixpoint(std::uint8_t level) {
-  while (contentRound(level) + neighbourRound(level) > 0) {
+  // Content first, always: two calls in one sum run in the order the compiler likes, and MSVC's was the other (DS-1371).
+  for (std::uint32_t made = 1; made > 0;) {
+    made = contentRound(level);
+    made += neighbourRound(level);
   }
 }
 

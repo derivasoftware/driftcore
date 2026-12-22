@@ -227,7 +227,7 @@ class Live:
         """The rules and definitions as written, what each answers to and what breaks it (DS-108).
 
         Read from the model: its entities, its relations and the breaches the evaluator recorded."""
-        rel = lambda path: os.path.relpath(path, self.workspace) if path.startswith("/") else path
+        rel = lambda path: os.path.relpath(path, self.workspace) if os.path.isabs(path) else path
         rules = []
         for e in sorted(model.entities.values(), key=lambda x: x.id):
             if e.expected or e.kind not in ("rule", "definition"):
@@ -276,7 +276,7 @@ class Live:
     def shown(self, f) -> dict:
         """A finding as a page reads it: its code, severity and message, where, relative to the workspace, and the
         entity it is about, by identity, when it says (DS-488)."""
-        file = os.path.relpath(f.location.file, self.workspace) if f.location.file.startswith("/") else f.location.file
+        file = os.path.relpath(f.location.file, self.workspace) if os.path.isabs(f.location.file) else f.location.file
         return {"code": f.code, "severity": f.severity, "message": f.message, "file": file, "line": f.location.line, "subject": f.subject}
 
     def state(self) -> dict:
