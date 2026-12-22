@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "drift/core/scene/BreachView.hpp"
+#include "drift/core/scene/RuleReach.hpp"
 
 namespace drift {
 namespace core {
@@ -25,6 +26,9 @@ struct RuleView {
   std::string file;
   int line = 0;
   std::vector<std::string> covers;  ///< the nodes what its ranges cover lands on, each once (DS-271)
+  std::string level;                ///< how serious a breach is, as an editor marks it: error, warning or information (DS-1375)
+  bool held = false;                ///< a box or a member of it declares the rule, not the design at large (DS-1375)
+  std::vector<RuleReach> applies;   ///< the boxes it applies to; a scene where any rule says so lists them on each box (DS-1375)
 };
 
 }  // namespace scene

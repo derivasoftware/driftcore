@@ -214,7 +214,11 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   out_sink.field("requirement");
   texts({"id", "kind", "title", "status", "text", "parent", "scope", "nodes", "signature", "outcomes", "binds"}, out_sink);
   out_sink.field("rule");
-  texts({"id", "kind", "name", "title", "scope", "lines", "requirements", "breaches", "file", "line", "covers"}, out_sink);
+  // the rules of each box, only in a scene whose tool says which apply to it: any other is written as it was (DS-1375)
+  const bool reaches = std::any_of(doc.rules.begin(), doc.rules.end(), [](const auto& r) { return !r.applies.empty(); });
+  std::vector<std::string> ruleFields = {"id", "kind", "name", "title", "scope", "lines", "requirements", "breaches", "file", "line", "covers"};
+  if (reaches) ruleFields.insert(ruleFields.end(), {"level", "held", "applies"});
+  texts(ruleFields, out_sink);
   const bool walks = !doc.walkthroughs.empty();  // a workspace with none is written as it was (DS-471)
   if (walks) {
     out_sink.field("step");
@@ -293,7 +297,14 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     }
     out_sink.endList().value(r.file).integer(r.line).beginList();
     for (const std::string& n : r.covers) out_sink.integer(node(n));  // the nodes it speaks of (DS-271)
-    out_sink.endList().endList();
+    out_sink.endList();
+    if (reaches) {
+      out_sink.value(r.level).boolean(r.held).beginList();
+      for (const auto& a : r.applies)
+        if (node(a.node) >= 0) out_sink.beginList().integer(node(a.node)).integer(node(a.from)).endList();
+      out_sink.endList();
+    }
+    out_sink.endList();
   }
   out_sink.endList();
   if (doc.specs.size() > 1) {  // several workspaces read together: each one's root, as read (DS-952); one is none

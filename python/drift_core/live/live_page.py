@@ -217,6 +217,10 @@ $('grip').addEventListener('pointerdown',e=>{const y0=e.clientY, h0=SIDE.offsetH
 function isoPill(){$('isop').hidden=!ISOLATED.length; $('isop').textContent=`isolated: ${ISOLATED.map(short).join(', ')} ×`;}
 $('isop').onclick=()=>{ISOLATED=[]; const v=view(); if(v&&v.isolate) v.isolate([]); fetch('/isolate',{method:'POST',body:JSON.stringify({ids:[],tell:false})}); isoPill();};
 pane(PANE); setFold(store.get('folded',innerWidth<900));
+// a rule pressed on a box of the map: its card open in the rules tab, whatever the filter, and in sight (DS-1375)
+function openRule(id){ACTIVE=id; if(FILTER!=='all'){FILTER='all'; document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.f===FILTER)); finds(); conv(); sendTabs();}
+  SIDE.classList.remove('away'); pane('rules',true); rules(); const on=$('rules').querySelector('.rule.on'); if(on) on.scrollIntoView({block:'nearest'});}
+addEventListener('message',e=>{if(e.data&&e.data.ds==='rule'&&cur&&e.source===cur.contentWindow) openRule(e.data.id);});
 function activate(id){const v=view(); ACTIVE=v&&v.lightRule?v.lightRule(id):null; rules();}
 const short=s=>String(s).replace(/^.*?::sequence::/,'call ').split(/[@:]+/).slice(-2).join('::');
 function applies(r,id){if(!id) return false; const under=x=>x===id||String(x).startsWith(id+'::')||String(x).startsWith(id+'@'); return under(r.scope)||r.broken.some(b=>b.bindings.some(p=>under(p[1])));}

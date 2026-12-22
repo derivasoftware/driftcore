@@ -544,4 +544,40 @@ TEST(TestViewerPage, ASceneWithNoStyleOfItsOwnCarriesTheCoresLayer) {
   EXPECT_TRUE(SceneDescription(doc, identities).warnings().empty());
 }
 
+/// A scene whose tool says the boxes a rule applies to writes them with the rule, by index, each with the box it has it
+/// from, beside the rule's level and whether a box holds it; a box the scene does not hold is left out (REQ-01778-1).
+TEST(TestViewerPage, ARuleIsWrittenWithTheBoxesItAppliesTo) {
+  auto doc = shopWithWords();
+  drift::core::scene::RuleView rule;
+  rule.id = "R";
+  rule.kind = "rule";
+  rule.level = "warning";
+  rule.held = true;
+  rule.applies = {{"shop::Cart", ""}, {"shop::Line", "shop::Cart"}, {"shop::Gone", ""}};
+  doc.rules = {rule, {}};
+  const nlohmann::json scene = describedJson(doc);
+  const auto at = [&](const std::string& id) {
+    for (std::size_t i = 0; i < scene["nodes"].size(); ++i)
+      if (scene["nodes"][i][0] == id) return static_cast<int>(i);
+    return -1;
+  };
+  const nlohmann::json expected = {{at("shop::Cart"), -1}, {at("shop::Line"), at("shop::Cart")}};
+  EXPECT_EQ(scene["rules"][0][column(scene, "rule", "applies")], expected);
+  EXPECT_EQ(scene["rules"][0][column(scene, "rule", "level")], "warning");
+  EXPECT_EQ(scene["rules"][0][column(scene, "rule", "held")], true);
+  EXPECT_EQ(scene["rules"][1][column(scene, "rule", "applies")], nlohmann::json::array());
+}
+
+/// A scene no rule of which says where it applies is written as it was: no column more (REQ-01778-1).
+TEST(TestViewerPage, ASceneWhoseRulesSayNoBoxIsWrittenAsItWas) {
+  auto doc = shopWithWords();
+  drift::core::scene::RuleView rule;
+  rule.id = "R";
+  rule.level = "error";
+  doc.rules = {rule};
+  const nlohmann::json scene = describedJson(doc);
+  for (const char* name : {"level", "held", "applies"}) EXPECT_EQ(column(scene, "rule", name), -1) << name;
+  EXPECT_EQ(scene["rules"][0].size(), scene["fields"]["rule"].size());
+}
+
 }  // namespace
