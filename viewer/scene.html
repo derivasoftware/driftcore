@@ -437,7 +437,7 @@ function decode(r){if(r.version!==2) return r;
     links:r.links.map(col('link')).map(l=>({from:id(l.from),to:id(l.to),kind:l.kind,count:l.count,multiplicity:l.multiplicity,sequences:l.behaviours.map(b=>behaviours[b]?behaviours[b].id:''),...(l.look!==undefined?{look:l.look}:{})})),...(r.looks?{looks:r.looks}:{}),
     diagrams:r.diagrams.map(col('diagram')).map(d=>({name:d.name,kind:d.kind,nodes:d.nodes.map(id)})),
     ...trace(r,col,id),
-    rules:(r.rules||[]).map(col('rule')).map(x=>({...x,scope:id(x.scope),covers:(x.covers||[]).map(id),...(x.applies?{applies:x.applies.map(([n,f])=>({node:id(n),from:id(f)}))}:{}),
+    rules:(r.rules||[]).map(col('rule')).map(x=>({...x,...(x.kind==='diagnostic'?{diagnostic:true}:{}),scope:id(x.scope),covers:(x.covers||[]).map(id),...(x.applies?{applies:x.applies.map(([n,f])=>({node:id(n),from:id(f)}))}:{}),
       breaches:(x.breaches||[]).map(col('breach')).map(b=>({...b,node:id(b.node),to:id(b.to)}))}))};}
 // the requirements and verifications, their ids in place of indices
 function trace(r,col,id){if(!r.requirements) return {requirements:[],verifications:[]};
@@ -910,7 +910,7 @@ function rulesByBox(rules){if(!rules.some(r=>(r.applies||[]).length)) return nul
   by.forEach((l,k)=>{const at=[...new Set(l.map(x=>x.from))].sort((a,b)=>(a!=='')-(b!=='')); by.set(k,rulesFirst(at.flatMap(f=>l.filter(x=>x.from===f)),x=>x.rule));});
   return by;}
 // a rule speaks of the design, a diagnostic of the data (DS-1379): told apart wherever they are listed, the rules first
-const isDiagnostic=r=>r.kind==='diagnostic';
+const isDiagnostic=r=>!!r.diagnostic;  // read with the scene
 const rulesFirst=(l,of)=>[...l.filter(x=>!isDiagnostic(of(x))),...l.filter(x=>isDiagnostic(of(x)))];
 // what is said of one with n breaches: a rule holds or is broken; a diagnostic found something, or nothing, or was not
 // run, and never holds

@@ -49,7 +49,7 @@ describe('the rules a box lists in the logic perspective', () => {
   });
 
   test('a rule holds or is broken, and a diagnostic found something, nothing, or was not run: it never holds', () => {
-    const [r, d] = [{ kind: 'rule' }, { kind: 'diagnostic', decided: true }];
+    const [r, d] = [{ kind: 'rule' }, { kind: 'diagnostic', diagnostic: true, decided: true }];
     assert.deepEqual([saidOfRule(r, 0), saidOfRule(r, 2)], [{ text: 'holds', tone: 'ok' }, { text: '2 broken', tone: 'bad' }]);
     assert.deepEqual([saidOfRule(d, 0), saidOfRule(d, 2)], [{ text: 'none found', tone: 'muted' }, { text: '2 found', tone: 'bad' }]);
     assert.equal(saidOfRule({ ...d, decided: false }, 0).text, 'not run');
@@ -57,7 +57,7 @@ describe('the rules a box lists in the logic perspective', () => {
   });
 
   test('a box lists its rules before its diagnostics and counts them apart', () => {
-    const d = { ...rule('D', ['cat', '']), kind: 'diagnostic' };
+    const d = { ...rule('D', ['cat', '']), kind: 'diagnostic', diagnostic: true };
     assert.deepEqual(listed(rulesByBox([d, rule('A', ['cat', 'animal'])]), 'cat'), [['A', 'animal'], ['D', '']]);
     assert.deepEqual(rulesFirst([d, { id: 'A' }], (x: Any) => x).map((x: Any) => x.id), ['A', 'D']);
     assert.deepEqual([countOfRules(1, 2), countOfRules(3, 0), countOfRules(0, 1), countOfRules(0, 0)], ['1 rule · 2 diagnostics', '3 rules', '1 diagnostic', 'no rules']);
@@ -72,5 +72,9 @@ describe('the rules a box lists in the logic perspective', () => {
     assert.deepEqual(read.applies, [{ node: 'shop::Cart', from: '' }, { node: 'shop::Line', from: 'shop::Cart' }]);
     assert.equal(read.level, 'warning');
     assert.equal(read.held, true);
+    assert.equal(read.diagnostic, undefined);
+    scene.fields.rule.push('kind', 'decided');
+    scene.rules[0].push('diagnostic', false);
+    assert.deepEqual([decode(scene).rules[0].diagnostic, decode(scene).rules[0].decided], [true, false]);
   });
 });
