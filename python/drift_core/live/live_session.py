@@ -230,7 +230,7 @@ class Live:
         rel = lambda path: os.path.relpath(path, self.workspace) if os.path.isabs(path) else path
         rules = []
         for e in sorted(model.entities.values(), key=lambda x: x.id):
-            if e.expected or e.kind not in ("rule", "definition"):
+            if e.expected or e.kind not in ("rule", "definition", "diagnostic"):
                 continue
             written = getattr(e, "clauses", None)  # the tool's own clauses, its words and as many as it writes (DS-1374)
             lines = [list(c) for c in written] if written is not None else [
@@ -243,8 +243,16 @@ class Live:
                         if f.subject == e.id and f.code != "E-RULE-BROKEN"]
             rules.append({"id": e.id, "kind": e.kind, "name": e.name, "title": e.fields.get("title", ""), "scope": e.scope.rstrip("@"),
                           "lines": lines, "requirements": [r.target for r in model.relations if r.kind == "satisfies" and r.source == e.id],
-                          "broken": breaches, "problems": problems, "file": rel(e.location.file), "line": e.location.line})
+                          "broken": breaches, "problems": problems, "file": rel(e.location.file), "line": e.location.line, **self.said_by_tool(e)})
         return rules
+
+    @staticmethod
+    def said_by_tool(entity) -> dict:
+        """What a tool may say of a rule and most do not (DS-1379): whether a diagnostic was run or a rule could be decided,
+        and the boxes it speaks of, for the list of what is selected."""
+        decided, applies = getattr(entity, "decided", True), getattr(entity, "applies", None)
+        said = {"decided": decided} if entity.kind == "diagnostic" or not decided else {}
+        return {**said, "applies": list(applies)} if applies else said
 
     def reload(self) -> bool:
         if not self.watcher.changed():

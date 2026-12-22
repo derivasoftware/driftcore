@@ -139,6 +139,16 @@ class TestRules(unittest.TestCase):
         model = type("Model", (), {"entities": {rule.id: rule}, "relations": [], "breaches": {}})()
         return self.live.rules_of(model, [])[0]["lines"]
 
+    def test_a_diagnostic_says_whether_it_was_run_and_a_rule_is_told_as_it_was(self):
+        rule, found, idle = Rule("a", {}), Rule("b", {}), Rule("c", {})
+        found.kind = idle.kind = "diagnostic"
+        idle.decided, idle.applies = False, ["shop::Cart"]
+        model = type("Model", (), {"entities": {r.id: r for r in (rule, found, idle)}, "relations": [], "breaches": {}})()
+        a, b, c = self.live.rules_of(model, [])
+        self.assertFalse({"decided", "applies"} & a.keys())
+        self.assertEqual((b["kind"], b["decided"], "applies" in b), ("diagnostic", True, False))
+        self.assertEqual((c["decided"], c["applies"]), (False, ["shop::Cart"]))
+
     def test_a_rule_shows_the_clauses_its_tool_gives_word_and_text_as_written(self):
         given = [("check", "W-ONE : warning"), ("always", "count(a) == 1"), ("place at", "a"), ("message", '"one; or\n  two"')]
         self.assertEqual(self.lines(Rule("r", {"for": "not read"}, given)), [list(c) for c in given])

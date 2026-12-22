@@ -218,6 +218,9 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   const bool reaches = std::any_of(doc.rules.begin(), doc.rules.end(), [](const auto& r) { return !r.applies.empty(); });
   std::vector<std::string> ruleFields = {"id", "kind", "name", "title", "scope", "lines", "requirements", "breaches", "file", "line", "covers"};
   if (reaches) ruleFields.insert(ruleFields.end(), {"level", "held", "applies"});
+  // whether each was decided, only in a scene with a diagnostic or a rule that was not (DS-1379)
+  const bool diagnoses = std::any_of(doc.rules.begin(), doc.rules.end(), [](const auto& r) { return r.kind == "diagnostic" || !r.decided; });
+  if (diagnoses) ruleFields.push_back("decided");
   texts(ruleFields, out_sink);
   const bool walks = !doc.walkthroughs.empty();  // a workspace with none is written as it was (DS-471)
   if (walks) {
@@ -304,6 +307,7 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
         if (node(a.node) >= 0) out_sink.beginList().integer(node(a.node)).integer(node(a.from)).endList();
       out_sink.endList();
     }
+    if (diagnoses) out_sink.boolean(r.decided);
     out_sink.endList();
   }
   out_sink.endList();

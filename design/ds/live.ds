@@ -240,6 +240,7 @@ package driftcore@drift_core {
         @requirement REQ-01316-1
         @requirement REQ-01775-1
       }
+      + static said_by_tool(entity) -> dict    // whether it was decided and the boxes it speaks of, when the tool says so (DS-1379)
       + state() -> dict {
         @requirement REQ-01316-1                 // each finding and coverage item with its subject
       }

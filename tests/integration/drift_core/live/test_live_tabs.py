@@ -32,6 +32,14 @@ class TestLiveTabs(unittest.TestCase):
         viewer = open(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "viewer", "scene.html"), encoding="utf-8").read()
         self.assertIn("parent.postMessage({ds:'rule',id},'*')", viewer)
 
+    def test_the_rules_tab_tells_a_diagnostic_from_a_rule_and_never_says_it_holds(self):
+        page = shell("notes", "/w")  # REQ-01789-1 (DS-1379)
+        cards = page[page.index("function rules(){"):page.index("document.querySelector('.tabs').onclick")]
+        self.assertIn("[...RULES.filter(r=>!dg(r)),...RULES.filter(dg)]", cards)
+        state = cards[cards.index("dg(r)?`"):cards.index("✓ holds")]  # decided before a rule's holds is reached
+        for said in ("' found'", "'not run'", "'none found'"):
+            self.assertIn(said, state, said)
+
 
 if __name__ == "__main__":
     unittest.main()

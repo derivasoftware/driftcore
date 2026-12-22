@@ -437,7 +437,7 @@ function decode(r){if(r.version!==2) return r;
     links:r.links.map(col('link')).map(l=>({from:id(l.from),to:id(l.to),kind:l.kind,count:l.count,multiplicity:l.multiplicity,sequences:l.behaviours.map(b=>behaviours[b]?behaviours[b].id:''),...(l.look!==undefined?{look:l.look}:{})})),...(r.looks?{looks:r.looks}:{}),
     diagrams:r.diagrams.map(col('diagram')).map(d=>({name:d.name,kind:d.kind,nodes:d.nodes.map(id)})),
     ...trace(r,col,id),
-    rules:(r.rules||[]).map(col('rule')).map(x=>({...x,scope:id(x.scope),covers:(x.covers||[]).map(id),...(x.applies?{applies:x.applies.map(([n,f])=>({node:id(n),from:id(f)}))}:{}),
+    rules:(r.rules||[]).map(col('rule')).map(x=>({...x,...(x.kind==='diagnostic'?{diagnostic:true}:{}),scope:id(x.scope),covers:(x.covers||[]).map(id),...(x.applies?{applies:x.applies.map(([n,f])=>({node:id(n),from:id(f)}))}:{}),
       breaches:(x.breaches||[]).map(col('breach')).map(b=>({...b,node:id(b.node),to:id(b.to)}))}))};}
 // the requirements and verifications, their ids in place of indices
 function trace(r,col,id){if(!r.requirements) return {requirements:[],verifications:[]};
@@ -800,7 +800,7 @@ function traceOf(id){let t=TRC.get(id); if(t) return t; const g=regStat(id), ins
   const ucs=Object.values(RBY).filter(q=>q.kind==='usecase'&&reqNodes(q).some(inside)).length;
   const dyn=TOURS.filter(tt=>tt.subject&&N[tt.subject]&&inside(tt.subject)).length;
   t={reqs:reqs.size,vers:vers.size,ucs,dyn,rules:rulesIn(id)}; TRC.set(id,t); return t;}
-function rulesIn(id){let n=0,bad=0; try{RULES.forEach(r=>{if(r.kind!=='rule'||!N[r.scope]) return; if(r.scope===id||anc(r.scope).includes(id)){n++; if(r.breaches.length) bad++;}});}catch(e){} return {n,bad};}
+function rulesIn(id){let n=0,bad=0,d=0,found=0; try{RULES.forEach(r=>{const dg=isDiagnostic(r); if((r.kind!=='rule'&&!dg)||!N[r.scope]) return; if(r.scope===id||anc(r.scope).includes(id)){const b=r.breaches.length>0; if(dg){d++; found+=b;} else {n++; bad+=b;}}});}catch(e){} return {n,bad,d,found};}
 // a closed block is drawn as the card of a component, part of the drawing: it grows and shrinks with the zoom like any
 // box. Its header names it, a line says what it is made of, and its body shows its pieces: the blocks inside it as
 // tiles with their size, or, at the bottom of the nesting, its classes by kind. Too small to read: zoom in.
@@ -840,9 +840,9 @@ function regionSummary(n,b){const g=regStat(n.id), u=cardUnit(n)*cam.s; ctx.save
     ctx.font=`700 ${u*.9}px ${K.mono}`; ctx.globalAlpha=hot?1:.55; ctx.textAlign='right'; ctx.fillText('›',hit.x+hit.w-u*.45,y+u*1.75); ctx.textAlign='left'; ctx.globalAlpha=1;});
   y+=u*3.4;
   // what traces it: requirements, verifications, use cases and the rules, holding or broken
-  const trc=[['REQ',tr.reqs,K.req],['VER',tr.vers,css('--r-uses')],['UC',tr.ucs,css('--hue-2')],[tr.rules.bad?'✗ RULES':'RULES',tr.rules.bad?`${tr.rules.bad}/${tr.rules.n}`:tr.rules.n,tr.rules.bad?K.bad:K.ok]];
+  const trc=[['REQ',tr.reqs,K.req],['VER',tr.vers,css('--r-uses')],['UC',tr.ucs,css('--hue-2')],[tr.rules.bad?'✗ RULES':'RULES',tr.rules.bad?`${tr.rules.bad}/${tr.rules.n}`:tr.rules.n,tr.rules.bad?K.bad:K.ok],...(tr.rules.d?[[tr.rules.found?'✗ DIAG':'DIAG',tr.rules.found?`${tr.rules.found}/${tr.rules.d}`:tr.rules.d,tr.rules.found?K.bad:K.muted]]:[])];
   ctx.font=`600 ${u*.78}px ${K.mono}`; let x=X; const pad=u*.55; trc.forEach(([lab,v,c])=>{const t1=lab+' ', t2=String(v), tw=ctx.measureText(t1+t2).width, w=tw+pad*2; if(x+w>R&&x>X){x=X; y+=u*1.9;}
-    const hit={x,y:y-u*.75,w,h:u*1.5,act:lab.replace('✗ ','').toLowerCase(),block:n.id}, hot=hkey(hit)===CARDHOV; CARDHIT.push(hit); btnBox(hit.x,hit.y,hit.w,hit.h,c,hot,u*.75);
+    const hit={x,y:y-u*.75,w,h:u*1.5,act:lab.replace('✗ ','').replace('DIAG','RULES').toLowerCase(),block:n.id}, hot=hkey(hit)===CARDHOV; CARDHIT.push(hit); btnBox(hit.x,hit.y,hit.w,hit.h,c,hot,u*.75);
     ctx.fillStyle=c; ctx.fillText(t1,x+pad,y); ctx.fillStyle=K.fg; ctx.fillText(t2,x+pad+ctx.measureText(t1).width,y); x+=w+u*.7;});
   y+=u*1.9;
   // its pieces: the blocks inside as tiles, else its classes
@@ -907,8 +907,21 @@ const FORM_ORDER=['frame','box','port'];
 // order. null when no rule says so: such a scene keeps its members in every perspective.
 function rulesByBox(rules){if(!rules.some(r=>(r.applies||[]).length)) return null; const by=new Map();
   rules.forEach(r=>(r.applies||[]).forEach(a=>{const l=by.get(a.node)||[]; l.push({rule:r,from:a.from}); by.set(a.node,l);}));
-  by.forEach((l,k)=>{const at=[...new Set(l.map(x=>x.from))].sort((a,b)=>(a!=='')-(b!=='')); by.set(k,at.flatMap(f=>l.filter(x=>x.from===f)));});
+  by.forEach((l,k)=>{const at=[...new Set(l.map(x=>x.from))].sort((a,b)=>(a!=='')-(b!=='')); by.set(k,rulesFirst(at.flatMap(f=>l.filter(x=>x.from===f)),x=>x.rule));});
   return by;}
+// a rule speaks of the design, a diagnostic of the data (DS-1379): told apart wherever they are listed, the rules first
+const isDiagnostic=r=>!!r.diagnostic;  // read with the scene
+const rulesFirst=(l,of)=>[...l.filter(x=>!isDiagnostic(of(x))),...l.filter(x=>isDiagnostic(of(x)))];
+// what is said of one with n breaches: a rule holds or is broken, or could not be decided; a diagnostic found something, or nothing, or was not
+// run, and never holds
+const saidOfRule=(r,n)=>!isDiagnostic(r)?(!n&&r.decided===false?{text:'not decided',tone:'warn'}:{text:n?n+' broken':'holds',tone:n?'bad':'ok'}):n?{text:n+' found',tone:'bad'}:{text:r.decided===false?'not run':'none found',tone:'muted'};
+// the breaches a box's card counts: where the tool says the boxes of a rule, those on the box or inside it, as the rule
+// speaks of others too; else all of the rule's
+const breachesOn=(r,inside)=>r.applies?(r.breaches||[]).filter(b=>!b.node||inside(b.node)):r.breaches||[];
+// the sign before a name on a box: a diagnostic that finds nothing has none, nor a rule not decided
+const signOf=(r,broke)=>broke?'✗ ':isDiagnostic(r)||r.decided===false?'':'✓ ';
+// how many rules and how many diagnostics
+const countOfRules=(n,d)=>[n?n+(n===1?' rule':' rules'):'',d?d+(d===1?' diagnostic':' diagnostics'):''].filter(Boolean).join(' · ')||'no rules';
 // the height of each of n rows in a room of `room`: a member row's, or less so that every rule has its row
 const ruleRowH=(n,room,row)=>Math.min(row,room/Math.max(1,n));
 // the palette's colour of a rule's level
@@ -916,17 +929,18 @@ const levelTone=l=>l==='error'?'bad':l==='warning'?'warn':'muted';
 // ---- the rules of a box, decided: end ----
 // each box's rules, when the scene says them; a box's head and a row of it, as the scene was placed
 let BOXRULES=null; const HEADH=SCENE.unit?SCENE.unit.head:22, ROWH=SCENE.unit?SCENE.unit.step:11;
-// the rows of a box as its rules: a filled mark for a rule of the design, a hollow one for a rule its own declaration or
+// the rows of a box as its rules: a filled square for a rule of the design, a diamond for a diagnostic of the data (DS-1379), a hollow round one for a rule its own declaration or
 // a member's holds, in its level's colour; its name; on the right, the box it is inherited from. Pressed, it is lit
 function paintRules(n,b,hh){const l=BOXRULES.get(n.id)||[], row=ROWH*cam.s, h=ruleRowH(l.length,b.h-hh-4*cam.s,row), px=h*.6, x=b.x+6;
-  if(!l.length||px<5){const p=Math.max(8,Math.min(row*.6,12)); if(b.h-hh>p) text(!l.length?'no rules':l.length+(l.length===1?' rule':' rules'),x,b.y+hh+p*1.3,p,K.muted); return;}
+  if(!l.length||px<5){const p=Math.max(8,Math.min(row*.6,12)); if(b.h-hh>p) {const d=l.filter(q=>isDiagnostic(q.rule)).length; text(countOfRules(l.length-d,d),x,b.y+hh+p*1.3,p,K.muted);} return;}
   l.forEach(({rule:r,from},i)=>{const y=b.y+hh+i*h; if(y>H||y+h<0) return; const hit={x:b.x,y,w:b.w,h,act:'rule',arg:r.id,block:n.id}; CARDHIT.push(hit);
     const on=RULE_ON===r.id, broke=r.breaches.some(x=>x.node===n.id), base=y+h/2+px*.36, d=px*.6;
     if(on||hkey(hit)===CARDHOV){ctx.fillStyle=on?K.as:K.soft||K.mod; ctx.fillRect(b.x+1,y,b.w-2,h);}
-    rr(x,y+h/2-d/2,d,d,r.held?d/2:d*.2); if(r.held){ctx.strokeStyle=K[levelTone(r.level)]; ctx.lineWidth=Math.max(1,px*.13); ctx.stroke();} else {ctx.fillStyle=K[levelTone(r.level)]; ctx.fill();}
+    if(isDiagnostic(r)){const m=y+h/2, e=d*.62; ctx.beginPath(); ctx.moveTo(x+d/2,m-e); ctx.lineTo(x+d/2+e,m); ctx.lineTo(x+d/2,m+e); ctx.lineTo(x+d/2-e,m); ctx.closePath();} else rr(x,y+h/2-d/2,d,d,r.held?d/2:d*.2);
+    if(r.held){ctx.strokeStyle=K[levelTone(r.level)]; ctx.lineWidth=Math.max(1,px*.13); ctx.stroke();} else {ctx.fillStyle=K[levelTone(r.level)]; ctx.fill();}
     let room=b.w-d-px*.5-12; const src=from&&N[from]?/* the count a label may carry after its name left out */'◁ '+N[from].label.replace(/ · .*/,''):'';
     if(src){ctx.font=` ${px*.8}px ${K.mono}`; const s=ctx.measureText(src).width>room*.45?fitted(src,room*.45):src, w=ctx.measureText(s).width; text(s,b.x+b.w-6-w,base,px*.8,K.muted); room-=w+px*.5;}
-    const wt=on||broke?'700':'', name=(broke?'✗ ':'')+r.name; ctx.font=`${wt} ${px}px ${K.mono}`;
+    const wt=on||broke?'700':'', name=signOf(r,broke)+r.name; ctx.font=`${wt} ${px}px ${K.mono}`;
     text(ctx.measureText(name).width>room?fitted(name,room):name,x+d+px*.5,base,px,broke?K.bad:K.fg,wt);});}
 // a node's style, resolved once for its look and the palette it is read in
 const styleN=n=>{if(n._sl!==n.look||n._sk!==K){n._st=styleOf(n.look,FORMC,v=>colourOf(v,token)); n._sl=n.look; n._sk=K;} return n._st;};
@@ -1472,7 +1486,7 @@ function select(id){if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&
   const inTours=TOURS.map(t=>[t,t.steps.findIndex(s=>!s.ret&&(inside(s.f)||inside(s.t)))]).filter(([,i])=>i>=0);
   const dg=DIAGS.filter(d=>d.nodes.includes(id)).map(d=>d.name);
   const kids=[...boxes.filter(k=>!k.hidden),...rows];
-  const rulesIn=(SCENE.rules||[]).filter(r=>r.scope===id||anc(r.scope).includes(id));
+  const rulesIn=rulesFirst((SCENE.rules||[]).filter(r=>r.scope===id||anc(r.scope).includes(id)||(r.applies||[]).some(a=>a.node===id)),r=>r);
   const PT=isRegion(n)?portsOf(id):{prov:[],req:[]};
   const tabs=[['ports',PT.prov.length+PT.req.length,'var(--hue-2)'],['contents',kids.length,'var(--hue-1)'],['relations',sev,'var(--r-agg)'],['reqs',reqs.length,'var(--req)'],['rules',rulesIn.length,'var(--hue-6)'],['tours',inTours.length,'var(--r-calls)'],['diagrams',dg.length,'var(--r-uses)']];
   if(!CARDTAB||!tabs.some(t=>t[0]===CARDTAB&&t[1])) CARDTAB=(tabs.find(t=>t[1])||tabs[0])[0];
@@ -1496,7 +1510,7 @@ function select(id){if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&
           return `<div class="kr rel" style="--c:${col}" data-sel="${esc(e.other)}" data-rows="${esc([e.mine,e.far].join('|'))}">${mine?`<span class="me">${esc(mine)}</span>`:''}<span class="nm">${esc(far)}</span><span class="tx">${esc(cnt)}</span><span class="tx" style="flex:none">${esc((N[boxOf(e.other)]||{}).label||'')}</span></div>`;}).join('')+(list.length>10?`<div class="more">+${list.length-10}</div>`:'');}).join('');};
       return half(true)+half(false);}).join(''),
     reqs:()=>reqs.map(r=>`<div class="kr" data-req="${esc(r)}" style="--k:var(--req)"><span class="kchip">REQ</span><span class="nm">${esc(r)}</span><span class="tx">${esc(TITLES[r]||'')}</span></div>`).join(''),
-    rules:()=>rulesIn.map(r=>{const bad=(r.breaches||[]).length; return `<div class="kr" style="--k:var(--hue-6)"><span class="kchip">RULE</span><span class="nm">${esc(r.name||r.id)}</span><span class="tx"></span><span class="tx" style="flex:none;color:${bad?'var(--bad)':'var(--ok)'}">${bad?bad+' broken':'holds'}</span></div>`;}).join(''),
+    rules:()=>rulesIn.map(r=>{const n=breachesOn(r,x=>x===id||anc(x).includes(id)).length, said=saidOfRule(r,n), dg=isDiagnostic(r); return `<div class="kr" style="--k:var(${dg?'--hue-2':'--hue-6'})"><span class="kchip">${dg?'DIAG':'RULE'}</span><span class="nm">${esc(r.name||r.id)}</span><span class="tx"></span><span class="tx" style="flex:none;color:var(--${said.tone})">${said.text}</span></div>`;}).join(''),
     tours:()=>inTours.map(([t,i])=>`<div class="kr" data-tour="${esc(t.id)}" data-i="${i}" style="--k:var(--r-calls)"><span class="kchip">▶</span><span class="tx" style="color:var(--fg)">${esc(tourName(t))}</span><span class="tx" style="flex:none">${i+1}</span></div>`).join(''),
     diagrams:()=>dg.map(d=>`<div class="kr" data-dia="${esc(d)}" style="--k:var(--r-uses);cursor:pointer"><span class="kchip">DIA</span><span class="nm">${esc(d)}</span></div>`).join('')};
   const head=`<span class="nub"></span><div class="h2" style="--k:${accentOf(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="acts"><button data-zoom="1" aria-label="Go to it">→</button>${isRegion(n)||n.kind==='unit'?'<button data-fold="1" aria-label="Collapse">⊟</button><button data-unfold="1" aria-label="Expand everything inside">⊞</button>':''}${placerOn()&&(isRegion(n)||n.kind==='unit')?`<button data-lay="1" aria-label="Layout" title="layout: ${esc(LAYOUT.get(n.id)||(isRegion(n)?'grid':'rows'))} (the next on a click)">▤</button>`:''}<button data-iso="1" aria-label="Isolate">◎</button><button data-src="1" aria-label="Where it is written">✎</button><button data-sheet="1" class="nw" aria-label="Details">⇲</button><button data-close="1" aria-label="Close">✕</button></span></div><div class="path">${esc(where)}</div>`;
@@ -2177,16 +2191,16 @@ function setPersp(p){if(!['structure','behaviour','logic'].includes(p)) return; 
   if(p==='behaviour') openTours(); else if(p==='logic') openReqs(); else closeTours();
   try{parent!==window&&parent.postMessage({ds:'perspective',p},'*');}catch(e){} loop();}
 document.querySelector('.persp').addEventListener('click',e=>{const b=e.target.closest('[data-p]'); if(b) setPersp(b.dataset.p);});
-// logic: every box says how many rules live in it, green when they all hold; what breaks one is ringed
+// logic: every box says how many rules live in it, green when they all hold, and how many diagnostics (DS-1379); what breaks one is ringed
 function drawLogic(){if(PERSP!=='logic'||!RULES.length) return; const home=new Map(), bad=new Set(), on=RULES.find(x=>x.id===RULE_ON);
-  RULES.forEach(r=>{if(r.kind!=='rule'||(on&&r!==on)) return; const h=r.scope; if(!h||!N[h]) return; const g=home.get(h)||{n:0,broken:0}; g.n++; if(r.breaches.length) g.broken++; home.set(h,g);
+  RULES.forEach(r=>{const dg=isDiagnostic(r); if((r.kind!=='rule'&&!dg)||(on&&r!==on)) return; const h=r.scope; if(!h||!N[h]) return; const g=home.get(h)||{n:0,d:0,broken:0}; if(dg) g.d++; else g.n++; if(r.breaches.length) g.broken++; home.set(h,g);
     r.breaches.forEach(b=>{if(N[b.node]) bad.add(b.node);});});
   if(on&&N[on.scope]){const n=anchorOf(on.scope), b=n&&scr(n); if(b&&onScreen(b)){ctx.save(); rr(b.x-5,b.y-5,b.w+10,b.h+10,9); ctx.strokeStyle=K.ifc||K.accent; ctx.lineWidth=3; ctx.stroke(); ctx.restore();}}
   ctx.save(); bad.forEach(id=>{const n=anchorOf(id); if(!n) return; const b=scr(n); if(!onScreen(b)) return;
     rr(b.x-4,b.y-4,b.w+8,b.h+8,8); ctx.globalAlpha=.14; ctx.fillStyle=K.bad; ctx.fill(); ctx.globalAlpha=1; ctx.strokeStyle=K.bad; ctx.lineWidth=2.6; ctx.stroke();});
   home.forEach((g,id)=>{const n=anchorOf(id); if(!n) return; const b=scr(n); if(!onScreen(b)||b.w<40) return;
-    const t=(g.broken?'✗ ':'✓ ')+g.n+(g.n===1?' rule':' rules'); ctx.font=`600 11px ${K.mono}`; const w=ctx.measureText(t).width+14, x=b.x+b.w-w-6, y=b.y+6;
-    rr(x,y,w,18,9); ctx.fillStyle=K.panel; ctx.fill(); ctx.strokeStyle=g.broken?K.bad:K.ok; ctx.lineWidth=1.6; ctx.stroke(); text(t,x+7,y+13,11,g.broken?K.bad:K.ok,'600');});
+    const tone=g.broken?K.bad:g.n?K.ok:K.muted, t=(g.broken?'✗ ':g.n?'✓ ':'')+countOfRules(g.n,g.d); ctx.font=`600 11px ${K.mono}`; const w=ctx.measureText(t).width+14, x=b.x+b.w-w-6, y=b.y+6;
+    rr(x,y,w,18,9); ctx.fillStyle=K.panel; ctx.fill(); ctx.strokeStyle=tone; ctx.lineWidth=1.6; ctx.stroke(); text(t,x+7,y+13,11,tone,'600');});
   ctx.restore();
   // what speaks of each box (DS-271): the rules whose ranges cover it, under its count, red with a cross when it breaks one
   const speaks=new Map(); RULES.forEach(r=>{if(r.kind!=='rule'||(on&&r!==on)) return; const broke=new Set(r.breaches.map(b=>b.node));

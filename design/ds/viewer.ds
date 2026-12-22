@@ -6,6 +6,37 @@
 
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
+  requirement REQ-01789-1 {
+    tags: viewer, scene, live
+    status: approved
+    @refines REQ-01778-1
+    title: The viewer shall tell a diagnostic, which speaks of a tool's data, from a rule, which speaks of its design, wherever it lists them, and shall say of a diagnostic what it found and never that it holds
+    text:
+      A tool may give among the rules of its scene a diagnostic: what it looks for in data, not in the design. The
+      card of a box, the boxes of the logic perspective, the summary of a module and the live page's rules tab list the
+      rules first and then the diagnostics, each by its own mark or word, and count them apart. A rule holds or is
+      broken, unless the tool says it could not be decided. A diagnostic found something, found nothing or was not
+      run, which the tool says when there was no data to run it over; that is neither a pass nor a breach. The card of a box lists also what the tool says applies to
+      it, and in the logic perspective a rule a box keeps is ticked. A scene with no diagnostic and no box said of its
+      rules is written and drawn as before.
+    rationale:
+      Owner, 2026-12-22 (DS-1379): the rules of a domain's design and the diagnostics of its data are two planes, and a
+      diagnostic nobody ran was shown as holding. ds gives rules of a design alone, whose holds is real, so its viewer
+      does not change.
+    verification VER-01789-1 {
+      status: approved
+      @requirement REQ-01789-1
+      title: Integration tests confirm a scene writes whether each rule was decided only when it has a diagnostic, that a rule holds or is broken while a diagnostic found something, nothing or was not run, that a box lists its rules before its diagnostics and counts them apart, and that the live page says the same
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithADiagnosticSaysWhatWasDecided
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWhoseRulesSayNoBoxIsWrittenAsItWas
+        tests/integration/viewer/boxrules.test.ts::a rule holds or is broken, and a diagnostic found something, nothing, or was not run: it never holds
+        tests/integration/viewer/boxrules.test.ts::a box lists its rules before its diagnostics and counts them apart
+        tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_the_rules_tab_tells_a_diagnostic_from_a_rule_and_never_says_it_holds
+    }
+  }
+
   requirement REQ-01778-1 {
     tags: viewer, scene, live
     status: approved
@@ -1755,8 +1786,9 @@ package driftcore@drift {
     dataclass RuleView {
       @requirement REQ-01315-1
       @requirement REQ-01778-1   // the boxes it applies to (DS-1375)
+      @requirement REQ-01789-1   // a diagnostic, and whether it was decided (DS-1379)
       + id: std::string
-      + kind: std::string                                    // rule or definition
+      + kind: std::string                                    // rule, definition or diagnostic
       + name: std::string
       + title: std::string
       + scope: std::string                                   // the node it is written in
@@ -1768,6 +1800,7 @@ package driftcore@drift {
       + covers: std::vector<std::string>                     // the nodes what its ranges cover lands on, each once (DS-271)
       + level: std::string                                   // how serious a breach is: error, warning or information (DS-1375)
       + held: bool = false                                   // a box or a member of it declares it (DS-1375)
+      + decided: bool = true                                 // false: nothing was given to decide it over (DS-1379)
       + applies: std::vector<RuleReach>                      // the boxes it applies to (DS-1375)
     }
 
@@ -1823,6 +1856,7 @@ package driftcore@drift {
     class SceneDescription : driftcore@drift@core::format::ADescription {
       @requirement REQ-01315-1
       @requirement REQ-01778-1   // writes the boxes each rule applies to (DS-1375)
+      @requirement REQ-01789-1   // and, with a diagnostic, whether each was decided (DS-1379)
       @requirement REQ-01724-1   // writes them by their roots (DS-952)
       @requirement REQ-01728-2   // places every scene, the tool giving no box (DS-1334, DS-1348)
       @requirement REQ-01733-3   // writes each node's measures and the profile, for the page's placer (DS-1349)
