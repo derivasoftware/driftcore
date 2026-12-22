@@ -8,7 +8,7 @@ package driftcore@drift {
   module core {                            // drift::core (DS-529)
   requirement REQ-01789-1 {
     tags: viewer, scene, live
-    status: draft
+    status: approved
     @refines REQ-01778-1
     title: The viewer shall tell a diagnostic, which speaks of a tool's data, from a rule, which speaks of its design, wherever it lists them, and shall say of a diagnostic what it found and never that it holds
     text:
@@ -24,7 +24,7 @@ package driftcore@drift {
       diagnostic nobody ran was shown as holding. ds gives rules of a design alone, whose holds is real, so its viewer
       does not change.
     verification VER-01789-1 {
-      status: draft
+      status: approved
       @requirement REQ-01789-1
       title: Integration tests confirm a scene writes whether each rule was decided only when it has a diagnostic, that a rule holds or is broken while a diagnostic found something, nothing or was not run, that a box lists its rules before its diagnostics and counts them apart, and that the live page says the same
       method: test
