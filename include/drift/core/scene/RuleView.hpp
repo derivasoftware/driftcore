@@ -28,7 +28,7 @@ struct RuleView {
   std::vector<std::string> covers;  ///< the nodes what its ranges cover lands on, each once (DS-271)
   std::string level;                ///< how serious a breach is, as an editor marks it: error, warning or information (DS-1375)
   bool held = false;                ///< a box or a member of it declares the rule, not the design at large (DS-1375)
-  bool decided = true;              ///< false: nothing was given to decide it over, so no breach says nothing (DS-1379)
+  bool decided = true;              ///< false: a diagnostic with no data to run over, a rule that cannot be read: no breach says nothing (DS-1379)
   std::vector<RuleReach> applies;   ///< the boxes it applies to; a scene where any rule says so lists them on each box (DS-1375)
 };
 

@@ -244,7 +244,7 @@ class Live:
             rules.append({"id": e.id, "kind": e.kind, "name": e.name, "title": e.fields.get("title", ""), "scope": e.scope.rstrip("@"),
                           "lines": lines, "requirements": [r.target for r in model.relations if r.kind == "satisfies" and r.source == e.id],
                           "broken": breaches, "problems": problems, "file": rel(e.location.file), "line": e.location.line})
-            if e.kind == "diagnostic":  # what a tool finds on data: whether there was any to run it over (DS-1379)
+            if e.kind == "diagnostic" or not getattr(e, "decided", True):  # not run, or a rule not decided (DS-1379)
                 rules[-1]["decided"] = getattr(e, "decided", True)
             if getattr(e, "applies", None):  # the boxes it speaks of, for the list of what is selected
                 rules[-1]["applies"] = list(e.applies)

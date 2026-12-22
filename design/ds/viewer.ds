@@ -15,8 +15,8 @@ package driftcore@drift {
       A tool may give among the rules of its scene a diagnostic: what it looks for in data, not in the design. The
       card of a box, the boxes of the logic perspective, the summary of a module and the live page's rules tab list the
       rules first and then the diagnostics, each by its own mark or word, and count them apart. A rule holds or is
-      broken. A diagnostic found something, found nothing or was not run, which the tool says when there was no data
-      to run it over; that is neither a pass nor a breach. The card of a box lists also what the tool says applies to
+      broken, unless the tool says it could not be decided. A diagnostic found something, found nothing or was not
+      run, which the tool says when there was no data to run it over; that is neither a pass nor a breach. The card of a box lists also what the tool says applies to
       it, and in the logic perspective a rule a box keeps is ticked. A scene with no diagnostic and no box said of its
       rules is written and drawn as before.
     rationale:

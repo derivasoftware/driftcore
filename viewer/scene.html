@@ -912,11 +912,11 @@ function rulesByBox(rules){if(!rules.some(r=>(r.applies||[]).length)) return nul
 // a rule speaks of the design, a diagnostic of the data (DS-1379): told apart wherever they are listed, the rules first
 const isDiagnostic=r=>!!r.diagnostic;  // read with the scene
 const rulesFirst=(l,of)=>[...l.filter(x=>!isDiagnostic(of(x))),...l.filter(x=>isDiagnostic(of(x)))];
-// what is said of one with n breaches: a rule holds or is broken; a diagnostic found something, or nothing, or was not
+// what is said of one with n breaches: a rule holds or is broken, or could not be decided; a diagnostic found something, or nothing, or was not
 // run, and never holds
-const saidOfRule=(r,n)=>!isDiagnostic(r)?{text:n?n+' broken':'holds',tone:n?'bad':'ok'}:n?{text:n+' found',tone:'bad'}:{text:r.decided===false?'not run':'none found',tone:'muted'};
-// the sign before a name on a box: a diagnostic that finds nothing has none
-const signOf=(r,broke)=>broke?'✗ ':isDiagnostic(r)?'':'✓ ';
+const saidOfRule=(r,n)=>!isDiagnostic(r)?(!n&&r.decided===false?{text:'not decided',tone:'warn'}:{text:n?n+' broken':'holds',tone:n?'bad':'ok'}):n?{text:n+' found',tone:'bad'}:{text:r.decided===false?'not run':'none found',tone:'muted'};
+// the sign before a name on a box: a diagnostic that finds nothing has none, nor a rule not decided
+const signOf=(r,broke)=>broke?'✗ ':isDiagnostic(r)||r.decided===false?'':'✓ ';
 // how many rules and how many diagnostics
 const countOfRules=(n,d)=>[n?n+(n===1?' rule':' rules'):'',d?d+(d===1?' diagnostic':' diagnostics'):''].filter(Boolean).join(' · ')||'no rules';
 // the height of each of n rows in a room of `room`: a member row's, or less so that every rule has its row

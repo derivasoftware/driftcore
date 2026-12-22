@@ -228,7 +228,7 @@ function applies(r,id){if(!id) return false; const under=x=>x===id||String(x).st
 // and a diagnostic says what it found, never that it holds (DS-1379)
 function rules(){const dg=r=>r.kind==='diagnostic', both=RULES.some(dg), list=[...RULES.filter(r=>!dg(r)),...RULES.filter(dg)].filter(r=>FILTER==='all'||(FILTER==='bad'&&(r.broken.length||r.problems.length))||(FILTER==='sel'&&applies(r,SELID)));
   $('rules').innerHTML=list.map(r=>{const n=r.broken.length;
-    const st=r.kind==='definition'?'<span class="st def">definition</span>':r.problems.length?`<span class="st warn">${esc(r.problems[0].code)}</span>`:dg(r)?`<span class="st ${n?'bad':'none'}">${n?'✗ '+n+' found':r.decided===false?'not run':'none found'}</span>`:n?`<span class="st bad">✗ broken ${n}</span>`:'<span class="st ok">✓ holds</span>';
+    const st=r.kind==='definition'?'<span class="st def">definition</span>':r.problems.length?`<span class="st warn">${esc(r.problems[0].code)}</span>`:dg(r)?`<span class="st ${n?'bad':'none'}">${n?'✗ '+n+' found':r.decided===false?'not run':'none found'}</span>`:n?`<span class="st bad">✗ broken ${n}</span>`:r.decided===false?'<span class="st warn">not decided</span>':'<span class="st ok">✓ holds</span>';
     const fx=r.lines.map(l=>`<span class="k ${l[0]}">${esc(l[0])}</span> ${esc(l[1])}`).join('\n');
     const br=r.broken.slice(0,6).map(b=>`<div class="br">${esc(b.bindings.concat(b.witness).map(p=>p[0]+' = '+short(p[1])).join(', '))} · ${esc(b.file.split('/').pop())}:${b.line}</div>`).join('');
     const pr=r.problems.map(p=>`<div class="br">${esc(p.code)} ${esc(p.message)}</div>`).join('');

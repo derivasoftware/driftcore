@@ -53,6 +53,7 @@ describe('the rules a box lists in the logic perspective', () => {
     assert.deepEqual([saidOfRule(r, 0), saidOfRule(r, 2)], [{ text: 'holds', tone: 'ok' }, { text: '2 broken', tone: 'bad' }]);
     assert.deepEqual([saidOfRule(d, 0), saidOfRule(d, 2)], [{ text: 'none found', tone: 'muted' }, { text: '2 found', tone: 'bad' }]);
     assert.equal(saidOfRule({ ...d, decided: false }, 0).text, 'not run');
+    assert.deepEqual([saidOfRule({ ...r, decided: false }, 0).text, signOf({ ...r, decided: false }, false)], ['not decided', '']);
     assert.deepEqual([signOf(r, false), signOf(r, true), signOf(d, false), signOf(d, true)], ['✓ ', '✗ ', '', '✗ ']);
   });
 
