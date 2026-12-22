@@ -37,6 +37,7 @@ package driftcore@drift {
         tests/integration/viewer/boxrules.test.ts::a rule is a row as high as a member, or lower so that every rule of the box has its row
         tests/integration/viewer/boxrules.test.ts::an error, a warning and the rest are told apart by their colour
         tests/integration/viewer/boxrules.test.ts::the boxes a rule applies to are read by their identity, with the box each has it from
+        tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_a_rule_pressed_on_a_box_of_the_viewer_opens_its_card_in_the_rules_tab
     }
   }
 
