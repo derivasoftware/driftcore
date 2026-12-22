@@ -93,66 +93,84 @@ constexpr bool can(Probe) {
   return std::is_invocable<Probe, const F&>::value;
 }
 
+/// The types assertFactsSurface's probes name, each by this namespace: MSVC finds neither a local alias of a function
+/// template nor what a using-directive in it brings in a generic lambda's return type, and the probe says false
+/// (DS-1369).
+namespace surface {
+using Name = const std::string*;
+using List = const std::vector<Name>&;
+using Visit1 = bool (*)(Name);
+using Visit2 = bool (*)(Name, Name);
+using Text = std::string;  // a text argument, by type only: nothing is called
+}  // namespace surface
+
 /// Fails to compile when F is not facts the search can read, naming the first member it lacks; true otherwise. The
 /// member lists must come by reference: a copy would be made in the search's innermost loop.
 template <class F>
 constexpr bool assertFactsSurface() {
-  using Name = const std::string*;
-  using List = const std::vector<Name>&;
-  using Visit1 = bool (*)(Name);
-  using Visit2 = bool (*)(Name, Name);
-  using s = std::string;  // a text argument, by type only: nothing is called
-  static_assert(can<F>([](const auto& f)
-                             -> std::enable_if_t<std::is_same<decltype(f.placeOf(Name{})), Name>::value> {}),
-                "facts surface: placeOf(const std::string*) -> const std::string*");
-  static_assert(can<F>([](const auto& f) -> decltype(bool(f.same(Name{}, Name{})), void()) {}),
+  static_assert(
+      can<F>([](const auto& f)
+                 -> std::enable_if_t<std::is_same<decltype(f.placeOf(surface::Name{})), surface::Name>::value> {}),
+      "facts surface: placeOf(const std::string*) -> const std::string*");
+  static_assert(can<F>([](const auto& f) -> decltype(bool(f.same(surface::Name{}, surface::Name{})), void()) {}),
                 "facts surface: same");
-  static_assert(can<F>([](const auto& f) -> decltype(int(f.kindIndex(s())), void()) {}),
+  static_assert(can<F>([](const auto& f) -> decltype(int(f.kindIndex(surface::Text())), void()) {}),
                 "facts surface: kindIndex");
-  static_assert(can<F>([](const auto& f) -> std::enable_if_t<std::is_same<decltype(f.members(0)), List>::value> {}),
-                "facts surface: members(int) -> const std::vector<const std::string*>&");
-  static_assert(can<F>([](const auto& f) -> std::enable_if_t<std::is_same<decltype(f.ofKind(s())), List>::value> {}),
-                "facts surface: ofKind(const std::string&) -> const std::vector<const std::string*>&");
-  static_assert(can<F>([](const auto& f) -> decltype(bool(f.isOfKind(Name{}, 0)), void()) {}),
+  static_assert(
+      can<F>([](const auto& f) -> std::enable_if_t<std::is_same<decltype(f.members(0)), surface::List>::value> {}),
+      "facts surface: members(int) -> const std::vector<const std::string*>&");
+  static_assert(
+      can<F>([](const auto& f)
+                 -> std::enable_if_t<std::is_same<decltype(f.ofKind(surface::Text())), surface::List>::value> {}),
+      "facts surface: ofKind(const std::string&) -> const std::vector<const std::string*>&");
+  static_assert(can<F>([](const auto& f) -> decltype(bool(f.isOfKind(surface::Name{}, 0)), void()) {}),
                 "facts surface: isOfKind(const std::string*, int)");
-  static_assert(can<F>([](const auto& f) -> decltype(bool(f.isOfKind(s(), s())), void()) {}),
+  static_assert(can<F>([](const auto& f) -> decltype(bool(f.isOfKind(surface::Text(), surface::Text())), void()) {}),
                 "facts surface: isOfKind(const std::string&, const std::string&)");
-  static_assert(can<F>([](const auto& f) -> decltype(int(f.relationIndex(s())), void()) {}),
+  static_assert(can<F>([](const auto& f) -> decltype(int(f.relationIndex(surface::Text())), void()) {}),
                 "facts surface: relationIndex");
-  static_assert(can<F>([](const auto& f) -> decltype(std::size_t(f.pairs(0)), void()) {}),
-                "facts surface: pairs");
-  static_assert(can<F>([](const auto& f) -> decltype(bool(f.eachTarget(0, Name{}, Visit1{})), void()) {}),
-                "facts surface: eachTarget");
-  static_assert(can<F>([](const auto& f) -> decltype(bool(f.eachSource(0, Name{}, Visit1{})), void()) {}),
-                "facts surface: eachSource");
-  static_assert(can<F>([](const auto& f) -> decltype(bool(f.eachPair(0, Visit2{})), void()) {}),
+  static_assert(can<F>([](const auto& f) -> decltype(std::size_t(f.pairs(0)), void()) {}), "facts surface: pairs");
+  static_assert(
+      can<F>([](const auto& f) -> decltype(bool(f.eachTarget(0, surface::Name{}, surface::Visit1{})), void()) {}),
+      "facts surface: eachTarget");
+  static_assert(
+      can<F>([](const auto& f) -> decltype(bool(f.eachSource(0, surface::Name{}, surface::Visit1{})), void()) {}),
+      "facts surface: eachSource");
+  static_assert(can<F>([](const auto& f) -> decltype(bool(f.eachPair(0, surface::Visit2{})), void()) {}),
                 "facts surface: eachPair");
-  static_assert(can<F>([](const auto& f)
-                             -> std::enable_if_t<std::is_same<decltype(f.parentOf(Name{})), Name>::value> {}),
-                "facts surface: parentOf(const std::string*) -> const std::string*");
-  static_assert(can<F>([](const auto& f) -> decltype(bool(f.eachChild(Name{}, Visit1{})), void()) {}),
+  static_assert(
+      can<F>([](const auto& f)
+                 -> std::enable_if_t<std::is_same<decltype(f.parentOf(surface::Name{})), surface::Name>::value> {}),
+      "facts surface: parentOf(const std::string*) -> const std::string*");
+  static_assert(can<F>([](const auto& f) -> decltype(bool(f.eachChild(surface::Name{}, surface::Visit1{})), void()) {}),
                 "facts surface: eachChild");
-  static_assert(can<F>([](const auto& f) -> decltype(std::uint32_t(f.heldCount(Name{})), void()) {}),
+  static_assert(can<F>([](const auto& f) -> decltype(std::uint32_t(f.heldCount(surface::Name{})), void()) {}),
                 "facts surface: heldCount");
-  static_assert(can<F>([](const auto& f) -> decltype(std::string(f.fieldOf(s(), s())), void()) {}),
-                "facts surface: fieldOf");
-  static_assert(can<F>([](const auto& f) -> decltype(std::string(f.propertyOf(s(), s())), void()) {}),
-                "facts surface: propertyOf");
-  static_assert(can<F>([](const auto& f) -> decltype(bool(f.flagged(s(), s())), void()) {}),
+  static_assert(
+      can<F>([](const auto& f) -> decltype(std::string(f.fieldOf(surface::Text(), surface::Text())), void()) {}),
+      "facts surface: fieldOf");
+  static_assert(
+      can<F>([](const auto& f) -> decltype(std::string(f.propertyOf(surface::Text(), surface::Text())), void()) {}),
+      "facts surface: propertyOf");
+  static_assert(can<F>([](const auto& f) -> decltype(bool(f.flagged(surface::Text(), surface::Text())), void()) {}),
                 "facts surface: flagged");
-  static_assert(can<F>([](const auto& f)
-                             -> decltype(std::vector<std::pair<std::string, std::string>>(f.argsTo(s())), void()) {}),
-                "facts surface: argsTo");
-  static_assert(can<F>([](const auto& f)
-                             -> std::enable_if_t<std::is_same<decltype(f.constantOf(s(), s())), Name>::value> {}),
-                "facts surface: constantOf(owner, written) -> const std::string*");
-  static_assert(can<F>([](const auto& f)
-                             -> std::enable_if_t<
-                                 std::is_same<decltype(f.patternOf(s(), s())), const std::regex*>::value> {}),
-                "facts surface: patternOf(owner, written) -> const std::regex*");
-  static_assert(can<F>([](const auto& f)
-                             -> std::enable_if_t<std::is_same<decltype(f.derived(s())), const Extension*>::value> {}),
-                "facts surface: derived(definition) -> const Extension*");
+  static_assert(
+      can<F>([](const auto& f) -> decltype(std::vector<std::pair<std::string, std::string>>(f.argsTo(surface::Text())),
+                                           void()) {}),
+      "facts surface: argsTo");
+  static_assert(
+      can<F>([](const auto& f)
+                 -> std::enable_if_t<
+                     std::is_same<decltype(f.constantOf(surface::Text(), surface::Text())), surface::Name>::value> {}),
+      "facts surface: constantOf(owner, written) -> const std::string*");
+  static_assert(
+      can<F>([](const auto& f) -> std::enable_if_t<std::is_same<decltype(f.patternOf(surface::Text(), surface::Text())),
+                                                                const std::regex*>::value> {}),
+      "facts surface: patternOf(owner, written) -> const std::regex*");
+  static_assert(
+      can<F>([](const auto& f)
+                 -> std::enable_if_t<std::is_same<decltype(f.derived(surface::Text())), const Extension*>::value> {}),
+      "facts surface: derived(definition) -> const Extension*");
   static_assert(can<F>([](const auto& f) -> decltype(f.reading(), f.done(), void()) {}),
                 "facts surface: reading, done");
   return true;
