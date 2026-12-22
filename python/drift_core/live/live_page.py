@@ -55,7 +55,7 @@ li button{all:unset;cursor:pointer;font-family:"JetBrains Mono",ui-monospace,mon
 .rule:hover{border-color:var(--muted)} .rule.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)} .rule.dim{opacity:.45}
 .rule .hd{display:flex;align-items:center;gap:6px;justify-content:space-between} .rule .nm{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:600;font-size:12px}
 .st{font-size:11px;padding:0 7px;white-space:nowrap} .st.ok{color:var(--ok);border:1px solid var(--ok)} .st.bad{color:var(--err);border:1px solid var(--err)}
-.st.def{color:var(--muted);border:1px solid var(--line)} .st.warn{color:var(--accent);border:1px solid var(--accent)}
+.st.def,.st.none{color:var(--muted);border:1px solid var(--line)} .st.warn{color:var(--accent);border:1px solid var(--accent)}
 .fx{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11.5px;line-height:1.45;white-space:pre-wrap;margin:0}
 .fx .k{color:var(--sel);font-weight:600} .fx .k.never{color:var(--err)} .fx .k.holds,.fx .k.always{color:var(--ok)}
 .br{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;color:var(--err);border-left:2px solid var(--err);padding-left:6px}
@@ -223,14 +223,16 @@ function openRule(id){ACTIVE=id; if(FILTER!=='all'){FILTER='all'; document.query
 addEventListener('message',e=>{if(e.data&&e.data.ds==='rule'&&cur&&e.source===cur.contentWindow) openRule(e.data.id);});
 function activate(id){const v=view(); ACTIVE=v&&v.lightRule?v.lightRule(id):null; rules();}
 const short=s=>String(s).replace(/^.*?::sequence::/,'call ').split(/[@:]+/).slice(-2).join('::');
-function applies(r,id){if(!id) return false; const under=x=>x===id||String(x).startsWith(id+'::')||String(x).startsWith(id+'@'); return under(r.scope)||r.broken.some(b=>b.bindings.some(p=>under(p[1])));}
-function rules(){const list=RULES.filter(r=>FILTER==='all'||(FILTER==='bad'&&(r.broken.length||r.problems.length))||(FILTER==='sel'&&applies(r,SELID)));
+function applies(r,id){if(!id) return false; const under=x=>x===id||String(x).startsWith(id+'::')||String(x).startsWith(id+'@'); return under(r.scope)||(r.applies||[]).some(under)||r.broken.some(b=>b.bindings.some(p=>under(p[1])));}
+// a diagnostic speaks of the data, a rule of the design: where a tool gives both, each says which it is, the rules first,
+// and a diagnostic says what it found, never that it holds (DS-1379)
+function rules(){const dg=r=>r.kind==='diagnostic', both=RULES.some(dg), list=[...RULES.filter(r=>!dg(r)),...RULES.filter(dg)].filter(r=>FILTER==='all'||(FILTER==='bad'&&(r.broken.length||r.problems.length))||(FILTER==='sel'&&applies(r,SELID)));
   $('rules').innerHTML=list.map(r=>{const n=r.broken.length;
-    const st=r.kind==='definition'?'<span class="st def">definition</span>':r.problems.length?`<span class="st warn">${esc(r.problems[0].code)}</span>`:n?`<span class="st bad">✗ broken ${n}</span>`:'<span class="st ok">✓ holds</span>';
+    const st=r.kind==='definition'?'<span class="st def">definition</span>':r.problems.length?`<span class="st warn">${esc(r.problems[0].code)}</span>`:dg(r)?`<span class="st ${n?'bad':'none'}">${n?'✗ '+n+' found':r.decided===false?'not run':'none found'}</span>`:n?`<span class="st bad">✗ broken ${n}</span>`:'<span class="st ok">✓ holds</span>';
     const fx=r.lines.map(l=>`<span class="k ${l[0]}">${esc(l[0])}</span> ${esc(l[1])}`).join('\n');
     const br=r.broken.slice(0,6).map(b=>`<div class="br">${esc(b.bindings.concat(b.witness).map(p=>p[0]+' = '+short(p[1])).join(', '))} · ${esc(b.file.split('/').pop())}:${b.line}</div>`).join('');
     const pr=r.problems.map(p=>`<div class="br">${esc(p.code)} ${esc(p.message)}</div>`).join('');
-    return `<li class="rule${ACTIVE===r.id?' on':''}${ACTIVE&&ACTIVE!==r.id?' dim':''}" data-rule="${esc(r.id)}"><div class="hd"><span class="nm">${esc(r.name)}</span>${st}</div>`+
+    return `<li class="rule${ACTIVE===r.id?' on':''}${ACTIVE&&ACTIVE!==r.id?' dim':''}" data-rule="${esc(r.id)}"><div class="hd"><span class="nm">${esc(r.name)}</span>${both&&r.kind!=='definition'?`<span class="st none">${esc(r.kind)}</span>`:''}${st}</div>`+
       (r.title?`<div class="v">${esc(r.title)}</div>`:'')+`<pre class="fx">${fx}</pre>`+br+pr+
       `<div class="rq">${esc(short(r.scope||''))}${r.requirements.length?' · '+esc(r.requirements.join(', ')):''} · ${esc(r.file.split('/').pop())}:${r.line}</div></li>`;}).join('')||
     `<li class="v">${FILTER==='sel'?(SELID?'no rule speaks of it':'select something in the viewer'):'none'}</li>`;}

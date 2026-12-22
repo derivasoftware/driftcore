@@ -18,7 +18,7 @@ const part = (name: string, gives: string): Any => {
   assert.ok(from >= 0 && to > from, `the viewer marks the part: ${name}`);
   return new Function(`${page.slice(from, to)}\nreturn ${gives};`)();
 };
-const { rulesByBox, ruleRowH, levelTone } = part('the rules of a box, decided', '{ rulesByBox, ruleRowH, levelTone }');
+const { rulesByBox, ruleRowH, levelTone, rulesFirst, saidOfRule, signOf, countOfRules } = part('the rules of a box, decided', '{ rulesByBox, ruleRowH, levelTone, rulesFirst, saidOfRule, signOf, countOfRules }');
 const decode = part('the scene, decoded', 'decode');
 const raw = (): Any => JSON.parse(readFileSync(join(ROOT, 'tests', 'fixtures', 'viewer', 'shop.scene.json'), 'utf8'));
 const rule = (id: string, ...applies: [string, string][]): Any => ({ id, applies: applies.map(([node, from]) => ({ node, from })) });
@@ -46,6 +46,21 @@ describe('the rules a box lists in the logic perspective', () => {
 
   test('an error, a warning and the rest are told apart by their colour', () => {
     assert.deepEqual(['error', 'warning', 'information', ''].map(levelTone), ['bad', 'warn', 'muted', 'muted']);
+  });
+
+  test('a rule holds or is broken, and a diagnostic found something, nothing, or was not run: it never holds', () => {
+    const [r, d] = [{ kind: 'rule' }, { kind: 'diagnostic', decided: true }];
+    assert.deepEqual([saidOfRule(r, 0), saidOfRule(r, 2)], [{ text: 'holds', tone: 'ok' }, { text: '2 broken', tone: 'bad' }]);
+    assert.deepEqual([saidOfRule(d, 0), saidOfRule(d, 2)], [{ text: 'none found', tone: 'muted' }, { text: '2 found', tone: 'bad' }]);
+    assert.equal(saidOfRule({ ...d, decided: false }, 0).text, 'not run');
+    assert.deepEqual([signOf(r, false), signOf(r, true), signOf(d, false), signOf(d, true)], ['✓ ', '✗ ', '', '✗ ']);
+  });
+
+  test('a box lists its rules before its diagnostics and counts them apart', () => {
+    const d = { ...rule('D', ['cat', '']), kind: 'diagnostic' };
+    assert.deepEqual(listed(rulesByBox([d, rule('A', ['cat', 'animal'])]), 'cat'), [['A', 'animal'], ['D', '']]);
+    assert.deepEqual(rulesFirst([d, { id: 'A' }], (x: Any) => x).map((x: Any) => x.id), ['A', 'D']);
+    assert.deepEqual([countOfRules(1, 2), countOfRules(3, 0), countOfRules(0, 1), countOfRules(0, 0)], ['1 rule · 2 diagnostics', '3 rules', '1 diagnostic', 'no rules']);
   });
 
   test('the boxes a rule applies to are read by their identity, with the box each has it from', () => {

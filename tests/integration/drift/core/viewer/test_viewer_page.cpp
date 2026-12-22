@@ -568,6 +568,24 @@ TEST(TestViewerPage, ARuleIsWrittenWithTheBoxesItAppliesTo) {
   EXPECT_EQ(scene["rules"][1][column(scene, "rule", "applies")], nlohmann::json::array());
 }
 
+/// A scene with a diagnostic says of each of its rules whether it was decided; one with none has no such column
+/// (REQ-01789-1).
+TEST(TestViewerPage, ASceneWithADiagnosticSaysWhatWasDecided) {
+  auto doc = shopWithWords();
+  drift::core::scene::RuleView rule;
+  rule.kind = "rule";
+  doc.rules = {rule};
+  EXPECT_EQ(column(describedJson(doc), "rule", "decided"), -1);
+  drift::core::scene::RuleView diagnostic;
+  diagnostic.kind = "diagnostic";
+  diagnostic.decided = false;
+  doc.rules.push_back(diagnostic);
+  const nlohmann::json scene = describedJson(doc);
+  EXPECT_EQ(scene["rules"][0][column(scene, "rule", "decided")], true);
+  EXPECT_EQ(scene["rules"][1][column(scene, "rule", "decided")], false);
+  EXPECT_EQ(scene["rules"][1].size(), scene["fields"]["rule"].size());
+}
+
 /// A scene no rule of which says where it applies is written as it was: no column more (REQ-01778-1).
 TEST(TestViewerPage, ASceneWhoseRulesSayNoBoxIsWrittenAsItWas) {
   auto doc = shopWithWords();
