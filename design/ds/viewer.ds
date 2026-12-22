@@ -6,6 +6,41 @@
 
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
+  requirement REQ-01778-1 {
+    tags: viewer, scene, live
+    status: approved
+    @refines REQ-01315-1
+    title: The viewer's logic perspective shall list on each box the rules its tool says apply to it, in place of its members, and open the rule pressed in the live page's rules tab
+    text:
+      A tool may say of each rule of its scene the boxes it applies to, each with the box it inherits the rule from, how
+      serious a breach is (error, warning or information) and whether a box or a member of it declares the rule. In a
+      scene where any rule says so, the logic perspective draws on each box its rules where the others draw its
+      members: its own first, then those of each box it inherits from, whose name closes the row. A filled mark is a
+      rule of the design at large, a hollow one a rule a box or a member declares, in its level's colour; a rule the
+      box breaks is crossed. Every rule has its row, lower than a member's when they would not fit, and a box too
+      small to read them counts them. A rule pressed is lit where it stands and, in the live page, its card opens in
+      the rules tab. The boxes keep their place and size in every perspective. A scene that says nothing of this is
+      written and drawn as before.
+    rationale:
+      Owner, 2026-12-22 (DS-1375): on a map of a domain's kinds, logic showed the attributes structure shows. The tool
+      says what applies, as inheritance is the tool's meaning; ds says nothing, so its viewer does not change.
+    verification VER-01778-1 {
+      status: approved
+      @requirement REQ-01778-1
+      title: Integration tests confirm a rule is written with the boxes it applies to and a scene that says none as it was, and that a box lists its own rules first and then those inherited, each with its row and its level's colour, or its members when no rule says a box
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ARuleIsWrittenWithTheBoxesItAppliesTo
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWhoseRulesSayNoBoxIsWrittenAsItWas
+        tests/integration/viewer/boxrules.test.ts::a scene that says no box of any rule lists none, so every box keeps its members
+        tests/integration/viewer/boxrules.test.ts::a box lists its own rules first, then those of each box it inherits from, together and in the order written
+        tests/integration/viewer/boxrules.test.ts::a rule is a row as high as a member, or lower so that every rule of the box has its row
+        tests/integration/viewer/boxrules.test.ts::an error, a warning and the rest are told apart by their colour
+        tests/integration/viewer/boxrules.test.ts::the boxes a rule applies to are read by their identity, with the box each has it from
+        tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_a_rule_pressed_on_a_box_of_the_viewer_opens_its_card_in_the_rules_tab
+    }
+  }
+
   requirement REQ-01315-1 {
     tags: viewer, scene
     status: draft
@@ -1710,8 +1745,16 @@ package driftcore@drift {
       + line: int = 0
     }
 
+    // a box a rule applies to, and where the box has it from (DS-1375)
+    dataclass RuleReach {
+      @requirement REQ-01778-1
+      + node: std::string                                    // the box
+      + from: std::string                                    // the box it inherits the rule from; empty when its own
+    }
+
     dataclass RuleView {
       @requirement REQ-01315-1
+      @requirement REQ-01778-1   // the boxes it applies to (DS-1375)
       + id: std::string
       + kind: std::string                                    // rule or definition
       + name: std::string
@@ -1723,6 +1766,9 @@ package driftcore@drift {
       + file: std::string
       + line: int = 0
       + covers: std::vector<std::string>                     // the nodes what its ranges cover lands on, each once (DS-271)
+      + level: std::string                                   // how serious a breach is: error, warning or information (DS-1375)
+      + held: bool = false                                   // a box or a member of it declares it (DS-1375)
+      + applies: std::vector<RuleReach>                      // the boxes it applies to (DS-1375)
     }
 
     dataclass SceneDocument {
@@ -1776,6 +1822,7 @@ package driftcore@drift {
     // the scene, for the viewer: every record an array whose columns "fields" names
     class SceneDescription : driftcore@drift@core::format::ADescription {
       @requirement REQ-01315-1
+      @requirement REQ-01778-1   // writes the boxes each rule applies to (DS-1375)
       @requirement REQ-01724-1   // writes them by their roots (DS-952)
       @requirement REQ-01728-2   // places every scene, the tool giving no box (DS-1334, DS-1348)
       @requirement REQ-01733-3   // writes each node's measures and the profile, for the page's placer (DS-1349)

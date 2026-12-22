@@ -433,11 +433,11 @@ function decode(r){if(r.version!==2) return r;
     walk(b0,behaviours[b0].subject,1); return steps;};
   const tours=r.tours.map(col('tour')).map(t=>{const b=behaviours[t.behaviour]; const o={id:b.id,subject:b.subject,scenario:b.scenario,group:t.group};
     Object.defineProperty(o,'steps',{get(){return this._s||(this._s=expand(t.behaviour,12));}}); return o;});
-  return {nodes,world:r.world,lean_world:r.lean_world,titles:r.titles,tours,specs:(r.specs||[]).map(id).filter(Boolean),
+  return {nodes,...(r.placement?{unit:r.placement.unit}:{}),world:r.world,lean_world:r.lean_world,titles:r.titles,tours,specs:(r.specs||[]).map(id).filter(Boolean),
     links:r.links.map(col('link')).map(l=>({from:id(l.from),to:id(l.to),kind:l.kind,count:l.count,multiplicity:l.multiplicity,sequences:l.behaviours.map(b=>behaviours[b]?behaviours[b].id:''),...(l.look!==undefined?{look:l.look}:{})})),...(r.looks?{looks:r.looks}:{}),
     diagrams:r.diagrams.map(col('diagram')).map(d=>({name:d.name,kind:d.kind,nodes:d.nodes.map(id)})),
     ...trace(r,col,id),
-    rules:(r.rules||[]).map(col('rule')).map(x=>({...x,scope:id(x.scope),covers:(x.covers||[]).map(id),
+    rules:(r.rules||[]).map(col('rule')).map(x=>({...x,scope:id(x.scope),covers:(x.covers||[]).map(id),...(x.applies?{applies:x.applies.map(([n,f])=>({node:id(n),from:id(f)}))}:{}),
       breaches:(x.breaches||[]).map(col('breach')).map(b=>({...b,node:id(b.node),to:id(b.to)}))}))};}
 // the requirements and verifications, their ids in place of indices
 function trace(r,col,id){if(!r.requirements) return {requirements:[],verifications:[]};
@@ -901,6 +901,33 @@ function chip(reqs,xr,yb){const px=Math.min(11,Math.max(8,5*cam.s)); ctx.font=`$
 const MEASURE={package:{r:8,lw:1.4},module:{r:6,lw:1.1}};
 // the forms in the order they are painted, one over the other: frames, then boxes, then ports
 const FORM_ORDER=['frame','box','port'];
+// ---- the rules of a box, decided (tests/integration/viewer runs this part as it is: keep it free of the page) ----
+// In the logic perspective, a scene whose tool says which boxes each rule applies to lists on every box its rules in
+// place of its members (DS-1375): its own first, then those of each base or trait it has them from, in the scene's
+// order. null when no rule says so: such a scene keeps its members in every perspective.
+function rulesByBox(rules){if(!rules.some(r=>(r.applies||[]).length)) return null; const by=new Map();
+  rules.forEach(r=>(r.applies||[]).forEach(a=>{const l=by.get(a.node)||[]; l.push({rule:r,from:a.from}); by.set(a.node,l);}));
+  by.forEach((l,k)=>{const at=[...new Set(l.map(x=>x.from))].sort((a,b)=>(a!=='')-(b!=='')); by.set(k,at.flatMap(f=>l.filter(x=>x.from===f)));});
+  return by;}
+// the height of each of n rows in a room of `room`: a member row's, or less so that every rule has its row
+const ruleRowH=(n,room,row)=>Math.min(row,room/Math.max(1,n));
+// the palette's colour of a rule's level
+const levelTone=l=>l==='error'?'bad':l==='warning'?'warn':'muted';
+// ---- the rules of a box, decided: end ----
+// each box's rules, when the scene says them; a box's head and a row of it, as the scene was placed
+let BOXRULES=null; const HEADH=SCENE.unit?SCENE.unit.head:22, ROWH=SCENE.unit?SCENE.unit.step:11;
+// the rows of a box as its rules: a filled mark for a rule of the design, a hollow one for a rule its own declaration or
+// a member's holds, in its level's colour; its name; on the right, the box it is inherited from. Pressed, it is lit
+function paintRules(n,b,hh){const l=BOXRULES.get(n.id)||[], row=ROWH*cam.s, h=ruleRowH(l.length,b.h-hh-4*cam.s,row), px=h*.6, x=b.x+6;
+  if(!l.length||px<5){const p=Math.max(8,Math.min(row*.6,12)); if(b.h-hh>p) text(!l.length?'no rules':l.length+(l.length===1?' rule':' rules'),x,b.y+hh+p*1.3,p,K.muted); return;}
+  l.forEach(({rule:r,from},i)=>{const y=b.y+hh+i*h; if(y>H||y+h<0) return; const hit={x:b.x,y,w:b.w,h,act:'rule',arg:r.id,block:n.id}; CARDHIT.push(hit);
+    const on=RULE_ON===r.id, broke=r.breaches.some(x=>x.node===n.id), base=y+h/2+px*.36, d=px*.6;
+    if(on||hkey(hit)===CARDHOV){ctx.fillStyle=on?K.as:K.soft||K.mod; ctx.fillRect(b.x+1,y,b.w-2,h);}
+    rr(x,y+h/2-d/2,d,d,r.held?d/2:d*.2); if(r.held){ctx.strokeStyle=K[levelTone(r.level)]; ctx.lineWidth=Math.max(1,px*.13); ctx.stroke();} else {ctx.fillStyle=K[levelTone(r.level)]; ctx.fill();}
+    let room=b.w-d-px*.5-12; const src=from&&N[from]?/* the count a label may carry after its name left out */'◁ '+N[from].label.replace(/ · .*/,''):'';
+    if(src){ctx.font=` ${px*.8}px ${K.mono}`; const s=ctx.measureText(src).width>room*.45?fitted(src,room*.45):src, w=ctx.measureText(s).width; text(s,b.x+b.w-6-w,base,px*.8,K.muted); room-=w+px*.5;}
+    const wt=on||broke?'700':'', name=(broke?'✗ ':'')+r.name; ctx.font=`${wt} ${px}px ${K.mono}`;
+    text(ctx.measureText(name).width>room?fitted(name,room):name,x+d+px*.5,base,px,broke?K.bad:K.fg,wt);});}
 // a node's style, resolved once for its look and the palette it is read in
 const styleN=n=>{if(n._sl!==n.look||n._sk!==K){n._st=styleOf(n.look,FORMC,v=>colourOf(v,token)); n._sl=n.look; n._sk=K;} return n._st;};
 // a header's weight: bold unless a rule says no
@@ -924,8 +951,8 @@ function paintBox(n,b,S){const id=n.id; if(b.w<3) return; const lab=visible(n); 
     const hl=HLBOX.get(id); if(hl){ctx.globalAlpha=.13; ctx.fillStyle=lit(hl); ctx.fill(); ctx.globalAlpha=ua;}
     ctx.setLineDash(GHOST.has(id)?[3,3]:(S.dash||[])); ctx.strokeStyle=(SEL===id||ACTIVE.has(id))?K.accent:hl?lit(hl):S.stroke; ctx.lineWidth=SEL===id?3:ACTIVE.has(id)?2.2:hl?2.6:(lab?1:.6); ctx.stroke(); ctx.setLineDash([]);
     const kc=S.accent, sw=Math.max(2.5,Math.min(6,5*cam.s));
-    const k0=(KIDS[id]||[]).find(r=>!N[r].hidden), rowsOn=!!(lab&&k0&&visible(N[k0]));
-    const kid=(KIDS[id]||[]).find(r=>visible(N[r])), hh=Math.max(0,Math.min((kid?scr(N[kid]).y:b.y+b.h)-b.y,b.h));
+    const k0=(KIDS[id]||[]).find(r=>!N[r].hidden), logic=PERSP==='logic'&&BOXRULES, rowsOn=!!(lab&&(logic?visible({id:'',kind:'row',parent:id,h:ROWH}):k0&&visible(N[k0])));
+    const kid=(KIDS[id]||[]).find(r=>visible(N[r])), hh=Math.max(0,Math.min(logic&&rowsOn?HEADH*cam.s:(kid?scr(N[kid]).y:b.y+b.h)-b.y,b.h));
     if(rowsOn&&hh>1&&hh<b.h){ctx.strokeStyle=kc; ctx.lineWidth=Math.max(1,Math.min(2.5,2*cam.s)); ctx.beginPath(); ctx.moveTo(b.x+.5,b.y+hh); ctx.lineTo(b.x+b.w-.5,b.y+hh); ctx.stroke();}
     else {const a0=ctx.globalAlpha; ctx.globalAlpha=a0*.13; ctx.fillStyle=kc; ctx.fillRect(b.x+1,b.y+1,Math.max(1,b.w-2),Math.max(1,b.h-2)); ctx.globalAlpha=a0; ctx.fillRect(b.x+1,b.y+1,Math.max(1,b.w-2),Math.max(1,Math.min(sw,b.h-2)));}
     if(BADS.has(id)&&!rowsOn){ctx.strokeStyle=K.bad; ctx.lineWidth=1.6; ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);}
@@ -936,13 +963,13 @@ function paintBox(n,b,S){const id=n.id; if(b.w<3) return; const lab=visible(n); 
           ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=map?K.muted:fg; ctx.fillText(t,b.x+b.w/2,b.y+b.h/2+Math.min(sw,b.h/4)/2+1); ctx.restore();}}
       ctx.globalAlpha=1; return;}
     ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w,b.h); ctx.clip();
-    const hdr=(N[k0].y-n.y)*cam.s, px=Math.max(8,Math.min(hdr*.5,fitPx(n.label,wt,b.w-hdr*.9-20))), hy=b.y+hdr*.5+px*.36; const br=px*.5;
+    const hdr=logic?hh:(N[k0].y-n.y)*cam.s, px=Math.max(8,Math.min(hdr*.5,fitPx(n.label,wt,b.w-hdr*.9-20))), hy=b.y+hdr*.5+px*.36; const br=px*.5;
     let x0=b.x+4; if(S.badge!=='none'){badge(b.x+5+br,hy-px*.34,br,kc,S.letter); x0=b.x+2*br+9;}
     const st=n.vis==='-'?'− ':''; ctx.font=`${px*.72}px ${K.mono}`; const off=x0-b.x+ctx.measureText(st).width; text(st,x0,hy,px*.72,K.priv);
     ctx.font=`${fontOf(S,wt)} ${px}px ${K.mono}`; ctx.fillStyle=fg; ctx.fillText(n.label,b.x+off,hy);
     headBadges(id,S,n.label,b.x+off,hy,px);
     if(n.reqs.length&&cam.s>2) chip(n.reqs,b.x+b.w-2*dr-12,hy);
-    (KIDS[id]||[]).forEach(rid=>{const r=N[rid]; if(!visible(r)) return; const rb=scr(r); if(rb.y>H||rb.y+rb.h<0) return;
+    if(logic) paintRules(n,b,hh); else (KIDS[id]||[]).forEach(rid=>{const r=N[rid]; if(!visible(r)) return; const rb=scr(r); if(rb.y>H||rb.y+rb.h<0) return;
       const R=styleN(r), f=FORCED.has(rid), rpx=f?Math.max(9.5,r.h*cam.s*.6):r.h*cam.s*.6;
       if(ACTIVE.has(rid)){ctx.fillStyle=K.as; ctx.fillRect(rb.x+1,rb.y,rb.w-2,Math.max(rb.h,rpx+4));}
       const rh=HLROW.get(rid); if(rh&&!ACTIVE.has(rid)){const hh=Math.max(rb.h,rpx+4); ctx.globalAlpha=.2; ctx.fillStyle=lit(rh); ctx.fillRect(rb.x+1,rb.y,rb.w-2,hh); ctx.globalAlpha=1; ctx.fillStyle=lit(rh); ctx.fillRect(rb.x+rb.w-5,rb.y+1,4,hh-2);}
@@ -1371,7 +1398,8 @@ cv.addEventListener('wheel',e=>{e.preventDefault(); anim=null; if(T.idx>=0) rele
   const wmx=wx(mx), wmy=wy(my); cam.s=Math.max(.03,Math.min(10,cam.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0012)))); cam.x=wmx-(mx-W/2)/cam.s; cam.y=wmy-(my-H/2)/cam.s; loop();},{passive:false});
 function hit(X,Y){const x=wx(X), y=wy(Y); let best=null;
   ORDER.forEach(id=>{const n=N[id]; if(n.hidden||!(x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h)) return; if(!visible(n)) return; if(!best||anc(id).length>=anc(best).length) best=id;}); return best;}
-function cardAct(h){const sel=x=>{NOOPEN=true; try{select(x);}finally{NOOPEN=false;}}; const post=m=>{try{parent!==window&&parent.postMessage(m,'*');}catch(e){}};
+function cardAct(h){if(h.act==='rule'){pickRule(h.arg); return;}
+  const sel=x=>{NOOPEN=true; try{select(x);}finally{NOOPEN=false;}}; const post=m=>{try{parent!==window&&parent.postMessage(m,'*');}catch(e){}};
   if(h.act==='tile'){sel(h.arg); return;} if(h.act==='cls'){select(h.arg); return;}
   sel(h.block); const scoped=()=>{setPfilter('selection'); post({ds:'filter',f:'selection'});};
   if(h.act==='static'){CARDTAB='contents'; select(h.block); return;}
@@ -2134,7 +2162,7 @@ function bubble(n,txt,col){const b=scr(n); if(!onScreen(b)) return; const pad=8,
   lines.forEach((l,i)=>text(l,x+pad,y+pad+px+i*(px+5)-2,px,K.fg));}
 let PERSP='structure', RULES=[], RLINKS=[];
 // the rules come placed in the scene: the node each is written in, the node of each breach and of its answer
-function setRules(list){RULES=list||[]; RLINKS=[];
+function setRules(list){RULES=list||[]; RLINKS=[]; BOXRULES=rulesByBox(RULES);
   RULES.forEach(r=>(r.breaches||[]).forEach(b=>{if(b.node&&b.to&&b.node!==b.to) RLINKS.push({from:b.node,to:b.to,kind:'breaks',count:1,multiplicity:'',sequences:[],rule:r.name});})); loop();}
 let RULE_ON=null;
 const shortId=s=>String(s).replace(/^.*?::sequence::/,'call ').split(/[@:]+/).slice(-2).join('::');
@@ -2142,6 +2170,8 @@ const said=b=>b.bindings.concat(b.witness).map(p=>p[0]+' = '+(N[p[1]]||/[@:]/.te
 // one rule lit: the box it lives in, what breaks it ringed with its answer, framed
 function lightRule(id){RULE_ON=RULE_ON===id?null:id; const r=RULES.find(x=>x.id===RULE_ON);
   if(r){const ids=[r.scope].concat(r.breaches.map(b=>b.node)).filter(Boolean); if(DM()) ids.forEach(i=>{if(N[i]) openTo(i);}); if(ids.length) frameIds(ids);} loop(); return RULE_ON;}
+// a rule pressed on a box: lit where it stands, the viewer's own list closed, and the page around told to open it (DS-1375)
+function pickRule(id){RULE_ON=id; closeTours(); try{parent!==window&&parent.postMessage({ds:'rule',id},'*');}catch(e){} loop();}
 function setPersp(p){if(!['structure','behaviour','logic'].includes(p)) return; PERSP=p;
   document.querySelectorAll('.persp button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===p)));
   if(p==='behaviour') openTours(); else if(p==='logic') openReqs(); else closeTours();
@@ -2167,7 +2197,7 @@ function drawLogic(){if(PERSP!=='logic'||!RULES.length) return; const home=new M
   // stays in the gap before the next box drawn on its right and is left out where it does not fit (the box's ring
   // still marks a breach); when the lines outnumber the box's height the last one left is the count
   const drawn=[]; UNITS.forEach(u=>{const m=N[u]; if(m.hidden||!visible(m)) return; const r=scr(m); if(onScreen(r)) drawn.push(r);});
-  ctx.save(); speaks.forEach((l,id)=>{const n=anchorOf(id); if(!n||!visible(n)||n.kind==='package'||n.kind==='module') return;
+  ctx.save(); if(!BOXRULES) speaks.forEach((l,id)=>{const n=anchorOf(id); if(!n||!visible(n)||n.kind==='package'||n.kind==='module') return;
     const b=scr(n); if(!onScreen(b)||b.w<90) return;
     const named=l.filter(s=>s.broken||on).sort((a,c)=>(c.broken-a.broken)||a.name.localeCompare(c.name)), fit=Math.max(1,Math.floor(b.h/14));
     const shown=named.length>fit?named.slice(0,fit-1):named, rest=l.length-shown.length;

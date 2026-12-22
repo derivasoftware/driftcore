@@ -23,6 +23,15 @@ class TestLiveTabs(unittest.TestCase):
         self.assertIn('id="psel"', page)  # the tabs as one list where they do not fit
         self.assertIn("{ds:'palette'}", page)  # Ctrl+K in the shell opens the viewer's palette
 
+    def test_a_rule_pressed_on_a_box_of_the_viewer_opens_its_card_in_the_rules_tab(self):
+        page = shell("notes", "/w")  # what the viewer tells its page, and what the page does with it (DS-1375)
+        self.assertIn("e.data.ds==='rule'", page)
+        opens = page[page.index("function openRule(id)"):page.index("function activate(id)")]
+        for step in ("ACTIVE=id", "FILTER='all'", "pane('rules',true)", "scrollIntoView"):
+            self.assertIn(step, opens, step)
+        viewer = open(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "viewer", "scene.html"), encoding="utf-8").read()
+        self.assertIn("parent.postMessage({ds:'rule',id},'*')", viewer)
+
 
 if __name__ == "__main__":
     unittest.main()
