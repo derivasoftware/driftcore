@@ -129,7 +129,7 @@ std::vector<std::string> Print::fieldsChanged(const Print& before, std::size_t b
     }
   }
   if (before.names_.view(before.kind_[b]) != after.names_.view(after.kind_[a])) out.emplace_back("kind");
-  constexpr NameId none = drift::core::memory::Strings::none();
+  static constexpr NameId none = drift::core::memory::Strings::none();  // static: MSVC asks a capture for a local one
   const auto parentOf = [](const Print& p, std::size_t row) {
     return p.parent_[row] == none ? std::string_view() : p.names_.view(p.parent_[row]);  // none at the top
   };
