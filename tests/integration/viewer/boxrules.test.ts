@@ -18,7 +18,7 @@ const part = (name: string, gives: string): Any => {
   assert.ok(from >= 0 && to > from, `the viewer marks the part: ${name}`);
   return new Function(`${page.slice(from, to)}\nreturn ${gives};`)();
 };
-const { rulesByBox, ruleRowH, levelTone, rulesFirst, saidOfRule, signOf, countOfRules } = part('the rules of a box, decided', '{ rulesByBox, ruleRowH, levelTone, rulesFirst, saidOfRule, signOf, countOfRules }');
+const { rulesByBox, ruleRowH, levelTone, rulesFirst, saidOfRule, signOf, countOfRules, breachesOn } = part('the rules of a box, decided', '{ rulesByBox, ruleRowH, levelTone, rulesFirst, saidOfRule, signOf, countOfRules, breachesOn }');
 const decode = part('the scene, decoded', 'decode');
 const raw = (): Any => JSON.parse(readFileSync(join(ROOT, 'tests', 'fixtures', 'viewer', 'shop.scene.json'), 'utf8'));
 const rule = (id: string, ...applies: [string, string][]): Any => ({ id, applies: applies.map(([node, from]) => ({ node, from })) });
@@ -62,6 +62,11 @@ describe('the rules a box lists in the logic perspective', () => {
     assert.deepEqual(listed(rulesByBox([d, rule('A', ['cat', 'animal'])]), 'cat'), [['A', 'animal'], ['D', '']]);
     assert.deepEqual(rulesFirst([d, { id: 'A' }], (x: Any) => x).map((x: Any) => x.id), ['A', 'D']);
     assert.deepEqual([countOfRules(1, 2), countOfRules(3, 0), countOfRules(0, 1), countOfRules(0, 0)], ['1 rule · 2 diagnostics', '3 rules', '1 diagnostic', 'no rules']);
+    // its card counts the breaches on it, where the tool says the boxes of a rule: the rule speaks of others too
+    const breaches = [{ node: 'cat' }, { node: 'dog' }, { node: '' }];
+    const onCat = (x: string) => x === 'cat';
+    assert.deepEqual(breachesOn({ applies: [], breaches }, onCat).map((b: Any) => b.node), ['cat', '']);
+    assert.equal(breachesOn({ breaches }, onCat).length, 3);
   });
 
   test('the boxes a rule applies to are read by their identity, with the box each has it from', () => {
