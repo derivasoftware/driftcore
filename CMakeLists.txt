@@ -140,6 +140,12 @@ endif()
 if(DRIFTCORE_MEMORY_COVERAGE)
   target_compile_definitions(driftcore PUBLIC DRIFT_MEMORY_COVERAGE)
 endif()
+# a product and a sum are rounded one after the other on every processor: GCC and Clang fuse them where it can (FMA:
+# arm64, and x86-64-v3, the default of Ubuntu 26.04's amd64v3 GCC), and a coordinate then differs in its last digit
+# (DS-1369). MSVC does not fuse unless asked, nor can WebAssembly.
+if(NOT MSVC AND NOT EMSCRIPTEN)
+  target_compile_options(driftcore PRIVATE -ffp-contract=off)
+endif()
 if(DRIFTCORE_WARNINGS AND NOT MSVC)
   target_compile_options(driftcore PRIVATE -Wall -Wextra -Wpedantic)
 endif()

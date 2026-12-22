@@ -25,5 +25,12 @@ jobs:
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --config Release --parallel 4
+      # ctest's viewer_js runs the viewer's code with vitest from node_modules, as GitLab's viewer-js job installs it
+      # (DS-1097): without these packages it fails on every system (DS-1369)
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '22'
+      - name: Node packages
+        run: npm ci --no-audit --no-fund
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure --parallel 4
