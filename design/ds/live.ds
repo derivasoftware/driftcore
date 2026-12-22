@@ -158,7 +158,7 @@ package driftcore@drift_core {
 
     requirement REQ-01775-1 {
       tags: viewer, live
-      status: draft
+      status: approved
       @refines REQ-01316-1
       title: The live page shall show a rule by the clauses its tool gives, each its word and its text as the tool writes them, and by its fields when the tool gives none
       text:
@@ -172,7 +172,7 @@ package driftcore@drift_core {
         it. The session read only the five fields of ds's rules; a tool with other words (always, values, place at,
         message) had no way to say them. ds gives no clauses, so its cards do not change.
       verification VER-01775-1 {
-        status: draft
+        status: approved
         @requirement REQ-01775-1
         title: Integration tests confirm a served session's rule lines are the clauses its tool gives, whole and in order, none when it gives an empty list, and its fields split as before when it gives none
         method: test
