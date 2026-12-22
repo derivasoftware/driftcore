@@ -8,7 +8,7 @@ package driftcore@drift {
   module core {                            // drift::core (DS-529)
   requirement REQ-01778-1 {
     tags: viewer, scene, live
-    status: draft
+    status: approved
     @refines REQ-01315-1
     title: The viewer's logic perspective shall list on each box the rules its tool says apply to it, in place of its members, and open the rule pressed in the live page's rules tab
     text:
@@ -25,7 +25,7 @@ package driftcore@drift {
       Owner, 2026-12-22 (DS-1375): on a map of a domain's kinds, logic showed the attributes structure shows. The tool
       says what applies, as inheritance is the tool's meaning; ds says nothing, so its viewer does not change.
     verification VER-01778-1 {
-      status: draft
+      status: approved
       @requirement REQ-01778-1
       title: Integration tests confirm a rule is written with the boxes it applies to and a scene that says none as it was, and that a box lists its own rules first and then those inherited, each with its row and its level's colour, or its members when no rule says a box
       method: test
