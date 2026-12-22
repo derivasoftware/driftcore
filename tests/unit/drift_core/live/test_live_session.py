@@ -117,5 +117,37 @@ class TestLive(unittest.TestCase):
         self.assertEqual(self.live.rules_of(self.live.loaded.model(), []), [])
 
 
+class Rule:
+    """A rule as a tool gives it: its fields, and its clauses when the tool writes them itself."""
+
+    def __init__(self, identity: str, fields: dict, clauses: list | None = None):
+        self.id, self.kind, self.name, self.scope, self.expected, self.fields = identity, "rule", identity, "", False, fields
+        self.location = type("Location", (), {"file": "a.txt", "line": 1})()
+        if clauses is not None:
+            self.clauses = clauses
+
+
+class TestRules(unittest.TestCase):
+    def setUp(self):
+        self.folder = Folder()
+        self.live = Live(self.folder.path)
+
+    def tearDown(self):
+        self.folder.close()
+
+    def lines(self, rule: Rule) -> list:
+        model = type("Model", (), {"entities": {rule.id: rule}, "relations": [], "breaches": {}})()
+        return self.live.rules_of(model, [])[0]["lines"]
+
+    def test_a_rule_shows_the_clauses_its_tool_gives_word_and_text_as_written(self):
+        given = [("check", "W-ONE : warning"), ("always", "count(a) == 1"), ("place at", "a"), ("message", '"one; or\n  two"')]
+        self.assertEqual(self.lines(Rule("r", {"for": "not read"}, given)), [list(c) for c in given])
+        self.assertEqual(self.lines(Rule("r", {"for": "not read"}, [])), [])
+
+    def test_a_rule_whose_tool_gives_no_clauses_shows_its_fields_split_as_before(self):
+        fields = {"never": "a uses b; b uses a", "for": "class a", "always": "not a field read", "title": "one"}
+        self.assertEqual(self.lines(Rule("r", fields)), [["for", "class a"], ["never", "a uses b"], ["never", "b uses a"]])
+
+
 if __name__ == "__main__":
     unittest.main()

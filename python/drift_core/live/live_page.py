@@ -57,7 +57,7 @@ li button{all:unset;cursor:pointer;font-family:"JetBrains Mono",ui-monospace,mon
 .st{font-size:11px;padding:0 7px;white-space:nowrap} .st.ok{color:var(--ok);border:1px solid var(--ok)} .st.bad{color:var(--err);border:1px solid var(--err)}
 .st.def{color:var(--muted);border:1px solid var(--line)} .st.warn{color:var(--accent);border:1px solid var(--accent)}
 .fx{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11.5px;line-height:1.45;white-space:pre-wrap;margin:0}
-.fx .k{color:var(--sel);font-weight:600} .fx .k.never{color:var(--err)} .fx .k.holds{color:var(--ok)}
+.fx .k{color:var(--sel);font-weight:600} .fx .k.never{color:var(--err)} .fx .k.holds,.fx .k.always{color:var(--ok)}
 .br{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;color:var(--err);border-left:2px solid var(--err);padding-left:6px}
 .rq{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10.5px;color:var(--muted)}
 /* the conversation: one line a message, its tone on the left, the composer at the foot */

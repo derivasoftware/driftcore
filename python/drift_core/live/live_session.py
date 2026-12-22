@@ -232,8 +232,10 @@ class Live:
         for e in sorted(model.entities.values(), key=lambda x: x.id):
             if e.expected or e.kind not in ("rule", "definition"):
                 continue
-            lines = [[key, c.strip()] for key in ("for", "where", "holds", "never", "if")
-                     for c in e.fields.get(key, "").split("; ") if c.strip()]
+            written = getattr(e, "clauses", None)  # the tool's own clauses, its words and as many as it writes (DS-1374)
+            lines = [list(c) for c in written] if written is not None else [
+                [key, c.strip()] for key in ("for", "where", "holds", "never", "if")
+                for c in e.fields.get(key, "").split("; ") if c.strip()]
             breaches = [{"bindings": [list(p) for p in b.bindings], "witness": [list(p) for p in b.witness],
                          "file": rel(b.location.file), "line": b.location.line} for b in model.breaches.get(e.id, [])]
             # a rule's problems are the findings about it, by identity (DS-426): no longer by place and message prefix
