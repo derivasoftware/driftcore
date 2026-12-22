@@ -146,6 +146,12 @@ endif()
 if(NOT MSVC AND NOT EMSCRIPTEN)
   target_compile_options(driftcore PRIVATE -ffp-contract=off)
 endif()
+# The sources are UTF-8 and so is what they write. MSVC reads and writes the
+# system's code page unless told: a character it lacks came out as '?' (DS-1371).
+# PUBLIC: the headers hold such texts too.
+if(MSVC)
+  target_compile_options(driftcore PUBLIC /utf-8)
+endif()
 if(DRIFTCORE_WARNINGS AND NOT MSVC)
   target_compile_options(driftcore PRIVATE -Wall -Wextra -Wpedantic)
 endif()

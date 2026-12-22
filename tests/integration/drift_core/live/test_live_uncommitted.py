@@ -128,8 +128,9 @@ class TestLiveUncommitted(unittest.TestCase):
         with open(os.path.join(hooks, "pre-commit"), "w") as f:
             f.write("#!/bin/sh\nexit 1\n")
         os.chmod(os.path.join(hooks, "pre-commit"), 0o755)
+        shown = hooks.replace(os.sep, "/")  # git reads a backslash in its settings as an escape
         with open(config, "w") as f:
-            f.write(f"[commit]\n\tgpgsign = true\n[user]\n\tsigningkey = nobody\n[core]\n\thooksPath = {hooks}\n")
+            f.write(f"[commit]\n\tgpgsign = true\n[user]\n\tsigningkey = nobody\n[core]\n\thooksPath = {shown}\n")
         before = os.environ.get("GIT_CONFIG_GLOBAL")
         os.environ["GIT_CONFIG_GLOBAL"] = config
         try:

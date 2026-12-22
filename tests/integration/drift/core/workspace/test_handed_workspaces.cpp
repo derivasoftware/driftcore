@@ -57,7 +57,7 @@ TEST(TestHandedWorkspaces, AHandedOwnRootReadsBesideAFolder) {
   const std::filesystem::path dir =
       std::filesystem::temp_directory_path() / ("driftcore-handed-" + std::to_string(std::random_device{}()));
   std::filesystem::create_directories(dir / "lib");
-  std::ofstream(dir / "lib/x.ds") << "x on disk\n";
+  std::ofstream(dir / "lib/x.ds", std::ios::binary) << "x on disk\n";  // these bytes, on Windows too
   const std::string x = (dir / "lib/x.ds").generic_string();
 
   const Workspace both({Root::of("own", {{"m.ds", "mine\n"}}), {"lib", (dir / "lib").generic_string()}});
