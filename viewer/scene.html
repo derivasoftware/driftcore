@@ -309,6 +309,14 @@ body.carded .card{position:fixed;right:0;top:0;bottom:0;width:var(--cw,380px);ma
 .tools .persp{margin-right:auto;border-radius:0!important;overflow:visible}
 .tools .persp button[aria-pressed=true]{background:var(--soft);color:var(--fg);box-shadow:inset 0 -2px 0 var(--accent)}
 .tools button[aria-pressed=true]{background:var(--soft);color:var(--fg);border-color:var(--accent)}
+/* the reader's filters: the mark's button and each group's chip, in its colour (DS-1377) */
+.filters{display:flex;gap:4px;margin-right:14px;min-width:90px;overflow-x:auto;scrollbar-width:none}.filters[hidden]{display:none}
+.filters button{flex:none}.filters:not([hidden])~button{flex:none;white-space:nowrap}
+.filters button{display:flex;align-items:center;gap:6px;white-space:nowrap}.filters button:disabled{opacity:.4;cursor:default}
+.filters button[data-group][aria-pressed=true]{border-color:var(--k);background:color-mix(in srgb,var(--k) 18%,transparent)}
+.filters i,.groups i{width:9px;height:9px;border-radius:50%;background:var(--k);flex:none}.filters em{font:11px var(--mono);color:var(--muted)}
+.groups{display:flex;flex-wrap:wrap;gap:3px 10px;padding:4px 12px 0;font:11px var(--mono);color:var(--muted)}.groups span{display:flex;align-items:center;gap:5px}
+.kr.out{opacity:.6}
 .crumbs{top:42px;font-size:11px}.crumbs button{padding:1px 6px;opacity:.9}
 @media (pointer:fine){.rail{display:none}}
 .mini{width:200px;height:124px}
@@ -389,7 +397,7 @@ body.narrow.sheet .card:before{content:"";display:block;width:40px;height:4px;ba
   <canvas class="main" id="cv" aria-label="/*TITLE*/: the whole model, zoomable"></canvas>
   <div class="crumbs" id="crumbs"></div>
   <div class="caption" id="caption" hidden></div>
-  <div class="tools"><button id="back" class="back" aria-label="Back" disabled>←</button><span class="persp" role="group" aria-label="perspective"><button data-p="structure" aria-pressed="true" title="what there is: the boxes, what they hold, what derives from what">structure</button><button data-p="behaviour" aria-pressed="false" title="what happens: who calls whom, and the behaviours to replay">behaviour</button><button data-p="logic" aria-pressed="false" title="what holds: the rules, where they live and what breaks them; the requirements">logic</button></span><button id="tours" aria-pressed="false" title="replay the behaviour over the structure">tours</button><button id="reqs" aria-pressed="false" title="every requirement and constraint, what answers to it and what proves it">requirements</button><button data-fam="inheritance" aria-pressed="true" title="inheritance and realisation, always drawn as lines">inheritance</button><button id="iso" aria-pressed="false" title="show only the selected box (i adds or removes the selection, Esc with nothing selected shows everything); what it uses from outside stays as ghosts">isolate</button><button id="priv" aria-pressed="false">hide private</button><button id="fs">⛶</button><span class="rels"><button id="rels" aria-haspopup="true" aria-expanded="false" title="Relations">⤳</button><div class="relmenu" id="relmenu" role="menu" hidden></div></span><button id="mode" title="Theme">◐</button></div>
+  <div class="tools"><button id="back" class="back" aria-label="Back" disabled>←</button><span class="persp" role="group" aria-label="perspective"><button data-p="structure" aria-pressed="true" title="what there is: the boxes, what they hold, what derives from what">structure</button><button data-p="behaviour" aria-pressed="false" title="what happens: who calls whom, and the behaviours to replay">behaviour</button><button data-p="logic" aria-pressed="false" title="what holds: the rules, where they live and what breaks them; the requirements">logic</button></span><span class="filters" id="filters" role="group" aria-label="Filters" hidden></span><button id="tours" aria-pressed="false" title="replay the behaviour over the structure">tours</button><button id="reqs" aria-pressed="false" title="every requirement and constraint, what answers to it and what proves it">requirements</button><button data-fam="inheritance" aria-pressed="true" title="inheritance and realisation, always drawn as lines">inheritance</button><button id="iso" aria-pressed="false" title="show only the selected box (i adds or removes the selection, Esc with nothing selected shows everything); what it uses from outside stays as ghosts">isolate</button><button id="priv" aria-pressed="false">hide private</button><button id="fs">⛶</button><span class="rels"><button id="rels" aria-haspopup="true" aria-expanded="false" title="Relations">⤳</button><div class="relmenu" id="relmenu" role="menu" hidden></div></span><button id="mode" title="Theme">◐</button></div>
   <div class="pop" id="pop" hidden></div>
   <div class="hov" id="hov" hidden></div>
   <div class="rail"><button id="up" aria-label="Up one level">▲</button><div class="lvl" id="lvl"></div><button id="down" aria-label="Go in">▼</button><button id="home" aria-label="See everything">⤢</button></div>
@@ -423,7 +431,7 @@ const SCENE=decode(JSON.parse(SCENE_TEXT)); if(typeof PLACER==='undefined') SCEN
 function decode(r){if(r.version!==2) return r;
   const col=name=>{const f=r.fields[name]; return row=>{const o={}; f.forEach((k,i)=>{o[k]=row[i];}); return o;};};
   const nodes=r.nodes.map(col('node')); const id=i=>i>=0&&nodes[i]?nodes[i].id:'';
-  nodes.forEach(n=>{n.parent=id(n.parent);});
+  nodes.forEach(n=>{n.parent=id(n.parent); if(n.from!==undefined) n.from=id(n.from);});
   const behaviours=r.behaviours.map(col('behaviour')).map(b=>({subject:id(b.subject),scenario:b.scenario,calls:b.calls.map(col('call')).map(c=>({to:id(c.to),label:c.label,next:c.behaviour,result:c.result}))}));
   behaviours.forEach(b=>{b.id=b.subject+(b.scenario?' / '+b.scenario:'');});
   const expand=(b0,depth)=>{const steps=[], stack=new Set();
@@ -435,6 +443,7 @@ function decode(r){if(r.version!==2) return r;
     Object.defineProperty(o,'steps',{get(){return this._s||(this._s=expand(t.behaviour,12));}}); return o;});
   return {nodes,...(r.placement?{unit:r.placement.unit}:{}),world:r.world,lean_world:r.lean_world,titles:r.titles,tours,specs:(r.specs||[]).map(id).filter(Boolean),
     links:r.links.map(col('link')).map(l=>({from:id(l.from),to:id(l.to),kind:l.kind,count:l.count,multiplicity:l.multiplicity,sequences:l.behaviours.map(b=>behaviours[b]?behaviours[b].id:''),...(l.look!==undefined?{look:l.look}:{})})),...(r.looks?{looks:r.looks}:{}),
+    ...(r.filters?{filters:r.filters.map(col('filter'))}:{}),
     diagrams:r.diagrams.map(col('diagram')).map(d=>({name:d.name,kind:d.kind,nodes:d.nodes.map(id)})),
     ...trace(r,col,id),
     rules:(r.rules||[]).map(col('rule')).map(x=>({...x,...(x.kind==='diagnostic'?{diagnostic:true}:{}),scope:id(x.scope),covers:(x.covers||[]).map(id),...(x.applies?{applies:x.applies.map(([n,f])=>({node:id(n),from:id(f)}))}:{}),
@@ -511,6 +520,7 @@ if(HLD==='workspaces') apartRoots(SCENE);
 const REPOAREAS=HLD==='source'?bySource(SCENE):[];
 const N={}, ORDER=[], KIDS={};
 SCENE.nodes.forEach(s=>{const [x,y,w,h]=s.full||[0,0,0,0]; const n={id:s.id,kind:s.kind==='interface'?'iface':s.kind,parent:s.parent||null,x,y,w,h,label:s.label,st:s.stereotype,vis:s.visibility,reqs:s.requirements,lean:s.lean,full:s.full,op:s.stereotype==='operation'};
+  if(s.tags&&s.tags.length) n.tags=s.tags; if(s.from) n.from=s.from;  // its tags, and the box a row is inherited from (DS-1377)
   if(!s.full) n.hidden=true;  // a box the scene's own rules fold or hide (DS-1336)
   if(s.page) n.page=true;  // a box the page made itself, which the core never saw
   N[n.id]=n; ORDER.push(n.id); (KIDS[n.parent]=KIDS[n.parent]||[]).push(n.id);});
@@ -553,9 +563,10 @@ function lightsUp(look,kindDraw,rules,listOn){const own=drawOf(look,rules,false)
 // the colour a box lights up in: the light token of the relation kind that lit it, from the core's palette, or one of
 // the page's own for a requirement or a use case (`fixed`)
 const lightOf=(g,token,fixed)=>fixed[g]||token('light-'+g)||'';
-// what the reader chose, as rules of the reader's layer (REQ-01744-1): private rows hidden, then each box's layout
+// what the reader chose, as rules of the reader's layer (REQ-01744-1): the filter's, private rows hidden, then each
+// box's layout
 const quoteId=id=>/[\s,"]|:(\s|$)/.test(id)?'"'+id+'"':id;
-function readerLayer(showPriv,layouts){const rs=showPriv?[]:['node row visibility -: hidden'];
+function readerLayer(showPriv,layouts,filter){const rs=[...(filter||[]),...(showPriv?[]:['node row visibility -: hidden'])];
   layouts.forEach((v,id)=>rs.push(`id ${quoteId(id)}: layout ${v}`)); return rs.join('\n');}
 // each property of a look, its value and where it comes from: the layer and the rule with where it is written, or the
 // node it is inherited from, named by `name`
@@ -570,6 +581,26 @@ const cssColour=v=>v?(v[0]==='#'?v:`var(--${v})`):'';
 // the panel's colours as custom properties: --c-req, --c-cst, --c-uc, --c-ver, those the look gives
 function artefactColours(looks){const out={}; Object.entries(ARTEFACTS).forEach(([k,kind])=>{const l=artefactLook(looks,kind); if(l&&l.accent) out['--c-'+k]=cssColour(l.accent.v);}); return out;}
 // ---- the scene's looks: end ----
+// ---- the filters, decided (tests/integration/viewer runs this part as it is: keep it free of the page) ----
+// The tag words a tool says the reader filters by (DS-1377): a mark, the main boxes, and groups, which overlap. A
+// filter keeps the boxes with every mark that is on and with any of the groups that are.
+const GROUP_HUES=['hue-7','hue-2','hue-4','hue-6','hue-3','hue-5','hue-8','hue-1'];
+// each group's colour, a token of the palette, in the order the tool declares them; a mark has none
+function groupHues(filters){const out={}; filters.filter(f=>!f.mark).forEach((f,i)=>{out[f.word]=GROUP_HUES[i%GROUP_HUES.length];}); return out;}
+const taggedAs=(n,w)=>(n.tags||[]).some(t=>t===w||t.startsWith(w+' '));
+const keptBy=(n,marks,groups)=>marks.every(w=>taggedAs(n,w))&&(!groups.length||groups.some(w=>taggedAs(n,w)));
+// the boxes a filter leaves out, and with them each module and package it leaves with none
+function leftOut(order,N,marks,groups){const out=new Set(), held=new Set(); if(!marks.length&&!groups.length) return out;
+  order.forEach(id=>{const n=N[id]; if(n.kind!=='unit'&&n.kind!=='iface') return; if(!keptBy(n,marks,groups)){out.add(id); return;}
+    for(let a=n.parent;a&&N[a]&&!held.has(a);a=N[a].parent) held.add(a);});
+  order.forEach(id=>{if((N[id].kind==='package'||N[id].kind==='module')&&!held.has(id)) out.add(id);}); return out;}
+// the filter as rules, by tag: every box hidden but those it keeps; `hidden`, the containers left with none and what the
+// scene's own rules hide, stay so. `lit` is the word under the pointer, its boxes ringed in `tone`
+function filterRules(marks,groups,hidden,lit,tone){const rs=[], box='node unit|interface';
+  if(marks.length||groups.length){rs.push(`${box}: hidden`,`${[box,...marks.map(w=>'tag '+w),...(groups.length?['tag '+groups.join('|')]:[])].join(' ')}: hidden no`);
+    if(hidden.length) rs.push(`id ${hidden.map(quoteId).join('|')}: hidden`);}
+  if(lit) rs.push(`${box} tag ${lit}: highlight ${tone}`); return rs;}
+// ---- the filters, decided: end ----
 // ---- the one painter's style (tests/integration/viewer runs this part as it is: keep it free of the page) ----
 // what the one painter paints a node with (DS-1338, REQ-01756-1): its look over its form's defaults. The form (draw:
 // frame, box or port) is what the core's layer says of its kind; `defaults` are each form's colours as the page reads
@@ -618,6 +649,12 @@ const PAGE_LOOK={draw:{v:'frame',r:-1,f:-1}};
 if(LOOKS){SCENE.nodes.forEach(s=>{N[s.id].look=LOOKS.sets[s.look]||(s.page?PAGE_LOOK:null);}); (SCENE.links||[]).forEach(l=>{l.look=LOOKS.sets[l.look]||null;});
   LOOKS.problems.forEach(p=>console.warn(`style: ${p.file}:${p.line}: ${p.message}`));
   LOOKS.unmatched.forEach(i=>{const r=LOOKS.rules[i]; console.warn(`style: ${r.file}:${r.line}: the rule "${r.selector}" matches nothing`);});}
+// the reader's filters (DS-1377): the words, which are on, the word under the pointer, and what the filter leaves out
+const FILTERS=SCENE.filters||[], HUEOF=groupHues(FILTERS), HIDDENBY=FILTERS.length?ORDER.filter(id=>{const h=(N[id].look||{}).hidden; return h&&h.v==='yes';}):[];
+let MARKS=[], GROUPS=[], LITWORD='', LEFT=new Set();
+const groupsOf=n=>FILTERS.filter(f=>!f.mark&&taggedAs(n,f.word)).map(f=>f.word);
+const filterNow=()=>filterRules(MARKS,GROUPS,[...[...LEFT].filter(id=>N[id].kind==='package'||N[id].kind==='module'),...HIDDENBY],LITWORD,HUEOF[LITWORD]||'accent');
+const keptBoth=l=>!LEFT.size||(!LEFT.has(unitOf(l.from))&&!LEFT.has(unitOf(l.to)));  // a relation to what is left out has no line: its row says it
 // a relation kind's draw as the core's layer or a tool's give it: arrow, drawn at rest by default; touch, lit (DS-1337)
 const kindDraw=k=>LOOKS?drawOf(LOOKS.sets[LOOKS.kinds[k]],LOOKS.rules,true):'';
 const atRest=k=>kindDraw(k)==='arrow';
@@ -751,7 +788,7 @@ function openOne(id,open){if(!DM()) return; let r=id; while(r&&!isRegion(N[r])) 
   else {let o=N[r]; while(o&&!isRegion(o)) o=N[o.parent]; if(CLOSED.has(o.id)){const p=N[o.parent]; if(p&&isRegion(p)) o=p; else return;} OPENED.delete(o.id); SHUT.add(o.id);}
   computeClosed(); try{if(T.id) buildSteps();}catch(e){} loop();}
 let BADS=new Set(); const REG=new Map();
-function regStat(id){let g=REG.get(id); if(!g){const us=[]; const walk=x=>(KIDS[x]||[]).forEach(k=>{if(N[k].kind==='unit') us.push(k); else if(N[k].kind!=='row') walk(k);}); walk(id);
+function regStat(id){let g=REG.get(id); if(!g){const us=[]; const walk=x=>(KIDS[x]||[]).forEach(k=>{if(LEFT.has(k)) return; if(N[k].kind==='unit') us.push(k); else if(N[k].kind!=='row') walk(k);}); walk(id);
   g={us,cov:us.length?us.filter(hasReq).length/us.length:0}; REG.set(id,g);} return g;}
 // ---- a label, fitted (tests/integration/viewer runs this part as it is: keep it free of the page) ----
 // a label cut to fit `room` at the context's font: the longest prefix (one at least) whose width with '…' fits, as
@@ -929,6 +966,10 @@ const levelTone=l=>l==='error'?'bad':l==='warning'?'warn':'muted';
 // ---- the rules of a box, decided: end ----
 // each box's rules, when the scene says them; a box's head and a row of it, as the scene was placed
 let BOXRULES=null; const HEADH=SCENE.unit?SCENE.unit.head:22, ROWH=SCENE.unit?SCENE.unit.step:11;
+// the box a row is inherited from, its name closing the row at `right`; how wide it is, 0 when the row is the box's own
+const fromName=from=>from&&N[from]?/* the count a label may carry after its name left out */'◁ '+N[from].label.replace(/ · .*/,''):'';
+function fromAt(from,right,base,px,room){const src=fromName(from); if(!src) return 0; ctx.font=` ${px*.8}px ${K.mono}`;
+  const s=ctx.measureText(src).width>room*.45?fitted(src,room*.45):src, w=ctx.measureText(s).width; text(s,right-w,base,px*.8,K.muted); return w;}
 // the rows of a box as its rules: a filled square for a rule of the design, a diamond for a diagnostic of the data (DS-1379), a hollow round one for a rule its own declaration or
 // a member's holds, in its level's colour; its name; on the right, the box it is inherited from. Pressed, it is lit
 function paintRules(n,b,hh){const l=BOXRULES.get(n.id)||[], row=ROWH*cam.s, h=ruleRowH(l.length,b.h-hh-4*cam.s,row), px=h*.6, x=b.x+6;
@@ -938,8 +979,7 @@ function paintRules(n,b,hh){const l=BOXRULES.get(n.id)||[], row=ROWH*cam.s, h=ru
     if(on||hkey(hit)===CARDHOV){ctx.fillStyle=on?K.as:K.soft||K.mod; ctx.fillRect(b.x+1,y,b.w-2,h);}
     if(isDiagnostic(r)){const m=y+h/2, e=d*.62; ctx.beginPath(); ctx.moveTo(x+d/2,m-e); ctx.lineTo(x+d/2+e,m); ctx.lineTo(x+d/2,m+e); ctx.lineTo(x+d/2-e,m); ctx.closePath();} else rr(x,y+h/2-d/2,d,d,r.held?d/2:d*.2);
     if(r.held){ctx.strokeStyle=K[levelTone(r.level)]; ctx.lineWidth=Math.max(1,px*.13); ctx.stroke();} else {ctx.fillStyle=K[levelTone(r.level)]; ctx.fill();}
-    let room=b.w-d-px*.5-12; const src=from&&N[from]?/* the count a label may carry after its name left out */'◁ '+N[from].label.replace(/ · .*/,''):'';
-    if(src){ctx.font=` ${px*.8}px ${K.mono}`; const s=ctx.measureText(src).width>room*.45?fitted(src,room*.45):src, w=ctx.measureText(s).width; text(s,b.x+b.w-6-w,base,px*.8,K.muted); room-=w+px*.5;}
+    let room=b.w-d-px*.5-12; const w=fromAt(from,b.x+b.w-6,base,px,room); if(w) room-=w+px*.5;
     const wt=on||broke?'700':'', name=signOf(r,broke)+r.name; ctx.font=`${wt} ${px}px ${K.mono}`;
     text(ctx.measureText(name).width>room?fitted(name,room):name,x+d+px*.5,base,px,broke?K.bad:K.fg,wt);});}
 // a node's style, resolved once for its look and the palette it is read in
@@ -970,7 +1010,8 @@ function paintBox(n,b,S){const id=n.id; if(b.w<3) return; const lab=visible(n); 
     if(rowsOn&&hh>1&&hh<b.h){ctx.strokeStyle=kc; ctx.lineWidth=Math.max(1,Math.min(2.5,2*cam.s)); ctx.beginPath(); ctx.moveTo(b.x+.5,b.y+hh); ctx.lineTo(b.x+b.w-.5,b.y+hh); ctx.stroke();}
     else {const a0=ctx.globalAlpha; ctx.globalAlpha=a0*.13; ctx.fillStyle=kc; ctx.fillRect(b.x+1,b.y+1,Math.max(1,b.w-2),Math.max(1,b.h-2)); ctx.globalAlpha=a0; ctx.fillRect(b.x+1,b.y+1,Math.max(1,b.w-2),Math.max(1,Math.min(sw,b.h-2)));}
     if(BADS.has(id)&&!rowsOn){ctx.strokeStyle=K.bad; ctx.lineWidth=1.6; ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);}
-    const dr=Math.max(2.5,Math.min(5.5,4.5*cam.s)); if(b.w>16&&b.h>12){rr(b.x+b.w-2*dr-4,b.y+4,2*dr,2*dr,dr*.35); ctx.fillStyle=hasReq(id)?K.ok:K.warn; ctx.fill();}
+    const dr=Math.max(2.5,Math.min(5.5,4.5*cam.s)); if(b.w>16&&b.h>12){rr(b.x+b.w-2*dr-4,b.y+4,2*dr,2*dr,dr*.35); ctx.fillStyle=hasReq(id)?K.ok:K.warn; ctx.fill();
+      if(FILTERS.length&&b.w>40) groupsOf(n).reverse().forEach((w,i)=>{const r=dr*.85; ctx.beginPath(); ctx.arc(b.x+b.w-2*dr-8-r-i*(2*r+2.5),b.y+4+dr,r,0,7); ctx.fillStyle=token(HUEOF[w]); ctx.fill();});}  // a dot for each of its groups (DS-1377)
     if(!rowsOn){if(b.w>24){const map=inMap(id), px=map?10:Math.min(b.h*.42,fitPx(n.label,wt,b.w-14),28);
         if(map?(b.w>=44&&b.h>=16):px>=7){ctx.save(); ctx.font=`${ital?'italic ':''}${map?600:wt} ${px}px ${K.mono}`; let t=n.label; const room=b.w-12;
           if(ctx.measureText(t).width>room) t=fitted(t,room);
@@ -988,7 +1029,9 @@ function paintBox(n,b,S){const id=n.id; if(b.w<3) return; const lab=visible(n); 
       if(ACTIVE.has(rid)){ctx.fillStyle=K.as; ctx.fillRect(rb.x+1,rb.y,rb.w-2,Math.max(rb.h,rpx+4));}
       const rh=HLROW.get(rid); if(rh&&!ACTIVE.has(rid)){const hh=Math.max(rb.h,rpx+4); ctx.globalAlpha=.2; ctx.fillStyle=lit(rh); ctx.fillRect(rb.x+1,rb.y,rb.w-2,hh); ctx.globalAlpha=1; ctx.fillStyle=lit(rh); ctx.fillRect(rb.x+rb.w-5,rb.y+1,4,hh-2);}
       const ra=ctx.globalAlpha; if(R.dim) ctx.globalAlpha=ra*.35;
-      member(r.label,rb.x+6,rb.y+Math.max(rb.h,rpx+4)/2+rpx*.36,rpx,r.vis,`${R.italic?'italic ':''}${(ACTIVE.has(rid)||HLROW.has(rid)||R.bold==='yes')?'700':''}`,R.text||null); ctx.globalAlpha=ra;
+      const base=rb.y+Math.max(rb.h,rpx+4)/2+rpx*.36, from=r.from?fromAt(r.from,rb.x+rb.w-6,base,rpx,rb.w-12):0;  // inherited: from where, and its own text up to there
+      if(from){ctx.save(); ctx.beginPath(); ctx.rect(rb.x,b.y,rb.w-from-6-rpx*.5,b.h); ctx.clip();}
+      member(r.label,rb.x+6,base,rpx,r.vis,`${R.italic?'italic ':''}${(ACTIVE.has(rid)||HLROW.has(rid)||R.bold==='yes')?'700':''}`,R.text||null); if(from) ctx.restore(); ctx.globalAlpha=ra;
       if(r.label.includes('(')&&rpx>=7){const rd=Math.max(2,Math.min(3.6,rpx*.28)); rr(rb.x+rb.w-2*rd-6,rb.y+rb.h/2-rd,2*rd,2*rd,rd*.35);
         if(r.reqs.length){ctx.fillStyle=K.ok; ctx.fill();} else {ctx.strokeStyle=K.line; ctx.lineWidth=1.2; ctx.stroke();}}
       if(r.reqs.length&&cam.s>2.6) chip(r.reqs,rb.x+rb.w-18,rb.y+rb.h/2+rpx*.36);});
@@ -1060,7 +1103,7 @@ function drawLinks(){drawn=[]; WANTED=new Set(); if(T.idx>=0&&!SEL) return;  // 
   // touches lights as it always did (DS-504)
   const before=l=>PERSP!=='logic'&&((atRest(l.kind)&&touched(l))||shown(l));
   const on=l=>drawAtRest(l.look,REL_ON[restKind(l,inBox)],LOOKS?LOOKS.rules:[]);  // a design's, the agent's or the reader's draw first (DS-1336, DS-1337)
-  const list=LINKS.filter(l=>lk(l,'draw','')!=='hidden'&&lk(l,'draw','')!=='badge'&&linkWanted(!!touched(l),before(l),!!REL_ON[l.kind],on(l))&&isoBoth(l)).concat(RLINKS.filter(l=>(PERSP==='logic'||REL_ON.breaks)&&on(l)&&isoBoth(l)));
+  const list=LINKS.filter(l=>lk(l,'draw','')!=='hidden'&&lk(l,'draw','')!=='badge'&&linkWanted(!!touched(l),before(l),!!REL_ON[l.kind],on(l))&&isoBoth(l)&&keptBoth(l)).concat(RLINKS.filter(l=>(PERSP==='logic'||REL_ON.breaks)&&on(l)&&isoBoth(l)&&keptBoth(l)));
   const agg=new Map();
   const keepRows=SEL&&N[SEL].kind==='unit';  // a class selected keeps its own members; everything else is lifted to its class
   list.forEach(l=>{const inSel=x=>SEL&&unitOf(x)===SEL;
@@ -1377,7 +1420,7 @@ cv.addEventListener('pointerleave',()=>{hideHov(); if(CARDHOV||PORTHOV){CARDHOV=
 /* ---------- where am I ---------- */
 const LEVEL={package:'package',module:'module',iface:'interface',unit:'class'};
 function focus(){const cx=wx(W/2), cy=wy(H/2); let best=null;
-  BOXES.forEach(id=>{const n=N[id]; if(cx>=n.x&&cx<=n.x+n.w&&cy>=n.y&&cy<=n.y+n.h&&n.w*cam.s>W*.25&&(!best||anc(id).length>anc(best).length)) best=id;}); return best;}
+  BOXES.forEach(id=>{const n=N[id]; if(!n.hidden&&cx>=n.x&&cx<=n.x+n.w&&cy>=n.y&&cy<=n.y+n.h&&n.w*cam.s>W*.25&&(!best||anc(id).length>anc(best).length)) best=id;}); return best;}
 function crumbs(){const f=focus(); const el=document.getElementById('crumbs');
   const html=f?anc(f).reverse().map((id,i)=>`${i?'<span>›</span>':''}<button data-go="${esc(id)}">${esc(N[id].label)}</button>`).join(''):`<button data-go="">/*TITLE*/</button>`;
   if(el._h!==html){el.innerHTML=html; el._h=html;}
@@ -1469,13 +1512,14 @@ function dbl(id){const n=N[id]; if(!n) return false; const u=n.kind==='row'?n.pa
   if(DM()&&isRegion(un)&&!CLOSED.has(u)){OPENED.delete(u); SHUT.add(u); computeClosed(); try{if(T.id) buildSteps();}catch(e){} if(SEL&&INSIDE.has(SEL)) select(u); loop(); return true;}
   return false;}
 function openTo(id){if(!DM()||!N[id]) return; for(let i=0;i<40;i++){const c=closedOf(id); if(!c||c===id) break; OPENED.add(c); SHUT.delete(c); computeClosed();}}
-function select(id){if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&&closedOf(id)) openTo(id); SEL=id; if(PFILTER==='selection'){setTimeout(()=>{buildTsel(); if(!tourEl.hidden&&tourEl.classList.contains('listing')) listReqs();},0);} REQSEL=null; markRow(); RELATED=new Set(); HLBOX=new Map(); HLROW=new Map(); if(!id){card.hidden=true; document.body.classList.remove('sheet'); dock(false); loop(); return;} const n=N[id];
+function select(id){if(id&&LEFT.has(unitOf(id))) setFilter([],[],()=>frameIds([id]));  // what the filter leaves out is shown by lifting it
+  if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&&closedOf(id)) openTo(id); SEL=id; if(PFILTER==='selection'){setTimeout(()=>{buildTsel(); if(!tourEl.hidden&&tourEl.classList.contains('listing')) listReqs();},0);} REQSEL=null; markRow(); RELATED=new Set(); HLBOX=new Map(); HLROW=new Map(); if(!id){card.hidden=true; document.body.classList.remove('sheet'); dock(false); loop(); return;} const n=N[id];
   const isUnit=n.kind==='unit'||n.kind==='iface', inside=x=>isUnit?unitOf(x)===id:anc(x).includes(id);
   const mark=(m,k,g)=>{if(!m.has(k)||lightRank(g)<lightRank(m.get(k))) m.set(k,g);};
   const entries=[];
   linksOf(id).forEach(l=>{if(unitOf(l.from)===unitOf(l.to)) return; const out=inside(l.from), mine=out?l.from:l.to, far=out?l.to:l.from, other=unitOf(far);
     RELATED.add(other); anc(other).forEach(a=>RELATED.add(a));
-    const g=l.kind; if(lightsOn(l)){mark(HLBOX,other,g);  // lit, and its pill off screen, only when its kind is on (DS-1162)
+    const g=l.kind; if(lightsOn(l)&&keptBoth(l)){mark(HLBOX,other,g);  // lit, and its pill off screen, only when its kind is on (DS-1162)
       [l.from,l.to].forEach(x=>{if(N[x]&&N[x].kind==='row') mark(HLROW,x,g);});}
     entries.push({l,out,mine,far,other});});
   const rows=(KIDS[id]||[]).map(k=>N[k]).filter(k=>k.kind==='row'), boxes=(KIDS[id]||[]).map(k=>N[k]).filter(k=>k.kind!=='row');
@@ -1493,7 +1537,7 @@ function select(id){if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&
   const go=x=>`<button class="go" data-node="${esc(x)}" aria-label="Go to it">→</button>`;
   const body={
     contents:()=>kids.map(k=>k.kind==='row'
-      ?`<div class="kr" data-light="${esc(k.id)}"><span class="vis" style="background:${k.vis==='-'?'var(--v-priv)':k.vis==='#'?'var(--v-prot)':'var(--v-pub)'}"></span><span class="tx" style="font-family:var(--mono);color:${k.vis==='-'?'var(--priv)':'var(--fg)'}">${esc(k.label.replace(/^[+\-#~]\s*/,''))}</span></div>`
+      ?`<div class="kr" data-light="${esc(k.id)}"><span class="vis" style="background:${k.vis==='-'?'var(--v-priv)':k.vis==='#'?'var(--v-prot)':'var(--v-pub)'}"></span><span class="tx" style="font-family:var(--mono);color:${k.vis==='-'?'var(--priv)':'var(--fg)'}">${esc(k.label.replace(/^[+\-#~]\s*/,''))}</span>${k.from?`<span class="tx" style="flex:none">${esc(fromName(k.from))}</span>`:''}</div>`
       :`<div class="kr" data-light="${esc(k.id)}" style="--k:${accentOf(k)}">${kchip(k)}<span class="nm">${esc(isRegion(k)?chainName(lastOf(k.id)):k.label)}</span><span class="tx">${isRegion(k)?`<span>${regStat(lastOf(k.id)).us.length}</span>`:(k.reqs||[]).length?`<span style="color:var(--req)">${k.reqs.length} req</span>`:''}</span>${go(isRegion(k)?lastOf(k.id):k.id)}</div>`).join(''),
     ports:()=>{const row=(i,k)=>{const f=ifaceFacts(i); return `<div class="kr" data-sel="${esc(i)}" style="--k:var(--hue-2)"><span class="kchip" style="${k==='req'?'background:transparent':''}">${k==='prov'?'OFFERS':'USES'}</span><span class="nm">${esc(N[i].label)}</span><span class="tx">${f.ops.length} ${f.ops.length===1?"op":"ops"}${k==='prov'&&f.users.length?' · '+f.users.length+' users':''}</span></div>`;};
       return (PT.prov.length?`<div class="grp" style="--c:var(--hue-2)">offers<span>${PT.prov.length}</span></div>`+PT.prov.map(i=>row(i,'prov')).join(''):'')+(PT.req.length?`<div class="grp" style="--c:var(--hue-2)">uses<span>${PT.req.length}</span></div>`+PT.req.map(i=>row(i,'req')).join(''):'');},
@@ -1501,19 +1545,20 @@ function select(id){if(id&&!NOOPEN&&!touringNow()&&DM()&&N[id]&&!CLOSED.has(id)&
       const col=sec.key==='tax'?'var(--r-inherits)':`var(--r-${sec.key})`;
       const half=dir=>{const xs=es.filter(e=>e.out===dir); if(!xs.length) return '';
         const by={}; xs.forEach(e=>{const verb=(dir?sec.out:sec.in)[e.l.kind]; (by[verb]=by[verb]||[]).push(e);});
-        return Object.entries(by).map(([verb,list0])=>{const ag=new Map(); list0.forEach(e=>{const t=(anchorOf(e.other)||N[e.other]).id, lifted=t!==e.other, k=lifted?t:e.mine+'>'+e.far;
+        return Object.entries(by).map(([verb,list0])=>{const ag=new Map(); list0.forEach(e=>{const t=((!LEFT.has(e.other)&&anchorOf(e.other))||N[e.other]).id, lifted=t!==e.other, k=lifted?t:e.mine+'>'+e.far;
             let a=ag.get(k); if(!a){a={e,t,lifted,count:0,rows:[]}; ag.set(k,a);} a.count+=e.l.count; a.rows.push(e.mine,e.far);});
           const list=[...ag.values()].sort((a,b)=>b.count-a.count);
           return `<div class="grp" style="--c:${col}">${esc(verb)}<span>${list.length}</span></div>`+list.slice(0,10).map(a=>{const e=a.e;
           if(a.lifted) return `<div class="kr rel" style="--c:${col}" data-sel="${esc(a.t)}" data-rows="${esc(a.t)}">${kchip(N[a.t])}<span class="nm">${esc(chainName(a.t))}</span><span class="tx">${a.count>1?'×'+a.count:''}</span></div>`;
           const mine=memberOf(e.mine), far=qual(e.far), cnt=e.l.count>1?` ×${e.l.count}`:'';
-          return `<div class="kr rel" style="--c:${col}" data-sel="${esc(e.other)}" data-rows="${esc([e.mine,e.far].join('|'))}">${mine?`<span class="me">${esc(mine)}</span>`:''}<span class="nm">${esc(far)}</span><span class="tx">${esc(cnt)}</span><span class="tx" style="flex:none">${esc((N[boxOf(e.other)]||{}).label||'')}</span></div>`;}).join('')+(list.length>10?`<div class="more">+${list.length-10}</div>`:'');}).join('');};
+          return `<div class="kr rel${LEFT.has(e.other)?' out" title="left out by the filter: a click shows it, with everything':''}" style="--c:${col}" data-sel="${esc(e.other)}" data-rows="${esc([e.mine,e.far].join('|'))}">${mine?`<span class="me">${esc(mine)}</span>`:''}<span class="nm">${esc(far)}</span><span class="tx">${esc(cnt)}</span><span class="tx" style="flex:none">${esc((N[boxOf(e.other)]||{}).label||'')}</span></div>`;}).join('')+(list.length>10?`<div class="more">+${list.length-10}</div>`:'');}).join('');};
       return half(true)+half(false);}).join(''),
     reqs:()=>reqs.map(r=>`<div class="kr" data-req="${esc(r)}" style="--k:var(--req)"><span class="kchip">REQ</span><span class="nm">${esc(r)}</span><span class="tx">${esc(TITLES[r]||'')}</span></div>`).join(''),
     rules:()=>rulesIn.map(r=>{const n=breachesOn(r,x=>x===id||anc(x).includes(id)).length, said=saidOfRule(r,n), dg=isDiagnostic(r); return `<div class="kr" style="--k:var(${dg?'--hue-2':'--hue-6'})"><span class="kchip">${dg?'DIAG':'RULE'}</span><span class="nm">${esc(r.name||r.id)}</span><span class="tx"></span><span class="tx" style="flex:none;color:var(--${said.tone})">${said.text}</span></div>`;}).join(''),
     tours:()=>inTours.map(([t,i])=>`<div class="kr" data-tour="${esc(t.id)}" data-i="${i}" style="--k:var(--r-calls)"><span class="kchip">▶</span><span class="tx" style="color:var(--fg)">${esc(tourName(t))}</span><span class="tx" style="flex:none">${i+1}</span></div>`).join(''),
     diagrams:()=>dg.map(d=>`<div class="kr" data-dia="${esc(d)}" style="--k:var(--r-uses);cursor:pointer"><span class="kchip">DIA</span><span class="nm">${esc(d)}</span></div>`).join('')};
-  const head=`<span class="nub"></span><div class="h2" style="--k:${accentOf(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="acts"><button data-zoom="1" aria-label="Go to it">→</button>${isRegion(n)||n.kind==='unit'?'<button data-fold="1" aria-label="Collapse">⊟</button><button data-unfold="1" aria-label="Expand everything inside">⊞</button>':''}${placerOn()&&(isRegion(n)||n.kind==='unit')?`<button data-lay="1" aria-label="Layout" title="layout: ${esc(LAYOUT.get(n.id)||(isRegion(n)?'grid':'rows'))} (the next on a click)">▤</button>`:''}<button data-iso="1" aria-label="Isolate">◎</button><button data-src="1" aria-label="Where it is written">✎</button><button data-sheet="1" class="nw" aria-label="Details">⇲</button><button data-close="1" aria-label="Close">✕</button></span></div><div class="path">${esc(where)}</div>`;
+  const head=`<span class="nub"></span><div class="h2" style="--k:${accentOf(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="acts"><button data-zoom="1" aria-label="Go to it">→</button>${isRegion(n)||n.kind==='unit'?'<button data-fold="1" aria-label="Collapse">⊟</button><button data-unfold="1" aria-label="Expand everything inside">⊞</button>':''}${placerOn()&&(isRegion(n)||n.kind==='unit')?`<button data-lay="1" aria-label="Layout" title="layout: ${esc(LAYOUT.get(n.id)||(isRegion(n)?'grid':'rows'))} (the next on a click)">▤</button>`:''}<button data-iso="1" aria-label="Isolate">◎</button><button data-src="1" aria-label="Where it is written">✎</button><button data-sheet="1" class="nw" aria-label="Details">⇲</button><button data-close="1" aria-label="Close">✕</button></span></div><div class="path">${esc(where)}</div>`+
+    (FILTERS.length&&groupsOf(n).length?`<div class="groups">${groupsOf(n).map(w=>`<span style="--k:var(--${HUEOF[w]})"><i></i>${esc(w)}</span>`).join('')}</div>`:'');
   const tabBar=`<div class="ktabs" role="tablist">`+tabs.map(([k,c,col])=>`<button role="tab" data-ktab="${k}" aria-selected="${k===CARDTAB}" class="${c?'':'none'}" style="--c:${col}"><i></i>${k}<em>${c}</em></button>`).join('')+`</div>`;
   const summary=`<div class="counts">`+tabs.map(([k,c,col])=>`<button data-ktab="${k}" data-open="1" style="--c:${c?col:'var(--muted)'}"><i></i>${k}<em>${c}</em></button>`).join('')+`</div>`+
     (reqs.length?`<div class="kbody">${body.reqs()}</div>`:'');
@@ -1538,7 +1583,7 @@ card.addEventListener('click',e=>{if(e.target.closest('[data-close]')) return se
   const v=e.target.closest('[data-ver]'); if(v) return selectVer(v.dataset.ver);
   const nd=e.target.closest('[data-node]'); if(nd){const id=nd.dataset.node, u=N[id].kind==='row'?N[id].parent:id; select(u); fly(fit(N[u])); return;}
   if(e.target.closest('[data-zoom]')) return SEL?fly(fit(N[SEL])):REQSEL&&frameReq();
-  const s=e.target.closest('[data-sel]'); if(s){const o=N[s.dataset.sel], m=N[SEL]; if(e.detail>1){select(s.dataset.sel); fly(fit(o)); return;}
+  const s=e.target.closest('[data-sel]'); if(s){if(LEFT.has(unitOf(s.dataset.sel))) return select(s.dataset.sel); const o=N[s.dataset.sel], m=N[SEL]; if(e.detail>1){select(s.dataset.sel); fly(fit(o)); return;}
     const x0=Math.min(o.x,m.x), y0=Math.min(o.y,m.y); fly(fit({x:x0,y:y0,w:Math.max(o.x+o.w,m.x+m.w)-x0,h:Math.max(o.y+o.h,m.y+m.h)-y0},.25));}
   const p=e.target.closest('[data-tour]'); if(p) playAt(p.dataset.tour,+p.dataset.i);});
 addEventListener('keydown',e=>{if(e.key==='Escape') select(null);});
@@ -1893,7 +1938,7 @@ async function placeAgain(after){if(!placerOn()) return false; let at;
     if(k>=1){lanim=null; ROUTES=new Map(); RQ=new Map(); try{computeClosed();}catch(e){} if(SEL&&N[SEL]&&!N[SEL].hidden) select(SEL); if(after) after(); return false;} return true;};
   loop(); return true;}
 // the layers a page asks with: the agent's when it has rules, the reader's always
-function layersNow(){const agent=agentRules(), reader=readerLayer(showPriv,LAYOUT); return agent?{agent,reader}:{reader};}
+function layersNow(){const agent=agentRules(), reader=readerLayer(showPriv,LAYOUT,filterNow()); return agent?{agent,reader}:{reader};}
 // painted with what the core resolved
 function takeLooks(at){if(!LOOKS||!at.looks) return false; const L=looksOf(at.looks); LOOKS.rules=L.rules; LOOKS.sets=L.sets; LOOKS.kinds=L.kinds;
   ORDER.forEach((id,i)=>{if(N[id]) N[id].look=L.sets[at.looks.nodes[i]]||null;}); LINKS.forEach((l,i)=>{l.look=L.sets[at.looks.links[i]]||null;}); return true;}
@@ -1902,12 +1947,27 @@ function takeLooks(at){if(!LOOKS||!at.looks) return false; const L=looksOf(at.lo
 let RESTYLED='';
 async function restyle(){if(!LOOKS||!placerOn()) return false; const layers=layersNow(); let at;
   try{at=(await placer()).place({layers,isolated:[...ISO],follow:true});}catch(e){console.warn(e); return false;}
-  if((layers.agent||'')!==agentRules()||!takeLooks(at)) return false; RESTYLED=layers.agent||''; loop(); return true;}
+  if((layers.agent||'')!==agentRules()||layers.reader!==layersNow().reader||!takeLooks(at)) return false; RESTYLED=layers.agent||''; loop(); return true;}
 // a box's layout set by the reader, or taken back (null); a fold is the layout collapsed
 function setLayout(id,v){if(!N[id]) return false; if(v) LAYOUT.set(id,v); else LAYOUT.delete(id); placeAgain(); return true;}
 function nextLayout(id){const n=N[id]; if(!n) return; const ls=isRegion(n)?LAYOUTS.region:LAYOUTS.unit; const now=LAYOUT.get(id)||ls[0]; const v=ls[(ls.indexOf(now)+1)%ls.length];
   setLayout(id,v===ls[0]?null:v); return v;}
 // ---- placed again: end ----
+/* ---------- the reader's filters (DS-1377): the mark, the groups; the boxes left are placed again ---------- */
+// the words on; one that would leave no box is not taken: with the mark on, the groups are dropped
+function setFilter(marks,groups,after){let left=leftOut(ORDER,N,marks,groups); if(groups.length&&UNITS.every(u=>left.has(u))){groups=[]; left=leftOut(ORDER,N,marks,groups);}
+  MARKS=marks; GROUPS=groups; LEFT=left; LITWORD=''; REG.clear(); if([...ISO].some(i=>LEFT.has(i))) isolate([]);
+  if(SEL&&LEFT.has(unitOf(SEL))) select(null); drawFilters(); placeAgain(after||(()=>{if(ISO.size) frameIds([...ISO]); else fly(fit(WORLD,.02),400);})); return [...MARKS,...GROUPS];}
+const filterOn=w=>MARKS.includes(w)||GROUPS.includes(w);
+function drawFilters(){document.querySelectorAll('#filters button').forEach(b=>{const w=b.dataset.w, on=filterOn(w), n=UNITS.filter(u=>keptBy(N[u],b.dataset.group?MARKS:[w],b.dataset.group?[w]:[])).length;
+  b.setAttribute('aria-pressed',String(on)); b.disabled=!n&&!on; b.querySelector('em').textContent=n;});}
+if(FILTERS.length&&LOOKS&&placerOn()){const el=document.getElementById('filters'); el.hidden=false;
+  el.innerHTML=FILTERS.map(f=>`<button data-w="${esc(f.word)}" ${f.mark?`title="${esc(`show only the boxes marked ${f.word}`)}">only ${esc(f.title)}`:`data-group="1" style="--k:var(--${HUEOF[f.word]})" title="${esc(f.title)}"><i></i>${esc(f.word)}`}<em></em></button>`).join(''); drawFilters();
+  const flip=(l,w)=>l.includes(w)?l.filter(x=>x!==w):[...l,w], light=w=>{if(LITWORD!==w){LITWORD=w; restyle();}};
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-w]'); if(!b) return; navPush(); const w=b.dataset.w; if(b.dataset.group) setFilter(MARKS,flip(GROUPS,w)); else setFilter(flip(MARKS,w),GROUPS);});
+  // under the pointer or the keyboard's focus, a word lights its boxes
+  el.addEventListener('pointerover',e=>{const b=e.target.closest('[data-w]'); if(b&&e.pointerType==='mouse'&&!b.contains(e.relatedTarget)) light(b.dataset.w);}); el.addEventListener('pointerout',e=>{const b=e.target.closest('[data-w]'); if(b&&!b.contains(e.relatedTarget)) light('');});
+  el.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible')) light(e.target.dataset.w);}); el.addEventListener('focusout',()=>light(''));}
 /* ---------- private members: in or out, the boxes follow ---------- */
 let showPriv=true;
 document.getElementById('priv').onclick=e=>{showPriv=!showPriv; e.target.setAttribute('aria-pressed',String(!showPriv)); e.target.textContent=showPriv?'hide private':'show private';
@@ -2105,11 +2165,11 @@ function toggleIso(){if(!SEL&&REQSEL&&REQSEL.ids&&REQSEL.ids.length){const want=
 document.getElementById('layers').addEventListener('click',e=>{const h=e.target.closest('[data-hld]'); if(h){try{localStorage.setItem('ds-viewer-hld',h.dataset.hld);}catch(x){} location.reload(); return;} const b=e.target.closest('[data-l]'); if(!b) return; OPENED.clear(); SHUT.clear(); setAbs(b.dataset.l); if(touringNow()&&b.dataset.l!=='auto'){T.level=b.dataset.l; fillTlvl();}}); setTimeout(()=>setAbs(ABS),0);
 // back: every step that changes what is looked at (a selection, a level, a block opened, a drawing, a tour, isolating) is kept, and ← returns to the one before
 const NAV=[]; let NAVR=false, navBusy=true; setTimeout(()=>{navBusy=false;},1500); const backBtn=document.getElementById('back');
-const navSnap=()=>({cam:{x:cam.x,y:cam.y,s:cam.s},abs:ABS,opened:[...OPENED],shut:[...SHUT],uopen:[...UOPEN],ushut:[...USHUT],sel:SEL,draw:DV.name,walk:DW.walk?[DW.walk.name,DW.i]:null,req:REQSEL&&REQSEL.kind==='req'?REQSEL.id:null});
+const navSnap=()=>({cam:{x:cam.x,y:cam.y,s:cam.s},abs:ABS,opened:[...OPENED],shut:[...SHUT],uopen:[...UOPEN],ushut:[...USHUT],sel:SEL,draw:DV.name,walk:DW.walk?[DW.walk.name,DW.i]:null,req:REQSEL&&REQSEL.kind==='req'?REQSEL.id:null,filter:[MARKS,GROUPS]});
 const navSame=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function navPush(){if(NAVR||navBusy) return; navBusy=true; setTimeout(()=>{navBusy=false;},350); const s=navSnap(); if(NAV.length&&navSame(NAV[NAV.length-1],s)) return; NAV.push(s); if(NAV.length>60) NAV.shift(); backBtn.disabled=false;}
 function navBack(){const s=NAV.pop(); backBtn.disabled=!NAV.length; if(!s) return; NAVR=true;
-  try{ABS=s.abs; OPENED.clear(); s.opened.forEach(x=>OPENED.add(x)); SHUT.clear(); s.shut.forEach(x=>SHUT.add(x)); UOPEN.clear(); s.uopen.forEach(x=>UOPEN.add(x)); USHUT.clear(); s.ushut.forEach(x=>USHUT.add(x));
+  try{if(!navSame(s.filter,[MARKS,GROUPS])) setFilter(...s.filter,()=>{}); ABS=s.abs; OPENED.clear(); s.opened.forEach(x=>OPENED.add(x)); SHUT.clear(); s.shut.forEach(x=>SHUT.add(x)); UOPEN.clear(); s.uopen.forEach(x=>UOPEN.add(x)); USHUT.clear(); s.ushut.forEach(x=>USHUT.add(x));
     computeClosed(); drawLayers(); if(s.walk) wkOpen(s.walk[0],s.walk[1]); else if(s.draw) openDrawing(s.draw); else if(DV.name) closeDrawing();
     if(s.req) selectReq(s.req,false); else {NOOPEN=true; try{select(s.sel||null);}finally{NOOPEN=false;}} fly(s.cam,350);}
   finally{setTimeout(()=>{NAVR=false;},400);} loop();}
@@ -2261,6 +2321,9 @@ window.DS_VIEW={
   layout(id,v){return placerOn()&&setLayout(id,v||null);}, get layouts(){return Object.fromEntries(LAYOUT);},
   get placing(){return placerOn();}, get placed(){return PLACED_ASK;},
   hover(ids){hoverIds(ids);},
+  // the reader's filters (DS-1377): the words on, and the words set on; the scene's others are ignored
+  filter(words){const on=FILTERS.filter(f=>[].concat(words||[]).includes(f.word)); return placerOn()?setFilter(on.filter(f=>f.mark).map(f=>f.word),on.filter(f=>!f.mark).map(f=>f.word)):[];},
+  get filters(){return FILTERS.map(f=>({word:f.word,on:filterOn(f.word)}));},
   at(X,Y){const r=cv.getBoundingClientRect(); return hit((X-r.left)/U,(Y-r.top)/U);},
   nodesNear(X,Y,d){const r=cv.getBoundingClientRect(), x=wx((X-r.left)/U), y=wy((Y-r.top)/U), e=d/cam.s; return ORDER.filter(id=>{const n=N[id]; return !n.hidden&&x>=n.x-e&&x<=n.x+n.w+e&&y>=n.y-e&&y<=n.y+n.h+e;}).map(id=>id+'|'+N[id].kind+'|'+INSIDE.has(id)+'|'+Math.round(N[id].w*cam.s)+'x'+Math.round(N[id].h*cam.s)).filter(s=>!s.includes('|true|'));},
   get cardHits(){draw(); return CARDHIT.map(p=>({...p,x:p.x*U,y:p.y*U,w:p.w*U,h:p.h*U}));},

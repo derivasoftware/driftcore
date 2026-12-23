@@ -598,4 +598,36 @@ TEST(TestViewerPage, ASceneWhoseRulesSayNoBoxIsWrittenAsItWas) {
   EXPECT_EQ(scene["rules"][0].size(), scene["fields"]["rule"].size());
 }
 
+/// The tags the reader filters by are written, each a mark or a group with its title; without one, nothing is (DS-1377).
+TEST(TestViewerPage, ATagDeclaredAsAFilterIsWrittenForTheReader) {
+  using drift::core::scene::TagFilter;
+  auto doc = shopWithWords();
+  const nlohmann::json before = describedJson(doc);
+  EXPECT_FALSE(before.contains("filters"));
+  EXPECT_FALSE(before["fields"].contains("filter"));
+  doc.tags.push_back({"main", false, TagFilter::Mark, "main types"});
+  doc.tags.push_back({"sales", false, TagFilter::Group, "what is sold"});
+  nlohmann::json scene = describedJson(doc);
+  EXPECT_EQ(scene["fields"]["filter"], nlohmann::json::array({"word", "title", "mark"}));
+  EXPECT_EQ(scene["filters"], nlohmann::json::parse(R"([["main","main types",true],["sales","what is sold",false]])"));
+  // nothing else of the scene changes
+  scene.erase("filters");
+  scene["fields"].erase("filter");
+  EXPECT_EQ(scene, before);
+}
+
+/// A row inherited says its box, by its place among the nodes; a scene without one has no such column (DS-1377).
+TEST(TestViewerPage, ARowSaysTheBoxItIsInheritedFrom) {
+  auto doc = shopWithWords();
+  EXPECT_EQ(column(describedJson(doc), "node", "from"), -1);
+  for (auto& n : doc.nodes)
+    if (n.id == "shop::Cart::total") n.from = "shop::Line";
+  const nlohmann::json scene = describedJson(doc);
+  const int from = column(scene, "node", "from");
+  ASSERT_EQ(from, static_cast<int>(scene["fields"]["node"].size()) - 1);
+  const int origin = nodeNamed(scene, "shop::Cart::total")[from].get<int>();
+  EXPECT_EQ(scene["nodes"][origin][0], "shop::Line");
+  EXPECT_EQ(nodeNamed(scene, "shop::Cart::lines")[from], -1);
+}
+
 }  // namespace

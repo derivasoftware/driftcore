@@ -30,6 +30,7 @@ struct Node {
   std::optional<Role> role;     ///< its own role, when its model gives one; else its kind's (DS-1335)
   std::vector<Tag> tags;        ///< the tags its model gives it, in the tool's order (DS-1335)
   std::optional<Member> member;  ///< a row's parts, from which the core composes its label (DS-1335)
+  std::string from;              ///< a row's: the box it is inherited from, a base or a trait; empty when its own (DS-1377)
 };
 
 }  // namespace scene

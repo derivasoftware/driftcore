@@ -6,6 +6,64 @@
 
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
+  requirement REQ-01796-1 {
+    tags: viewer, scene
+    status: approved
+    @refines REQ-01736-1
+    title: The viewer shall let the reader keep only the boxes with the tags a tool declares as filters, and light and mark with a colour those of each group
+    text:
+      A tool may declare a tag of its scene as a filter: a mark, which tells the main boxes from the rest, or a group,
+      which may share boxes with others. The toolbar offers a button for the mark and a chip in its own colour for each group,
+      each with how many boxes it keeps. Pressed, the types and contracts without the mark, or in none of the groups
+      pressed, are left out, and with them every module and package left empty; the core places the rest again.
+      A relation to a box left out draws no line: the card of its other end lists it, and following it there shows every
+      box again. A group under the pointer lights its boxes, and each box and its card carry the colours of its groups. No
+      region is drawn round a group. The filters are off when the page opens, are written as rules of the reader's
+      layer over the tags, and undo nothing the scene's own rules hide. A scene that declares none is written and drawn
+      as before.
+    rationale:
+      Owner, 2026-12-22 (DS-1377): on a map of a domain, abstract parents, traits and support types hide the concepts.
+      Groups overlap, so they are a filter and a colour, not an area. The tool says which tags matter; ds declares none,
+      so its viewer does not change.
+    verification VER-01796-1 {
+      status: approved
+      @requirement REQ-01796-1
+      title: Integration tests confirm a scene writes its filters only when a tag is one, that the mark and the groups keep the boxes that have them and leave out the modules left empty, that the rules written for them hide the rest in the core's placer and undo nothing the scene hides, and that each group has its colour
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ATagDeclaredAsAFilterIsWrittenForTheReader
+        tests/integration/viewer/filters.test.ts::a scene that declares no filter has none, and nothing is left out
+        tests/integration/viewer/filters.test.ts::the mark and the groups keep the boxes that have them, and a module left empty goes with its boxes
+        tests/integration/viewer/filters.test.ts::a filter is written as rules by tag, and what the scene hides stays hidden
+        tests/integration/viewer/filters.test.ts::the core's placer hides what the rules leave out and lights a group
+        tests/integration/viewer/filters.test.ts::each group has a colour of its own, in the order declared
+    }
+  }
+
+  requirement REQ-01797-1 {
+    tags: viewer, scene
+    status: approved
+    @refines REQ-01315-1
+    title: The viewer shall close a row that a box inherits with the name of the box it comes from
+    text:
+      A tool may say of a row of its scene the box it is inherited from. The row is drawn as any other, its own text first and
+      the box it comes from at its right end, as an inherited rule is in the logic perspective; when both do not fit, the row's
+      own text is cut before it. The card of the box lists it the same way. A scene where no row says so is written and
+      drawn as before.
+    rationale:
+      Owner, 2026-12-22 (DS-1377): a concept is understood without going to its parent. The tool gives the rows, as
+      inheritance is the tool's meaning.
+    verification VER-01797-1 {
+      status: approved
+      @requirement REQ-01797-1
+      title: Integration tests confirm a row is written with the box it is inherited from, and a scene without such a row as it was, and that the viewer reads that box by its identity
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ARowSaysTheBoxItIsInheritedFrom
+        tests/integration/viewer/filters.test.ts::a row's box of origin is read by its identity
+    }
+  }
+
   requirement REQ-01789-1 {
     tags: viewer, scene, live
     status: approved
@@ -1356,6 +1414,8 @@ package driftcore@drift {
       + role: std::optional<Role>                            // its own role, when its model gives one; else its kind's (DS-1335)
       + tags: std::vector<Tag>                               // the tags its model gives it, in the tool's order (DS-1335)
       + member: std::optional<Member>                        // a row's parts, from which the core composes its label (DS-1335)
+      @requirement REQ-01797-1
+      + from: std::string                                    // a row's: the box it is inherited from; empty when its own (DS-1377)
     }
 
     // what an element is for, whatever the tool calls it: the selector role of the presentation layer (DS-1335)
@@ -1378,8 +1438,17 @@ package driftcore@drift {
     // a tag word a tool declares, and whether the label the core composes writes it
     dataclass SceneTag {
       @requirement REQ-01736-1
+      @requirement REQ-01796-1
       + name: std::string
       + shown: bool = false
+      + filter: TagFilter = None                             // whether the reader filters the boxes by it (DS-1377)
+      + title: std::string = ""                              // what it says of a box, for the reader's button
+    }
+
+    // how the reader filters by a tag: not at all; as a mark, the main boxes; as a group, which overlaps others (DS-1377)
+    enum TagFilter {
+      @requirement REQ-01796-1
+      None, Mark, Group
     }
 
     // a node's tag: a declared word, with a value when the word asks for one (layer core)

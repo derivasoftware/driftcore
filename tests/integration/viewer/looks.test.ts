@@ -85,7 +85,7 @@ const viewer = async () => {
     placerOn: () => true, placer: async () => placer, performance: { now: () => clock }, loop: () => {},
     lanim: null, ROUTES: new Map(), RQ: new Map(), computeClosed: () => {}, select: () => {},
     isRegion: (n: Node) => n.kind === 'module' || n.kind === 'package', console,
-    LOOKS, LINKS, looksOf: looks.looksOf, readerLayer: looks.readerLayer,
+    LOOKS, LINKS, looksOf: looks.looksOf, readerLayer: looks.readerLayer, filterNow: () => [],  // no filter on (DS-1377)
     agentRules: () => agent.rules,
   };
   const agent = { rules: '' };

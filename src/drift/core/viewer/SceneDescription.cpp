@@ -196,6 +196,13 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   texts({"to", "label", "behaviour", "result"}, out_sink);
   out_sink.field("diagram");
   texts({"name", "kind", "nodes"}, out_sink);
+  // the tag words the reader filters by, only in a scene whose tool declares one: any other is written as it was (DS-1377)
+  using drift::core::scene::TagFilter;
+  const bool filters = std::any_of(doc.tags.begin(), doc.tags.end(), [](const auto& t) { return t.filter != TagFilter::None; });
+  if (filters) {
+    out_sink.field("filter");
+    texts({"word", "title", "mark"}, out_sink);
+  }
   out_sink.field("link");
   // a scene that declares its words appends each link's role and each node's role, tags and parts (DS-1335)
   std::vector<std::string> linkFields = {"from", "to", "kind", "count", "multiplicity", "behaviours"};
@@ -210,6 +217,8 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   std::vector<std::string> nodeFields = {"id", "kind", "parent", "label", "stereotype", "visibility", "requirements", "full", "lean", "language", "measures"};
   if (words_) nodeFields.insert(nodeFields.end(), {"role", "tags", "member"});
   if (sheet_) nodeFields.push_back("look");  // each node's look, by its index in looks.sets (DS-1336)
+  const bool inherits = std::any_of(doc.nodes.begin(), doc.nodes.end(), [](const auto& n) { return !n.from.empty(); });
+  if (inherits) nodeFields.push_back("from");  // the box a row is inherited from, only in a scene with one (DS-1377)
   texts(nodeFields, out_sink);
   out_sink.field("requirement");
   texts({"id", "kind", "title", "status", "text", "parent", "scope", "nodes", "signature", "outcomes", "binds"}, out_sink);
@@ -235,7 +244,14 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     out_sink.field("walkthrough");
     texts({"name", "title", "steps"}, out_sink);
   }
-  out_sink.endRecord().field("lean_world");
+  out_sink.endRecord();
+  if (filters) {
+    out_sink.field("filters").beginList();
+    for (const auto& t : doc.tags)
+      if (t.filter != TagFilter::None) out_sink.beginList().value(t.name).value(t.title).boolean(t.filter == TagFilter::Mark).endList();
+    out_sink.endList();
+  }
+  out_sink.field("lean_world");
   box(lean_.world, out_sink);
   out_sink.field("links").beginList();
   for (const auto& l : doc.links) {
@@ -270,6 +286,7 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     out_sink.beginList().number(m.head).number(m.text).number(m.name).number(m.pad).endList();
     if (words_) words(n, out_sink);
     if (sheet_) out_sink.integer(looks_.nodes[i]);
+    if (inherits) out_sink.integer(node(n.from));
     out_sink.endList();
   }
   out_sink.endList();
