@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>/*TITLE*/ · DriftSpec</title>
+<title>/*TITLE*/</title>
 <style>
 /* theme: viewer, written from the theme (DS-393): tools/theme.py --write */
 :root{
@@ -51,7 +51,7 @@ canvas.main{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .persp{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .tools .persp button{border:0;border-radius:0;border-right:1px solid var(--line)} .tools .persp button:last-child{border-right:0}
 .tools .persp button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
-.tools #tours,.tools #reqs,.tools [data-fam]{display:none}
+.tools [data-fam]{display:none}
 /* the relation kinds drawn at rest (DS-504): one line each, its swatch drawn in its own stroke, its name */
 .rels{position:relative;display:inline-flex}
 .relmenu{position:absolute;right:0;top:40px;z-index:6;min-width:168px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 10px 30px var(--shadow-pop);display:flex;flex-direction:column;gap:2px}
@@ -122,13 +122,14 @@ canvas.main{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .rtab td{padding:5px 8px;border-bottom:1px solid var(--soft);vertical-align:top}
 .rtab tr.r{cursor:pointer}.rtab tr.r:hover{background:var(--soft)}.rtab tr.on{background:var(--accent-soft)}
 .rtab .id{font-family:var(--mono);white-space:nowrap;color:var(--req)}
-:root{--c-req:var(--req);--c-ver:var(--r-uses);--c-cst:var(--warn);--c-uc:var(--hue-2)}
+.persp:has(>button:only-child),.tour .tabs:empty{display:none}
 .al{display:inline-block;flex:none;width:14px;height:14px;margin-right:5px;border-radius:50%;background:var(--k);color:var(--bg);font:700 9px/14px var(--mono);text-align:center;font-style:normal;vertical-align:1px}
-.k-req{color:var(--c-req)!important} .k-ver{color:var(--c-ver)!important} .k-cst{color:var(--c-cst)!important} .k-uc{color:var(--c-uc)!important}
-.vchip.k-req{border-color:color-mix(in srgb,var(--c-req) 55%,transparent)} .vchip.k-ver{border-color:color-mix(in srgb,var(--c-ver) 55%,transparent)}
-.vchip.k-ver.untested{border-style:dashed;opacity:.75}
+.ka{color:var(--k)!important} .vchip.kb{border-color:color-mix(in srgb,var(--k) 55%,transparent)}
+.vchip.untested{border-style:dashed;opacity:.75}
 .rtab .t{min-width:200px}.rtab .n{font-family:var(--mono);text-align:right;white-space:nowrap}
+.ru{padding:8px 12px;border-bottom:1px solid var(--soft);font-size:12.5px} .ru[data-rule]{cursor:pointer} .ru.on{background:var(--accent-soft)}
 .rtab .grp td{background:var(--bg);color:var(--muted);font-size:11.5px;font-weight:600;padding:4px 8px}
+.cl{margin:2px 0 8px 12px;font:11.5px/1.5 var(--mono);white-space:pre-wrap;color:var(--fg)} .cl b{color:var(--accent)} .fo summary{cursor:pointer;color:var(--muted);font-size:12px;padding:5px 4px}
 .badge{display:inline-block;font-size:11px;border-radius:999px;padding:0 7px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .badge.approved{border-color:var(--ok);color:var(--ok)}.badge.obsolete{text-decoration:line-through}
 .vchip{display:inline-block;font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:5px;padding:0 5px;margin:0 4px 2px 0;cursor:pointer;white-space:nowrap}
@@ -397,7 +398,7 @@ body.narrow.sheet .card:before{content:"";display:block;width:40px;height:4px;ba
   <canvas class="main" id="cv" aria-label="/*TITLE*/: the whole model, zoomable"></canvas>
   <div class="crumbs" id="crumbs"></div>
   <div class="caption" id="caption" hidden></div>
-  <div class="tools"><button id="back" class="back" aria-label="Back" disabled>←</button><span class="persp" role="group" aria-label="perspective"><button data-p="structure" aria-pressed="true" title="what there is: the boxes, what they hold, what derives from what">structure</button><button data-p="behaviour" aria-pressed="false" title="what happens: who calls whom, and the behaviours to replay">behaviour</button><button data-p="logic" aria-pressed="false" title="what holds: the rules, where they live and what breaks them; the requirements">logic</button></span><span class="filters" id="filters" role="group" aria-label="Filters" hidden></span><button id="tours" aria-pressed="false" title="replay the behaviour over the structure">tours</button><button id="reqs" aria-pressed="false" title="every requirement and constraint, what answers to it and what proves it">requirements</button><button data-fam="inheritance" aria-pressed="true" title="inheritance and realisation, always drawn as lines">inheritance</button><button id="iso" aria-pressed="false" title="show only the selected box (i adds or removes the selection, Esc with nothing selected shows everything); what it uses from outside stays as ghosts">isolate</button><button id="priv" aria-pressed="false">hide private</button><button id="fs">⛶</button><span class="rels"><button id="rels" aria-haspopup="true" aria-expanded="false" title="Relations">⤳</button><div class="relmenu" id="relmenu" role="menu" hidden></div></span><button id="mode" title="Theme">◐</button></div>
+  <div class="tools"><button id="back" class="back" aria-label="Back" disabled>←</button><span class="persp" role="group" aria-label="perspective"></span><span class="filters" id="filters" role="group" aria-label="Filters" hidden></span><button data-fam="inheritance" aria-pressed="true" title="inheritance, always drawn as lines">inheritance</button><button id="iso" aria-pressed="false" title="show only the selected box (i adds or removes the selection, Esc with nothing selected shows everything); what it uses from outside stays as ghosts">isolate</button><button id="priv" aria-pressed="false">hide private</button><button id="fs">⛶</button><span class="rels"><button id="rels" aria-haspopup="true" aria-expanded="false" title="Relations">⤳</button><div class="relmenu" id="relmenu" role="menu" hidden></div></span><button id="mode" title="Theme">◐</button></div>
   <div class="pop" id="pop" hidden></div>
   <div class="hov" id="hov" hidden></div>
   <div class="rail"><button id="up" aria-label="Up one level">▲</button><div class="lvl" id="lvl"></div><button id="down" aria-label="Go in">▼</button><button id="home" aria-label="See everything">⤢</button></div>
@@ -406,8 +407,8 @@ body.narrow.sheet .card:before{content:"";display:block;width:40px;height:4px;ba
 </div>
 <aside class="tour" id="tour" hidden aria-label="Tour">
   <div class="ptabs" id="ptabs" role="tablist" hidden></div>
-  <div class="th"><span class="tabs" role="tablist"><button data-tab="tours" role="tab" aria-selected="true">tours</button><button data-tab="reqs" role="tab" aria-selected="false">requirements</button></span><select id="tsel" aria-label="Tour"></select><button id="tclose" aria-label="Close">×</button></div>
-  <div class="rf" id="rfilter"><input type="search" id="rq" placeholder="filter by id or title" aria-label="Filter requirements"><span class="chips"><button data-f="all" aria-pressed="true">all</button><button data-f="unverified" aria-pressed="false">unverified</button><button data-f="unlinked" aria-pressed="false">unlinked</button><button data-f="draft" aria-pressed="false">draft</button></span><span class="rn" id="rcount"></span></div>
+  <div class="th"><span class="tabs" role="tablist"></span><select id="tsel" aria-label="Tour"></select><button id="tclose" aria-label="Close">×</button></div>
+  <div class="rf" id="rfilter"><input type="search" id="rq" placeholder="filter by id or title" aria-label="Filter"><span class="chips"></span><span class="rn" id="rcount"></span></div>
   <div class="tc"><button id="tfirst" aria-label="To the start">⏮</button><button id="tprev" aria-label="Previous step">◀</button><button id="tplay" class="play" aria-label="Play">▶</button><button id="tnext" aria-label="Next step">▶|</button><input type="range" id="tscrub" min="0" max="0" value="0" aria-label="Step"><button class="follow" id="tfollow">follow</button></div>
   <label class="td">level <select id="tlvl" aria-label="Tour level"></select></label><label class="td">calls <input type="range" id="tdepth" min="1" max="7" value="3"><b id="tdv">3</b></label>
   <div class="tb" id="tbody"></div>
@@ -445,9 +446,11 @@ function decode(r){if(r.version!==2) return r;
     links:r.links.map(col('link')).map(l=>({from:id(l.from),to:id(l.to),kind:l.kind,count:l.count,multiplicity:l.multiplicity,sequences:l.behaviours.map(b=>behaviours[b]?behaviours[b].id:''),...(l.look!==undefined?{look:l.look}:{})})),...(r.looks?{looks:r.looks}:{}),
     ...(r.filters?{filters:r.filters.map(col('filter'))}:{}),
     diagrams:r.diagrams.map(col('diagram')).map(d=>({name:d.name,kind:d.kind,nodes:d.nodes.map(id)})),
-    ...trace(r,col,id),
+    ...trace(r,col,id),...(r.view?{view:viewOf(r.view,col)}:{}),
     rules:(r.rules||[]).map(col('rule')).map(x=>({...x,...(x.kind==='diagnostic'?{diagnostic:true}:{}),scope:id(x.scope),covers:(x.covers||[]).map(id),...(x.applies?{applies:x.applies.map(([n,f])=>({node:id(n),from:id(f)}))}:{}),
       breaches:(x.breaches||[]).map(col('breach')).map(b=>({...b,node:id(b.node),to:id(b.to)}))}))};}
+// the reader's page as its tool declares it (REQ-01826-1): its lists and buttons by their names
+function viewOf(v,col){const o={...v}; ['card','counts','panels'].forEach(k=>{o[k]=v[k].map(col('list')).map(l=>({...l,filters:l.filters.map(([title,keep])=>({title,keep}))}));}); ['buttons','perspectives'].forEach(k=>{o[k]=v[k].map(col('perspective'));}); return o;}
 // the requirements and verifications, their ids in place of indices
 function trace(r,col,id){if(!r.requirements) return {requirements:[],verifications:[]};
   const reqs=r.requirements.map(col('requirement')); const rid=i=>i>=0&&reqs[i]?reqs[i].id:'';
@@ -572,15 +575,30 @@ function readerLayer(showPriv,layouts,filter){const rs=[...(filter||[]),...(show
 // node it is inherited from, named by `name`
 function traceOf(look,rules,name){return Object.keys(look||{}).sort().map(p=>{const x=look[p], r=rules[x.r]||{};
   return {property:p,value:x.v,from:x.f>=0?`inherited from ${name(x.f)}`:`${r.layer} · ${r.selector}${r.file?` (${r.file}:${r.line})`:''}`};});}
-// the traces panel's artefacts (DS-1355, REQ-01759-1): each class by the short name the panel writes, and its look, the
-// one the core resolved for it (the core's letter, chip and colour, a tool's domain's above it, a design's style above
-// that); the colour as CSS writes it, a token of the palette as its variable so it follows the theme
-const ARTEFACTS={req:'requirement',cst:'constraint',uc:'usecase',ver:'verification'};
+// the artefacts' looks (DS-1355, REQ-01759-2): of each class the declared panels name, the one the core resolved for it
+// (a tool's domain's, a design's style above it); the colour as CSS writes it, a token of the palette as its variable
+// so it follows the theme
 function artefactLook(looks,kind){const i=looks&&looks.artefacts?looks.artefacts[kind]:undefined; return i===undefined?null:looks.sets[i]||{};}
 const cssColour=v=>v?(v[0]==='#'?v:`var(--${v})`):'';
-// the panel's colours as custom properties: --c-req, --c-cst, --c-uc, --c-ver, those the look gives
-function artefactColours(looks){const out={}; Object.entries(ARTEFACTS).forEach(([k,kind])=>{const l=artefactLook(looks,kind); if(l&&l.accent) out['--c-'+k]=cssColour(l.accent.v);}); return out;}
+// a class's colour: its look's, else that of the panel that lists it
+function artefactColour(looks,kind,panel){const l=artefactLook(looks,kind); return cssColour(l&&l.accent?l.accent.v:panel?panel.color:'');}
 // ---- the scene's looks: end ----
+// ---- the declared page (tests/integration/viewer runs this part as it is: keep it free of the page) ----
+// The reader's page as the scene's tool declares it (REQ-01826-1), or, of a scene that declares none, what every scene
+// has: its boxes, with their contents, their ports and their relations.
+const list=(name,of,color)=>({name,title:name,color,of,kinds:[],note:'',folded:'',opens:'',filters:[],lines:false,sought:true,accent:''});
+const PLAIN={tool:'',perspectives:[{name:'boxes',title:'boxes',help:'',draws:'boxes',opens:''}],buttons:[],panels:[],
+  card:[list('contents','contents','hue-1'),list('relations','relations','r-agg'),list('ports','ports','hue-2')],counts:[list('BOXES','contents','hue-1')],large:1,links:false,relations:[],words:{}};
+const pageOf=scene=>scene.view?{...scene.view,perspectives:scene.view.perspectives.length?scene.view.perspectives:PLAIN.perspectives}:PLAIN;
+// the word the tool declares for a place, else the core's, which is the place's own name
+const wordOf=(view,place,own)=>view.words[place]??own??place;
+// whether a list holds a kind: the kinds it names, or every one
+const holds=(l,kind)=>!l.kinds.length||l.kinds.includes(kind);
+// the panel that lists an artefact, a contract or a proof of that kind; whether that kind is a contract
+const panelOf=(view,kind)=>view.panels.find(p=>['artefacts','contracts','proofs'].includes(p.of)&&p.kinds.includes(kind));
+// the rules a list holds, those of the root it folds apart: the tool's own, one line until opened
+function rulesOf(l,rules){const mine=rules.filter(r=>holds(l,r.kind)), in_=r=>!!l.folded&&String(r.file||'').startsWith(l.folded); return {shown:mine.filter(r=>!in_(r)),folded:mine.filter(in_)};}
+// ---- the declared page: end ----
 // ---- the filters, decided (tests/integration/viewer runs this part as it is: keep it free of the page) ----
 // The tag words a tool says the reader filters by (DS-1377): a mark, the main boxes, and groups, which overlap. A
 // filter keeps the boxes with every mark that is on and with any of the groups that are.
@@ -643,6 +661,7 @@ function hilitesOf(order,first,look,fallback){const out=new Map(), take=id=>{if(
 // what a note of the style says, a short text beside its node, by node
 function notesOf(order,look){const out=new Map(); order.forEach(id=>{const l=look(id); if(l&&l.note) out.set(id,l.note.v);}); return out;}
 // ---- the agent's channel: end ----
+const VIEW=pageOf(SCENE), say=(place,own)=>esc(wordOf(VIEW,place,own)), PANEL=Object.fromEntries(VIEW.panels.map(p=>[p.name,p]));
 const LOOKS=looksOf(SCENE.looks);  // the looks the core resolved, when the scene carries rules (DS-1336)
 // a box the page makes itself (a workspace's or a language's, above) no rule has seen: a frame with its form's defaults
 const PAGE_LOOK={draw:{v:'frame',r:-1,f:-1}};
@@ -668,7 +687,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const LINKS=SCENE.links||[], DIAGS=SCENE.diagrams||[], TITLES=SCENE.titles||{};
 const FAM={inheritance:true};  // the reader's switch for the kinds drawn at rest by default, inheritance
 // what a lit box says off screen, by the relation that lit it, a requirement or a use case; the first named wins
-const LIGHT_EN={owns:'composes',refs:'aggregates',shares:'aggregates',calls:'calls',uses:'uses',consumes:'uses',req:'linked',uc:'realises'};
+const LIGHT_EN={owns:'composes',refs:'aggregates',shares:'aggregates',calls:'calls',uses:'uses',consumes:'uses',req:say('linked'),uc:say('realises')};
 const lightRank=g=>Object.keys(LIGHT_EN).indexOf(g);
 let HLBOX=new Map(), HLROW=new Map(), pills=[], REQSEL=null;
 const REQS=SCENE.requirements||[], VERS=SCENE.verifications||[], RBY={}, VBY={};
@@ -688,7 +707,7 @@ let SEL_LINKS={id:undefined,set:new Set()};
 const selLinks=()=>{if(SEL_LINKS.id!==SEL) SEL_LINKS={id:SEL,set:new Set(SEL?linksOf(SEL):[])}; return SEL_LINKS.set;};
 let RELATED=new Set();
 const BADGES=badgesOf(LINKS,lk,boxOf,unitOf,short);  // each header's badges, from its relations' looks (DS-1338)
-const hasReq=id=>{const n=N[id]; if(n._rq===undefined) n._rq=!!(n.reqs.length||(KIDS[id]||[]).some(k=>N[k].reqs.length)); return n._rq;};
+const hasReq=id=>{if(!VIEW.links) return true; const n=N[id]; if(n._rq===undefined) n._rq=!!(n.reqs.length||(KIDS[id]||[]).some(k=>N[k].reqs.length)); return n._rq;};
 
 /* ---------- canvas and camera ---------- */
 const stage=document.getElementById('stage'), cv=document.getElementById('cv'), ctx=cv.getContext('2d');
@@ -699,7 +718,6 @@ const token=v=>{if(!TOKC.has(v)) TOKC.set(v,getComputedStyle(document.documentEl
 // the colour a box lights up in: a relation kind's light token of the core's palette, a requirement's, a use case's
 const lit=g=>lightOf(g,token,{req:K.req,uc:K.accent})||K.muted;
 const kol=(n,p,d)=>colourOf(lk(n,p,null),token)||d;  // a node's colour by its look, else what the viewer draws
-const dashOf=(n,d)=>{const v=lk(n,'dash',null); return v===null?d:v==='none'?[]:v.split(/\s+/).map(Number);};
 let K, FORMC; function css(){TOKC.clear(); const c=getComputedStyle(document.documentElement), g=v=>c.getPropertyValue(v).trim();
   K={bg:g('--bg'),panel:g('--panel'),fg:g('--fg'),muted:g('--muted'),line:g('--line'),soft:g('--soft'),accent:g('--accent'),as:g('--accent-soft'),req:g('--req'),rs:g('--req-soft'),priv:g('--priv'),pkg:g('--pkg'),mod:g('--mod'),ifc:g('--ifc'),you:g('--you'),shadow:g('--shadow'),ok:g('--ok'),warn:g('--warn'),bad:g('--bad'),mono:g('--mono'),sans:g('--sans'),
     rc:{uses:g('--r-uses')},
@@ -759,7 +777,7 @@ function computeClosed(){UNITC=new Map(); CLOSED=new Set(); INSIDE=new Set(); MA
     if(close) CLOSED.add(id); (KIDS[id]||[]).forEach(k=>walk(k,reg&&!chain?d+1:d,shut||close));};
   ORDER.forEach(id=>{if(!N[id].parent||!N[N[id].parent]) walk(id,0,false);}); try{drawLayers();}catch(e){}}
 const ABSS_=()=>['auto'].concat(Array.from({length:MAXD+1},(_,i)=>'d'+i),['class','member']);
-const ABS_NAME={auto:'auto',class:'classes',member:'members'}, absName=l=>ABS_NAME[l]||('depth '+l.slice(1));
+const ABS_NAME={auto:'auto',class:say('boxes'),member:say('rows')}, absName=l=>ABS_NAME[l]||('depth '+l.slice(1));
 // ---- a node's closed block (tests/integration/viewer runs this part as it is: keep it free of the page) ----
 let CLOSEDOF=new Map(), CLOSEDOF_OF=null;  // each node's closed block, for as long as CLOSED is the same set: computeClosed makes a new one (DS-1281)
 const closedOf=id=>{if(CLOSEDOF_OF!==CLOSED){CLOSEDOF=new Map(); CLOSEDOF_OF=CLOSED;} let r=CLOSEDOF.get(id); if(r!==undefined) return r;
@@ -777,7 +795,7 @@ function drawLayers(){const el=document.getElementById('layers'); if(!el) return
   const row=(l,num,label,f)=>{const on=ABS===l||(DM()&&DEPTH()>MAXD&&l==='d'+MAXD), mix=f>0&&f<1; const dd=l[0]==='d'?+l.slice(1):l==='class'?BYD.length:l==='member'?BYD.length+1:0; return `<button data-l="${l}" class="${on?'on':''} ${mix?'mix':''}" style="--fv:${mix?f.toFixed(3):0};--d:${Math.min(dd,6)}"><i>${num}</i><span>${esc(label)}</span>${NL[l]?`<em>${NL[l]}</em>`:''}${on&&mixed?'<b class="rs" title="reset">↺</b>':''}</button>`;};
   const rows=[row('auto','◎','auto',1)];
   BYD.forEach((ids,d)=>rows.push(row('d'+d,d,names(ids),frac(ids))));
-  rows.push(row('class','C','classes',frac(us))); rows.push(row('member','M','members',ABS==='member'?1:0));
+  rows.push(row('class',say('boxes')[0].toUpperCase(),say('boxes'),frac(us))); rows.push(row('member',say('rows')[0].toUpperCase(),say('rows'),ABS==='member'?1:0));
   if(SPECS.length>1) rows.unshift(`<div class="persp">${['workspaces','source','deploy'].map(p=>`<button data-hld="${p}" class="${HLD===p?'on':''}" ${p==='deploy'?'disabled':''}>${p}</button>`).join('')}</div>`);
   el.innerHTML=rows.join(''); const cs=getComputedStyle(mini); el.style.left=cs.left; el.style.width=mini.offsetWidth+'px'; el.style.bottom=(parseFloat(cs.bottom)+mini.offsetHeight)+'px';}
 addEventListener('resize',()=>{try{drawLayers();}catch(e){}});
@@ -834,10 +852,14 @@ const TRC=new Map();
 function traceOf(id){let t=TRC.get(id); if(t) return t; const g=regStat(id), inside=x=>x===id||anc(x).includes(id), reqs=new Set();
   g.us.forEach(u2=>{(N[u2].reqs||[]).forEach(r=>reqs.add(r)); (KIDS[u2]||[]).forEach(k=>(N[k].reqs||[]).forEach(r=>reqs.add(r)));});
   const vers=new Set(); reqs.forEach(r=>{const q=RBY[r]; (q&&q.vers||[]).forEach(v=>vers.add(v));});
-  const ucs=Object.values(RBY).filter(q=>q.kind==='usecase'&&reqNodes(q).some(inside)).length;
-  const dyn=TOURS.filter(tt=>tt.subject&&N[tt.subject]&&inside(tt.subject)).length;
-  t={reqs:reqs.size,vers:vers.size,ucs,dyn,rules:rulesIn(id)}; TRC.set(id,t); return t;}
-function rulesIn(id){let n=0,bad=0,d=0,found=0; try{RULES.forEach(r=>{const dg=isDiagnostic(r); if((r.kind!=='rule'&&!dg)||!N[r.scope]) return; if(r.scope===id||anc(r.scope).includes(id)){const b=r.breaches.length>0; if(dg){d++; found+=b;} else {n++; bad+=b;}}});}catch(e){} return {n,bad,d,found};}
+  t={inside,reqs,vers}; TRC.set(id,t); return t;}
+// how many of what a list holds a block has inside, and of rules how many are broken
+function countIn(id,l){const t=traceOf(id); let n=0, bad=0;
+  if(l.of==='contents') n=regStat(id).us.length; else if(l.of==='artefacts') n=[...t.reqs].filter(q=>holds(l,(RBY[q]||{}).kind)).length;
+  else if(l.of==='proofs') n=t.vers.size; else if(l.of==='contracts') n=REQS.filter(q=>holds(l,q.kind)&&reqNodes(q).some(t.inside)).length;
+  else if(l.of==='tours') n=TOURS.filter(x=>x.subject&&N[x.subject]&&t.inside(x.subject)).length;
+  else if(l.of==='rules') RULES.forEach(r=>{if(holds(l,r.kind)&&N[r.scope]&&t.inside(r.scope)){n++; bad+=r.breaches.length>0;}});
+  else if(l.of==='diagrams') n=DIAGS.filter(d=>d.nodes.some(t.inside)).length; return {n,bad};}
 // a closed block is drawn as the card of a component, part of the drawing: it grows and shrinks with the zoom like any
 // box. Its header names it, a line says what it is made of, and its body shows its pieces: the blocks inside it as
 // tiles with their size, or, at the bottom of the nesting, its classes by kind. Too small to read: zoom in.
@@ -846,7 +868,7 @@ const ownUnit=n=>Math.min(n.w/26,n.h/16); let UNITC=new Map();
 function cardUnit(n){const d=DOF.get(n.id); if(!UNITC.has(d)){const us=[...CLOSED].filter(i=>DOF.get(i)===d&&regStat(i).us.length>=4).map(i=>ownUnit(N[i])).sort((a,c)=>a-c); UNITC.set(d,us.length?us[Math.floor(us.length*.75)]:Infinity);} return Math.min(UNITC.get(d),ownUnit(n));}
 function regionSummary(n,b){const g=regStat(n.id), u=cardUnit(n)*cam.s; ctx.save(); ctx.beginPath(); ctx.rect(b.x,b.y,b.w+Math.max(0,u)*2.4,b.h); ctx.clip(); ctx.textBaseline='middle';
   const bad=g.us.filter(u2=>BADS.has(u2)).length;
-  if(g.us.length){ctx.fillStyle=K.warn; ctx.globalAlpha=.45; ctx.fillRect(b.x+1,b.y+b.h-Math.max(3,u*.25),b.w-2,Math.max(3,u*.25)); ctx.globalAlpha=1; ctx.fillStyle=K.ok; ctx.fillRect(b.x+1,b.y+b.h-Math.max(3,u*.25),(b.w-2)*g.cov,Math.max(3,u*.25));}
+  if(VIEW.links&&g.us.length){ctx.fillStyle=K.warn; ctx.globalAlpha=.45; ctx.fillRect(b.x+1,b.y+b.h-Math.max(3,u*.25),b.w-2,Math.max(3,u*.25)); ctx.globalAlpha=1; ctx.fillStyle=K.ok; ctx.fillRect(b.x+1,b.y+b.h-Math.max(3,u*.25),(b.w-2)*g.cov,Math.max(3,u*.25));}
   if(u<5){if(bad){ctx.fillStyle=K.bad; ctx.fillRect(b.x+b.w-8,b.y+2,6,6);} ctx.restore(); return;}
   const pt=portsOf(n.id), hasPorts=pt.prov.length||pt.req.length; ctx.font=`600 ${u*.75}px ${K.mono}`;
   const pw=hasPorts?Math.min(b.w*.34,Math.max(...pt.prov.concat(pt.req).map(i=>ctx.measureText(N[i].label).width),u*4)+u*2.2):0;
@@ -868,27 +890,24 @@ function regionSummary(n,b){const g=regStat(n.id), u=cardUnit(n)*cam.s; ctx.save
   ctx.font=`700 ${hp*.78}px ${K.mono}`; ctx.fillStyle=K.fg; ctx.fillText(chainName(n.id),X+kw+u*.6,y+hp/2+u*.05);
   if(bad){const t='✗ '+bad; ctx.font=`700 ${u*.8}px ${K.mono}`; const w=ctx.measureText(t).width+u*.8; ctx.fillStyle=K.bad; ctx.fillRect(R-w,y+hp/2-u*.65,w,u*1.3); ctx.fillStyle=K.bg; ctx.fillText(t,R-w+u*.4,y+hp/2+u*.05);}
   y+=hp+u*.5; ctx.strokeStyle=K.line; ctx.lineWidth=Math.max(1,u*.06); ctx.beginPath(); ctx.moveTo(b.x,y); ctx.lineTo(b.x+b.w,y); ctx.stroke(); y+=u*.8;
-  // three numbers: what is static (its boxes), dynamic (the sequences that start in it), logical (the rules that live in it)
-  const tr=traceOf(n.id), css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()||K.fg;
-  const big=[['STATIC',g.us.length,css('--hue-1')],['DYNAMIC',tr.dyn,css('--r-calls')],['LOGIC',tr.rules.n,css('--hue-6')]];
-  const cw=Math.min((R-X)/3,u*9); big.forEach(([lab,v,c],i)=>{const x0=X+i*cw, hit={x:x0,y:y-u*.6,w:cw-u*.6,h:u*3,act:['static','dyn','logic'][i],block:n.id}, hot=hkey(hit)===CARDHOV; CARDHIT.push(hit);
+  // its counts as the tool declares them (REQ-01826-1): the large ones, then the rest, a list of rules in the colour of what broke
+  const cts=VIEW.counts.map(l=>({l,...countIn(n.id,l)})), big=cts.slice(0,VIEW.large), trc=cts.slice(VIEW.large);
+  const cw=Math.min((R-X)/3,u*9); big.forEach(({l,n:v},i)=>{const lab=l.title, c=colourOf(l.color,token)||K.fg, x0=X+i*cw, hit={x:x0,y:y-u*.6,w:cw-u*.6,h:u*3,act:'count',arg:l.name,block:n.id}, hot=hkey(hit)===CARDHOV; CARDHIT.push(hit);
     btnBox(hit.x,hit.y,hit.w,hit.h,c,hot,u*.35); ctx.fillStyle=c; ctx.fillRect(x0,y-u*.6,u*.22,u*3);
     ctx.font=`700 ${u*1.5}px ${K.mono}`; ctx.fillStyle=K.fg; ctx.fillText(String(v),x0+u*.7,y+u*.55); ctx.font=`600 ${u*.6}px ${K.mono}`; ctx.fillStyle=c; ctx.fillText(lab,x0+u*.7,y+u*1.75);
     ctx.font=`700 ${u*.9}px ${K.mono}`; ctx.globalAlpha=hot?1:.55; ctx.textAlign='right'; ctx.fillText('›',hit.x+hit.w-u*.45,y+u*1.75); ctx.textAlign='left'; ctx.globalAlpha=1;});
-  y+=u*3.4;
-  // what traces it: requirements, verifications, use cases and the rules, holding or broken
-  const trc=[['REQ',tr.reqs,K.req],['VER',tr.vers,css('--r-uses')],['UC',tr.ucs,css('--hue-2')],[tr.rules.bad?'✗ RULES':'RULES',tr.rules.bad?`${tr.rules.bad}/${tr.rules.n}`:tr.rules.n,tr.rules.bad?K.bad:K.ok],...(tr.rules.d?[[tr.rules.found?'✗ DIAG':'DIAG',tr.rules.found?`${tr.rules.found}/${tr.rules.d}`:tr.rules.d,tr.rules.found?K.bad:K.muted]]:[])];
-  ctx.font=`600 ${u*.78}px ${K.mono}`; let x=X; const pad=u*.55; trc.forEach(([lab,v,c])=>{const t1=lab+' ', t2=String(v), tw=ctx.measureText(t1+t2).width, w=tw+pad*2; if(x+w>R&&x>X){x=X; y+=u*1.9;}
-    const hit={x,y:y-u*.75,w,h:u*1.5,act:lab.replace('✗ ','').replace('DIAG','RULES').toLowerCase(),block:n.id}, hot=hkey(hit)===CARDHOV; CARDHIT.push(hit); btnBox(hit.x,hit.y,hit.w,hit.h,c,hot,u*.75);
+  if(big.length) y+=u*3.4;
+  ctx.font=`600 ${u*.78}px ${K.mono}`; let x=X; const pad=u*.55; trc.forEach(({l,n:nn,bad:br})=>{const t1=(br?'✗ ':'')+l.title+' ', t2=br?`${br}/${nn}`:String(nn), c=br?K.bad:colourOf(l.color,token)||K.muted, tw=ctx.measureText(t1+t2).width, w=tw+pad*2; if(x+w>R&&x>X){x=X; y+=u*1.9;}
+    const hit={x,y:y-u*.75,w,h:u*1.5,act:'count',arg:l.name,block:n.id}, hot=hkey(hit)===CARDHOV; CARDHIT.push(hit); btnBox(hit.x,hit.y,hit.w,hit.h,c,hot,u*.75);
     ctx.fillStyle=c; ctx.fillText(t1,x+pad,y); ctx.fillStyle=K.fg; ctx.fillText(t2,x+pad+ctx.measureText(t1).width,y); x+=w+u*.7;});
-  y+=u*1.9;
+  if(trc.length) y+=u*1.9;
   // its pieces: the blocks inside as tiles, else its classes
   const subs=subBlocks(n.id).map(k=>({k,c:regStat(k).us.length})).sort((a,c)=>c.c-a.c), bottom=b.y+b.h-P;
   if(subs.length){const th=u*2.2; let tx=X, ty=y; ctx.font=`600 ${u*.8}px ${K.mono}`;
     for(const s2 of subs){const nm=chainName(s2.k), w=ctx.measureText(nm+'  '+s2.c).width+u*1.4; if(tx+w>R&&tx>X){tx=X; ty+=th+u*.5;} if(ty+th>bottom) break;
       const th0={x:tx,y:ty,w,h:th,act:'tile',arg:s2.k,block:n.id}, hotT=hkey(th0)===CARDHOV; CARDHIT.push(th0); ctx.fillStyle=hotT?K.soft||K.mod:K.mod; ctx.fillRect(tx,ty,w,th); ctx.strokeStyle=hotT?K.accent:K.line; ctx.lineWidth=Math.max(hotT?1.6:1,u*.06); ctx.strokeRect(tx,ty,w,th);
       ctx.fillStyle=K.fg; ctx.globalAlpha=.9; ctx.fillText(nm,tx+u*.7,ty+th/2); ctx.globalAlpha=.5; ctx.fillText(String(s2.c),tx+u*.7+ctx.measureText(nm+'  ').width,ty+th/2); ctx.globalAlpha=1;
-      const sg=regStat(s2.k); ctx.fillStyle=K.ok; ctx.fillRect(tx,ty+th-u*.18,w*sg.cov,u*.18); tx+=w+u*.5;}}
+      const sg=regStat(s2.k); if(VIEW.links) ctx.fillStyle=K.ok,  ctx.fillRect(tx,ty+th-u*.18,w*sg.cov,u*.18); tx+=w+u*.5;}}
   else {const own=(KIDS[n.id]||[]).filter(k=>N[k].kind==='unit'&&!N[k].hidden).map(k=>N[k]); ctx.font=`600 ${u*.78}px ${K.mono}`;
     const cw=Math.max(...own.map(o=>ctx.measureText(o.label).width),u*4)+u*2.2, cols=Math.max(1,Math.floor((R-X+u)/cw)), rh=u*1.25;
     own.forEach((o,i)=>{const cx=X+(i%cols)*cw, cy=y+Math.floor(i/cols)*rh; if(cy+rh/2>bottom) return; CARDHIT.push({x:cx,y:cy-rh/2,w:cw-u*.4,h:rh,act:'cls',arg:o.id,block:n.id}); ctx.fillStyle=kol(o,'accent',K.muted); ctx.fillRect(cx,cy-u*.3,u*.6,u*.6);
@@ -951,7 +970,7 @@ const isDiagnostic=r=>!!r.diagnostic;  // read with the scene
 const rulesFirst=(l,of)=>[...l.filter(x=>!isDiagnostic(of(x))),...l.filter(x=>isDiagnostic(of(x)))];
 // what is said of one with n breaches: a rule holds or is broken, or could not be decided; a diagnostic found something, or nothing, or was not
 // run, and never holds
-const saidOfRule=(r,n)=>!isDiagnostic(r)?(!n&&r.decided===false?{text:'not decided',tone:'warn'}:{text:n?n+' broken':'holds',tone:n?'bad':'ok'}):n?{text:n+' found',tone:'bad'}:{text:r.decided===false?'not run':'none found',tone:'muted'};
+const saidOfRule=(r,n)=>!n&&r.state?{text:r.state,tone:'muted'}:!isDiagnostic(r)?(!n&&r.decided===false?{text:'not decided',tone:'warn'}:{text:n?n+' broken':'holds',tone:n?'bad':'ok'}):n?{text:n+' found',tone:'bad'}:{text:r.decided===false?'not run':'none found',tone:'muted'};
 // the breaches a box's card counts: where the tool says the boxes of a rule, those on the box or inside it, as the rule
 // speaks of others too; else all of the rule's
 const breachesOn=(r,inside)=>r.applies?(r.breaches||[]).filter(b=>!b.node||inside(b.node)):r.breaches||[];
@@ -1005,12 +1024,12 @@ function paintBox(n,b,S){const id=n.id; if(b.w<3) return; const lab=visible(n); 
     const hl=HLBOX.get(id); if(hl){ctx.globalAlpha=.13; ctx.fillStyle=lit(hl); ctx.fill(); ctx.globalAlpha=ua;}
     ctx.setLineDash(GHOST.has(id)?[3,3]:(S.dash||[])); ctx.strokeStyle=(SEL===id||ACTIVE.has(id))?K.accent:hl?lit(hl):S.stroke; ctx.lineWidth=SEL===id?3:ACTIVE.has(id)?2.2:hl?2.6:(lab?1:.6); ctx.stroke(); ctx.setLineDash([]);
     const kc=S.accent, sw=Math.max(2.5,Math.min(6,5*cam.s));
-    const k0=(KIDS[id]||[]).find(r=>!N[r].hidden), logic=PERSP==='logic'&&BOXRULES, rowsOn=!!(lab&&(logic?visible({id:'',kind:'row',parent:id,h:ROWH}):k0&&visible(N[k0])));
+    const k0=(KIDS[id]||[]).find(r=>!N[r].hidden), logic=DRAWS==='rules'&&BOXRULES, rowsOn=!!(lab&&(logic?visible({id:'',kind:'row',parent:id,h:ROWH}):k0&&visible(N[k0])));
     const kid=(KIDS[id]||[]).find(r=>visible(N[r])), hh=Math.max(0,Math.min(logic&&rowsOn?HEADH*cam.s:(kid?scr(N[kid]).y:b.y+b.h)-b.y,b.h));
     if(rowsOn&&hh>1&&hh<b.h){ctx.strokeStyle=kc; ctx.lineWidth=Math.max(1,Math.min(2.5,2*cam.s)); ctx.beginPath(); ctx.moveTo(b.x+.5,b.y+hh); ctx.lineTo(b.x+b.w-.5,b.y+hh); ctx.stroke();}
     else {const a0=ctx.globalAlpha; ctx.globalAlpha=a0*.13; ctx.fillStyle=kc; ctx.fillRect(b.x+1,b.y+1,Math.max(1,b.w-2),Math.max(1,b.h-2)); ctx.globalAlpha=a0; ctx.fillRect(b.x+1,b.y+1,Math.max(1,b.w-2),Math.max(1,Math.min(sw,b.h-2)));}
     if(BADS.has(id)&&!rowsOn){ctx.strokeStyle=K.bad; ctx.lineWidth=1.6; ctx.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);}
-    const dr=Math.max(2.5,Math.min(5.5,4.5*cam.s)); if(b.w>16&&b.h>12){rr(b.x+b.w-2*dr-4,b.y+4,2*dr,2*dr,dr*.35); ctx.fillStyle=hasReq(id)?K.ok:K.warn; ctx.fill();
+    const dr=Math.max(2.5,Math.min(5.5,4.5*cam.s)); if(b.w>16&&b.h>12){if(VIEW.links){rr(b.x+b.w-2*dr-4,b.y+4,2*dr,2*dr,dr*.35); ctx.fillStyle=hasReq(id)?K.ok:K.warn; ctx.fill();}
       if(FILTERS.length&&b.w>40) groupsOf(n).reverse().forEach((w,i)=>{const r=dr*.85; ctx.beginPath(); ctx.arc(b.x+b.w-2*dr-8-r-i*(2*r+2.5),b.y+4+dr,r,0,7); ctx.fillStyle=token(HUEOF[w]); ctx.fill();});}  // a dot for each of its groups (DS-1377)
     if(!rowsOn){if(b.w>24){const map=inMap(id), px=map?10:Math.min(b.h*.42,fitPx(n.label,wt,b.w-14),28);
         if(map?(b.w>=44&&b.h>=16):px>=7){ctx.save(); ctx.font=`${ital?'italic ':''}${map?600:wt} ${px}px ${K.mono}`; let t=n.label; const room=b.w-12;
@@ -1084,32 +1103,32 @@ const REL_KINDS=['inherits','realises','depends','owns','shares','refs','uses','
 function relationsOn(saved,atRest){const on={}; REL_KINDS.forEach(k=>{on[k]=atRest(k);});
   let kept=null; try{kept=JSON.parse(saved||'null');}catch(e){} if(Array.isArray(kept)) REL_KINDS.forEach(k=>{on[k]=kept.includes(k);}); return on;}
 // the kind a relation is drawn as at rest: across two boxes in structure, what is not inheritance is the boxes' dependency
-function restKindOf(kind,perspective,inOneBox){return perspective==='structure'&&kind!=='inherits'&&kind!=='realises'&&kind!=='breaks'&&!inOneBox?'depends':kind;}
+function restKindOf(kind,perspective,inOneBox){return perspective==='boxes'&&kind!=='inherits'&&kind!=='realises'&&kind!=='breaks'&&!inOneBox?'depends':kind;}
 // a relation the selection touches is drawn as its own kind, so the menu's switch for that kind governs it too; one it
 // does not touch shows when its kind at rest is on (DS-1162)
 function linkWanted(touched,lit,ownOn,restOn){return touched?lit&&ownOn:restOn;}
 // ---- relations at rest, decided: end ----
 const REL_ON=relationsOn((()=>{try{return localStorage.getItem('ds-viewer-relations');}catch(e){return null;}})(),atRest);
 REL_ON.ports=(()=>{try{return localStorage.getItem('ds-viewer-ports')!=='0';}catch(e){return true;}})();
-const restKind=(l,inBox)=>restKindOf(l.kind,PERSP,inBox(l));
+const restKind=(l,inBox)=>restKindOf(l.kind,DRAWS,inBox(l));
 function repOf(id){let n=N[id]; while(n&&(n.hidden||!visible(n)||(n.kind==='row'&&!visible(N[n.parent])))) n=N[n.parent]; return n;}
 function drawLinks(){drawn=[]; WANTED=new Set(); if(T.idx>=0&&!SEL) return;  // a tour playing: only its own arrows
   const mine=selLinks(), touched=l=>SEL&&(unitOf(l.from)===SEL||unitOf(l.to)===SEL||mine.has(l));
   // each perspective draws its own relations; a touched box still shows its inheritance
   const inBox=l=>boxOf(l.from)===boxOf(l.to);
-  const shown=l=>PERSP==='structure'?((atRest(l.kind)&&FAM.inheritance&&inBox(l))||(OWNED[l.kind]&&inBox(l))||(STATIC[l.kind]&&!inBox(l)))
-    :PERSP==='behaviour'?(l.kind==='calls'||l.kind==='consumes'):false;
+  const shown=l=>DRAWS==='boxes'?((atRest(l.kind)&&FAM.inheritance&&inBox(l))||(OWNED[l.kind]&&inBox(l))||(STATIC[l.kind]&&!inBox(l)))
+    :DRAWS==='calls'?(l.kind==='calls'||l.kind==='consumes'):false;
   // at rest only the kinds the reader turned on, inheritance by default, in every perspective; what the selection
   // touches lights as it always did (DS-504)
-  const before=l=>PERSP!=='logic'&&((atRest(l.kind)&&touched(l))||shown(l));
+  const before=l=>DRAWS!=='rules'&&((atRest(l.kind)&&touched(l))||shown(l));
   const on=l=>drawAtRest(l.look,REL_ON[restKind(l,inBox)],LOOKS?LOOKS.rules:[]);  // a design's, the agent's or the reader's draw first (DS-1336, DS-1337)
-  const list=LINKS.filter(l=>lk(l,'draw','')!=='hidden'&&lk(l,'draw','')!=='badge'&&linkWanted(!!touched(l),before(l),!!REL_ON[l.kind],on(l))&&isoBoth(l)&&keptBoth(l)).concat(RLINKS.filter(l=>(PERSP==='logic'||REL_ON.breaks)&&on(l)&&isoBoth(l)&&keptBoth(l)));
+  const list=LINKS.filter(l=>lk(l,'draw','')!=='hidden'&&lk(l,'draw','')!=='badge'&&linkWanted(!!touched(l),before(l),!!REL_ON[l.kind],on(l))&&isoBoth(l)&&keptBoth(l)).concat(RLINKS.filter(l=>(DRAWS==='rules'||REL_ON.breaks)&&on(l)&&isoBoth(l)&&keptBoth(l)));
   const agg=new Map();
   const keepRows=SEL&&N[SEL].kind==='unit';  // a class selected keeps its own members; everything else is lifted to its class
   list.forEach(l=>{const inSel=x=>SEL&&unitOf(x)===SEL;
     let A=repOf(keepRows&&inSel(l.from)?l.from:unitOf(l.from)), B=repOf(keepRows&&inSel(l.to)?l.to:unitOf(l.to)); if(!A||!B) return;
     // structure: what crosses two boxes is one dependency between the boxes, as a component diagram draws it
-    const cross=PERSP==='structure'&&!inBox(l)&&!(SEL&&touched(l))&&!atRest(l.kind);  // inheritance stays inheritance (DS-504)
+    const cross=DRAWS==='boxes'&&!inBox(l)&&!(SEL&&touched(l))&&!atRest(l.kind);  // inheritance stays inheritance (DS-504)
     const coarse=cross||(!SEL&&(['module','package','iface'].includes(A.kind)||['module','package','iface'].includes(B.kind)));
     if(coarse){const a=closedOf(l.from)||boxOf(l.from), b=closedOf(l.to)||boxOf(l.to); if(!a||!b||a===b) return; A=N[a]; B=N[b];}  // far away: one arrow per pair of boxes
     if(A===B||anc(A.id).includes(B.id)||anc(B.id).includes(A.id)) return;
@@ -1118,7 +1137,7 @@ function drawLinks(){drawn=[]; WANTED=new Set(); if(T.idx>=0&&!SEL) return;  // 
     const kind=blocks?'depends':cross?'depends':coarse&&!KEEP[l.kind]&&!atRest(l.kind)?'*':l.kind, k=A.id+'>'+B.id+'>'+kind;
     if(!agg.has(k)) agg.set(k,{A,B,kind,n:0,links:[]}); const g=agg.get(k); g.n+=l.count; g.links.push(l);});
   // each perspective has its stroke: structure is built at right angles, behaviour flows in curves
-  const flow=PERSP==='behaviour';
+  const flow=DRAWS==='calls';
   agg.forEach(g=>{g.curve=flow; if(flow){g.route=null; g.lane=null; return;}
     const tr=(g.kind==='inherits'||g.kind==='realises')&&g.A.kind==='unit'&&g.B.kind==='unit';
     const a=g.A.kind==='row'?N[g.A.parent]:g.A, b=g.B.kind==='row'?N[g.B.parent]:g.B;
@@ -1418,13 +1437,13 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons){hid
 cv.addEventListener('pointerleave',()=>{hideHov(); if(CARDHOV||PORTHOV){CARDHOV=''; PORTHOV=''; loop();}}); cv.addEventListener('pointerdown',hideHov);
 
 /* ---------- where am I ---------- */
-const LEVEL={package:'package',module:'module',iface:'interface',unit:'class'};
+const LEVEL={package:say('package'),module:say('module'),iface:say('interface'),unit:say('box')};
 function focus(){const cx=wx(W/2), cy=wy(H/2); let best=null;
   BOXES.forEach(id=>{const n=N[id]; if(!n.hidden&&cx>=n.x&&cx<=n.x+n.w&&cy>=n.y&&cy<=n.y+n.h&&n.w*cam.s>W*.25&&(!best||anc(id).length>anc(best).length)) best=id;}); return best;}
 function crumbs(){const f=focus(); const el=document.getElementById('crumbs');
   const html=f?anc(f).reverse().map((id,i)=>`${i?'<span>›</span>':''}<button data-go="${esc(id)}">${esc(N[id].label)}</button>`).join(''):`<button data-go="">/*TITLE*/</button>`;
   if(el._h!==html){el.innerHTML=html; el._h=html;}
-  let lvl=f?LEVEL[N[f].kind]:'all'; if(f&&N[f].kind==='unit'&&11*cam.s>=8.5) lvl='members'; document.getElementById('lvl').textContent=lvl;}
+  let lvl=f?LEVEL[N[f].kind]:'all'; if(f&&N[f].kind==='unit'&&11*cam.s>=8.5) lvl=say('rows'); document.getElementById('lvl').textContent=lvl;}
 document.getElementById('crumbs').addEventListener('dblclick',e=>{const b=e.target.closest('[data-go]'); if(!b) return; const id=b.dataset.go;
   if(!id||!N[id]){setAbs('d0'); fly(fit(WORLD,.02)); return;}
   if(N[id].kind==='unit'){UOPEN.delete(id); USHUT.add(id); drawLayers(); loop(); return;}
@@ -1455,14 +1474,11 @@ cv.addEventListener('wheel',e=>{e.preventDefault(); anim=null; if(T.idx>=0) rele
   const wmx=wx(mx), wmy=wy(my); cam.s=Math.max(.03,Math.min(10,cam.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0012)))); cam.x=wmx-(mx-W/2)/cam.s; cam.y=wmy-(my-H/2)/cam.s; loop();},{passive:false});
 function hit(X,Y){const x=wx(X), y=wy(Y); let best=null;
   ORDER.forEach(id=>{const n=N[id]; if(n.hidden||!(x>=n.x&&x<=n.x+n.w&&y>=n.y&&y<=n.y+n.h)) return; if(!visible(n)) return; if(!best||anc(id).length>=anc(best).length) best=id;}); return best;}
+const post=m=>{try{parent!==window&&parent.postMessage(m,'*');}catch(e){}};
 function cardAct(h){if(h.act==='rule'){pickRule(h.arg); return;}
-  const sel=x=>{NOOPEN=true; try{select(x);}finally{NOOPEN=false;}}; const post=m=>{try{parent!==window&&parent.postMessage(m,'*');}catch(e){}};
-  if(h.act==='tile'){sel(h.arg); return;} if(h.act==='cls'){select(h.arg); return;}
+  const sel=x=>{NOOPEN=true; try{select(x);}finally{NOOPEN=false;}}; if(h.act==='tile'){sel(h.arg); return;} if(h.act==='cls'){select(h.arg); return;}
   sel(h.block); const scoped=()=>{setPfilter('selection'); post({ds:'filter',f:'selection'});};
-  if(h.act==='static'){CARDTAB='contents'; select(h.block); return;}
-  if(h.act==='req'||h.act==='ver'||h.act==='uc'){scoped(); openReqs(h.act); return;}
-  if(h.act==='dyn'){scoped(); openTours(); return;}
-  if(h.act==='logic'||h.act==='rules'){scoped(); closeTours(); post({ds:'pane',p:'rules'}); return;}}
+  if(h.act==='count'){const l=VIEW.counts.find(x=>x.name===h.arg); if(!l.opens){CARDTAB=(VIEW.card.find(c=>c.of==='contents')||VIEW.card[0]).name; select(h.block); return;} scoped(); openPanel(l.opens);}}
 function tap(X,Y){const ch=cardAt(X,Y); if(ch){cardAct(ch); return;} const pa=portAt(X,Y); if(pa){NOOPEN=true; try{select(pa.id);}finally{NOOPEN=false;} return;}
 const pl=pills.find(p=>X>=p.x&&X<=p.x+p.w&&Y>=p.y&&Y<=p.y+p.h); if(pl&&!SEL){fly(fit(N[pl.id],.6)); return;} if(pl){fly(fit({x:Math.min(N[pl.id].x,N[SEL].x),y:Math.min(N[pl.id].y,N[SEL].y),w:Math.max(N[pl.id].x+N[pl.id].w,N[SEL].x+N[SEL].w)-Math.min(N[pl.id].x,N[SEL].x),h:Math.max(N[pl.id].y+N[pl.id].h,N[SEL].y+N[SEL].h)-Math.min(N[pl.id].y,N[SEL].y)})); return;}
   const d=edgeAt(X,Y); if(d){showPop(d.g,X,Y,true); return;} hidePop(); const id=hit(X,Y); if(!id||(N[id].kind==='package'&&!CLOSED.has(id))){select(null); return;} const box=N[id].kind==='row'?N[id].parent:id;
@@ -1530,15 +1546,18 @@ function select(id){if(id&&LEFT.has(unitOf(id))) setFilter([],[],()=>frameIds([i
   const inTours=TOURS.map(t=>[t,t.steps.findIndex(s=>!s.ret&&(inside(s.f)||inside(s.t)))]).filter(([,i])=>i>=0);
   const dg=DIAGS.filter(d=>d.nodes.includes(id)).map(d=>d.name);
   const kids=[...boxes.filter(k=>!k.hidden),...rows];
-  const rulesIn=rulesFirst((SCENE.rules||[]).filter(r=>r.scope===id||anc(r.scope).includes(id)||(r.applies||[]).some(a=>a.node===id)),r=>r);
+  const rulesIn=l=>rulesOf(l,rulesFirst((SCENE.rules||[]).filter(r=>r.scope===id||anc(r.scope).includes(id)||(r.applies||[]).some(a=>a.node===id)),r=>r));
   const PT=isRegion(n)?portsOf(id):{prov:[],req:[]};
-  const tabs=[['ports',PT.prov.length+PT.req.length,'var(--hue-2)'],['contents',kids.length,'var(--hue-1)'],['relations',sev,'var(--r-agg)'],['reqs',reqs.length,'var(--req)'],['rules',rulesIn.length,'var(--hue-6)'],['tours',inTours.length,'var(--r-calls)'],['diagrams',dg.length,'var(--r-uses)']];
+  const reqsIn=l=>reqs.filter(r=>holds(l,(RBY[r]||{}).kind)), sum=o=>o.shown.length+o.folded.length;
+  const many={contents:()=>kids.length,ports:()=>PT.prov.length+PT.req.length,relations:()=>sev,artefacts:l=>reqsIn(l).length,rules:l=>sum(rulesIn(l)),tours:()=>inTours.length,diagrams:()=>dg.length};
+  const tabs=VIEW.card.map(l=>[l.name,many[l.of]?many[l.of](l):0,cssColour(l.color),l]).filter(t=>VIEW!==PLAIN||t[0]!=='ports'||t[1]);
+  const chip=(l,own)=>say(l.name+' chip',own||l.title.slice(0,4).toUpperCase());
   if(!CARDTAB||!tabs.some(t=>t[0]===CARDTAB&&t[1])) CARDTAB=(tabs.find(t=>t[1])||tabs[0])[0];
   const go=x=>`<button class="go" data-node="${esc(x)}" aria-label="Go to it">→</button>`;
   const body={
     contents:()=>kids.map(k=>k.kind==='row'
       ?`<div class="kr" data-light="${esc(k.id)}"><span class="vis" style="background:${k.vis==='-'?'var(--v-priv)':k.vis==='#'?'var(--v-prot)':'var(--v-pub)'}"></span><span class="tx" style="font-family:var(--mono);color:${k.vis==='-'?'var(--priv)':'var(--fg)'}">${esc(k.label.replace(/^[+\-#~]\s*/,''))}</span>${k.from?`<span class="tx" style="flex:none">${esc(fromName(k.from))}</span>`:''}</div>`
-      :`<div class="kr" data-light="${esc(k.id)}" style="--k:${accentOf(k)}">${kchip(k)}<span class="nm">${esc(isRegion(k)?chainName(lastOf(k.id)):k.label)}</span><span class="tx">${isRegion(k)?`<span>${regStat(lastOf(k.id)).us.length}</span>`:(k.reqs||[]).length?`<span style="color:var(--req)">${k.reqs.length} req</span>`:''}</span>${go(isRegion(k)?lastOf(k.id):k.id)}</div>`).join(''),
+      :`<div class="kr" data-light="${esc(k.id)}" style="--k:${accentOf(k)}">${kchip(k)}<span class="nm">${esc(isRegion(k)?chainName(lastOf(k.id)):k.label)}</span><span class="tx">${isRegion(k)?`<span>${regStat(lastOf(k.id)).us.length}</span>`:(k.reqs||[]).length?`<span style="color:var(--req)">${k.reqs.length} ${say('linked here','linked')}</span>`:''}</span>${go(isRegion(k)?lastOf(k.id):k.id)}</div>`).join(''),
     ports:()=>{const row=(i,k)=>{const f=ifaceFacts(i); return `<div class="kr" data-sel="${esc(i)}" style="--k:var(--hue-2)"><span class="kchip" style="${k==='req'?'background:transparent':''}">${k==='prov'?'OFFERS':'USES'}</span><span class="nm">${esc(N[i].label)}</span><span class="tx">${f.ops.length} ${f.ops.length===1?"op":"ops"}${k==='prov'&&f.users.length?' · '+f.users.length+' users':''}</span></div>`;};
       return (PT.prov.length?`<div class="grp" style="--c:var(--hue-2)">offers<span>${PT.prov.length}</span></div>`+PT.prov.map(i=>row(i,'prov')).join(''):'')+(PT.req.length?`<div class="grp" style="--c:var(--hue-2)">uses<span>${PT.req.length}</span></div>`+PT.req.map(i=>row(i,'req')).join(''):'');},
     relations:()=>SECTIONS.map(sec=>{const es=entries.filter(e=>sec.kinds.includes(e.l.kind)); if(!es.length) return '';
@@ -1553,24 +1572,31 @@ function select(id){if(id&&LEFT.has(unitOf(id))) setFilter([],[],()=>frameIds([i
           const mine=memberOf(e.mine), far=qual(e.far), cnt=e.l.count>1?` ×${e.l.count}`:'';
           return `<div class="kr rel${LEFT.has(e.other)?' out" title="left out by the filter: a click shows it, with everything':''}" style="--c:${col}" data-sel="${esc(e.other)}" data-rows="${esc([e.mine,e.far].join('|'))}">${mine?`<span class="me">${esc(mine)}</span>`:''}<span class="nm">${esc(far)}</span><span class="tx">${esc(cnt)}</span><span class="tx" style="flex:none">${esc((N[boxOf(e.other)]||{}).label||'')}</span></div>`;}).join('')+(list.length>10?`<div class="more">+${list.length-10}</div>`:'');}).join('');};
       return half(true)+half(false);}).join(''),
-    reqs:()=>reqs.map(r=>`<div class="kr" data-req="${esc(r)}" style="--k:var(--req)"><span class="kchip">REQ</span><span class="nm">${esc(r)}</span><span class="tx">${esc(TITLES[r]||'')}</span></div>`).join(''),
-    rules:()=>rulesIn.map(r=>{const n=breachesOn(r,x=>x===id||anc(x).includes(id)).length, said=saidOfRule(r,n), dg=isDiagnostic(r); return `<div class="kr" style="--k:var(${dg?'--hue-2':'--hue-6'})"><span class="kchip">${dg?'DIAG':'RULE'}</span><span class="nm">${esc(r.name||r.id)}</span><span class="tx"></span><span class="tx" style="flex:none;color:var(--${said.tone})">${said.text}</span></div>`;}).join(''),
+    artefacts:l=>reqsIn(l).map(r=>`<div class="kr" data-req="${esc(r)}" style="--k:${cssColour(l.color)}"><span class="kchip">${chip(l)}</span><span class="nm">${esc(r)}</span><span class="tx">${esc(TITLES[r]||'')}</span></div>`).join(''),
+    rules:l=>{const o=rulesIn(l), row=r=>{const n=breachesOn(r,x=>x===id||anc(x).includes(id)).length, said=saidOfRule(r,n); return `<div class="kr" data-rule="${esc(r.id)}" style="--k:${cssColour(l.color)};cursor:pointer"><span class="kchip">${chip(l)}</span><span class="nm">${esc(r.name||r.id)}</span><span class="tx"></span><span class="tx" style="flex:none;color:var(--${said.tone})">${esc(said.text)}</span></div>${l.lines?clauses(r):''}`;}; return (l.note?`<p class="says">${esc(l.note)}</p>`:'')+o.shown.map(row).join('')+foldedRules(l,o.folded,row);},
     tours:()=>inTours.map(([t,i])=>`<div class="kr" data-tour="${esc(t.id)}" data-i="${i}" style="--k:var(--r-calls)"><span class="kchip">▶</span><span class="tx" style="color:var(--fg)">${esc(tourName(t))}</span><span class="tx" style="flex:none">${i+1}</span></div>`).join(''),
     diagrams:()=>dg.map(d=>`<div class="kr" data-dia="${esc(d)}" style="--k:var(--r-uses);cursor:pointer"><span class="kchip">DIA</span><span class="nm">${esc(d)}</span></div>`).join('')};
   const head=`<span class="nub"></span><div class="h2" style="--k:${accentOf(n)}">${kchip(n)}<b>${esc(n.label)}</b><span class="acts"><button data-zoom="1" aria-label="Go to it">→</button>${isRegion(n)||n.kind==='unit'?'<button data-fold="1" aria-label="Collapse">⊟</button><button data-unfold="1" aria-label="Expand everything inside">⊞</button>':''}${placerOn()&&(isRegion(n)||n.kind==='unit')?`<button data-lay="1" aria-label="Layout" title="layout: ${esc(LAYOUT.get(n.id)||(isRegion(n)?'grid':'rows'))} (the next on a click)">▤</button>`:''}<button data-iso="1" aria-label="Isolate">◎</button><button data-src="1" aria-label="Where it is written">✎</button><button data-sheet="1" class="nw" aria-label="Details">⇲</button><button data-close="1" aria-label="Close">✕</button></span></div><div class="path">${esc(where)}</div>`+
     (FILTERS.length&&groupsOf(n).length?`<div class="groups">${groupsOf(n).map(w=>`<span style="--k:var(--${HUEOF[w]})"><i></i>${esc(w)}</span>`).join('')}</div>`:'');
-  const tabBar=`<div class="ktabs" role="tablist">`+tabs.map(([k,c,col])=>`<button role="tab" data-ktab="${k}" aria-selected="${k===CARDTAB}" class="${c?'':'none'}" style="--c:${col}"><i></i>${k}<em>${c}</em></button>`).join('')+`</div>`;
-  const summary=`<div class="counts">`+tabs.map(([k,c,col])=>`<button data-ktab="${k}" data-open="1" style="--c:${c?col:'var(--muted)'}"><i></i>${k}<em>${c}</em></button>`).join('')+`</div>`+
-    (reqs.length?`<div class="kbody">${body.reqs()}</div>`:'');
+  const tabBar=`<div class="ktabs" role="tablist">`+tabs.map(([k,c,col,l])=>`<button role="tab" data-ktab="${k}" aria-selected="${k===CARDTAB}" class="${c?'':'none'}" style="--c:${col}"><i></i>${esc(l.title)}<em>${c}</em></button>`).join('')+`</div>`;
+  const summary=`<div class="counts">`+tabs.map(([k,c,col,l])=>`<button data-ktab="${k}" data-open="1" style="--c:${c?col:'var(--muted)'}"><i></i>${esc(l.title)}<em>${c}</em></button>`).join('')+`</div>`+
+    tabs.filter(t=>t[3].of==='artefacts'&&t[1]).map(t=>`<div class="kbody">${body.artefacts(t[3])}</div>`).join('');
   const narrowCard=document.body.classList.contains('narrow')&&!document.body.classList.contains('sheet');
-  let h=head+(narrowCard?summary:tabBar+`<div class="kbody">${body[CARDTAB]()||`<div class="empty">—</div>`}</div>`);
+  let h=head+(narrowCard?summary:tabBar+`<div class="kbody">${(l=>body[l.of]?body[l.of](l):'')(tabs.find(t=>t[0]===CARDTAB)[3])||`<div class="empty">—</div>`}</div>`);
   CARDKEY=id;
   card.innerHTML=h; card.hidden=false; card.classList.add('box'); if(document.body.classList.contains('narrow')){anchor();} else dock(true); loop();}
+// what a rule says, clause by clause as its tool writes them; and the rules a list folds, one line that opens
+const clauses=r=>`<pre class="cl">${(r.lines||[]).map(([k,t])=>`<b>${esc(k)}</b> ${esc(t)}`).join('\n')}</pre>`;
+const foldedRules=(l,rs,row)=>rs.length?`<details class="fo"><summary>${rs.length} ${say(l.name+' folded','more')}</summary>${rs.map(row).join('')}</details>`:'';
+// a rule opened from a card or the palette: lit on the map, and in the panel that lists its kind
+function openRule(id){const r=RULES.find(x=>x.id===id); if(!r) return; const p=VIEW.panels.find(p=>p.of==='rules'&&holds(p,r.kind)); RULE_ON=null; lightRule(id);
+  if(p&&!shells(p)) openPanel(p.name); else post({ds:'rule',id});}
 // hovering a relation marks its members on the canvas
 card.addEventListener('pointerover',e=>{const r=e.target.closest('[data-rows]'); if(r){hoverIds(r.dataset.rows.split('|').filter(x=>N[x])); return;}
   const o=e.target.closest('[data-light],[data-req]'); hoverIds(o?[o.dataset.light||o.dataset.req]:[]);});
 card.addEventListener('pointerleave',()=>{if(T.idx<0) hoverIds([]);});
 card.addEventListener('click',e=>{if(e.target.closest('[data-close]')) return select(null); {const dd=e.target.closest('[data-dia]'); if(dd){openDrawing(dd.dataset.dia); return;}}
+  const ru=e.target.closest('[data-rule]'); if(ru) return openRule(ru.dataset.rule);
   const kt=e.target.closest('[data-ktab]'); if(kt){CARDTAB=kt.dataset.ktab; if(kt.dataset.open) document.body.classList.add('sheet'); return select(SEL);}
   if(e.target.closest('[data-src]')){try{parent!==window&&parent.postMessage({ds:'source',id:SEL||(REQSEL&&REQSEL.id)},'*');}catch(x){} return;}
   if(e.target.closest('[data-sheet]')){document.body.classList.toggle('sheet'); return select(SEL);}
@@ -1588,11 +1614,12 @@ card.addEventListener('click',e=>{if(e.target.closest('[data-close]')) return se
   const p=e.target.closest('[data-tour]'); if(p) playAt(p.dataset.tour,+p.dataset.i);});
 addEventListener('keydown',e=>{if(e.key==='Escape') select(null);});
 /* ---------- use cases: listed with the requirements; the contract, its outcomes and who realises it ---------- */
-const ucChain=id=>{const out=[]; for(let u=id;u&&RBY[u]&&RBY[u].kind==='usecase'&&!out.includes(u);u=RBY[u].parent) out.push(u); return out;};
-const ucSpecific=id=>REQS.filter(q=>q.kind==='usecase'&&q.parent===id).map(q=>q.id);
+const isContract=q=>!!q&&(panelOf(VIEW,q.kind)||{}).of==='contracts';
+const ucChain=id=>{const out=[]; for(let u=id;u&&RBY[u]&&isContract(RBY[u])&&!out.includes(u);u=RBY[u].parent) out.push(u); return out;};
+const ucSpecific=id=>REQS.filter(q=>isContract(q)&&q.parent===id).map(q=>q.id);
 const ucOutcomes=id=>{const seen=new Set(), out=[]; ucChain(id).forEach(u=>RBY[u].outcomes.forEach(o=>{if(!seen.has(o.name)){seen.add(o.name); out.push({...o,from:u});}}));
   return out.sort((a,b)=>(b.name==='default')-(a.name==='default'));};
-function selectUseCase(id){const q=RBY[id], chain=ucChain(id); SEL=null;
+function selectContract(id){const q=RBY[id], chain=ucChain(id); SEL=null;
   // what realises it: its own operations and those of every use case that specialises it
   const via=[]; const walk=u=>{RBY[u].nodes.forEach(op=>{if(N[op]) via.push({op,uc:u});}); ucSpecific(u).forEach(walk);}; walk(id);
   HLBOX=new Map(); HLROW=new Map(); RELATED=new Set();
@@ -1600,21 +1627,21 @@ function selectUseCase(id){const q=RBY[id], chain=ucChain(id); SEL=null;
   REQSEL={kind:'uc',id,ids:via.map(v=>v.op)}; markRow();
   const reqs=[...new Set(chain.flatMap(u=>RBY[u].binds))];
   const sig=chain.map(u=>RBY[u].signature).find(Boolean);
-  let h=`<div class="hd"><div><div class="st">«use case»${reqWhere(q)?' · '+esc(reqWhere(q)):''}</div>${artChip(artOf(q))}<b class="${q.kind==='usecase'?'k-uc':q.kind==='constraint'?'k-cst':'k-req'}">${esc(q.id)}</b>`+
-    `<div class="sum"><span class="badge ${esc(q.status)}">${esc(q.status||'no status')}</span> · ${via.length?via.length+' realisation'+(via.length>1?'s':''):'<span class="warn">nothing realises it</span>'}</div></div>`+
+  let h=`<div class="hd"><div><div class="st">«${say(q.kind)}»${reqWhere(q)?' · '+esc(reqWhere(q)):''}</div>${artChip(q.kind)}${artId(q.id,q.kind)}`+
+    `<div class="sum"><span class="badge ${esc(q.status)}">${esc(q.status||'no status')}</span> · ${via.length?via.length+' '+say(via.length>1?'realisations':'realisation'):`<span class="warn">${say('not realised')}</span>`}</div></div>`+
     `<span class="acts">${via.length?'<button data-zoom="1">frame</button>':''}<button class="x" data-close="1" aria-label="Close">×</button></span></div>`;
   h+=`<p class="says"><b>${esc(q.title)}</b></p>`+(sig?`<p class="says" style="font-family:var(--mono)">${esc(sig)}</p>`:'');
   const outs=ucOutcomes(id);
   const opName=op=>{const r=N[op]; return (r&&N[r.parent]?N[r.parent].label+'.':'')+op.split('::').pop();};
   const tourOf=(op,o)=>{const t=op+(o==='default'?'':' / '+o); return TBY[t]?t:'';};
   // the outcomes against the interfaces: each cell replays that ending from that interface
-  h+=`<section style="--c:var(--accent)"><h4>Outcomes, from each interface <span class="n">${outs.length}</span></h4>`+(via.length?`<table class="uct"><tr><th></th>${via.map(v=>`<th>${esc(opName(v.op))}${v.uc!==id?`<div class="n">via ${esc(v.uc)}</div>`:''}</th>`).join('')}</tr>`+
+  h+=`<section style="--c:var(--accent)"><h4>${say('outcomes')} <span class="n">${outs.length}</span></h4>`+(via.length?`<table class="uct"><tr><th></th>${via.map(v=>`<th>${esc(opName(v.op))}${v.uc!==id?`<div class="n">via ${esc(v.uc)}</div>`:''}</th>`).join('')}</tr>`+
     outs.map(o=>`<tr><td><span class="${o.name==='default'?'ok':'warn'}">${o.name==='default'?'✓':'↯'}</span> <b>${esc(o.name)}</b>${o.returns?` <span class="n">→ ${esc(o.returns)}</span>`:''}${o.from!==id?` <span class="n">from ${esc(o.from)}</span>`:''}<div class="n">${esc(o.text)}</div></td>`+
       via.map(v=>{const t=tourOf(v.op,o.name); return `<td>${t?`<button class="play" data-tour="${esc(t)}" data-i="0" title="replay ${esc(o.name)} from ${esc(opName(v.op))}">▶</button>`:'<span class="miss">not handled</span>'}</td>`;}).join('')+`</tr>`).join('')+`</table>`
-    :outs.map(o=>`<div class="rel"><span><b>${esc(o.name)}</b> ${esc(o.text)}</span></div>`).join('')+`<div class="miss">no interface operation realises it</div>`)+`</section>`;
-  if(chain.length>1) h+=`<section><h4>Specialises</h4>${chain.slice(1).map(reqLine).join('')}</section>`;
-  const spec=ucSpecific(id); if(spec.length) h+=`<section><h4>Specialised by <span class="n">${spec.length}</span></h4>${spec.map(reqLine).join('')}</section>`;
-  h+=`<section style="--c:var(--req)"><h4>Bound by <span class="n">${reqs.length}</span></h4>${reqs.length?reqs.map(reqLine).join(''):'<div class="miss">no requirement binds it</div>'}</section>`;
+    :outs.map(o=>`<div class="rel"><span><b>${esc(o.name)}</b> ${esc(o.text)}</span></div>`).join('')+`<div class="miss">${say('not realised by any')}</div>`)+`</section>`;
+  if(chain.length>1) h+=`<section><h4>${say('specialises')}</h4>${chain.slice(1).map(reqLine).join('')}</section>`;
+  const spec=ucSpecific(id); if(spec.length) h+=`<section><h4>${say('specialised by')} <span class="n">${spec.length}</span></h4>${spec.map(reqLine).join('')}</section>`;
+  h+=`<section style="--c:var(--req)"><h4>${say('bound by')} <span class="n">${reqs.length}</span></h4>${reqs.length?reqs.map(reqLine).join(''):`<div class="miss">${say('not bound')}</div>`}</section>`;
   card.classList.remove('box'); card.innerHTML=h; card.hidden=false; dock(true); frameReq(); loop();}
 
 /* ---------- requirements: the list in the bottom panel, the card, what lights up ---------- */
@@ -1627,61 +1654,61 @@ function frameReq(){const ids=(REQSEL&&REQSEL.ids||[]).map(id=>N[id].kind==='row
   const x0=Math.min(...ids.map(i=>N[i].x)), y0=Math.min(...ids.map(i=>N[i].y)), x1=Math.max(...ids.map(i=>N[i].x+N[i].w)), y1=Math.max(...ids.map(i=>N[i].y+N[i].h));
   fly(fit({x:x0,y:y0,w:x1-x0,h:y1-y0},.35));}
 const nodeLine=id=>{const n=N[id], u=n.kind==='row'?N[n.parent]:n; return `<div class="rel" data-node="${esc(id)}"><span class="far">${esc(n.kind==='row'?qual(id):n.label)}</span><span class="mod">${esc(n.kind==='row'||n.kind==='unit'?(N[boxOf(id)]||{}).label||'':(LEVEL[n.kind]||n.kind))}</span></div>`;};
-// an artefact's letter in its disc and its chip, by its class's look (DS-1355); none when the scene resolves no look
-const artLetter=k=>{const l=artefactLook(LOOKS,ARTEFACTS[k]); return l&&l.letter?`<i class="al" style="--k:var(--c-${k})">${esc(l.letter.v)}</i>`:'';};
-const artChip=k=>{const l=artefactLook(LOOKS,ARTEFACTS[k]); return l&&l.chip?`<span class="kchip" style="--k:var(--c-${k})">${esc(l.chip.v)}</span> `:'';};
-const artOf=q=>q&&q.kind==='usecase'?'uc':q&&q.kind==='constraint'?'cst':'req';
-const reqLine=id=>{const q=RBY[id]; return `<div class="rel" data-req="${esc(id)}"><span><b class="rid ${q&&q.kind==='usecase'?'k-uc':q&&q.kind==='constraint'?'k-cst':'k-req'}">${esc(id)}</b> ${esc(q?q.title:'')}</span></div>`;};
-const verLine=id=>{const v=VBY[id]; return `<div class="rel" data-ver="${esc(id)}"><span><b class="rid k-ver">${esc(id)}</b> ${esc(v.method||'')} <span class="badge ${esc(v.status)}">${esc(v.status||'no status')}</span></span></div>`+
+// an artefact's letter in its disc, its chip and its id in its colour, by its class's look (DS-1355)
+const artColour=k=>artefactColour(LOOKS,k,panelOf(VIEW,k));
+const artLetter=k=>{const l=artefactLook(LOOKS,k); return l&&l.letter?`<i class="al" style="--k:${artColour(k)}">${esc(l.letter.v)}</i>`:'';};
+const artChip=k=>{const l=artefactLook(LOOKS,k); return l&&l.chip?`<span class="kchip" style="--k:${artColour(k)}">${esc(l.chip.v)}</span> `:'';};
+const artId=(id,k,more='')=>`<b class="ka${more}" style="--k:${artColour(k)}">${esc(id)}</b>`;
+const kindOf=id=>(RBY[id]||{}).kind, PROOF=((VIEW.panels.find(p=>p.of==='proofs')||{}).kinds||[])[0]||'';
+const reqLine=id=>{const q=RBY[id]; return `<div class="rel" data-req="${esc(id)}"><span>${artId(id,kindOf(id),' rid')} ${esc(q?q.title:'')}</span></div>`;};
+const verLine=id=>{const v=VBY[id]; return `<div class="rel" data-ver="${esc(id)}"><span>${artId(id,PROOF,' rid')} ${esc(v.method||'')} <span class="badge ${esc(v.status)}">${esc(v.status||'no status')}</span></span></div>`+
   (v.tests.length?`<div class="tests">${v.tests.map(t=>esc(t.replace(/^.*\//,''))).join('<br>')}</div>`:`<div class="tests miss">no tests named</div>`);};
-function selectReq(id,frame){const q=RBY[id]; if(!q) return; if(q.kind==='usecase') return selectUseCase(id); SEL=null; const ids=reqNodes(q); REQSEL={kind:'req',id,ids}; light(ids); markRow();
+function selectReq(id,frame){const q=RBY[id]; if(!q) return; if(isContract(q)) return selectContract(id); SEL=null; const ids=reqNodes(q); REQSEL={kind:'req',id,ids}; light(ids); markRow();
   const verified=q.vers.length;
-  let h=`<div class="hd"><div><div class="st">«${esc(q.kind)}»${reqWhere(q)?' · '+esc(reqWhere(q)):''}</div>${artChip(artOf(q))}<b class="${q.kind==='usecase'?'k-uc':q.kind==='constraint'?'k-cst':'k-req'}">${esc(q.id)}</b>`+
-    `<div class="sum"><span class="badge ${esc(q.status)}">${esc(q.status||'no status')}</span> · ${ids.length} linked · <span class="${verified?'ok':'warn'}">${verified?verified+' verification'+(verified>1?'s':''):'not verified'}</span></div></div>`+
+  let h=`<div class="hd"><div><div class="st">«${say(q.kind)}»${reqWhere(q)?' · '+esc(reqWhere(q)):''}</div>${artChip(q.kind)}${artId(q.id,q.kind)}`+
+    `<div class="sum"><span class="badge ${esc(q.status)}">${esc(q.status||'no status')}</span> · ${ids.length} ${say('linked')} · <span class="${verified?'ok':'warn'}">${verified?verified+' '+say(verified>1?'proofs':'proof'):say('not proved')}</span></div></div>`+
     `<span class="acts">${ids.length?'<button data-zoom="1">frame</button>':''}<button class="x" data-close="1" aria-label="Close">×</button></span></div>`;
   h+=`<p class="says"><b>${esc(q.title)}</b></p>`+(q.text?q.text.split(/\n\s*\n/).map(par=>`<p class="says">${esc(par.replace(/\s*\n\s*/g,' ').trim())}</p>`).join(''):'');
-  if(q.parent) h+=`<section><h4>Refines</h4>${reqLine(q.parent)}</section>`;
-  if(q.kids.length) h+=`<section><h4>Refined by <span class="n">${q.kids.length}</span></h4>${q.kids.map(reqLine).join('')}</section>`;
-  const ucs=REQS.filter(u=>u.kind==='usecase'&&u.binds.includes(q.id)).map(u=>u.id);
-  if(ucs.length) h+=`<section style="--c:var(--accent)"><h4>Use cases it binds <span class="n">${ucs.length}</span></h4>${ucs.map(reqLine).join('')}</section>`;
-  h+=`<section style="--c:var(--req)"><h4>Answered by <span class="n">${ids.length}</span></h4>${ids.length?ids.map(nodeLine).join(''):'<div class="miss">nothing in the design links it</div>'}</section>`;
-  h+=`<section style="--c:var(--c-ver)"><h4>Verified by <span class="n">${verified}</span></h4>${verified?q.vers.map(verLine).join(''):'<div class="miss">no verification proves it</div>'}</section>`;
+  if(q.parent) h+=`<section><h4>${say('refines')}</h4>${reqLine(q.parent)}</section>`;
+  if(q.kids.length) h+=`<section><h4>${say('refined by')} <span class="n">${q.kids.length}</span></h4>${q.kids.map(reqLine).join('')}</section>`;
+  const ucs=REQS.filter(u=>isContract(u)&&u.binds.includes(q.id)).map(u=>u.id);
+  if(ucs.length) h+=`<section style="--c:var(--accent)"><h4>${say('binds')} <span class="n">${ucs.length}</span></h4>${ucs.map(reqLine).join('')}</section>`;
+  h+=`<section style="--c:var(--req)"><h4>${say('answered by')} <span class="n">${ids.length}</span></h4>${ids.length?ids.map(nodeLine).join(''):`<div class="miss">${say('not linked')}</div>`}</section>`;
+  h+=`<section style="--c:${artColour(PROOF)}"><h4>${say('proved by')} <span class="n">${verified}</span></h4>${verified?q.vers.map(verLine).join(''):`<div class="miss">${say('no proof')}</div>`}</section>`;
   card.classList.remove('box'); card.innerHTML=h; card.hidden=false; dock(true); if(frame) frameReq(); loop();}
 function selectVer(id){const v=VBY[id]; if(!v) return; SEL=null; const ids=[...new Set(v.requirements.flatMap(r=>RBY[r]?reqNodes(RBY[r]):[]))]; REQSEL={kind:'ver',id,ids}; light(ids); markRow();
-  let h=`<div class="hd"><div><div class="st">«verification»</div>${artChip('ver')}<b class="k-ver">${esc(v.id)}</b><div class="sum"><span class="badge ${esc(v.status)}">${esc(v.status||'no status')}</span> · ${esc(v.method||'no method')} · ${v.tests.length} test${v.tests.length===1?'':'s'}</div></div>`+
+  let h=`<div class="hd"><div><div class="st">«${say(PROOF)}»</div>${artChip(PROOF)}${artId(v.id,PROOF)}<div class="sum"><span class="badge ${esc(v.status)}">${esc(v.status||'no status')}</span> · ${esc(v.method||'no method')} · ${v.tests.length} test${v.tests.length===1?'':'s'}</div></div>`+
     `<span class="acts">${ids.length?'<button data-zoom="1">frame</button>':''}<button class="x" data-close="1" aria-label="Close">×</button></span></div>`;
   h+=`<p class="says"><b>${esc(v.title)}</b></p>`;
-  h+=`<section style="--c:var(--req)"><h4>Proves <span class="n">${v.requirements.length}</span></h4>${v.requirements.map(reqLine).join('')}</section>`;
+  h+=`<section style="--c:var(--req)"><h4>${say('proves')} <span class="n">${v.requirements.length}</span></h4>${v.requirements.map(reqLine).join('')}</section>`;
   h+=`<section style="--c:var(--ok)"><h4>Tests <span class="n">${v.tests.length}</span></h4>${v.tests.length?`<div class="tests" style="margin-left:0">${v.tests.map(esc).join('<br>')}</div>`:'<div class="miss">no tests named</div>'}</section>`;
   card.classList.remove('box'); card.innerHTML=h; card.hidden=false; dock(true); frameReq(); loop();}
 
 // the list: a tree of requirements by what they refine, then the constraints
-const R={filter:'all',q:'',kind:'req'}; const RKINDS=[['uc','use cases','--hue-2'],['req','requirements','--req'],['ver','verifications','--r-uses'],['cst','constraints','--warn'],['dia','diagrams','--r-agg']]; const rbody=document.getElementById('rbody');
-function reqRows(){const out=[], seen=new Set();
-  const walk=(q,depth)=>{if(seen.has(q.id)) return; seen.add(q.id); out.push([q,depth]); q.kids.slice().sort().forEach(k=>walk(RBY[k],depth+1));};
-  REQS.filter(q=>q.kind==='requirement'&&!RBY[q.parent]).sort((a,b)=>a.id.localeCompare(b.id)).forEach(q=>walk(q,0));
-  REQS.filter(q=>q.kind==='requirement'&&!seen.has(q.id)).forEach(q=>walk(q,0));
-  const cs=REQS.filter(q=>q.kind==='constraint').sort((a,b)=>a.id.localeCompare(b.id));
-  const ucs=[], done=new Set(); const uwalk=(q,depth)=>{if(done.has(q.id)) return; done.add(q.id); ucs.push([q,depth]); ucSpecific(q.id).sort().forEach(k=>uwalk(RBY[k],depth+1));};
-  REQS.filter(q=>q.kind==='usecase'&&!(RBY[q.parent]&&RBY[q.parent].kind==='usecase')).sort((a,b)=>a.id.localeCompare(b.id)).forEach(q=>uwalk(q,0));
-  return {reqs:out,cs,ucs};}
+// a panel the page around the viewer draws, when there is one: its rules, its findings, its coverage, its conversation
+const shells=p=>!!p&&(['findings','coverage','conversation'].includes(p.of)||(p.of==='rules'&&parent!==window));
+const listed=p=>!!p&&!shells(p)&&p.of!=='tours', LISTED=VIEW.panels.filter(listed);
+const R={filter:'all',q:'',kind:''}; const rbody=document.getElementById('rbody');
+function reqRows(p){const out=[], seen=new Set(), mine=REQS.filter(q=>holds(p,q.kind)), is=q=>!!q&&holds(p,q.kind);
+  const walk=(q,depth)=>{if(seen.has(q.id)) return; seen.add(q.id); out.push([q,depth]); q.kids.filter(k=>is(RBY[k])).sort().forEach(k=>walk(RBY[k],depth+1));};
+  mine.filter(q=>!is(RBY[q.parent])).sort((a,b)=>a.id.localeCompare(b.id)).forEach(q=>walk(q,0)); mine.forEach(q=>walk(q,0)); return out;}
 let PFILTER='all';
 const underSel=id=>!!SEL&&!!N[id]&&(id===SEL||anc(id).includes(SEL));
 const brokenNodes=()=>{const b=new Set(); (SCENE.rules||[]).forEach(r=>(r.breaches||[]).forEach(x=>{if(x.node) b.add(x.node); if(x.to) b.add(x.to);})); return b;};
-function pkeep(q){if(PFILTER==='selection') return reqNodes(q).some(underSel)||(q.kind==='usecase'&&ucSpecific(q.id).some(u=>reqNodes(RBY[u]).some(underSel)));
+function pkeep(q){if(PFILTER==='selection') return reqNodes(q).some(underSel)||(isContract(q)&&ucSpecific(q.id).some(u=>reqNodes(RBY[u]).some(underSel)));
   if(PFILTER==='broken'){const b=brokenNodes(); return !q.vers.length||!reqNodes(q).length||reqNodes(q).some(x=>b.has(x));} return true;}
 function keep(q){if(!pkeep(q)) return false; const t=R.q.toLowerCase(); if(t&&!(q.id.toLowerCase().includes(t)||q.title.toLowerCase().includes(t))) return false;
-  if(q.kind==='usecase'&&(R.filter==='unverified'||R.filter==='unlinked')) return !q.nodes.length&&!ucSpecific(q.id).length;  // a use case is checked by what realises it
-  if(R.filter==='unverified') return !q.vers.length; if(R.filter==='unlinked') return !reqNodes(q).length; if(R.filter==='draft') return q.status!=='approved'; return true;}
+  if(isContract(q)&&(R.filter==='unproved'||R.filter==='unlinked')) return !q.nodes.length&&!ucSpecific(q.id).length;  // a use case is checked by what realises it
+  if(R.filter==='unproved') return !q.vers.length; if(R.filter==='unlinked') return !reqNodes(q).length; if(R.filter==='draft') return q.status!=='approved'; return true;}
 rbody.addEventListener('pointerover',e=>{const r=e.target.closest('tr[data-req]'); const t=e.target.closest('tr[data-tour]'); const wr=e.target.closest('tr[data-walk]'); if(wr){const w=WALKLIST.find(x=>x.name===wr.dataset.walk); hoverIds(w?w.nodes.filter(i=>N[i]):[]); return;} const dr=e.target.closest('tr[data-dia]'); if(dr){const d=DIAGS.find(x=>x.name===dr.dataset.dia); hoverIds(d?d.nodes:[]); return;} hoverIds(r?[r.dataset.req]:t?[...new Set(TBY[t.dataset.tour].steps.flatMap(x=>[unitOf(x.f),unitOf(x.t)]))]:[]);});
 rbody.addEventListener('pointerleave',()=>hoverIds([]));
 function listVers(){let shown=0; const t=R.q.toLowerCase();
   const keepV=v=>{const qs=v.requirements.map(r=>RBY[r]).filter(Boolean); if(PFILTER!=='all'&&!qs.some(pkeep)) return false; if(t&&!(v.id.toLowerCase().includes(t)||(v.title||'').toLowerCase().includes(t))) return false;
-    if(R.filter==='unverified') return !v.tests.length; if(R.filter==='unlinked') return !qs.length; if(R.filter==='draft') return v.status!=='approved'; return true;};
-  let h=`<table class="rtab"><thead><tr><th>id</th><th>title</th><th class="st">status</th><th>proves</th><th class="n">tests</th></tr></thead><tbody>`;
+    if(R.filter==='unproved') return !v.tests.length; if(R.filter==='unlinked') return !qs.length; if(R.filter==='draft') return v.status!=='approved'; return true;};
+  let h=`<table class="rtab"><thead><tr><th>id</th><th>title</th><th class="st">status</th><th>${say('proves column','proves')}</th><th class="n">tests</th></tr></thead><tbody>`;
   VERS.slice().sort((a,b)=>a.id.localeCompare(b.id)).forEach(v=>{if(!keepV(v)) return; shown++;
-    h+=`<tr class="r" data-ver="${esc(v.id)}"><td class="id k-ver">${artLetter('ver')}${esc(v.id)}</td><td class="t">${esc(v.title||'')}</td><td class="st"><span class="badge ${esc(v.status)}">${esc(v.status||'—')}</span></td>`+
-      `<td>${v.requirements.slice(0,3).map(r=>`<span class="vchip ${RBY[r]&&RBY[r].kind==='constraint'?'k-cst':'k-req'}" data-req="${esc(r)}">${esc(r)}</span>`).join('')}${v.requirements.length>3?` +${v.requirements.length-3}`:''}</td><td class="n">${v.tests.length?v.tests.length:'<span class="miss">0</span>'}</td></tr>`;});
+    h+=`<tr class="r" data-ver="${esc(v.id)}"><td class="id ka" style="--k:${artColour(PROOF)}">${artLetter(PROOF)}${esc(v.id)}</td><td class="t">${esc(v.title||'')}</td><td class="st"><span class="badge ${esc(v.status)}">${esc(v.status||'—')}</span></td>`+
+      `<td>${v.requirements.slice(0,3).map(r=>`<span class="vchip ka${panelOf(VIEW,kindOf(r))===LISTED.find(p=>p.of==='artefacts')?' kb':''}" style="--k:${artColour(kindOf(r))}" data-req="${esc(r)}">${esc(r)}</span>`).join('')}${v.requirements.length>3?` +${v.requirements.length-3}`:''}</td><td class="n">${v.tests.length?v.tests.length:'<span class="miss">0</span>'}</td></tr>`;});
   if(!shown) h+=`<tr><td colspan="5" class="miss" style="padding:14px 8px">nothing matches</td></tr>`;
   rbody.innerHTML=h+'</tbody></table>'; document.getElementById('rcount').textContent=`${shown} of ${VERS.length}`;}
 function listDiagrams(){const t0=R.q.toLowerCase(); let shown=0; const ds=DIAGS.filter(d=>(PFILTER!=='selection'||d.nodes.some(underSel))&&(!t0||d.name.toLowerCase().includes(t0)));
@@ -1690,31 +1717,46 @@ function listDiagrams(){const t0=R.q.toLowerCase(); let shown=0; const ds=DIAGS.
   ds.forEach(d=>{shown++; h+=`<tr class="r" data-dia="${esc(d.name)}"><td style="width:34px"><button class="tplay" data-dia="${esc(d.name)}" aria-label="Show">◧</button></td><td class="t k-dia">${esc(d.name)}</td><td><span class="vchip">${esc(d.kind||'')}</span></td><td class="n">${d.nodes.length}</td></tr>`;});
   if(!shown) h+=`<tr><td colspan="4" class="miss" style="padding:14px 8px">nothing matches</td></tr>`;
   rbody.innerHTML=h+'</tbody></table>'; document.getElementById('rcount').textContent=`${shown} of ${DIAGS.length+WALKLIST.length}`;}
-function listReqs(){if(R.kind==='dia') return listDiagrams(); if(R.kind==='tours') return listTours(); if(R.kind==='ver') return listVers(); const {reqs,cs,ucs}=reqRows(); let shown=0;
+// the rules a panel holds, where no page around the viewer lists them: each with what it says, open or folded
+function listRules(p){const t0=R.q.toLowerCase(), o=rulesOf(p,SCENE.rules||[]), b=PFILTER, hit=r=>(!t0||(r.name+' '+r.title).toLowerCase().includes(t0))&&(b!=='broken'||r.breaches.length)&&(b!=='selection'||underSel(r.scope)||(r.applies||[]).some(a=>underSel(a.node)));
+  const row=r=>{const s=saidOfRule(r,r.breaches.length), on=RULE_ON===r.id; return `<div class="ru${on?' on':''}" data-rule="${esc(r.id)}"><b>${esc(r.name)}</b> <span style="color:var(--${s.tone})">${r.kind==='definition'?'definition':esc(s.text)}</span>${r.title?`<p class="says">${esc(r.title)}</p>`:''}${clauses(r)}</div>`;};
+  const xs=o.shown.filter(hit), fs=o.folded.filter(hit); rbody.innerHTML=(p.note?`<p class="says ru">${esc(p.note)}</p>`:'')+(xs.map(row).join('')+foldedRules(p,fs,row)||'<div class="miss ru">nothing matches</div>');
+  document.getElementById('rcount').textContent=`${xs.length+fs.length} of ${o.shown.length+o.folded.length}`; const e=rbody.querySelector('.ru.on'); if(e) e.scrollIntoView({block:'nearest'});}
+function listReqs(){const p=PANEL[R.kind]; if(!p) return; if(p.of==='diagrams') return listDiagrams(); if(p.of==='tours') return listTours(); if(p.of==='proofs') return listVers(); if(p.of==='rules') return listRules(p); const reqs=reqRows(p), uc=p.of==='contracts'; let shown=0;
   const row=(q,depth)=>{if(!keep(q)) return ''; shown++; const ln=reqNodes(q).length;
-    return `<tr class="r" data-req="${esc(q.id)}"><td class="id ${q.kind==='usecase'?'k-uc':q.kind==='constraint'?'k-cst':'k-req'}" style="padding-left:${8+depth*16}px">${depth?'↳ ':''}${artLetter(artOf(q))}${esc(q.id)}</td><td class="t">${esc(q.title)}</td>`+
+    return `<tr class="r" data-req="${esc(q.id)}"><td class="id ka" style="--k:${artColour(q.kind)};padding-left:${8+depth*16}px">${depth?'↳ ':''}${artLetter(q.kind)}${esc(q.id)}</td><td class="t">${esc(q.title)}</td>`+
       `<td class="st"><span class="badge ${esc(q.status)}">${esc(q.status||'—')}</span></td>`+
-      `<td>${q.kind==='usecase'?ucOutcomes(q.id).map(o=>`<span class="vchip ${o.name==='default'?'test':''}" title="${esc(o.text)}">${o.name==='default'?'✓':'↯'} ${esc(o.name)}</span>`).join(''):q.vers.length?q.vers.map(v=>`<span class="vchip k-ver ${VBY[v].method==='test'&&VBY[v].tests.length?'':'untested'}" data-ver="${esc(v)}" title="${esc(VBY[v].title)}">${esc(v)}</span>`).join(''):'<span class="miss">none</span>'}</td>`+
+      `<td>${uc?ucOutcomes(q.id).map(o=>`<span class="vchip ${o.name==='default'?'test':''}" title="${esc(o.text)}">${o.name==='default'?'✓':'↯'} ${esc(o.name)}</span>`).join(''):q.vers.length?q.vers.map(v=>`<span class="vchip ka kb ${VBY[v].method==='test'&&VBY[v].tests.length?'':'untested'}" style="--k:${artColour(PROOF)}" data-ver="${esc(v)}" title="${esc(VBY[v].title)}">${esc(v)}</span>`).join(''):'<span class="miss">none</span>'}</td>`+
       `<td class="n">${ln?ln:'<span class="miss">0</span>'}</td></tr>`;};
-  let h=`<table class="rtab"><thead><tr><th>id</th><th>title</th><th class="st">status</th><th>${R.kind==='uc'?'outcomes':'verified by'}</th><th class="n">linked</th></tr></thead><tbody>`;
-  if(R.kind==='uc') h+=ucs.map(([q,d])=>row(q,d)).join(''); else if(R.kind==='cst') h+=cs.map(q=>row(q,0)).join(''); else h+=reqs.map(([q,d])=>row(q,d)).join('');
-  const total=R.kind==='uc'?ucs.length:R.kind==='cst'?cs.length:reqs.length;
+  let h=`<table class="rtab"><thead><tr><th>id</th><th>title</th><th class="st">status</th><th>${uc?say('outcomes column','outcomes'):say('proved by column','proved by')}</th><th class="n">${say('linked')}</th></tr></thead><tbody>`;
+  h+=reqs.map(([q,d])=>row(q,d)).join(''); const total=reqs.length;
   if(!shown) h+=`<tr><td colspan="5" class="miss" style="padding:14px 8px">nothing matches</td></tr>`;
   rbody.innerHTML=h+'</tbody></table>'; document.getElementById('rcount').textContent=`${shown} of ${total}`; markRow();}
 function markRow(){rbody.querySelectorAll('tr.on').forEach(t=>t.classList.remove('on')); if(REQSEL&&(REQSEL.kind==='req'||REQSEL.kind==='uc')){const t=rbody.querySelector(`tr[data-req="${CSS.escape(REQSEL.id)}"]`); if(t) t.classList.add('on');}}
-rbody.addEventListener('click',e=>{const wk=e.target.closest('[data-walk]'); if(wk&&WALKOPEN){closeTours(); WALKOPEN(wk.dataset.walk); return;} const dd=e.target.closest('[data-dia]'); if(dd){openDrawing(dd.dataset.dia); return;} const pl=e.target.closest('[data-play]'); if(pl){playTour(pl.dataset.play,pl.dataset.l); return;} const tr=e.target.closest('tr[data-tour]'); if(tr){playTour(tr.dataset.tour); return;} const q=e.target.closest('.vchip[data-req]'); if(q){selectReq(q.dataset.req,true); return;} const v=e.target.closest('[data-ver]'); if(v){selectVer(v.dataset.ver); return;} const t=e.target.closest('tr[data-req]'); if(t) selectReq(t.dataset.req,true);});
+rbody.addEventListener('click',e=>{const ru=e.target.closest('[data-rule]'); if(ru){lightRule(ru.dataset.rule); listReqs(); return;} const wk=e.target.closest('[data-walk]'); if(wk&&WALKOPEN){closeTours(); WALKOPEN(wk.dataset.walk); return;} const dd=e.target.closest('[data-dia]'); if(dd){openDrawing(dd.dataset.dia); return;} const pl=e.target.closest('[data-play]'); if(pl){playTour(pl.dataset.play,pl.dataset.l); return;} const tr=e.target.closest('tr[data-tour]'); if(tr){playTour(tr.dataset.tour); return;} const q=e.target.closest('.vchip[data-req]'); if(q){selectReq(q.dataset.req,true); return;} const v=e.target.closest('[data-ver]'); if(v){selectVer(v.dataset.ver); return;} const t=e.target.closest('tr[data-req]'); if(t) selectReq(t.dataset.req,true);});
 document.getElementById('rq').oninput=e=>{R.q=e.target.value; listReqs();};
 document.querySelector('#rfilter .chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]'); if(!b) return; R.filter=b.dataset.f;
   document.querySelectorAll('#rfilter .chips button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); listReqs();});
+// the filters of the panel listed, as its tool calls them
+function drawChips(){const p=PANEL[R.kind], fs=p?p.filters:[]; if(!fs.some(f=>f.keep===R.filter)) R.filter='all';
+  document.querySelector('#rfilter .chips').innerHTML=fs.map(f=>`<button data-f="${f.keep}" aria-pressed="${f.keep===R.filter}">${esc(f.title)}</button>`).join('');}
+// the tabs of the panel where no page around gives its own: the declared buttons, that of the lists or, while one plays, that of the tours
+const tabbed=k=>k!==TOURP&&VIEW.buttons.some(b=>b.opens===k);
+function pressed(){const list=tourEl.classList.contains('listing');
+  VIEW.buttons.forEach(b=>{const p=PANEL[b.opens], on=!tourEl.hidden&&!!p&&(list&&tabbed(R.kind)?b.opens===R.kind:list===(p.of!=='tours')); const t=document.querySelector(`.tour .tabs [data-tab="${CSS.escape(b.opens)}"]`); if(t) t.setAttribute('aria-selected',String(on));});}
+document.querySelector('.tour .tabs').innerHTML=VIEW.buttons.map(b=>`<button data-tab="${esc(b.opens)}" role="tab">${esc(b.title)}</button>`).join('');
+// a panel opened by its name: the viewer's list, its tours, or the page's around it
+function openPanel(name){const p=PANEL[name]; if(!p) return; if(p.of==='tours') openTours(); else if(shells(p)){closeTours(); post({ds:'pane',p:name});} else openReqs(name);}
 // the tabs of the bottom panel
 function tab(name){const list=name==='reqs'; tourEl.classList.toggle('listing',list); document.body.classList.toggle('listed',list);
-  document.querySelectorAll('.tour .tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===name)));
-  document.getElementById('tours').setAttribute('aria-pressed',String(!tourEl.hidden&&!list)); document.getElementById('reqs').setAttribute('aria-pressed',String(!tourEl.hidden&&list));
-  if(list){play(false); T.idx=-1; ACTIVE=new Set(); FORCED=new Set(); caption.hidden=true; listReqs(); loop();} else seq(); tellPanel();}
-document.querySelector('.tour .tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]'); if(!b) return; if(b.dataset.tab==='tours') openTours(); else openReqs();});
+  if(list){drawChips(); play(false); T.idx=-1; ACTIVE=new Set(); FORCED=new Set(); caption.hidden=true; listReqs(); loop();} else seq(); pressed(); tellPanel();}
+document.querySelector('.tour .tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]'); if(b) openPanel(tabbed(R.kind)||R.kind===TOURP?b.dataset.tab:kept(b.dataset.tab));});
 // the page around the viewer owns the bottom panel's tabs (DS-1162): it is told which list is open and asks for one
-function panelNow(){return tourEl.classList.contains('listing')?(R.kind==='tours'?'tours':'reqs:'+R.kind):'tours';}
-function tellPanel(){if(typeof drawPtabs==='function') drawPtabs(); try{parent!==window&&parent.postMessage({ds:'panel',open:tourEl.hidden?null:(panelNow()),counts:{uc:REQS.filter(q=>q.kind==='usecase').length,req:REQS.filter(q=>q.kind==='requirement').length,ver:VERS.length,cst:REQS.filter(q=>q.kind==='constraint').length,dia:DIAGS.length+WALKLIST.length},tours:TOURS.length},'*');}catch(e){}}
+const TOURP=(VIEW.panels.find(p=>p.of==='tours')||{}).name||'';
+function panelNow(){return tourEl.classList.contains('listing')?R.kind:TOURP;}
+// how many a panel holds, of what the viewer itself knows
+const sizeOf=p=>p.of==='tours'?TOURS.length:p.of==='proofs'?VERS.length:p.of==='diagrams'?DIAGS.length+WALKLIST.length:p.of==='rules'?(SCENE.rules||[]).filter(r=>holds(p,r.kind)).length:shells(p)?0:REQS.filter(q=>holds(p,q.kind)).length;
+function tellPanel(){if(typeof drawPtabs==='function') drawPtabs(); try{parent!==window&&parent.postMessage({ds:'panel',open:tourEl.hidden?null:(panelNow()),tool:VIEW.tool,panels:VIEW.panels.map(p=>({name:p.name,title:p.title,color:p.color,css:colourOf(p.color,token),of:p.of,kinds:p.kinds,note:p.note,folded:p.folded,more:wordOf(VIEW,p.name+' folded','more'),own:!shells(p),n:sizeOf(p)}))},'*');}catch(e){}}
 let PTABS=[];
 // a diagram drawn as the tool draws it, in the work area: it pans and zooms, its boxes light the map and open their card
 var WALKOPEN=null, WALKLIST=[];
@@ -1873,21 +1915,19 @@ addEventListener('keydown',e=>{if(!DW.walk||(dview.hidden&&!MW)||['INPUT','SELEC
   drag('cgrip',ev=>{const w=Math.round(Math.max(260,Math.min(innerWidth-320,innerWidth-ev.clientX))); root.style.setProperty('--cw',w+'px'); return w;},'ds-viewer-cw');})();
 function drawPtabs(){const el=document.getElementById('ptabs'); if(!PTABS.length){el.hidden=true; return;} el.hidden=false;
   const now=tourEl.hidden?null:(panelNow());
-  const cnt={uc:REQS.filter(q=>q.kind==='usecase').length,req:REQS.filter(q=>q.kind==='requirement').length,ver:VERS.length,cst:REQS.filter(q=>q.kind==='constraint').length,dia:DIAGS.length+WALKLIST.length};
-  el.innerHTML=PTABS.flatMap(t=>t.pane!=='reqs'?[t]:RKINDS.filter(([k])=>cnt[k]).map(([k,l,c])=>({pane:'reqs:'+k,label:l,c:`var(${c})`,n:cnt[k]}))).map(t=>{const on=t.pane===now;
+  el.innerHTML=PTABS.map(t=>{const on=t.pane===now;
     return `<button data-pane="${esc(t.pane)}" class="${on?'on':''}" style="--c:${esc(t.c)}"><i></i>${esc(t.label)}<em>${esc(t.n||'')}</em></button>`;}).join('')+
     `<select class="psel" aria-label="Pane">${PTABS.map(t=>`<option value="${esc(t.pane)}"${t.pane===now?' selected':''}>${esc(t.label)}${t.n?' · '+esc(t.n):''}</option>`).join('')}</select>`+'<span class="sp"></span><span class="pf">'+['all','broken','selection'].map(f=>`<button data-pf="${f}" class="${f===PFILTER?'on':''}">${f}</button>`).join('')+'</span><button class="fold" data-fold="1" aria-label="Fold">▾</button>';}
-document.getElementById('ptabs').addEventListener('change',e=>{if(!e.target.classList.contains('psel')) return; const p=e.target.value; if(p==='tours') openTours(); else if(p.startsWith('reqs')) openReqs(p.split(':')[1]); else {closeTours(); try{parent.postMessage({ds:'pane',p},'*');}catch(x){}}});
+document.getElementById('ptabs').addEventListener('change',e=>{if(!e.target.classList.contains('psel')) return; toPane(e.target.value);});
+const toPane=p=>{if(PANEL[p]) openPanel(p); else {closeTours(); post({ds:'pane',p});}};
 document.getElementById('ptabs').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.fold){closeTours(); return;} if(b.dataset.pf){setPfilter(b.dataset.pf); try{parent.postMessage({ds:'filter',f:b.dataset.pf},'*');}catch(e){} return;} const p=b.dataset.pane;
-  if(p==='tours') openTours(); else if(p.startsWith('reqs')) openReqs(p.split(':')[1]); else {closeTours(); try{parent.postMessage({ds:'pane',p},'*');}catch(e){}}});
+  if(b.dataset.fold){closeTours(); return;} if(b.dataset.pf){setPfilter(b.dataset.pf); try{parent.postMessage({ds:'filter',f:b.dataset.pf},'*');}catch(e){} return;} toPane(b.dataset.pane);});
 function setPfilter(f){if(f===PFILTER) return; PFILTER=f; buildTsel(); if(!tourEl.hidden&&tourEl.classList.contains('listing')) listReqs(); drawPtabs();}
 addEventListener('message',e=>{if(e.data&&e.data.ds==='tabs'){PTABS=e.data.tabs||[]; if(e.data.filter) setPfilter(e.data.filter); drawPtabs();}});
 addEventListener('message',e=>{if(!e.data||e.data.ds!=='panel-open') return; const w=e.data.open, now=tourEl.hidden?null:(panelNow());
-  if(w===now) return; if(w==='tours') openTours(); else if(w&&w.startsWith('reqs')) openReqs(w.split(':')[1]); else closeTours();});
+  if(w===now) return; if(w) openPanel(w); else closeTours();});
 if(parent!==window) document.documentElement.classList.add('embedded');
-function openReqs(k){if(k) R.kind=k; document.body.classList.remove('seqside'); if(tourEl.classList.contains('listing')===false) play(false); document.body.classList.add('touring'); tourEl.hidden=false; tab('reqs'); setTimeout(resize,30);}
-document.getElementById('reqs').onclick=()=>(!tourEl.hidden&&tourEl.classList.contains('listing'))?closeTours():openReqs();
+function openReqs(k){R.kind=k||R.kind||(LISTED[0]||{}).name||''; if(!R.kind) return; document.body.classList.remove('seqside'); if(tourEl.classList.contains('listing')===false) play(false); document.body.classList.add('touring'); tourEl.hidden=false; tab('reqs'); setTimeout(resize,30);}
 window.dsViewer={box:id=>N[id]&&{...scr(N[id]),U},select,selectReq,selectVer};  // where a box is on screen, for tests and for a host page
 
 /* ---------- placed again by the core (DS-1349) ---------- */
@@ -1968,8 +2008,8 @@ if(FILTERS.length&&LOOKS&&placerOn()){const el=document.getElementById('filters'
   // under the pointer or the keyboard's focus, a word lights its boxes
   el.addEventListener('pointerover',e=>{const b=e.target.closest('[data-w]'); if(b&&e.pointerType==='mouse'&&!b.contains(e.relatedTarget)) light(b.dataset.w);}); el.addEventListener('pointerout',e=>{const b=e.target.closest('[data-w]'); if(b&&!b.contains(e.relatedTarget)) light('');});
   el.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible')) light(e.target.dataset.w);}); el.addEventListener('focusout',()=>light(''));}
-/* ---------- private members: in or out, the boxes follow ---------- */
-let showPriv=true;
+/* ---------- private members: in or out, the boxes follow; offered when the scene has any ---------- */
+let showPriv=true; if(!VIEW.links&&!ORDER.some(id=>N[id].vis==='-')) document.getElementById('priv').hidden=true;
 document.getElementById('priv').onclick=e=>{showPriv=!showPriv; e.target.setAttribute('aria-pressed',String(!showPriv)); e.target.textContent=showPriv?'hide private':'show private';
   if(placerOn()){placeAgain(); return;}
   const moves=ORDER.map(id=>{const n=N[id]; return [n,[n.x,n.y,n.w,n.h],showPriv?n.full:n.lean];});
@@ -1985,7 +2025,7 @@ document.getElementById('priv').onclick=e=>{showPriv=!showPriv; e.target.setAttr
   const tail=(st,c)=>st.start==='diamond'?`<path d="M0 5 L5 2 L10 5 L5 8 Z" fill="${c}" stroke="${c}"/>`:st.start==='hollow'?`<path d="M0 5 L5 2 L10 5 L5 8 Z" fill="var(--panel)" stroke="${c}"/>`:'';
   const swatch=k=>{const st=kindStyle(k), c=st.color||'var(--muted)'; return `<svg width="40" height="10" viewBox="0 0 40 10" aria-hidden="true"><line x1="${st.start?10:0}" y1="5" x2="${st.end==='tri'?31:38}" y2="5" stroke="${c}" stroke-width="1.2"${st.dash.length?` stroke-dasharray="${st.dash.join(' ')}"`:''}/>${tail(st,c)}${tip(st,c)}</svg>`;};
   menu.innerHTML=`<label><input type="checkbox" data-rel="ports"${REL_ON.ports?' checked':''}><svg width="40" height="10" viewBox="0 0 40 10" aria-hidden="true"><rect x="0" y="2" width="6" height="6" fill="var(--hue-2)"/><path d="M6 5 H20 V5 H34" stroke="var(--hue-2)" stroke-width="2.4" fill="none"/><rect x="34" y="2" width="6" height="6" fill="none" stroke="var(--hue-2)"/></svg><span>ports</span></label>`+
-    REL_KINDS.map(k=>`<label><input type="checkbox" data-rel="${k}"${REL_ON[k]?' checked':''}>${swatch(k)}<span>${k}</span></label>`).join('');
+    REL_KINDS.filter(k=>VIEW.relations.length?VIEW.relations.includes(k):k==='depends'||LINKS.some(l=>l.kind===k)||(k==='breaks'&&(SCENE.rules||[]).some(r=>r.breaches.length))).map(k=>`<label><input type="checkbox" data-rel="${k}"${REL_ON[k]?' checked':''}>${swatch(k)}<span>${k}</span></label>`).join('');
   btn.onclick=e=>{e.stopPropagation(); menu.hidden=!menu.hidden; btn.setAttribute('aria-expanded',String(!menu.hidden));
     if(!menu.hidden){const r=btn.getBoundingClientRect(); menu.style.left=Math.max(6,Math.min(innerWidth-menu.offsetWidth-6,r.right-menu.offsetWidth))+'px'; menu.style.top=(r.bottom+4)+'px';}};
   menu.addEventListener('click',e=>e.stopPropagation());
@@ -2005,15 +2045,14 @@ function focusBox(){const ids=new Set(FOCUS); const hit=ORDER.filter(id=>ids.has
 const TOURS=SCENE.tours||[], TBY={}; TOURS.forEach(t=>TBY[t.id]=t);
 const T={id:null,depth:3,idx:-1,playing:false,follow:true,level:(()=>{try{return localStorage.getItem('ds-viewer-tour-level')||'class';}catch(e){return 'class';}})()}; let steps=[], lanes=[], timer=0;
 const tourEl=document.getElementById('tour');
-// the traces panel and the card an artefact opens in take its class's colours from its look (DS-1355)
-Object.entries(artefactColours(LOOKS)).forEach(([k,v])=>{tourEl.style.setProperty(k,v); card.style.setProperty(k,v);});
 const tsel=document.getElementById('tsel'), scrub=document.getElementById('tscrub'), depthEl=document.getElementById('tdepth');
 const caption=document.getElementById('caption'), playBtn=document.getElementById('tplay'), followBtn=document.getElementById('tfollow');
 function tourName(t){const s=N[t.subject]; const own=s&&s.kind==='row'&&N[s.parent].kind==='unit'?N[s.parent].label+'.':s&&s.kind==='row'&&N[s.parent].kind==='iface'?N[s.parent].label+' ':'';
   return own+t.subject.split('::').pop().replace('#sig','')+(t.scenario?' / '+t.scenario:'');}
 function tourKeep(t){if(PFILTER==='all') return true; const units=new Set(); t.steps.forEach(st=>[st.f,st.t].forEach(x=>units.add(unitOf(x))));
   if(PFILTER==='selection') return [...units].some(underSel); const b=brokenNodes(); return [...units].some(u=>b.has(u));}
-function buildTsel(){const keepId=tsel.value; tsel.innerHTML=[['interface','interfaces'],['method','methods and functions']].map(([g,l])=>{const ts=TOURS.filter(t=>t.group===g&&tourKeep(t)); return ts.length?`<optgroup label="${l}">`+ts.map(t=>`<option value="${esc(t.id)}">${esc(tourName(t))} · ${t.steps.length} steps</option>`).join('')+'</optgroup>':'';}).join('')||'<option value="">no tour</option>';
+const TGROUPS=[...new Set(TOURS.map(t=>t.group))].sort();
+function buildTsel(){const keepId=tsel.value; tsel.innerHTML=TGROUPS.map(g=>[g,say(g+' tours',g)]).map(([g,l])=>{const ts=TOURS.filter(t=>t.group===g&&tourKeep(t)); return ts.length?`<optgroup label="${l}">`+ts.map(t=>`<option value="${esc(t.id)}">${esc(tourName(t))} · ${t.steps.length} steps</option>`).join('')+'</optgroup>':'';}).join('')||'<option value="">no tour</option>';
   if(keepId&&[...tsel.options].some(o=>o.value===keepId)) tsel.value=keepId; else if(tsel.options.length&&tsel.value&&!tourEl.hidden&&T.id!==tsel.value) setTour(tsel.value);}
 buildTsel();
 function liftD(id,d){for(const a of anc(id)){if(DOF.get(a)===d) return a;} return unitOf(id);}
@@ -2023,11 +2062,11 @@ const TLV=new Map();
 function tourLevels(t){let r=TLV.get(t.id); if(r) return r; r=[]; for(let d=1;d<=MAXD;d++){const n=stepsAt(t,'d'+d); if(n) r.push({l:'d'+d,n});} r.push({l:'class',n:t.steps.length}); TLV.set(t.id,r); return r;}
 function playTour(id,l){if(l){T.level=l; try{localStorage.setItem('ds-viewer-tour-level',l);}catch(e){}} tourEl.classList.remove('listing'); openTours(id); fillTlvl(); tourLevel(); buildSteps(); go(-1); play(true);}
 function listTours(){const t0=R.q.toLowerCase(); let shown=0; const ts=TOURS.filter(t=>tourKeep(t)&&(!t0||tourName(t).toLowerCase().includes(t0)));
-  const lname=l=>l==='class'?'C':l.slice(1);
+  const lname=l=>l==='class'?say('boxes')[0].toUpperCase():l.slice(1);
   let h=`<table class="rtab"><thead><tr><th></th><th>tour</th><th>where</th><th>levels · steps</th></tr></thead><tbody>`;
   ts.forEach(t=>{shown++; const lv=tourLevels(t), s=N[t.subject]; const where=s?anc(t.subject).reverse().filter(a=>isRegion(N[a])).slice(-2).map(a=>N[a].label).join(' › '):'';
     h+=`<tr class="r" data-tour="${esc(t.id)}"><td style="width:34px"><button class="tplay" data-play="${esc(t.id)}" aria-label="Play">▶</button></td><td class="t">${esc(tourName(t))}</td><td class="id" style="color:var(--muted)">${esc(where)}</td>`+
-      `<td>${lv.map(x=>`<span class="vchip lvl${x.l===T.level?' test':''}" data-play="${esc(t.id)}" data-l="${x.l}" title="${x.l==='class'?'classes':'depth '+x.l.slice(1)}">${lname(x.l)} <b>${x.n}</b></span>`).join('')}</td></tr>`;});
+      `<td>${lv.map(x=>`<span class="vchip lvl${x.l===T.level?' test':''}" data-play="${esc(t.id)}" data-l="${x.l}" title="${x.l==='class'?say('boxes'):'depth '+x.l.slice(1)}">${lname(x.l)} <b>${x.n}</b></span>`).join('')}</td></tr>`;});
   if(!shown) h+=`<tr><td colspan="4" class="miss" style="padding:14px 8px">nothing matches</td></tr>`;
   rbody.innerHTML=h+'</tbody></table>'; document.getElementById('rcount').textContent=`${shown} of ${TOURS.length}`;}
 function buildSteps(){const t=TBY[T.id]; steps=t?t.steps.filter(s=>s.d<=T.depth):[]; lanes=[];
@@ -2035,15 +2074,15 @@ function buildSteps(){const t=TBY[T.id]; steps=t?t.steps.filter(s=>s.d<=T.depth)
       const last=out[out.length-1]; if(last&&last.f===f&&last.t===to){last.n=(last.n||1)+1; return;} out.push({...s,f,t:to,orig:s});}); steps=out;}
   steps.forEach(s=>[s.f,s.t].forEach(n=>{const u=unitOf(n); if(!lanes.includes(u)) lanes.push(u);})); scrub.max=Math.max(0,steps.length-1);}
 const tlvl=document.getElementById('tlvl');
-function fillTlvl(){computeClosed(); const ls=[]; for(let d=0;d<=MAXD;d++) ls.push(['d'+d,(BYD[d]||[]).slice(0,3).map(i=>N[i].label).join(', ')||('depth '+d)]); ls.push(['class','classes'],['member','members']);
+function fillTlvl(){computeClosed(); const ls=[]; for(let d=0;d<=MAXD;d++) ls.push(['d'+d,(BYD[d]||[]).slice(0,3).map(i=>N[i].label).join(', ')||('depth '+d)]); ls.push(['class',say('boxes')],['member',say('rows')]);
   if(!ls.some(([l])=>l===T.level)) T.level='class'; tlvl.innerHTML=ls.map(([l,t])=>`<option value="${l}"${l===T.level?' selected':''}>${l[0]==='d'?l.slice(1)+' · ':''}${esc(t)}</option>`).join('');}
 function tourLevel(){OPENED.clear(); SHUT.clear(); TOURLOCK=true; try{setAbs(T.level);}finally{TOURLOCK=false;} drawLayers();
   if(DM()){T.follow=false; fly(fit(WORLD,.02),500); T.depth=+depthEl.max; depthEl.value=T.depth; document.getElementById('tdv').textContent=T.depth;} }
 tlvl.onchange=()=>{T.level=tlvl.value; try{localStorage.setItem('ds-viewer-tour-level',T.level);}catch(e){} const cur=steps[T.idx]; tourLevel(); buildSteps(); go(cur?Math.max(0,steps.findIndex(x=>(x.orig||x)===(cur.orig||cur))):-1);};
 let TOURLOCK=false; const touringNow=()=>!tourEl.hidden&&!tourEl.classList.contains('listing');
 function setTour(id){T.id=id; tsel.value=id; const mx=Math.max(1,...TBY[id].steps.map(s=>s.d)); depthEl.max=mx; if(T.depth>mx||T.level[0]==='d') T.depth=mx; depthEl.value=T.depth; document.getElementById('tdv').textContent=T.depth; buildSteps();}
-function openTours(id){if(!id){openReqs('tours'); return;} document.body.classList.add('seqside');const was=!tourEl.hidden&&!tourEl.classList.contains('listing'); document.body.classList.add('touring'); tourEl.hidden=false; tab('tours'); if(id||!T.id) setTour(id||(TOURS.find(t=>t.group==='interface')||TOURS[0]).id); if(!was){fillTlvl(); tourLevel(); buildSteps();} setTimeout(resize,30); go(T.idx);}
-function closeTours(){play(false); document.body.classList.remove('seqside'); document.body.classList.remove('touring'); tourEl.hidden=true; document.getElementById('tours').setAttribute('aria-pressed','false'); document.getElementById('reqs').setAttribute('aria-pressed','false'); document.body.classList.remove('listed'); T.idx=-1; ACTIVE=new Set(); FORCED=new Set(); caption.hidden=true; setTimeout(resize,30); loop(); tellPanel();}
+function openTours(id){if(!TOURS.length&&!id&&!TOURP) return; if(!id){openReqs(TOURP); return;} document.body.classList.add('seqside');const was=!tourEl.hidden&&!tourEl.classList.contains('listing'); document.body.classList.add('touring'); tourEl.hidden=false; tab('tours'); if(id||!T.id) setTour(id||(TOURS.find(t=>t.group===TGROUPS[0])||TOURS[0]).id); if(!was){fillTlvl(); tourLevel(); buildSteps();} setTimeout(resize,30); go(T.idx);}
+function closeTours(){play(false); document.body.classList.remove('seqside'); document.body.classList.remove('touring'); tourEl.hidden=true; pressed(); document.body.classList.remove('listed'); T.idx=-1; ACTIVE=new Set(); FORCED=new Set(); caption.hidden=true; setTimeout(resize,30); loop(); tellPanel();}
 function playAt(id,i){openTours(id); const st=TBY[id].steps[i]; if(st.d>T.depth){T.depth=st.d; depthEl.value=st.d; document.getElementById('tdv').textContent=st.d; buildSteps();} lock(); let k=steps.findIndex(x=>(x.orig||x)===st); if(k<0){const F=closedOf(st.f), G=closedOf(st.t); k=steps.findIndex(x=>x.f===(F||st.f)&&x.t===(G||st.t));} go(k);}
 const focusRect=id=>{const n=N[id]; return n.kind==='row'?N[n.parent]:n;};
 function union(a,b){const x=Math.min(a.x,b.x), y=Math.min(a.y,b.y); return {x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y};}
@@ -2069,7 +2108,6 @@ followBtn.onclick=()=>{lock(); if(steps[T.idx]) fly(camFor(steps[T.idx]));};
 tsel.onchange=()=>{play(false); setTour(tsel.value); go(-1);};
 depthEl.oninput=()=>{const cur=steps[T.idx]; T.depth=+depthEl.value; document.getElementById('tdv').textContent=T.depth; buildSteps();
   let i=cur?steps.indexOf(cur):-1; if(cur&&i<0){const all=TBY[T.id].steps; for(let j=all.indexOf(cur);j>=0;j--){i=steps.indexOf(all[j]); if(i>=0) break;}} go(i);};
-document.getElementById('tours').onclick=()=>(tourEl.hidden||(tourEl.classList.contains('listing')&&R.kind!=='tours'))?openTours():closeTours();
 document.getElementById('tclose').onclick=closeTours;
 addEventListener('keydown',e=>{if(tourEl.hidden||['INPUT','SELECT'].includes(e.target.tagName)) return; if(e.key===' '){e.preventDefault(); play(!T.playing);} if(e.key==='ArrowRight'){play(false); lock(); go(T.idx+1);} if(e.key==='ArrowLeft'){play(false); lock(); go(T.idx-1);}});
 function drawTour(){if(T.idx<0) return;
@@ -2234,7 +2272,7 @@ function bubble(n,txt,col){const b=scr(n); if(!onScreen(b)) return; const pad=8,
   if(below){ctx.moveTo(ax-7,y); ctx.lineTo(ax,y-9); ctx.lineTo(ax+7,y);} else {ctx.moveTo(ax-7,y+h); ctx.lineTo(ax,y+h+9); ctx.lineTo(ax+7,y+h);}
   ctx.closePath(); ctx.fillStyle=col; ctx.fill();
   lines.forEach((l,i)=>text(l,x+pad,y+pad+px+i*(px+5)-2,px,K.fg));}
-let PERSP='structure', RULES=[], RLINKS=[];
+let PERSP=VIEW.perspectives[0].name, DRAWS=VIEW.perspectives[0].draws, RULES=[], RLINKS=[];
 // the rules come placed in the scene: the node each is written in, the node of each breach and of its answer
 function setRules(list){RULES=list||[]; RLINKS=[]; BOXRULES=rulesByBox(RULES);
   RULES.forEach(r=>(r.breaches||[]).forEach(b=>{if(b.node&&b.to&&b.node!==b.to) RLINKS.push({from:b.node,to:b.to,kind:'breaks',count:1,multiplicity:'',sequences:[],rule:r.name});})); loop();}
@@ -2246,13 +2284,16 @@ function lightRule(id){RULE_ON=RULE_ON===id?null:id; const r=RULES.find(x=>x.id=
   if(r){const ids=[r.scope].concat(r.breaches.map(b=>b.node)).filter(Boolean); if(DM()) ids.forEach(i=>{if(N[i]) openTo(i);}); if(ids.length) frameIds(ids);} loop(); return RULE_ON;}
 // a rule pressed on a box: lit where it stands, the viewer's own list closed, and the page around told to open it (DS-1375)
 function pickRule(id){RULE_ON=id; closeTours(); try{parent!==window&&parent.postMessage({ds:'rule',id},'*');}catch(e){} loop();}
-function setPersp(p){if(!['structure','behaviour','logic'].includes(p)) return; PERSP=p;
+document.querySelector('.persp').innerHTML=VIEW.perspectives.map((p,i)=>`<button data-p="${esc(p.name)}" aria-pressed="${!i}" title="${esc(p.help)}">${esc(p.title)}</button>`).join('');
+// the list the reader left, where a tab or a perspective would open one
+function kept(name){return R.kind&&listed(PANEL[name])?R.kind:name;}
+function setPersp(p){const d=VIEW.perspectives.find(x=>x.name===(p||VIEW.perspectives[0].name)); if(!d) return; PERSP=p=d.name; DRAWS=d.draws;
   document.querySelectorAll('.persp button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===p)));
-  if(p==='behaviour') openTours(); else if(p==='logic') openReqs(); else closeTours();
-  try{parent!==window&&parent.postMessage({ds:'perspective',p},'*');}catch(e){} loop();}
+  if(!d.opens) closeTours(); else openPanel(kept(d.opens));
+  try{parent!==window&&parent.postMessage({ds:'perspective',p,rules:DRAWS==='rules'},'*');}catch(e){} loop();}
 document.querySelector('.persp').addEventListener('click',e=>{const b=e.target.closest('[data-p]'); if(b) setPersp(b.dataset.p);});
 // logic: every box says how many rules live in it, green when they all hold, and how many diagnostics (DS-1379); what breaks one is ringed
-function drawLogic(){if(PERSP!=='logic'||!RULES.length) return; const home=new Map(), bad=new Set(), on=RULES.find(x=>x.id===RULE_ON);
+function drawLogic(){if(DRAWS!=='rules'||!RULES.length) return; const home=new Map(), bad=new Set(), on=RULES.find(x=>x.id===RULE_ON);
   RULES.forEach(r=>{const dg=isDiagnostic(r); if((r.kind!=='rule'&&!dg)||(on&&r!==on)) return; const h=r.scope; if(!h||!N[h]) return; const g=home.get(h)||{n:0,d:0,broken:0}; if(dg) g.d++; else g.n++; if(r.breaches.length) g.broken++; home.set(h,g);
     r.breaches.forEach(b=>{if(N[b.node]) bad.add(b.node);});});
   if(on&&N[on.scope]){const n=anchorOf(on.scope), b=n&&scr(n); if(b&&onScreen(b)){ctx.save(); rr(b.x-5,b.y-5,b.w+10,b.h+10,9); ctx.strokeStyle=K.ifc||K.accent; ctx.lineWidth=3; ctx.stroke(); ctx.restore();}}
@@ -2310,7 +2351,7 @@ window.DS_VIEW={
   label(id){return N[id]?N[id].label:'';},
   // any perspective: a node is selected, a requirement opens in its list, a sequence opens as its tour
   show(id){if(N[id]){select(id); frameIds([id]); return 'node';}
-    if(RBY[id]){openReqs(); selectReq(id,true); return 'requirement';}
+    if(RBY[id]){const p=panelOf(VIEW,kindOf(id)); openReqs(R.kind||(p||{}).name); selectReq(id,true); return 'artefact';}
     const t=TBY[id]||TOURS.find(t=>t.subject===id); if(t){openTours(t.id); return 'tour';} return '';},
   // the agent's two channels (DS-1339): its highlights and its own rules are its style layer; its notes, the annotations
   highlight(list){AGENT_HL=(list||[]).slice(); setAgent(); return AGENT_FALL.size;},
@@ -2360,41 +2401,41 @@ palEl.innerHTML='<div class="box" role="dialog" aria-label="Command palette"><in
 document.body.appendChild(palEl);
 const palQ=document.getElementById('palq'), palL=document.getElementById('pall');
 let PALIX=null, PALHIT=[], PALON=0;
-const palKind={unit:'class',iface:'interface',row:'member'};
+const soughtIn=p=>p?cssColour(p.accent||p.color):'';
+const palKind={unit:say('box'),iface:say('interface'),row:say('row')};
 function palIndex(){const xs=[];
-  const lv=l=>l==='auto'?'auto':l==='class'?'classes':l==='member'?'members':'depth '+l.slice(1);
-  ABSS_().forEach(l=>xs.push({k:'level',n:'level · '+lv(l),run:()=>setAbs(l)}));
-  ['structure','behaviour','logic'].forEach(p=>xs.push({k:'view',n:p,run:()=>{const b=document.querySelector(`.persp [data-p="${p}"]`); b?b.click():setPersp(p);}}));
-  if(document.querySelector('[data-p=delta]')) xs.push({k:'view',n:'delta',run:()=>document.querySelector('[data-p=delta]').click()});
-  RKINDS.forEach(([k,label,c])=>xs.push({k:'panel',n:label,cls:'k-'+k,run:()=>openReqs(k)}));
-  xs.push({k:'panel',n:'tours',run:()=>openTours()});
-  xs.push({k:'order',n:'back',run:()=>navBack()},{k:'order',n:'isolate selection',run:()=>toggleIso()},{k:'order',n:'fit everything',run:()=>{try{fitRoom();}catch(e){frameIds(ORDER.filter(i=>N[i]&&!N[i].parent));}}});
-  WALKLIST.forEach(w=>xs.push({k:'walk',n:w.title,cls:'k-dia',run:()=>WALKOPEN&&WALKOPEN(w.name)}));
-  DIAGS.forEach(d=>xs.push({k:'diagram',n:d.name,w:d.kind||'',cls:'k-dia',run:()=>openDrawing(d.name)}));
-  TOURS.forEach(t=>xs.push({k:'tour',n:tourName(t),run:()=>playTour(t.id)}));
-  REQS.forEach(q=>{const uc=q.kind==='usecase'; xs.push({k:uc?'use case':'req',n:q.id+' '+(q.title||''),cls:uc?'k-uc':q.kind==='constraint'?'k-cst':'k-req',run:()=>selectReq(q.id)});});
-  VERS.forEach(v=>xs.push({k:'ver',n:v.id+' '+(v.title||''),cls:'k-ver',run:()=>selectVer(v.id)}));
+  const lv=l=>l==='auto'?'auto':l==='class'?say('boxes'):l==='member'?say('rows'):'depth '+l.slice(1);
+  ABSS_().forEach(l=>xs.push({k:'level',r:0,n:'level · '+lv(l),run:()=>setAbs(l)}));
+  if(VIEW.perspectives.length>1) VIEW.perspectives.forEach(p=>xs.push({k:'view',r:0,n:p.title,run:()=>setPersp(p.name)}));
+  if(document.querySelector('[data-p=delta]')) xs.push({k:'view',r:0,n:'delta',run:()=>document.querySelector('[data-p=delta]').click()});
+  VIEW.panels.forEach(p=>{if(p.sought&&(!shells(p)||parent!==window)) xs.push({k:'panel',r:0,n:p.title,c:soughtIn(p),run:()=>openPanel(p.name)});});
+  xs.push({k:'order',r:0,n:'back',run:()=>navBack()},{k:'order',r:0,n:'isolate selection',run:()=>toggleIso()},{k:'order',r:0,n:'fit everything',run:()=>{try{fitRoom();}catch(e){frameIds(ORDER.filter(i=>N[i]&&!N[i].parent));}}});
+  WALKLIST.forEach(w=>xs.push({k:'walk',r:3,n:w.title,cls:'k-dia',run:()=>WALKOPEN&&WALKOPEN(w.name)}));
+  DIAGS.forEach(d=>xs.push({k:'diagram',r:3,n:d.name,w:d.kind||'',cls:'k-dia',run:()=>openDrawing(d.name)}));
+  TOURS.forEach(t=>xs.push({k:'tour',r:3,n:tourName(t),run:()=>playTour(t.id)}));
+  REQS.forEach(q=>xs.push({k:say(q.kind+' item',q.kind),r:4,n:q.id+' '+(q.title||''),c:soughtIn(panelOf(VIEW,q.kind)),run:()=>selectReq(q.id)}));
+  VERS.forEach(v=>xs.push({k:say(PROOF+' item',PROOF),r:4,n:v.id+' '+(v.title||''),c:soughtIn(panelOf(VIEW,PROOF)),run:()=>selectVer(v.id)}));
+  VIEW.panels.filter(p=>p.of==='rules'&&p.sought).forEach(p=>RULES.filter(r=>holds(p,r.kind)).forEach(r=>xs.push({k:r.kind,r:4,n:r.name,w:r.title,run:()=>openRule(r.id)})));
   ORDER.forEach(id=>{const n=N[id]; if(!n||n.hidden||String(id).endsWith('#sig')) return; const k=palKind[n.kind]||(isRegion(n)?'module':n.kind);
     const where=anc(id).slice(1).reverse().filter(a=>N[a]&&isRegion(N[a])).slice(-2).map(a=>N[a].label).join(' › ');
-    xs.push({k,n:qual(id),w:where,run:()=>{select(id); setTimeout(()=>frameIds([id]),40);}});});
+    xs.push({k,r:n.kind==='unit'||n.kind==='iface'?2:n.kind==='row'?5:isRegion(n)?1:3,n:qual(id),w:where,run:()=>{select(id); setTimeout(()=>frameIds([id]),40);}});});
   xs.forEach(x=>x.h=(x.n+' '+(x.w||'')+' '+x.k).toLowerCase());
   return xs;}
 // ---- the palette's match (DS-1162) ----
 // what the palette offers for what is typed: every word found in an item's name, where it sits or its kind; the item
 // whose name starts with the first word first, then one where a word of its name does, then the rest; orders and
-// boxes before what lies in them; with nothing typed, the orders alone
-const PAL_RANK={level:0,view:0,panel:0,order:0,module:1,class:2,interface:2,walk:3,diagram:3,tour:3,'use case':4,req:4,ver:4,member:5};
-function palMatch(items,q){q=String(q||'').trim().toLowerCase(); if(!q) return items.filter(x=>PAL_RANK[x.k]===0).slice(0,40);
+// boxes before what lies in them, each by its rank `r`, 0 an order; with nothing typed, the orders alone
+function palMatch(items,q){q=String(q||'').trim().toLowerCase(); if(!q) return items.filter(x=>x.r===0).slice(0,40);
   const ws=q.split(/\s+/), out=[];
   for(const x of items){const h=x.h||(x.n+' '+(x.w||'')+' '+x.k).toLowerCase(); if(!ws.every(w=>h.includes(w))) continue; const nl=x.n.toLowerCase(), i=nl.indexOf(ws[0]);
-    const sc=(i===0?0:i>0&&/[\s.:@›_-]/.test(nl[i-1])?1:i>0?2:3)*10+(PAL_RANK[x.k]??3)+nl.length/200; out.push([sc,x]); if(out.length>4000) break;}
+    const sc=(i===0?0:i>0&&/[\s.:@›_-]/.test(nl[i-1])?1:i>0?2:3)*10+(x.r??3)+nl.length/200; out.push([sc,x]); if(out.length>4000) break;}
   return out.sort((a,b)=>a[0]-b[0]).slice(0,60).map(a=>a[1]);}
 // ---- the palette's match: end ----
 function palFind(q){if(!PALIX) PALIX=palIndex(); return palMatch(PALIX,q);}
 function palHl(t,q){const w=q.trim().toLowerCase().split(/\s+/)[0]; const e=esc(t); if(!w) return e; const i=t.toLowerCase().indexOf(w); if(i<0) return e;
   return esc(t.slice(0,i))+'<b>'+esc(t.slice(i,i+w.length))+'</b>'+esc(t.slice(i+w.length));}
 function palDraw(){const q=palQ.value; PALHIT=palFind(q); PALON=Math.min(PALON,Math.max(0,PALHIT.length-1));
-  palL.innerHTML=PALHIT.length?PALHIT.map((x,i)=>`<li data-i="${i}" class="${i===PALON?'on':''}"><span class="k">${esc(x.k)}</span><span class="n ${x.cls||''}">${palHl(x.n,q)}</span>${x.w?`<span class="w">${esc(x.w)}</span>`:''}</li>`).join(''):'<div class="miss">nothing matches</div>';
+  palL.innerHTML=PALHIT.length?PALHIT.map((x,i)=>`<li data-i="${i}" class="${i===PALON?'on':''}"><span class="k">${esc(x.k)}</span><span class="n ${x.c?'ka':x.cls||''}"${x.c?` style="--k:${x.c}"`:''}>${palHl(x.n,q)}</span>${x.w?`<span class="w">${esc(x.w)}</span>`:''}</li>`).join(''):'<div class="miss">nothing matches</div>';
   const on=palL.querySelector('li.on'); if(on) on.scrollIntoView({block:'nearest'});}
 function palOpen(){PALIX=null; palEl.hidden=false; palQ.value=''; PALON=0; palDraw(); palQ.focus();}
 function palClose(){palEl.hidden=true;}

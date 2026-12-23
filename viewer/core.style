@@ -32,9 +32,3 @@ link uses: dash 5 4, head open, color muted, draw touch
 link calls: dash none, head arrow, color accent, draw touch
 // a relation's badge names its far end on its source's header when the far end is in another box (DS-1338)
 link inherits|realises: badge ◁
-
-// each artefact class of the traces panel (DS-1355): its letter, its chip and its colour, until a tool's domain says its own
-artefact requirement: accent req, letter R, chip REQ
-artefact constraint: accent warn, letter K, chip CST
-artefact usecase: accent hue-2, letter U, chip UC
-artefact verification: accent r-uses, letter V, chip VER

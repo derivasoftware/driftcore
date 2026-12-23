@@ -23,7 +23,7 @@ type Value = { v: string; r: number; f: number };
 type Look = Record<string, Value>;
 type Looks = { rules: { layer: string; file: string; line: number; selector: string }[]; sets: Look[]; problems: unknown[]; unmatched: number[] };
 type Style = { dash: number[]; end?: string; start?: string; color?: string; width?: number; muted?: boolean };
-const looks = new Function(`${part("the scene's looks")}\nreturn {looksOf, lk, colourOf, linkStyle, drawAtRest, lightsUp, lightOf, readerLayer, traceOf, quoteId, artefactLook, artefactColours};`)() as {
+const looks = new Function(`${part("the scene's looks")}\nreturn {looksOf, lk, colourOf, linkStyle, drawAtRest, lightsUp, lightOf, readerLayer, traceOf, quoteId, artefactLook, artefactColour};`)() as {
   looksOf: (raw: unknown) => Looks | null;
   lk: (o: { look?: Look | null } | null, p: string, d: unknown) => unknown;
   colourOf: (v: string, token: (t: string) => string) => string;
@@ -341,18 +341,19 @@ describe("the scene's looks in the viewer", () => {
     assert.equal(await t.v.restyle(), true);
     assert.deepEqual([...channel.notesOf(t.ORDER, (id) => t.N[id].look)], [['shop.cart::Cart', 'look here']]);
   });
-  // DS-1355, REQ-01759-1: the traces panel paints each artefact class by the look the core resolved for it
-  test("the traces panel's artefacts take the letter, chip and colour of their class's look", () => {
-    const req = looks.artefactLook(L, 'requirement')!;
-    // the core's letter and chip, the design's colour over the core's
-    assert.deepEqual([req.letter.v, req.chip.v, req.accent.v], ['R', 'REQ', '#c0392b']);
-    assert.deepEqual(looks.traceOf(req, L.rules, () => '').find((t) => t.property === 'accent'),
-      { property: 'accent', value: '#c0392b', from: 'design · kind requirement (design/style.ds:6)' });
-    assert.deepEqual(looks.artefactColours(L),
-      { '--c-req': '#c0392b', '--c-cst': 'var(--warn)', '--c-uc': 'var(--hue-2)', '--c-ver': 'var(--r-uses)' });
-    assert.equal(looks.artefactLook(L, 'verification')!.letter.v, 'V');
+  // DS-1355, REQ-01759-2: a panel of artefacts paints each artefact class by the look the core resolved for it
+  test("a panel's artefacts take the letter, chip and colour of their class's look", () => {
+    const order = looks.artefactLook(L, 'order')!;
+    // the tool's letter and chip, the design's colour over the tool's
+    assert.deepEqual([order.letter.v, order.chip.v, order.accent.v], ['O', 'ORD', '#c0392b']);
+    assert.deepEqual(looks.traceOf(order, L.rules, () => '').find((t) => t.property === 'accent'),
+      { property: 'accent', value: '#c0392b', from: 'design · kind order (design/style.ds:6)' });
+    const panel = { color: 'warn' };
+    assert.deepEqual(['order', 'refund', 'receipt'].map((k) => looks.artefactColour(L, k, panel)), ['#c0392b', 'var(--warn)', 'var(--r-uses)']);
+    assert.equal(looks.artefactLook(L, 'receipt')!.letter.v, 'T');
     // a scene the core resolved no looks for keeps the page's own colours
-    assert.equal(looks.artefactLook(null, 'requirement'), null);
-    assert.deepEqual(looks.artefactColours(null), {});
+    assert.equal(looks.artefactLook(null, 'order'), null);
+    assert.equal(looks.artefactColour(null, 'order', panel), 'var(--warn)');
+    assert.equal(looks.artefactColour(null, 'order', undefined), '');
   });
 });

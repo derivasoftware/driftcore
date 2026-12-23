@@ -32,7 +32,7 @@ const std::map<std::string, std::string>& StyleSheet::takes(bool link) {
 
 // the keys a selector is written with: a node's, or a relation's after link
 const std::set<std::string>& StyleSheet::keys(bool link) {
-  // artefact: an artefact class of the traces panel, the core's word for it (DS-1355, REQ-01759-1)
+  // artefact: an artefact class a declared panel names (DS-1355, REQ-01759-2)
   static const std::set<std::string> node = {"role", "node", "kind", "tag", "visibility", "in", "id", "artefact"};
   static const std::set<std::string> relation = {"kind", "role", "from", "to"};
   return link ? relation : node;
@@ -94,8 +94,7 @@ const std::set<std::string>& StyleSheet::coreWords() {
       "container", "contract", "type", "value", "function", "member",                                          // roles
       "package", "module", "interface", "unit", "row",                                                          // node kinds
       "inherits", "realises", "owns", "shares", "refs", "uses", "calls", "consumes", "depends", "breaks",      // relation kinds
-      "hierarchy", "ownership", "use",                                                                          // their roles
-      "constraint", "requirement", "usecase", "verification"};                                                  // artefact classes
+      "hierarchy", "ownership", "use"};                                                                         // their roles
   return words;
 }
 

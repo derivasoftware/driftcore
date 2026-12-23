@@ -199,7 +199,7 @@ def serve(workspace: str, port: int = PORT, open_browser: bool = False, block: b
 
     live.stop = stop
     threading.Thread(target=live.watch, daemon=True).start()
-    print(f"driftspec live: {live.workspace} at {live.url}", file=sys.stderr, flush=True)
+    print(f"{engine.session()['name']}: {live.workspace} at {live.url}", file=sys.stderr, flush=True)
     if open_browser:
         browser_open(live.url)
     if block:

@@ -59,6 +59,8 @@ class SceneDescription : public drift::core::format::ADescription {
   void words(const drift::core::scene::Node& n, drift::core::emit::ISink& out_sink) const;
   /// The field "looks": sources, rules, distinct looks, problems and the rules that match nothing (DS-1336).
   void looks(drift::core::emit::ISink& out_sink) const;
+  /// The reader's page as the document declares it, as the field "view" (REQ-01826-1).
+  static void view(const drift::core::scene::SceneView& v, drift::core::emit::ISink& out_sink);
   static void pairs(const std::vector<std::pair<std::string, std::string>>& pairs, drift::core::emit::ISink& out_sink);
 
   const drift::core::scene::SceneDocument& document_;

@@ -64,6 +64,47 @@ package driftcore@drift {
     }
   }
 
+  requirement REQ-01826-1 {
+    tags: viewer, scene, live
+    status: draft
+    @refines REQ-01315-1
+    title: The viewer and the live page shall show the perspectives, panels, tabs, counts, filters and words the tool declares in its scene, as it declares them, and of a scene that declares none only what every scene has
+    text:
+      A tool may declare in its scene how its reader's page is made: the name the page says it is of; the perspectives,
+      each with what it draws and the panel it opens; the panels of the bottom bar, each with its title, its colour, the
+      list it shows (artefacts or proofs of the kinds it names, rules of the kinds it names, diagrams, tours, findings or
+      coverage) and the filters over it; the tabs of a box's card and the counts of a closed module, each a list named the
+      same way; whether a box is marked by what it is linked to; the relation kinds the reader may draw; and the words the
+      page writes. The toolbar, the bottom bar, the card, a closed module, the levels and the palette are made from that
+      declaration, in its order, and the live page takes its bar from the viewer, so each is written once. A panel, a
+      tab or a count whose list the scene does not hold is offered as empty, never one the tool did not declare. A scene
+      that declares none offers its boxes, their contents and relations, the levels, the filters by tag and the search,
+      and the live page adds the conversation; no word of any tool is in the core. A rule may carry the tool's own word for
+      its state while nothing breaks it, and a finding of the live session the rule it is of, which opens when the finding
+      is pressed.
+    rationale:
+      A page that offers requirements to a model that has none sends its reader to empty lists and hides what the model
+      does have. Each tool has its own planes, so the core holds the lists and the tool says which of them it has and what
+      they are called.
+    verification VER-01826-1 {
+      status: draft
+      @requirement REQ-01826-1
+      title: Integration tests confirm a scene writes its declaration only when it has one, that the viewer makes its perspectives, panels, tabs, counts and words from it in its order, that a scene that declares none offers only what every scene has, that the live page takes its bar from the viewer, and that no word of a tool is in the viewer, the live page or the core's layer
+      method: test
+      tests:
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheDeclarationOfTheReadersPageIsWrittenAsTheToolGivesIt
+        tests/integration/viewer/declared.test.ts::a scene that declares no page offers only what every scene has
+        tests/integration/viewer/declared.test.ts::the perspectives, panels, tabs and counts are the declared ones, in their order
+        tests/integration/viewer/declared.test.ts::a panel lists the rules or the artefacts of the kinds it names
+        tests/integration/viewer/declared.test.ts::a word is the declared one, or the core's own when none is
+        tests/integration/viewer/declared.test.ts::no word of a tool is in the viewer, the live page or the core's layer
+        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ARuleCarriesTheToolsWordForItsState
+        tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_the_bar_is_the_viewers_and_the_shell_adds_the_conversation_alone
+        tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_what_a_tool_says_of_itself_is_the_shells_and_one_that_says_nothing_is_live
+        tests/integration/drift_core/live/test_live_rules.py::TestLiveRules::test_a_rule_says_its_state_and_a_finding_the_rule_it_is_of
+    }
+  }
+
   requirement REQ-01789-1 {
     tags: viewer, scene, live
     status: approved
@@ -496,15 +537,16 @@ package driftcore@drift {
     tags: viewer
     status: draft
     @refines REQ-01315-1
-    title: The viewer shall find, from one palette opened by typing, every entity, requirement, verification, diagram, walkthrough and tour of its scene and every level, view, panel and order of its own, and go to the one chosen
+    title: The viewer shall find, from one palette opened by typing, every entity, artefact, proof, rule, diagram, walkthrough and tour of its scene, every level and order of its own and every view and panel its tool declares, and go to the one chosen
     text:
       Ctrl+K, or the search button beside back, opens the palette over the viewer; in the live page Ctrl+K opens it
       from the shell too. What is typed is matched word by word against each item's name, where it sits and its
       kind: an item whose name starts with the first word comes first, then one where a word of its name does, then
       the rest, and the viewer's orders and the boxes before what lies in them. With nothing typed it offers the
       orders. The arrows move along the list and Enter, or a click, takes the item: an entity is selected and framed,
-      a requirement or verification is shown, a diagram or walkthrough opens in the work area, a tour plays, a level,
-      view or panel is set. Escape closes it.
+      an artefact or a proof is shown, a rule opens in its panel, a diagram or walkthrough opens in the work area, a tour
+      plays, a level, view or panel is set. Each item is named by the word its tool declares for its kind (REQ-01826-1),
+      and the palette offers no view, panel or kind the scene does not declare. Escape closes it.
     rationale:
       DS-1162: with thousands
       of entities the map and the lists are not how a reader finds one thing.
@@ -1328,34 +1370,33 @@ package driftcore@drift {
     }
   }
 
-  requirement REQ-01759-1 {
+  requirement REQ-01759-2 {
     tags: viewer, style, traces
-    status: approved
+    status: draft
     @refines REQ-01745-2
     @refines REQ-01746-1
-    title: The traces panel and an artefact's card shall paint each requirement, constraint, use case and verification with the letter, chip and colour its class's look resolves through the layers, and nothing else of the view shall change
+    title: A panel of artefacts and an artefact's card shall paint each artefact with the letter, chip and colour its class's look resolves through the layers, the classes being the kinds the tool's panels name, and the core's layer shall name none
     text:
-      The core resolves one look for each artefact class of the traces panel (requirement, constraint, usecase,
-      verification) with the same layers as a node's (core < tool < design < agent < reader): a rule holds for a class
-      when its every clause is artefact or kind and names it, so a tool's domain (its drawn, as kind requirement) and a
-      design's style (kind requirement: accent #c0392b) style it, and a rule naming in, id or role holds for none. The
-      core's layer gives each class its letter, chip and colour (artefact requirement: accent req, letter R, chip REQ),
-      today's. The scene writes them under looks.artefacts and placer.wasm with every look it resolves again. The
-      panel colours each artefact's id with its class's colour, a token as the palette's variable, and writes its letter
-      in a disc before the id; an artefact's card writes its chip before its id. Nothing else of the view changes; the
-      panel's table makes room for the letter.
+      The core resolves one look for each artefact class the scene's declared panels name (REQ-01826-1) with the same
+      layers as a node's (core < tool < design < agent < reader): a rule holds for a class when its every clause is
+      artefact or kind and names it, so a tool's domain (its drawn, as kind requirement) and a design's style (kind
+      requirement: accent #c0392b) style it, and a rule naming in, id or role holds for none. The core's layer gives no
+      class a look, as the classes are the tool's; a class no layer names has no letter and no chip, and its panel's
+      colour. The scene writes them under looks.artefacts and placer.wasm with every look it resolves again. The panel
+      colours each artefact's id with its class's colour, a token as the palette's variable, and writes its letter in a
+      disc before the id; an artefact's card writes its chip before its id. The panel's table makes room for the letter.
     rationale:
       DS-1355, closing the epic DS-1332: DS-1353 gives ds's artefacts their look in its tool's layer, but artefacts are
       no nodes, and the panel painted them with fixed colours, so a requirement did not show its R in its domain's
       colour.
-    verification VER-01759-1 {
-      status: approved
-      @requirement REQ-01759-1
-      title: Tests confirm each artefact class takes its look from the core, a tool's domain, a design's style and the agent in that order, a rule naming a node holds for none, and the panel's colours, letter and chip come from that look
+    verification VER-01759-2 {
+      status: draft
+      @requirement REQ-01759-2
+      title: Tests confirm the artefact classes are those the declared panels name, each takes its look from a tool's domain, a design's style and the agent in that order and none from the core, a rule naming a node holds for none, and the panel's colours, letter and chip come from that look
       method: test
       tests:
         tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.EachArtefactClassTakesItsLookFromItsLayers
-        tests/integration/viewer/looks.test.ts::the traces panel's artefacts take the letter, chip and colour of their class's look
+        tests/integration/viewer/looks.test.ts::a panel's artefacts take the letter, chip and colour of their class's look
     }
   }
 
@@ -1447,6 +1488,74 @@ package driftcore@drift {
     enum TagFilter {
       @requirement REQ-01796-1
       None, Mark, Group
+    }
+
+    // what a list of the reader's page holds, whatever the tool calls it; a contract is an artefact with its outcomes,
+    // which the boxes realise; the conversation is the live page's, which adds it last when no panel places it
+    enum ListOf {
+      @requirement REQ-01826-1
+      Contents, Ports, Relations, Artefacts, Contracts, Proofs, Rules, Diagrams, Tours, Findings, Coverage, Conversation
+    }
+
+    // what a filter keeps of a list: what no proof covers, what no box answers to, what is not approved yet
+    enum ListKeep {
+      @requirement REQ-01826-1
+      All, Unproved, Unlinked, Draft
+    }
+
+    // a filter over a list, as its tool calls it
+    dataclass ListFilter {
+      @requirement REQ-01826-1
+      + title: std::string
+      + keep: ListKeep = All
+    }
+
+    // a list of the reader's page: a panel of the bottom bar, a tab of a box's card or a count of a closed module
+    dataclass ViewList {
+      @requirement REQ-01826-1
+      + name: std::string                                    // how the declaration names it, for what opens it
+      + title: std::string                                   // what the page calls it
+      + color: std::string                                   // a token of the viewer's palette
+      + of: ListOf = Contents                                // what it holds
+      + kinds: std::vector<std::string>                      // of artefacts or rules: the kinds it holds; empty, every one
+      + note: std::string                                    // a line over the list; "" for none
+      + folded: std::string                                  // a rule's origin whose rules it folds into one line; "" for none
+      + opens: std::string                                   // a tab's or a count's: the panel it opens; "" for none
+      + filters: std::vector<ListFilter>
+      + lines: bool = false                                  // of rules: whether each shows its clauses before it is pressed
+      + sought: bool = true                                  // of a panel: whether the palette offers it, and its rules
+      + accent: std::string                                  // the colour the palette writes it in; "" for `color`
+    }
+
+    // what a perspective draws over the boxes
+    enum Draws {
+      @requirement REQ-01826-1
+      Boxes, Calls, Rules
+    }
+
+    // a button of the toolbar: a perspective, or what opens a panel in any of them
+    dataclass ViewPerspective {
+      @requirement REQ-01826-1
+      + name: std::string
+      + title: std::string
+      + help: std::string
+      + draws: Draws = Boxes
+      + opens: std::string                                   // the panel it opens; "" for none
+    }
+
+    // how a tool's reader's page is made: what it offers and the words it says, none of them the core's
+    dataclass SceneView {
+      @requirement REQ-01826-1
+      + tool: std::string                                    // the name the page says it is of
+      + perspectives: std::vector<ViewPerspective>
+      + buttons: std::vector<ViewPerspective>                // the tabs of the open panel, in a page with no bar around it
+      + panels: std::vector<ViewList>                        // the bottom bar's
+      + card: std::vector<ViewList>                          // the tabs of a box's card
+      + counts: std::vector<ViewList>                        // the counts of a closed module, the first ones large
+      + large: int = 0                                       // how many of the counts are large
+      + links: bool = false                                  // whether a box is marked by whether an artefact is linked to it
+      + relations: std::vector<std::string>                  // the relation kinds the reader may draw; empty, those of the scene
+      + words: std::map<std::string, std::string>            // what the page writes in each place it names
     }
 
     // a node's tag: a declared word, with a value when the word asks for one (layer core)
@@ -1651,7 +1760,7 @@ package driftcore@drift {
         @requirement REQ-01746-1
       }
       + artefacts: std::vector<std::pair<std::string, int>> {   // the look of each artefact class the traces panel shows (DS-1355)
-        @requirement REQ-01759-1
+        @requirement REQ-01759-2
       }
     }
 
@@ -1671,10 +1780,10 @@ package driftcore@drift {
         @requirement REQ-01746-1
       }
       + static holdsForArtefact(rule: StyleRule, artefact: std::string) -> bool {   // a rule of artefact or kind alone, naming it (DS-1355)
-        @requirement REQ-01759-1
+        @requirement REQ-01759-2
       }
-      + static artefactKinds() -> std::vector<std::string> {   // the artefact classes the traces panel shows (DS-1355)
-        @requirement REQ-01759-1
+      + artefactKinds() -> std::vector<std::string> {   // the artefact classes the declared panels name (DS-1355)
+        @requirement REQ-01759-2
       }
       - within(node: int, id: std::string) -> bool
       - clause(c: StyleClause, node: int) -> bool
@@ -1868,6 +1977,7 @@ package driftcore@drift {
       + level: std::string                                   // how serious a breach is: error, warning or information (DS-1375)
       + held: bool = false                                   // a box or a member of it declares it (DS-1375)
       + decided: bool = true                                 // false: nothing was given to decide it over (DS-1379)
+      + state: std::string                                   // what is said of it while nothing breaks it; "" for the core's words
       + applies: std::vector<RuleReach>                      // the boxes it applies to (DS-1375)
     }
 
@@ -1895,6 +2005,8 @@ package driftcore@drift {
       + kinds: std::vector<SceneKind>                        // each word of a node's stereotype, with its role, category and notation (DS-1335)
       + tags: std::vector<SceneTag>                          // each tag word, and whether a label shows it (DS-1335)
       + styles: std::vector<StyleSource>                     // the tool's layer and the design's style blocks, in order (DS-1336)
+      @requirement REQ-01826-1
+      + view: std::optional<SceneView>                       // how the reader's page is made; none, only what every scene has
     }
 
     // how a tool spells a behaviour's identity: the one thing of the tool the scene asks
@@ -1941,6 +2053,9 @@ package driftcore@drift {
       - static texts(texts: std::vector<std::string>, out_sink: driftcore@drift@core::emit::ISink) -> void
       - static placement(p: driftcore@drift@core::scene::PlacementProfile, out_sink: driftcore@drift@core::emit::ISink) -> void
       - static pairs(pairs: std::vector<std::pair<std::string, std::string>>, out_sink: driftcore@drift@core::emit::ISink) -> void
+      - static view(v: driftcore@drift@core::scene::SceneView, out_sink: driftcore@drift@core::emit::ISink) -> void {   // the reader's page as declared
+        @requirement REQ-01826-1
+      }
       - looks(out_sink: driftcore@drift@core::emit::ISink) -> void
       - refs document_: driftcore@drift@core::scene::SceneDocument
       - refs identities_: driftcore@drift@core::scene::IIdentities
@@ -2012,7 +2127,7 @@ package driftcore@drift {
       + static coreStyle() -> std::string {    // viewer/core.style: the core's layer of rules (DS-1337)
         @requirement REQ-01746-1
         @requirement REQ-01756-1   // each node kind's form, corners and colours for the one painter (DS-1338)
-        @requirement REQ-01759-1   // each artefact class's letter, chip and colour (DS-1355)
+        @requirement REQ-01759-2   // no artefact class has a look here: a tool's own layer gives it
       }
       + static placer() -> std::string {       // viewer/placer.wasm, its bytes: the core's placer for the browser (DS-1349)
         @requirement REQ-01733-3

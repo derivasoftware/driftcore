@@ -9,6 +9,7 @@ import sys
 import urllib.error
 import urllib.request
 
+from drift_core.live import engine
 from drift_core.live.live_contract import CONTRACT, LIVE, Operation, Tool
 from drift_core.live.live_http import browser_open, serve
 
@@ -21,15 +22,16 @@ def call(port: int, path: str, data: dict | None = None) -> dict:
             return json.loads(r.read() or b"{}")
     except urllib.error.URLError as e:
         if isinstance(e.reason, ConnectionRefusedError):  # nothing listens there (DS-837)
-            raise ConnectionError(f"no live session on port {port}: start one with driftspec-live serve <workspace>, "
-                                  "or call live_open") from e
+            command = engine.session()["command"]
+            raise ConnectionError(f"no live session on port {port}: " + (f"start one with {command} serve <workspace>, or " if command else "")
+                                  + "call live_open") from e
         raise
 
 
 # ---------------------------------------------------------------- MCP over stdio: the same contract, for an agent
 # live_open is this door's own: it starts a session rather than asking one. Every other tool is an
 # operation of the contract, read from it.
-OPEN = Tool("live_open", "Open a DriftSpec workspace in the live viewer (starts the server if needed) and open the browser.",
+OPEN = Tool("live_open", "Open a workspace in the live viewer (starts the server if needed) and open the browser.",
             {"workspace": {"type": "string"}}, ("workspace",), 0)
 
 TOOLS = [OPEN.schema()] + [op.tool.schema() for op in LIVE.tools()]
@@ -81,7 +83,7 @@ def tool(port: int, name: str, args: dict, opened: dict) -> object:
 
 def initialize(port: int, msg: dict, opened: dict) -> dict:
     return {"protocolVersion": msg.get("params", {}).get("protocolVersion", "2024-11-05"), "capabilities": {"tools": {}},
-            "serverInfo": {"name": "driftspec-live", "version": str(CONTRACT["version"])}}
+            "serverInfo": {"name": engine.session()["command"] or engine.session()["name"], "version": str(CONTRACT["version"])}}
 
 
 def called(port: int, msg: dict, opened: dict) -> dict:

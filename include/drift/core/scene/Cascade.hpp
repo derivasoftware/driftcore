@@ -42,8 +42,9 @@ class Cascade {
   /// Whether a node's rule holds for an artefact class of the traces panel (DS-1355): every clause is artefact or kind
   /// and names it; an artefact is no node, so a rule with any other key holds for none.
   static bool holdsForArtefact(const StyleRule& rule, const std::string& artefact);
-  /// The artefact classes the traces panel shows, in byte order: constraint, requirement, usecase, verification.
-  static const std::vector<std::string>& artefactKinds();
+  /// The artefact classes the scene's declared panels name, each once and in byte order (REQ-01759-2); none when it
+  /// declares no panel.
+  std::vector<std::string> artefactKinds() const;
 
  private:
   bool within(int node, const std::string& id) const;

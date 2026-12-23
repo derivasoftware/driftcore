@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "su
 import notes_tool  # noqa: E402
 
 from drift_core.live.live_http import serve  # noqa: E402
+from drift_core.live.live_page import shell  # noqa: E402
 
 CLAUSES = [("check", "W-ONE : warning"), ("always", "count(a) == 1"), ("place at", "a"), ("message", '"one; or\n  two"')]
 FIELDS = {"never": "a uses b; b uses a", "for": "class a", "always": "a field the session does not read"}
@@ -29,12 +30,14 @@ class TestLiveRules(unittest.TestCase):
     def setUp(self):
         given, empty, fields = Rule("given", {"for": "not read"}), Rule("none", {"for": "not read"}), Rule("fields", FIELDS)
         given.clauses, empty.clauses = CLAUSES, []
+        given.state = "told at the counter"
         self.was = notes_tool.Model.entities
         notes_tool.Model.entities = {r.id: r for r in (given, empty, fields)}
         self.folder = notes_tool.Folder()
         self.live = serve(self.folder.path, 0, block=False)
         with urllib.request.urlopen(self.live.url.rstrip("/") + "/state", timeout=30) as answer:
-            self.lines = {r["name"]: r["lines"] for r in json.loads(answer.read())["rules"]}
+            self.rules = {r["name"]: r for r in json.loads(answer.read())["rules"]}
+        self.lines = {name: r["lines"] for name, r in self.rules.items()}
 
     def tearDown(self):
         self.live.stop()
@@ -47,6 +50,15 @@ class TestLiveRules(unittest.TestCase):
 
     def test_a_rule_whose_tool_gives_no_clauses_shows_its_fields_as_before(self):
         self.assertEqual(self.lines["fields"], [["for", "class a"], ["never", "a uses b"], ["never", "b uses a"]])
+
+    def test_a_rule_says_its_state_and_a_finding_the_rule_it_is_of(self):
+        self.assertEqual(self.rules["given"]["state"], "told at the counter")
+        self.assertNotIn("state", self.rules["fields"])
+        found = notes_tool.Finding(self.folder.path)
+        self.assertNotIn("rule", self.live.shown(found))
+        found.rule = "given"
+        self.assertEqual(self.live.shown(found)["rule"], "given")
+        self.assertIn("(r.classList.contains('f')?openRule:activate)", shell("notes", self.folder.path))  # pressed, it opens
 
 
 if __name__ == "__main__":

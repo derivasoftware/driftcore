@@ -9,7 +9,7 @@ import json
 from drift_core.live import engine
 
 SHELL = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>driftspec live · __TITLE__</title>
+<title>__NAME__ · __TITLE__</title>
 <style>
 /* theme: live, written from the theme (DS-393): tools/theme.py --write */
 :root{--bg:#eeeeee;--panel:#ffffff;--fg:#1d1d1d;--muted:#6a6a6a;--line:#dcdcdc;--soft:#f2f2f2;--accent:#cf4a14;--ok:#168a4d;--err:#d1343f;--warn:#a47a00;--info:#1d5fbf;--sel:#6B3FB8;--on-sel:#fff;--agent:#4a4a4a;
@@ -84,6 +84,7 @@ li button{all:unset;cursor:pointer;font-family:"JetBrains Mono",ui-monospace,mon
 #side .bar select.psel{display:none}
 @media (max-width:700px){#side .bar .tab{display:none} #side .bar select.psel{display:block;flex:1;min-width:0;margin-right:6px;background:var(--soft);color:var(--fg);border:1px solid var(--line);font:inherit;font-size:12px;padding:3px 6px}}
 #side .grip:hover{background:var(--accent);opacity:.5}
+.at{cursor:pointer} .at:hover{text-decoration:underline}
 /* the source, read only (DS-1162): beside the diagram, the way to and from where a thing is written */
 #src{position:absolute;left:0;top:0;bottom:0;width:var(--sw,46%);display:none;flex-direction:column;background:var(--bg);border-right:1px solid var(--line);z-index:1}
 #views.split #src{display:flex} #views.split iframe{left:var(--sw,46%);width:calc(100% - var(--sw,46%))}
@@ -108,12 +109,12 @@ li button{all:unset;cursor:pointer;font-family:"JetBrains Mono",ui-monospace,mon
 <div id="views"><div id="src"><div class="sh"><select id="sfile" aria-label="File"></select><span class="who" id="swho"></span><button id="sdia" aria-label="The diagram">◧</button><button id="sclose" aria-label="Close the source">✕</button></div><div id="code"></div><div class="grip2" id="sgrip"></div></div></div>
 <section id="side" aria-label="Tables">
 <div class="grip" id="grip"></div>
-<div class="bar"><select class="psel" id="psel" aria-label="Pane"></select><button class="tab" data-pane="reqs:uc" data-ext="1" style="--c:var(--hue-2,#f0a)"><i></i>use cases<em id="ucn"></em></button><button class="tab" data-pane="reqs:req" data-ext="1" style="--c:var(--ok)"><i></i>requirements<em id="reqsn"></em></button><button class="tab" data-pane="reqs:ver" data-ext="1" style="--c:#7aa7ff"><i></i>verifications<em id="vern"></em></button><button class="tab" data-pane="reqs:cst" data-ext="1" style="--c:var(--warn,#d9a400)"><i></i>constraints<em id="cstn"></em></button><button class="tab" data-pane="reqs:dia" data-ext="1" style="--c:#6fd6c4"><i></i>diagrams<em id="dian"></em></button><button class="tab" data-pane="tours" data-ext="1" style="--c:var(--accent)"><i></i>tours<em id="toursn"></em></button><button class="tab" data-pane="conv" style="--c:var(--agent)"><i></i>conversation<em id="notesn"></em></button><button class="tab" data-pane="rules" style="--c:#c4b5fd"><i></i>rules<em id="rulesn"></em></button><button class="tab" data-pane="find" style="--c:var(--warn)"><i></i>findings<em id="findn"></em></button><button class="tab" data-pane="cov" style="--c:var(--ok)"><i></i>coverage<em id="covn"></em></button>
+<div class="bar"><select class="psel" id="psel" aria-label="Pane"></select><span id="tabs" style="display:contents"></span>
 <span class="sp"></span><div class="tabs"><button data-f="all" class="on">all</button><button data-f="bad">broken</button><button data-f="sel">selection</button></div><button id="fold" aria-label="Open or fold the tables">▴</button></div>
-<div class="pane conv" data-pane="conv"><div class="nacts"><button id="nfold">fold all</button><button id="nopen">open all</button><button id="nseen">all seen</button><button id="nhide">hide seen</button></div><div id="conv"></div><div class="compose"><span class="to" id="cto"></span><label for="ctext" style="position:absolute;left:-9999px">Message for the agent</label><input id="ctext" autocomplete="off"><button id="csend">send</button></div></div>
-<div class="pane" data-pane="rules"><ul class="rules" id="rules"><li class="v">none</li></ul></div>
-<div class="pane" data-pane="find"><ul id="findings"></ul></div>
-<div class="pane" data-pane="cov"><ul id="coverage"></ul></div>
+<div class="pane conv" data-of="conversation"><div class="nacts"><button id="nfold">fold all</button><button id="nopen">open all</button><button id="nseen">all seen</button><button id="nhide">hide seen</button></div><div id="conv"></div><div class="compose"><span class="to" id="cto"></span><label for="ctext" style="position:absolute;left:-9999px">Message for the agent</label><input id="ctext" autocomplete="off"><button id="csend">send</button></div></div>
+<div class="pane" data-of="rules"><ul class="rules" id="rules"><li class="v">none</li></ul></div>
+<div class="pane" data-of="findings"><ul id="findings"></ul></div>
+<div class="pane" data-of="coverage"><ul id="coverage"></ul></div>
 </section>
 <script>
 const SEVERITIES=__SEVERITIES__;  // the severity table, as the engine writes it (DS-386): a finding is coloured by its row
@@ -143,7 +144,7 @@ async function swap(state){ // a new viewer loads hidden; it takes the reader's 
   if(v){v.perspective_(PERSP); if(ACTIVE) v.lightRule(ACTIVE); if(v.isolate&&ISOLATED.length) v.isolate(ISOLATED); paint();}
   f.style.visibility='visible'; if(cur) cur.remove(); cur=f; busy=false;
   if(pending){const p=pending; pending=null; swap(p);} }
-let RULES=[], ACTIVE=null, FILTER='all', SELID=null, PERSP='structure', FINDS=[], COVS=[];
+let RULES=[], ACTIVE=null, FILTER='all', SELID=null, PERSP='', FINDS=[], COVS=[];
 // a link to the Delta tab (DS-1153): #delta, #delta/global or #delta/global/squares opens the page swapped in so
 {const h=location.hash.slice(1).split('/'); if(h[0]==='delta'){PERSP='delta';
   try{sessionStorage.setItem('ds-delta',JSON.stringify({view:h[1]==='global'?'global':'diff',global:h[2]==='squares'?'squares':'design'}));}catch(e){}}}
@@ -151,11 +152,11 @@ let RULES=[], ACTIVE=null, FILTER='all', SELID=null, PERSP='structure', FINDS=[]
 // selection, only the findings about what is selected or what it holds
 function about(f,id){const x=f.subject||''; return !!id&&(x===id||x.startsWith(id+'::')||x.startsWith(id+'@'));}
 function finds(){const keep=f=>FILTER!=='sel'||about(f,SELID);
-  const li=f=>`<li class="f"${f.subject?` data-id="${esc(f.subject)}"`:''}><code class="${tone(f.severity)}">${esc(f.code)}</code> ${esc(f.file)}:${f.line}<br>${esc(f.message)}</li>`;
+  const li=f=>`<li class="f"${f.rule?` data-rule="${esc(f.rule)}"`:f.subject?` data-id="${esc(f.subject)}"`:''}><code class="${tone(f.severity)}">${esc(f.code)}</code> ${esc(f.file)}:${f.line}<br>${esc(f.message)}</li>`;
   const none=FILTER==='sel'?(SELID?'<li class="v">none about it</li>':'<li class="v">select something in the viewer</li>'):'<li class="v">none</li>';
   $('findings').innerHTML=FINDS.filter(keep).slice(0,60).map(li).join('')||none;
   $('coverage').innerHTML=COVS.filter(keep).slice(0,60).map(li).join('')||none;}
-function perspective(p){PERSP=p; if(p!=='logic'&&ACTIVE){const v=view(); if(v&&v.rule) v.lightRule(v.rule); ACTIVE=null; rules();}}
+function perspective(p,rs){PERSP=p; if(!rs&&ACTIVE){const v=view(); if(v&&v.rule) v.lightRule(v.rule); ACTIVE=null; rules();}}
 function paint(){const v=view(); if(!v) return; v.highlight(ann.highlights); v.notes(drawnNotes());}
 // ---- the reader's side (DS-102, DS-139, DS-147): folded and seen notes, comments, isolation
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('dslive.'+k))??d;}catch(e){return d;}},set(k,v){try{localStorage.setItem('dslive.'+k,JSON.stringify(v));}catch(e){}}};
@@ -168,7 +169,7 @@ function fold(ids,act){ann.notes.concat(COMMENTS).filter(n=>ids.includes(n.id)).
 function seen(ids,on){fetch('/seen',{method:'POST',body:JSON.stringify({ids,seen:on})});}
 function notesList(){conv();} function thread(){conv();}
 // one conversation: the agent's notes and the reader's comments, in time, numbered as the map numbers them
-// the notes all at once (REQ-00102-1): fold or open them, mark them seen, hide the seen
+// the notes all at once: fold or open them, mark them seen, hide the seen
 $('nfold').onclick=()=>{fold(ann.notes.map(n=>n.id),'fold');}; $('nopen').onclick=()=>{fold(ann.notes.map(n=>n.id),'open');};
 $('nseen').onclick=()=>seen(ann.notes.filter(n=>!n.seen).map(n=>n.id),true); $('nhide').onclick=()=>{HIDESEEN=!HIDESEEN; keep(); paint(); conv();};
 function conv(){$('nhide').textContent=HIDESEEN?'show seen':'hide seen';setTimeout(()=>{if(SIDE.classList.contains('away')) sendTabs();},0);const on=x=>!!SELID&&(x===SELID||String(x).startsWith(SELID+'::')||String(x).startsWith(SELID+'@'));
@@ -177,7 +178,7 @@ function conv(){$('nhide').textContent=HIDESEEN?'show seen':'hide seen';setTimeo
     .concat(COMMENTS.map(c=>({at:c.at,who:'you',text:c.text,id:c.id,read:c.read,c:'var(--sel)'}))).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0);
   const shown=items.filter(i=>FILTER!=='sel'||on(i.id));
   const unseen=ann.notes.filter(n=>!n.seen).length;
-  $('notesn').textContent=items.length?(unseen?`✦ ${unseen}`:String(items.length)):'';
+  count('conversation',items.length?(unseen?`✦ ${unseen}`:String(items.length)):'');
   const ag=$('agent'); ag.hidden=!ann.notes.length; ag.textContent=unseen?`✦ ${unseen} new`:`✦ ${ann.notes.length}`; ag.classList.toggle('new',!!unseen);
   $('conv').innerHTML=shown.map(i=>`<div class="msg${i.who==='you'?' you':''}${i.seen?' seen':''}" style="--c:${i.c}"><span class="at">${esc(i.at)}</span><span class="who">${i.who==='you'?'YOU':'✦ AGENT'}</span>`+
     `<span class="on" data-id="${esc(i.id)}">${esc(short(i.id))}</span>${i.num?`<span class="num">${i.num}</span>`:''}<span class="tx">${esc(i.text)}</span>`+
@@ -189,10 +190,20 @@ $('csend').onclick=send; $('ctext').addEventListener('keydown',e=>{if(e.key==='E
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K')){e.preventDefault(); const f=[...document.querySelectorAll('#views iframe')].find(x=>x.style.visibility!=='hidden'); if(f){f.focus(); f.contentWindow.postMessage({ds:'palette'},'*');}}});
 $('conv').addEventListener('click',e=>{const s=e.target.closest('[data-seen]'); if(s){const n=ann.notes.find(x=>x.id===s.dataset.seen); if(n) seen([n.id],!n.seen); e.stopPropagation();}},true);
 // the bottom panel: which tab, folded or open, and its height, kept for the reader
-const SIDE=$('side'); let PANE=store.get('pane','conv');
-function pane(p,open){PANE=p; setTimeout(fillPsel,0); if(!p.startsWith('reqs')&&p!=='tours') store.set('pane',p); SIDE.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.pane===p)); SIDE.querySelectorAll('.pane').forEach(t=>t.classList.toggle('on',t.dataset.pane===p)); if(open) setFold(false);}
+// the panels are those the viewer tells, as the tool declares them in its scene (REQ-01826-1), and the conversation, last
+// when none of them places it; the viewer draws the lists it owns, the page the rest: rules, findings, coverage, conversation
+const CONV={name:'conv',title:'conversation',color:'agent',css:'',of:'conversation',kinds:[],note:'',folded:'',own:false,n:0};
+let PANELS=[CONV], TOLD=false; const N_={};  // until the viewer tells its panels the reader's last one is kept, not replaced
+const SIDE=$('side'); let PANE=store.get('pane',null);
+const panelOf=p=>PANELS.find(x=>x.name===p), first=()=>(PANELS.find(p=>!p.own)||CONV).name, owned=p=>!!(panelOf(p)||{}).own;
+const tint=p=>p.color[0]==='#'?p.color:`var(--${p.color}${p.css?','+p.css:''})`;
+function count(of,n){N_[of]=n; PANELS.filter(p=>p.of===of).forEach(p=>{const e=SIDE.querySelector(`.tab[data-pane="${CSS.escape(p.name)}"] em`); if(e) e.textContent=n;});}
+const sized=p=>p.own?(p.of==='diagrams'&&!p.n?'':p.n):p.of==='rules'?RULES.filter(r=>inPanel(p,r)).length||'':N_[p.of]||'';
+const inPanel=(p,r)=>!p.kinds.length||p.kinds.includes(r.kind);
+function drawTabs(){$('tabs').innerHTML=PANELS.map(p=>`<button class="tab${p.name===PANE?' on':''}" data-pane="${esc(p.name)}"${p.own?' data-ext="1"':''} style="--c:${esc(tint(p))}"><i></i>${esc(p.title)}<em>${esc(sized(p))}</em></button>`).join(''); fillPsel();}
+function pane(p,open){if(!panelOf(p)||owned(p)) p=first(); const q=panelOf(p); PANE=p; setTimeout(fillPsel,0); if(TOLD) store.set('pane',p); SIDE.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.pane===p)); SIDE.querySelectorAll('.pane').forEach(t=>t.classList.toggle('on',t.dataset.of===q.of)); if(q.of==='rules') rules(); if(open) setFold(false);}
 function setFold(f){SIDE.classList.toggle('folded',f); $('fold').textContent=f?'▴':'▾'; store.set('folded',f);}
-// requirements and tours are the viewer's lists: their tab asks the viewer, which draws them above this bar
+// the viewer's own lists: their tab asks the viewer, which draws them above this bar
 function ext(w){const f=cur&&cur.contentWindow; if(f) f.postMessage({ds:'panel-open',open:w},'*');}
 SIDE.querySelector('.bar').addEventListener('click',e=>{const t=e.target.closest('.tab'); if(!t) return;
   if(t.dataset.ext){if(PANE===t.dataset.pane){ext(null);} else {ext(t.dataset.pane); setFold(true); markTab(t.dataset.pane);} return;}
@@ -201,14 +212,14 @@ function markTab(p){PANE=p; SIDE.querySelectorAll('.tab').forEach(t=>t.classList
 function fillPsel(){const s=$('psel'); if(!s) return; s.innerHTML=[...SIDE.querySelectorAll('.bar .tab')].map(t=>`<option value="${t.dataset.pane}"${t.dataset.pane===PANE?' selected':''}>${t.childNodes[1].textContent}${(t.querySelector('em')||{}).textContent?' · '+t.querySelector('em').textContent:''}</option>`).join('');}
 $('psel').addEventListener('change',e=>{const t=SIDE.querySelector(`.bar .tab[data-pane="${e.target.value}"]`); if(t) t.click();});
 addEventListener('message',e=>{if(!e.data||e.data.ds!=='panel'||!cur||e.source!==cur.contentWindow) return;
-  if(e.data.counts){$('ucn').textContent=e.data.counts.uc; $('reqsn').textContent=e.data.counts.req; $('vern').textContent=e.data.counts.ver; $('cstn').textContent=e.data.counts.cst; $('dian').textContent=e.data.counts.dia||'';} if(e.data.tours!=null) $('toursn').textContent=e.data.tours;
+  if(e.data.panels){const ps=e.data.panels, was=PANELS.map(p=>p.name).join(); TOLD=true; PANELS=ps.some(p=>p.of==='conversation')?ps:[...ps,CONV]; drawTabs(); if(was!==PANELS.map(p=>p.name).join()&&!e.data.open) pane(store.get('pane',first()));}
   if(e.data.open){markTab(e.data.open); SIDE.classList.add('away'); sendTabs();}
-  else if(PANE.startsWith('reqs')||PANE==='tours'){SIDE.classList.remove('away'); const p=store.get('pane','conv'); pane(p.startsWith('reqs')||p==='tours'?'conv':p); setFold(true);}});
+  else if(owned(PANE)){SIDE.classList.remove('away'); pane(store.get('pane',first())); setFold(true);}});
 // the viewer draws the same tabs on top of its lists: it is told them, with their counts and colours
 function sendTabs(){const f=cur&&cur.contentWindow; if(!f) return; const tabs=[...SIDE.querySelectorAll('.bar .tab')].map(t=>({pane:t.dataset.pane,label:t.childNodes[1].textContent,n:(t.querySelector('em')||{}).textContent||'',c:getComputedStyle(t).getPropertyValue('--c').trim()||'#888'}));
   const cs=getComputedStyle(document.documentElement); tabs.forEach(t=>{const m=t.c.match(/^var\((--[\w-]+)\)$/); if(m) t.c=cs.getPropertyValue(m[1]).trim();}); f.postMessage({ds:'tabs',tabs,filter:{all:'all',bad:'broken',sel:'selection'}[FILTER]},'*');}
 addEventListener('message',e=>{if(!e.data||e.data.ds!=='pane'||!cur||e.source!==cur.contentWindow) return; SIDE.classList.remove('away'); pane(e.data.p,true);});
-$('fold').onclick=()=>setFold(!SIDE.classList.contains('folded')); $('agent').onclick=()=>pane('conv',true);
+$('fold').onclick=()=>setFold(!SIDE.classList.contains('folded')); $('agent').onclick=()=>pane(PANELS.find(p=>p.of==='conversation').name,true);
 {const h=store.get('bh',null); if(h) SIDE.style.setProperty('--bh',h+'px');}
 $('grip').addEventListener('pointerdown',e=>{const y0=e.clientY, h0=SIDE.offsetHeight; $('grip').setPointerCapture(e.pointerId);
   const mv=ev=>{const h=Math.max(120,Math.min(innerHeight-120,h0+(y0-ev.clientY))); SIDE.style.setProperty('--bh',h+'px');};
@@ -216,25 +227,26 @@ $('grip').addEventListener('pointerdown',e=>{const y0=e.clientY, h0=SIDE.offsetH
   $('grip').addEventListener('pointermove',mv); $('grip').addEventListener('pointerup',up);});
 function isoPill(){$('isop').hidden=!ISOLATED.length; $('isop').textContent=`isolated: ${ISOLATED.map(short).join(', ')} ×`;}
 $('isop').onclick=()=>{ISOLATED=[]; const v=view(); if(v&&v.isolate) v.isolate([]); fetch('/isolate',{method:'POST',body:JSON.stringify({ids:[],tell:false})}); isoPill();};
-pane(PANE); setFold(store.get('folded',innerWidth<900));
+drawTabs(); pane(PANE); setFold(store.get('folded',innerWidth<900));
 // a rule pressed on a box of the map: its card open in the rules tab, whatever the filter, and in sight (DS-1375)
 function openRule(id){ACTIVE=id; if(FILTER!=='all'){FILTER='all'; document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.f===FILTER)); finds(); conv(); sendTabs();}
-  SIDE.classList.remove('away'); pane('rules',true); rules(); const on=$('rules').querySelector('.rule.on'); if(on) on.scrollIntoView({block:'nearest'});}
+  SIDE.classList.remove('away'); const r=RULES.find(x=>x.id===id), p=PANELS.find(p=>p.of==='rules'&&(!r||inPanel(p,r))); if(!p) return; pane(p.name,true); const on=$('rules').querySelector('.rule.on'); if(on) on.scrollIntoView({block:'nearest'});}
 addEventListener('message',e=>{if(e.data&&e.data.ds==='rule'&&cur&&e.source===cur.contentWindow) openRule(e.data.id);});
 function activate(id){const v=view(); ACTIVE=v&&v.lightRule?v.lightRule(id):null; rules();}
 const short=s=>String(s).replace(/^.*?::sequence::/,'call ').split(/[@:]+/).slice(-2).join('::');
 function applies(r,id){if(!id) return false; const under=x=>x===id||String(x).startsWith(id+'::')||String(x).startsWith(id+'@'); return under(r.scope)||(r.applies||[]).some(under)||r.broken.some(b=>b.bindings.some(p=>under(p[1])));}
 // a diagnostic speaks of the data, a rule of the design: where a tool gives both, each says which it is, the rules first,
 // and a diagnostic says what it found, never that it holds (DS-1379)
-function rules(){const dg=r=>r.kind==='diagnostic', both=RULES.some(dg), list=[...RULES.filter(r=>!dg(r)),...RULES.filter(dg)].filter(r=>FILTER==='all'||(FILTER==='bad'&&(r.broken.length||r.problems.length))||(FILTER==='sel'&&applies(r,SELID)));
-  $('rules').innerHTML=list.map(r=>{const n=r.broken.length;
-    const st=r.kind==='definition'?'<span class="st def">definition</span>':r.problems.length?`<span class="st warn">${esc(r.problems[0].code)}</span>`:dg(r)?`<span class="st ${n?'bad':'none'}">${n?'✗ '+n+' found':r.decided===false?'not run':'none found'}</span>`:n?`<span class="st bad">✗ broken ${n}</span>`:r.decided===false?'<span class="st warn">not decided</span>':'<span class="st ok">✓ holds</span>';
+function rules(){const dg=r=>r.kind==='diagnostic', q=(panelOf(PANE)||{}).of==='rules'?panelOf(PANE):PANELS.find(p=>p.of==='rules')||{kinds:[],folded:'',note:''}, ALL=RULES.filter(r=>inPanel(q,r)), both=ALL.some(dg)&&!ALL.every(dg), list=[...ALL.filter(r=>!dg(r)),...ALL.filter(dg)].filter(r=>FILTER==='all'||(FILTER==='bad'&&(r.broken.length||r.problems.length))||(FILTER==='sel'&&applies(r,SELID)));
+  const li=r=>{const n=r.broken.length;
+    const st=r.state&&!n?`<span class="st none">${esc(r.state)}</span>`:r.kind==='definition'?'<span class="st def">definition</span>':r.problems.length?`<span class="st warn">${esc(r.problems[0].code)}</span>`:dg(r)?`<span class="st ${n?'bad':'none'}">${n?'✗ '+n+' found':r.decided===false?'not run':'none found'}</span>`:n?`<span class="st bad">✗ broken ${n}</span>`:r.decided===false?'<span class="st warn">not decided</span>':'<span class="st ok">✓ holds</span>';
     const fx=r.lines.map(l=>`<span class="k ${l[0]}">${esc(l[0])}</span> ${esc(l[1])}`).join('\n');
-    const br=r.broken.slice(0,6).map(b=>`<div class="br">${esc(b.bindings.concat(b.witness).map(p=>p[0]+' = '+short(p[1])).join(', '))} · ${esc(b.file.split('/').pop())}:${b.line}</div>`).join('');
+    const br=r.broken.slice(0,6).map(b=>`<div class="br">${esc(b.bindings.concat(b.witness).map(p=>p[0]+' = '+short(p[1])).join(', '))} · <span class="at" data-src="" data-file="${esc(b.file)}" data-line="${b.line}">${esc(b.file.split('/').pop())}:${b.line}</span></div>`).join('');
     const pr=r.problems.map(p=>`<div class="br">${esc(p.code)} ${esc(p.message)}</div>`).join('');
     return `<li class="rule${ACTIVE===r.id?' on':''}${ACTIVE&&ACTIVE!==r.id?' dim':''}" data-rule="${esc(r.id)}"><div class="hd"><span class="nm">${esc(r.name)}</span>${both&&r.kind!=='definition'?`<span class="st none">${esc(r.kind)}</span>`:''}${st}</div>`+
       (r.title?`<div class="v">${esc(r.title)}</div>`:'')+`<pre class="fx">${fx}</pre>`+br+pr+
-      `<div class="rq">${esc(short(r.scope||''))}${r.requirements.length?' · '+esc(r.requirements.join(', ')):''} · ${esc(r.file.split('/').pop())}:${r.line}</div></li>`;}).join('')||
+      `<div class="rq">${esc(short(r.scope||''))}${r.requirements.length?' · '+esc(r.requirements.join(', ')):''}${r.file?` · <span class="at" data-src="${esc(r.id)}">${esc(r.file.split('/').pop())}:${r.line}</span>`:''}</div></li>`;}, kept=list.filter(r=>!q.folded||!r.file.startsWith(q.folded)), away=list.filter(r=>q.folded&&r.file.startsWith(q.folded));
+  $('rules').innerHTML=(q.note?`<li class="v">${esc(q.note)}</li>`:'')+kept.map(li).join('')+(away.length?`<li><details${away.some(r=>r.id===ACTIVE)?' open':''}><summary class="v">${away.length} ${esc(q.more)}</summary><ul class="rules">${away.map(li).join('')}</ul></details></li>`:'')||
     `<li class="v">${FILTER==='sel'?(SELID?'no rule speaks of it':'select something in the viewer'):'none'}</li>`;}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-f]'); if(!b) return; FILTER=b.dataset.f;
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b)); rules(); finds(); conv(); sendTabs();};
@@ -245,15 +257,16 @@ function side(s){
   $('ver').textContent='v'+s.version; const c=s.counts||{}; $('counts').textContent=`${c.entities||0} entities · ${c.relations||0} relations`;
   const fs=s.findings||[], n=fs.length, failing=fs.filter(f=>sevOf(f.severity).fails).length;
   const rest=SEVERITIES.filter(x=>!x.fails).map(x=>[x.name,fs.filter(f=>f.severity===x.name).length]).filter(([,k])=>k).map(([nm,k])=>`${k} ${nm}${k===1?'':'s'}`).join(', ');
-  $('find').textContent=n?`${failing} failing`+(rest?` · ${rest}`:''):'no findings'; $('find').className='pill'+(failing?' err':(n?' warn':'')); $('findn').textContent=n?String(n):'';
-  const cov=s.coverage||[]; $('covn').textContent=cov.length?String(cov.length):'';
+  $('find').textContent=n?`${failing} failing`+(rest?` · ${rest}`:''):'no findings'; $('find').className='pill'+(failing?' err':(n?' warn':'')); count('findings',n?String(n):'');
+  const cov=s.coverage||[]; count('coverage',cov.length?String(cov.length):'');
   FINDS=s.findings||[]; COVS=cov; finds();
   ISOLATED=s.isolated||ISOLATED; isoPill();
-  RULES=s.rules||[]; if(ACTIVE&&!RULES.find(r=>r.id===ACTIVE)) ACTIVE=null; rules(); $('rulesn').textContent=RULES.length?String(RULES.length):'';
+  RULES=s.rules||[]; if(ACTIVE&&!RULES.find(r=>r.id===ACTIVE)) ACTIVE=null; rules(); drawTabs();
   }
-$('side').addEventListener('click',e=>{const r=e.target.closest('[data-rule]'); if(r) activate(r.dataset.rule);});
+$('side').addEventListener('click',e=>{const a=e.target.closest('.at'); if(a){a.dataset.src?sourceOf(a.dataset.src):openFile(a.dataset.file,+a.dataset.line,0); return;}  // where it is written, in its file
+  const r=e.target.closest('[data-rule]'); if(r) (r.classList.contains('f')?openRule:activate)(r.dataset.rule);});
 $('side').onclick=e=>{const b=e.target.closest('[data-id]'); const v=view(); if(b&&v){const k=v.show(b.dataset.id); if(k!=='node') v.frameAny([b.dataset.id]);}};
-addEventListener('message',e=>{if(e.data&&e.data.ds==='perspective'&&cur&&e.source===cur.contentWindow) perspective(e.data.p);});
+addEventListener('message',e=>{if(e.data&&e.data.ds==='perspective'&&cur&&e.source===cur.contentWindow) perspective(e.data.p,e.data.rules);});
 // the viewer's fullscreen button: the whole page, so the side panel stays (DS-141)
 addEventListener('message',e=>{if(e.data&&e.data.ds==='fullscreen'&&cur&&e.source===cur.contentWindow){
   if(document.fullscreenElement) document.exitFullscreen(); else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});}});
@@ -273,9 +286,9 @@ function connect(){const es=new EventSource('/events'); es.onopen=()=>$('dot').c
 
 // ---- the source, read only (DS-1162): where a thing is written, and from a line to what it writes
 const SRC={file:null,ents:[],lines:[],cur:null};
-const KW=/\b(package|module|class|interface|enum|struct|requirement|verification|constraint|usecase|rule|definition|sequence|diagram|walkthrough|deployment|node|for|where|never|holds|if|in|status|title|text|rationale|tags|method|tests|kind|language|abstract|static)\b/g;
+const SAID=__SAID__, IDS=SAID.ids?`\\b(${SAID.ids})\\b`:'($^)', KWS=SAID.words.length?`\\b(${SAID.words.join('|')})\\b`:'($^)';  // the tool's own words
 function hl(line){let h=esc(line); const c=h.indexOf('//'); let tail=''; if(c>=0){tail=`<span class="m">${h.slice(c)}</span>`; h=h.slice(0,c);}
-  const RX=new RegExp('(&quot;.*?&quot;)|\\b((?:REQ|SREQ|VER|CST|UC)-\\d{5}-\\d+)\\b|'+KW.source+'|(:\\s*)([A-Z]\\w*)','g');
+  const RX=new RegExp('(&quot;.*?&quot;)|'+IDS+'|'+KWS+'|(:\\s*)([A-Z]\\w*)','g');
   h=h.replace(RX,(m,str,id,kw,colon,ty)=>str?`<span class="s">${str}</span>`:id?`<span class="r">${id}</span>`:kw?`<span class="k">${kw}</span>`:`${colon}<span class="t">${ty}</span>`);
   return h+tail;}
 async function openFile(f,line,end){if(SRC.file!==f){const d=await (await fetch('/source?file='+encodeURIComponent(f))).json(); if(d.error) return;
@@ -310,6 +323,9 @@ connect();
 
 
 def shell(title: str, workspace: str) -> str:
-    """The shell for one session, named by its title and its workspace, with the severity table it colours by."""
+    """The shell for one session, named by its title and its workspace, with the severity table it colours by and what the
+    tool says of itself: its name and the words its source is coloured by."""
     table = json.dumps(engine.tool.severities()).replace("</", "<\\/")
-    return SHELL.replace("__TITLE__", html.escape(title)).replace("__WS__", html.escape(workspace)).replace("__SEVERITIES__", table)
+    said = engine.session()
+    words = json.dumps({"words": said["words"], "ids": said["ids"]}).replace("</", "<\\/")
+    return SHELL.replace("__SAID__", words).replace("__NAME__", html.escape(said["name"])).replace("__TITLE__", html.escape(title)).replace("__WS__", html.escape(workspace)).replace("__SEVERITIES__", table)

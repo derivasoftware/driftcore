@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "drift/core/scene/Cascade.hpp"
+#include "drift/core/scene/SceneView.hpp"
 #include "drift/core/viewer/Assets.hpp"
 
 namespace {
@@ -203,8 +204,8 @@ TEST_F(TestCascade, AToolsLayerStylesItsKindsAboveTheCores) {
 /// The core's layer gives each node kind the form the viewer's one painter draws it in, its corners, fill and stroke; a
 /// private class its stroke and dash; an interface its italic and no disc; a relation of inheritance its badge
 /// (REQ-01756-1).
-/// Each artefact class of the traces panel takes its look from the layers as a node does (REQ-01759-1): the core's
-/// letter, chip and colour, a tool's domain above it, a design's style above that and the agent's above all; a rule
+/// Each artefact class of the traces panel takes its look from the layers as a node does (REQ-01759-2): the classes
+/// are those the declared panels name and the core gives none a look; a tool's domain does, a design's style above that and the agent's above all; a rule
 /// with a key an artefact has not (in, id, role) holds for none, and a design's rule for one is no unmatched rule.
 TEST_F(TestCascade, EachArtefactClassTakesItsLookFromItsLayers) {
   const auto artefact = [](const Resolved& r, const std::string& kind, const std::string& p) {
@@ -213,14 +214,18 @@ TEST_F(TestCascade, EachArtefactClassTakesItsLookFromItsLayers) {
     return LookValue{};
   };
   const StyleSource core{StyleLayer::Core, "core.style", 1, drift::core::viewer::Assets::coreStyle()};
+  EXPECT_TRUE(resolve({core}).looks.artefacts.empty());  // a scene that declares no panel has no class
+  drift::core::scene::SceneView view;
+  view.panels = {{"demands", "demands", "req", drift::core::scene::ListOf::Artefacts, {"requirement", "constraint"}},
+                 {"uses", "uses", "hue-2", drift::core::scene::ListOf::Contracts, {"usecase"}},
+                 {"proofs", "proofs", "ok", drift::core::scene::ListOf::Proofs, {"verification"}},
+                 {"checks", "checks", "bad", drift::core::scene::ListOf::Rules, {"diagnostic"}}};
+  doc.view = view;
   const auto alone = resolve({core});
   ASSERT_EQ(alone.looks.artefacts.size(), 4u);
   EXPECT_EQ(alone.looks.artefacts[0].first, "constraint");  // in byte order, as the scene writes a record's fields
   EXPECT_EQ(alone.looks.artefacts[3].first, "verification");
-  EXPECT_EQ(artefact(alone, "requirement", "letter").value, "R");
-  EXPECT_EQ(artefact(alone, "requirement", "chip").value, "REQ");
-  EXPECT_EQ(artefact(alone, "requirement", "accent").value, "req");
-  EXPECT_EQ(artefact(alone, "usecase", "accent").value, "hue-2");
+  for (const char* p : {"letter", "chip", "accent"}) EXPECT_EQ(artefact(alone, "requirement", p).value, "") << p;
   const auto r = resolve({core,
                           {StyleLayer::Tool, "domains/x/requirement.dd", 12, "kind requirement: letter R, chip REQ, accent hue-7"},
                           {StyleLayer::Design, "design/style.ds", 1,
@@ -235,7 +240,7 @@ TEST_F(TestCascade, EachArtefactClassTakesItsLookFromItsLayers) {
   EXPECT_EQ(artefact(r, "usecase", "dim").value, "yes");
   EXPECT_EQ(artefact(r, "verification", "dim").value, "yes");
   EXPECT_EQ(artefact(r, "verification", "accent").value, "bad");  // the agent's layer wins
-  EXPECT_EQ(artefact(r, "constraint", "accent").value, "warn");   // the core's, no other layer naming it
+  EXPECT_EQ(artefact(r, "constraint", "accent").value, "");       // no layer names it
   // the design's rules for artefacts are used; those for nodes in p and REQ-1 match nothing here
   std::vector<std::string> unmatched;
   for (int u : r.looks.unmatched) unmatched.push_back(r.sheet.rules()[u].selector);

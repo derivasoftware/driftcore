@@ -26,6 +26,10 @@ std::string ViewerPage::page(const drift::core::scene::SceneDocument& document, 
   std::string style = css;
   for (size_t at = style.find("</"); at != std::string::npos; at = style.find("</", at + 3)) style.replace(at, 2, "<\\/");
   put("/*SCENE*/", json);
+  // the document's title ends with the name the scene's tool declares (REQ-01826-1)
+  std::string tool;
+  for (const char c : document.view ? document.view->tool : "") tool += c == '<' ? "&lt;" : c == '>' ? "&gt;" : c == '&' ? "&amp;" : std::string(1, c);
+  put("/*TITLE*/</title>", safe + (tool.empty() ? "" : " \u00b7 " + tool) + "</title>");
   put("/*TITLE*/", safe);
   put("/*CSS*/", style);
   out_sink.beginList();
@@ -127,7 +131,7 @@ std::string ViewerPage::frame(const std::string& page, const std::string& title,
     for (const char c : text) out += c == '&' ? "&amp;" : c == '"' ? "&quot;" : c == '<' ? "&lt;" : c == '>' ? "&gt;" : std::string(1, c);
     return out;
   };
-  return "<iframe title=\"" + attribute(title) + " \u00b7 DriftSpec\" style=\"width:100%;height:" + std::to_string(height) +
+  return "<iframe title=\"" + attribute(title) + "\" style=\"width:100%;height:" + std::to_string(height) +
          "px;border:0;border-radius:8px\" loading=\"lazy\" allowfullscreen srcdoc=\"" + attribute(page) + "\"></iframe>\n";
 }
 
@@ -137,7 +141,7 @@ std::string ViewerPage::write(const drift::core::scene::SceneDocument& document,
                               drift::core::emit::ISink& out_sink) const {
   const std::string written = page(document, options.title, options.css, options.focus, options.drawings, options.lives,
                                    options.delta, options.line, out_sink);
-  return options.embed ? frame(written, options.title, options.height) : written;
+  return options.embed ? frame(written, options.title + (document.view && !document.view->tool.empty() ? " \u00b7 " + document.view->tool : ""), options.height) : written;
 }
 
 }  // namespace viewer

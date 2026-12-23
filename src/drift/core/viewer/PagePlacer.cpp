@@ -201,6 +201,24 @@ bool PagePlacer::read(std::string_view scene) {
         source.text = text(r[3]);
         document_.styles.push_back(std::move(source));
       }
+  // the artefact classes the declared panels name, whose looks are resolved with the nodes' (REQ-01759-2)
+  if (const Json* view = member(j, "view")) {
+    const Json* fields = member(j, "fields");
+    const Json* listFields = fields ? member(*fields, "list") : nullptr;
+    const auto list = columns(listFields ? *listFields : Json());
+    drift::core::scene::SceneView declared;
+    if (const Json* panels = member(*view, "panels"); panels && panels->is_array())
+      for (const Json& r : *panels) {
+        const Json* of = cell(r, list, "of");
+        const Json* kinds = cell(r, list, "kinds");
+        if (!of || !kinds || !kinds->is_array() || (text(*of) != "artefacts" && text(*of) != "contracts" && text(*of) != "proofs")) continue;
+        drift::core::scene::ViewList panel;
+        panel.of = drift::core::scene::ListOf::Artefacts;
+        for (const Json& k : *kinds) panel.kinds.push_back(text(k));
+        declared.panels.push_back(std::move(panel));
+      }
+    document_.view = std::move(declared);
+  }
   return true;
 }
 
