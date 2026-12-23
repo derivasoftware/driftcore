@@ -127,7 +127,7 @@ LIVE = Contract((
               lambda live, d: live.select(d.get("id"), d.get("label", "")) or {}),
     Operation("POST", "/focus", "{id, also}: take the reader to an identity",
               lambda live, d: {"sent": d.get("id", ""), "listeners": live.focus(d.get("id", ""), d.get("also", []))},
-              tool=Tool("live_focus", "Take the reader to an identity (a box, a member or whatever else its model names) in the live viewer: it is selected and framed.",
+              tool=Tool("live_focus", "Take the reader to an identity ({things}) in the live viewer: it is selected and framed.",
                         {"id": S, "also": LIST}, ("id",), 1, lambda a: {"id": a["id"], "also": a.get("also", [])}),
               word=Word("focus", lambda c: {"id": c.args[1], "also": c.args[2:]})),
     Operation("POST", "/note", "{id, text, tone}: a bubble on an identity; empty text removes it",

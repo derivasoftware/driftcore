@@ -20,7 +20,8 @@ class TestEngine(unittest.TestCase):
 
     def test_a_tool_that_says_nothing_of_itself_gets_plain_words(self):
         engine.tool = types.SimpleNamespace()
-        self.assertEqual(engine.session(), {"name": "live", "command": "", "folder": ".live", "words": [], "ids": ""})
+        self.assertEqual(engine.session(), {"name": "live", "command": "", "folder": ".live", "words": [], "ids": "",
+                                            "tool": "", "things": []})
 
     def test_what_a_tool_says_stands_and_the_rest_stays_plain(self):
         engine.tool = types.SimpleNamespace(session=lambda: {"name": "shelf live", "words": [r"\bshelf\b"]})

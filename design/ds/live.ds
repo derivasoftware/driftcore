@@ -162,7 +162,7 @@ package driftcore@drift_core {
     // files(workspace), read(workspace), Workspace(files) and severities(), and session() when it says how it is called
     module engine {
       @requirement REQ-01316-1
-      function session() -> dict   // the tool's name, command, folder and words; plain ones for each it leaves out
+      function session() -> dict   // the tool's name, command, folder, words and what has an identity in its model; plain ones for each it leaves out
     }
 
   module browser {                             // the browser this machine has, for the doors that open a page
@@ -459,6 +459,7 @@ package driftcore@drift_core {
     @requirement REQ-01316-1
 
     function call(port: int, path: str, data: dict | None) -> dict
+    function tools() -> list[dict]             // what tools/list says, described in the words of the tool the session follows
     function open_workspace(port: int, args: dict, opened: dict) -> str
     function state(port: int) -> dict
     function asked(port: int, op: Operation, args: dict | None) -> object  // an operation asked with the body its tool makes
