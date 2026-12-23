@@ -44,13 +44,13 @@ describe('the relations the map draws at rest', () => {
   });
 
   test('across two boxes in structure a relation is drawn as their dependency, unless it inherits; elsewhere as itself', () => {
-    assert.equal(decided.restKindOf('calls', 'structure', false), 'depends');
-    assert.equal(decided.restKindOf('owns', 'structure', false), 'depends');
-    assert.equal(decided.restKindOf('inherits', 'structure', false), 'inherits');
-    assert.equal(decided.restKindOf('realises', 'structure', false), 'realises');
-    assert.equal(decided.restKindOf('owns', 'structure', true), 'owns');
-    assert.equal(decided.restKindOf('calls', 'behaviour', false), 'calls');
-    assert.equal(decided.restKindOf('breaks', 'logic', false), 'breaks');
+    assert.equal(decided.restKindOf('calls', 'boxes', false), 'depends');
+    assert.equal(decided.restKindOf('owns', 'boxes', false), 'depends');
+    assert.equal(decided.restKindOf('inherits', 'boxes', false), 'inherits');
+    assert.equal(decided.restKindOf('realises', 'boxes', false), 'realises');
+    assert.equal(decided.restKindOf('owns', 'boxes', true), 'owns');
+    assert.equal(decided.restKindOf('calls', 'calls', false), 'calls');
+    assert.equal(decided.restKindOf('breaks', 'rules', false), 'breaks');
   });
 });
 

@@ -69,9 +69,12 @@ const std::vector<std::string>& Cascade::linkKinds() {
   return kinds;
 }
 
-const std::vector<std::string>& Cascade::artefactKinds() {
-  static const std::vector<std::string> kinds = {"constraint", "requirement", "usecase", "verification"};
-  return kinds;
+std::vector<std::string> Cascade::artefactKinds() const {
+  std::set<std::string> kinds;
+  if (document_.view)
+    for (const ViewList& panel : document_.view->panels)
+      if (panel.of == ListOf::Artefacts || panel.of == ListOf::Contracts || panel.of == ListOf::Proofs) kinds.insert(panel.kinds.begin(), panel.kinds.end());
+  return {kinds.begin(), kinds.end()};
 }
 
 bool Cascade::holdsForArtefact(const StyleRule& rule, const std::string& artefact) {
@@ -217,7 +220,7 @@ Looks Cascade::resolve() const {
     }
     out.kinds.emplace_back(kind, keep(look));
   }
-  // each artefact class the traces panel paints, as the rules that name it say (DS-1355, REQ-01759-1)
+  // each artefact class a declared panel names, as the rules that name it say (DS-1355, REQ-01759-2)
   for (const std::string& kind : artefactKinds()) {
     std::map<std::string, LookValue> look;
     for (int r : order) {

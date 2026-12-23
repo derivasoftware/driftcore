@@ -223,12 +223,18 @@ TEST(TestPagePlacer, ThePackCompiledInIsViewersPlacerPackAndUnpacksToPlacerWasm)
 }
 
 /// The measured shop with a tool's layer and a design's style block (DS-1336): the cart laid out as a table, the
-/// payments dimmed, the card highlighted, realisations drawn at rest, and a rule that matches nothing.
+/// payments dimmed, the card highlighted, realisations drawn at rest, and a rule that matches nothing. Its panels name three
+/// classes of artefact, whose looks its tool gives (REQ-01759-2).
 SceneDocument styledShop() {
   SceneDocument doc = placedShop();
-  doc.styles = {{drift::core::scene::StyleLayer::Tool, "", 1, "kind class: accent hue-1, letter C"},
+  doc.styles = {{drift::core::scene::StyleLayer::Tool, "", 1, "kind class: accent hue-1, letter C\nartefact order: accent req, letter O, chip ORD\nartefact refund: accent warn, letter F, chip REF\n"
+                 "artefact receipt: accent r-uses, letter T, chip REC"},
                 {drift::core::scene::StyleLayer::Design, "design/style.ds", 1,
-                 "in shop.pay: dim\nid shop.pay::Card: highlight ok\nid shop.cart::Cart: layout table\nlink realises: draw arrow, color #4f8f7a\nid shop.gone: bold\nkind requirement: accent #c0392b"}};
+                 "in shop.pay: dim\nid shop.pay::Card: highlight ok\nid shop.cart::Cart: layout table\nlink realises: draw arrow, color #4f8f7a\nid shop.gone: bold\nkind order: accent #c0392b"}};
+  using drift::core::scene::ListOf;
+  drift::core::scene::SceneView view;
+  view.panels = {{"orders", "orders", "ok", ListOf::Artefacts, {"order", "refund"}}, {"receipts", "receipts", "r-uses", ListOf::Proofs, {"receipt"}}};
+  doc.view = view;
   return doc;
 }
 

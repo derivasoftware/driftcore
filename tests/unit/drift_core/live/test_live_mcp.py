@@ -79,7 +79,7 @@ class TestClient(unittest.TestCase):
 class TestStdio(unittest.TestCase):
     def test_initialize_names_the_server_and_the_protocol_asked(self):
         out = initialize(0, {"params": {"protocolVersion": "x"}}, {})
-        self.assertEqual((out["protocolVersion"], out["serverInfo"]["name"]), ("x", "driftspec-live"))
+        self.assertEqual((out["protocolVersion"], out["serverInfo"]["name"]), ("x", "live"))
 
     def test_a_reply_is_a_result_or_an_error(self):
         out = io.StringIO()

@@ -30,6 +30,8 @@ SceneDescription::SceneDescription(const drift::core::scene::SceneDocument& docu
   std::set<std::string> declared;
   for (const auto& k : document.kinds) declared.insert(k.name);
   for (const auto& t : document.tags) declared.insert(t.name);
+  if (document.view)  // the artefact classes its panels name (REQ-01759-2)
+    for (const auto& panel : document.view->panels) declared.insert(panel.kinds.begin(), panel.kinds.end());
   if (words_)
     sheet_.emplace(sources_, declared);
   else
@@ -118,6 +120,42 @@ void SceneDescription::words(const drift::core::scene::Node& n, drift::core::emi
   else
     out_sink.null();
   out_sink.value(m.type).value(m.multiplicity).value(m.defaultValue).value(m.detail).endList();
+}
+
+// the reader's page as its tool declares it, the keys of its records in byte order (REQ-01826-1)
+void SceneDescription::view(const drift::core::scene::SceneView& v, drift::core::emit::ISink& out_sink) {
+  static const char* const of[] = {"contents", "ports", "relations", "artefacts", "contracts", "proofs", "rules", "diagrams", "tours", "findings", "coverage", "conversation"};
+  static const char* const keeps[] = {"all", "unproved", "unlinked", "draft"};
+  static const char* const draws[] = {"boxes", "calls", "rules"};
+  const auto lists = [&out_sink](const char* name, const std::vector<drift::core::scene::ViewList>& all) {
+    out_sink.field(name).beginList();
+    for (const auto& l : all) {
+      out_sink.beginList().value(l.name).value(l.title).value(l.color).value(of[static_cast<int>(l.of)]);
+      texts(l.kinds, out_sink);
+      out_sink.value(l.note).value(l.folded).value(l.opens).beginList();
+      for (const auto& f : l.filters) out_sink.beginList().value(f.title).value(keeps[static_cast<int>(f.keep)]).endList();
+      out_sink.endList().boolean(l.lines).boolean(l.sought).value(l.accent).endList();
+    }
+    out_sink.endList();
+  };
+  const auto buttons = [&out_sink](const char* name, const std::vector<drift::core::scene::ViewPerspective>& all) {
+    out_sink.field(name).beginList();
+    for (const auto& p : all)
+      out_sink.beginList().value(p.name).value(p.title).value(p.help).value(draws[static_cast<int>(p.draws)]).value(p.opens).endList();
+    out_sink.endList();
+  };
+  out_sink.field("view").beginRecord();
+  buttons("buttons", v.buttons);
+  lists("card", v.card);
+  lists("counts", v.counts);
+  out_sink.field("large").integer(v.large).field("links").boolean(v.links);
+  lists("panels", v.panels);
+  buttons("perspectives", v.perspectives);
+  out_sink.field("relations");
+  texts(v.relations, out_sink);
+  out_sink.field("tool").value(v.tool).field("words").beginRecord();
+  for (const auto& [place, word] : v.words) out_sink.field(place).value(word);  // a std::map: in byte order
+  out_sink.endRecord().endRecord();
 }
 
 std::string SceneDescription::name() const { return "scene"; }
@@ -209,6 +247,10 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   if (words_) linkFields.push_back("role");
   if (sheet_) linkFields.push_back("look");  // each link's look, by its index in looks.sets (DS-1336)
   texts(linkFields, out_sink);
+  if (doc.view) {  // the reader's page as the tool declares it (REQ-01826-1): its lists' columns
+    out_sink.field("list");
+    texts({"name", "title", "color", "of", "kinds", "note", "folded", "opens", "filters", "lines", "sought", "accent"}, out_sink);
+  }
   out_sink.field("node");
   // language is the last column: appended, so a reader that decodes by the names of the fields reads it or ignores
   // it, and the scene stays version 2 (DS-1264)
@@ -220,6 +262,10 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   const bool inherits = std::any_of(doc.nodes.begin(), doc.nodes.end(), [](const auto& n) { return !n.from.empty(); });
   if (inherits) nodeFields.push_back("from");  // the box a row is inherited from, only in a scene with one (DS-1377)
   texts(nodeFields, out_sink);
+  if (doc.view) {
+    out_sink.field("perspective");
+    texts({"name", "title", "help", "draws", "opens"}, out_sink);
+  }
   out_sink.field("requirement");
   texts({"id", "kind", "title", "status", "text", "parent", "scope", "nodes", "signature", "outcomes", "binds"}, out_sink);
   out_sink.field("rule");
@@ -230,6 +276,9 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
   // whether each was decided, only in a scene with a diagnostic or a rule that was not (DS-1379)
   const bool diagnoses = std::any_of(doc.rules.begin(), doc.rules.end(), [](const auto& r) { return r.kind == "diagnostic" || !r.decided; });
   if (diagnoses) ruleFields.push_back("decided");
+  // what the tool says of one while nothing breaks it, only in a scene where it says so of any (REQ-01826-1)
+  const bool states = std::any_of(doc.rules.begin(), doc.rules.end(), [](const auto& r) { return !r.state.empty(); });
+  if (states) ruleFields.push_back("state");
   texts(ruleFields, out_sink);
   const bool walks = !doc.walkthroughs.empty();  // a workspace with none is written as it was (DS-471)
   if (walks) {
@@ -325,6 +374,7 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
       out_sink.endList();
     }
     if (diagnoses) out_sink.boolean(r.decided);
+    if (states) out_sink.value(r.state);
     out_sink.endList();
   }
   out_sink.endList();
@@ -348,6 +398,7 @@ void SceneDescription::say(drift::core::emit::ISink& out_sink) const {
     out_sink.endList().endList();
   }
   out_sink.endList().field("version").integer(2);
+  if (doc.view) view(*doc.view, out_sink);
   if (walks) {
     out_sink.field("walkthroughs").beginList();
     for (const auto& w : doc.walkthroughs) {

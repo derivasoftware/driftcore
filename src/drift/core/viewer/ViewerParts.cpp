@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <string>
 
 #include "drift/core/viewer/Assets.hpp"
@@ -20,7 +21,15 @@ const std::string& Assets::viewerCode() {
       if (at == std::string::npos) return std::string();
       code.erase(at, cut.size());
     }
-    return code;
+    // the lines that are a comment and nothing else stay in the source: no reader sees them, and packed they are a
+    // seventh of the code
+    std::string out;
+    for (size_t at = 0; at < code.size();) {
+      const size_t end = std::min(code.find('\n', at), code.size() - 1) + 1, first = code.find_first_not_of(" \t", at);
+      if (code.compare(first, 2, "//") != 0) out.append(code, at, end - at);
+      at = end;
+    }
+    return out;
   }();
   return whole;
 }

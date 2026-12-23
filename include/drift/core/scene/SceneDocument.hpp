@@ -2,6 +2,7 @@
 #define DRIFTCORE_SCENE_SCENEDOCUMENT_HPP
 
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -11,6 +12,7 @@
 #include "drift/core/scene/PlacementProfile.hpp"
 #include "drift/core/scene/SceneKind.hpp"
 #include "drift/core/scene/SceneTag.hpp"
+#include "drift/core/scene/SceneView.hpp"
 #include "drift/core/scene/StyleSource.hpp"
 #include "drift/core/scene/DiagramView.hpp"
 #include "drift/core/scene/WalkView.hpp"
@@ -45,6 +47,7 @@ struct SceneDocument {
   std::vector<SceneKind> kinds;  ///< each word of a node's stereotype, with its role, category and notation (DS-1335)
   std::vector<SceneTag> tags;    ///< each tag word, and whether a label shows it (DS-1335)
   std::vector<StyleSource> styles;  ///< the tool's layer and the design's style blocks, as written, in order (DS-1336)
+  std::optional<SceneView> view;    ///< how the reader's page is made; none, only what every scene has (REQ-01826-1)
 };
 
 }  // namespace scene

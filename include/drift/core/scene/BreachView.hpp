@@ -16,6 +16,7 @@ struct BreachView {
   std::string to;    ///< the node of the answer that breaks a never; empty when none is drawn
   std::vector<std::pair<std::string, std::string>> bindings;
   std::vector<std::pair<std::string, std::string>> witness;
+  // a pair with no name is what the tool says of the breach, whole: a page shows it in place of what is bound
   std::string file;
   int line = 0;
 };

@@ -125,14 +125,14 @@ new ResizeObserver(()=>{if(OPEN&&IDX){place(); chart(); FRAMED=false; if(CUR>=0)
 const dtBtn=document.createElement('button'); dtBtn.dataset.p='delta'; dtBtn.textContent='delta'; dtBtn.setAttribute('aria-pressed','false');
 dtBtn.title='what changed, version by version: the line as a chart, each step as its own diff or over the whole design';
 document.querySelector('.tools .persp').appendChild(dtBtn);
-// delta is a perspective as the scene's are, the scene drawn meanwhile as structure draws it: the scene's switch is
+// delta is a perspective as the scene's are, the scene drawn meanwhile as the first perspective draws it: the scene's switch is
 // wrapped, as the scene wraps its own select, so its bar, DS_VIEW.perspective_ and the live shell, which keeps the
 // perspective across the pages it swaps in, all reach the tab
 const dtSetPersp=setPersp; let DT_ON=false;
 setPersp=function(p){
   if(p!=='delta'){if(DT_ON){DT_ON=false; open(false);} dtSetPersp(p); return;}
   if(DT_ON) return;
-  dtSetPersp('structure'); DT_ON=true;
+  dtSetPersp(''); DT_ON=true;
   document.querySelectorAll('.persp button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p==='delta')));
   try{parent!==window&&parent.postMessage({ds:'perspective',p:'delta'},'*');}catch(e){}
   open(true);};

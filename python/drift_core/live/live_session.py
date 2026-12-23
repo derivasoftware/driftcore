@@ -1,7 +1,7 @@
 """The live session itself: one workspace followed version by version, and what both sides point at.
 
 The session (Live) holds the version shown and composes three parts, each with one job: the notes,
-highlights and comments both sides keep (Annotations, in <workspace>/.driftspec/live.json, beside the
+highlights and comments both sides keep (Annotations, in live.json in the folder the tool names in <workspace>, beside the
 design and never in it), the pages that follow it (Events) and the .ds files it watches (Watcher). The
 contract a client relies on is declared once, in live_contract.
 """
@@ -27,7 +27,7 @@ class Annotations:
     """What both sides point at and keep: the notes, the highlights and the comments, stored beside the design."""
 
     def __init__(self, store: str):
-        self.store: str = store                 # <workspace>/.driftspec/live.json
+        self.store: str = store                 # live.json, in the folder the tool names
         self.notes: list[dict] = []
         self.highlights: list[dict] = []
         self.comments: list[dict] = []          # what the reader writes for the agent (DS-147)
@@ -168,7 +168,7 @@ class Live:
         self.isolated: list[str] = []  # what the reader isolates, kept across reloads (DS-139)
         self.error = ""
         self.boot: str = str(time.time())  # a page from an older server reloads itself
-        self.annotations = Annotations(os.path.join(self.workspace, ".driftspec", "live.json"))
+        self.annotations = Annotations(os.path.join(self.workspace, engine.session()["folder"], "live.json"))
         self.events = Events()
         self.watcher = Watcher(self.workspace)
         self.line = Line(self.workspace)  # the Delta tab's line, read the first time a page asks (DS-1153)
@@ -249,9 +249,11 @@ class Live:
     @staticmethod
     def said_by_tool(entity) -> dict:
         """What a tool may say of a rule and most do not (DS-1379): whether a diagnostic was run or a rule could be decided,
-        and the boxes it speaks of, for the list of what is selected."""
+        the tool's own words for its state (REQ-01826-1), and the boxes it speaks of, for the list of what is selected."""
         decided, applies = getattr(entity, "decided", True), getattr(entity, "applies", None)
         said = {"decided": decided} if entity.kind == "diagnostic" or not decided else {}
+        if getattr(entity, "state", ""):
+            said["state"] = entity.state
         return {**said, "applies": list(applies)} if applies else said
 
     def reload(self) -> bool:
@@ -285,9 +287,10 @@ class Live:
 
     def shown(self, f) -> dict:
         """A finding as a page reads it: its code, severity and message, where, relative to the workspace, and the
-        entity it is about, by identity, when it says (DS-488)."""
+        entity it is about, by identity, when it says (DS-488), and the rule it is of, when the tool names it."""
         file = os.path.relpath(f.location.file, self.workspace) if os.path.isabs(f.location.file) else f.location.file
-        return {"code": f.code, "severity": f.severity, "message": f.message, "file": file, "line": f.location.line, "subject": f.subject}
+        said = {"rule": f.rule} if getattr(f, "rule", "") else {}  # the rule it is of, when the tool names it (REQ-01826-1)
+        return {"code": f.code, "severity": f.severity, "message": f.message, "file": file, "line": f.location.line, "subject": f.subject, **said}
 
     def state(self) -> dict:
         a = self.annotations

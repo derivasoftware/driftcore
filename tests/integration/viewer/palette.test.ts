@@ -15,14 +15,14 @@ type Item = { k: string; n: string; w?: string };
 const palMatch = new Function(`${html.slice(from, to)}\nreturn palMatch;`)() as (items: Item[], q: string) => Item[];
 
 const items: Item[] = [
-  { k: 'level', n: 'level · depth 1' },
-  { k: 'order', n: 'back' },
-  { k: 'module', n: 'desk', w: 'shop › sales' },
-  { k: 'class', n: 'Desk', w: 'sales › desk' },
-  { k: 'member', n: 'Desk.sell()', w: 'sales › desk' },
-  { k: 'req', n: 'REQ-00001-1 The desk shall refuse an item the warehouse does not hold' },
-  { k: 'tour', n: 'Counter.take' },
-  { k: 'diagram', n: 'how-a-desk-sells' },
+  { k: 'level', r: 0, n: 'level · depth 1' },
+  { k: 'order', r: 0, n: 'back' },
+  { k: 'module', r: 1, n: 'desk', w: 'shop › sales' },
+  { k: 'class', r: 2, n: 'Desk', w: 'sales › desk' },
+  { k: 'member', r: 5, n: 'Desk.sell()', w: 'sales › desk' },
+  { k: 'req', r: 4, n: 'REQ-00001-1 The desk shall refuse an item the warehouse does not hold' },
+  { k: 'tour', r: 3, n: 'Counter.take' },
+  { k: 'diagram', r: 3, n: 'how-a-desk-sells' },
 ];
 const names = (q: string) => palMatch(items, q).map((x) => x.n);
 

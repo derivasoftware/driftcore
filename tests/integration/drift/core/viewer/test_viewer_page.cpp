@@ -164,7 +164,7 @@ TEST(TestViewerPage, AnEmbeddedPageIsOneFrame) {
   auto sink = SinkFactory::json(false);
   FormatOptions options{"shop", "", {}, true, 300};
   const std::string frame = ViewerPage(identities).write(ShopScene::make(), options, *sink);
-  EXPECT_EQ(frame.rfind("<iframe title=\"shop · DriftSpec\" style=\"width:100%;height:300px", 0), 0u);
+  EXPECT_EQ(frame.rfind("<iframe title=\"shop\" style=\"width:100%;height:300px", 0), 0u);
   EXPECT_NE(frame.find("srcdoc=\"&lt;!doctype html&gt;"), std::string::npos);
 }
 
@@ -189,8 +189,21 @@ TEST(TestViewerPage, TheCompiledInFilesAreTheViewersFiles) {
   EXPECT_EQ(fileText(dir + "/style.pack"), style + "\n") << "viewer/style.pack is not viewer/'s styles: DRIFTCORE_WRITE_FIXTURES=1 writes it";
   EXPECT_EQ(Assets::viewerPack(), code) << "the core was built with another viewer/viewer.pack: build it again";
   EXPECT_EQ(Assets::stylePack(), style) << "the core was built with another viewer/style.pack: build it again";
-  // the code is the page's script, the scene and the identities it opens on left out, the title's place kept
-  EXPECT_NE(Assets::page().find(Assets::viewerCode().substr(Assets::viewerCode().size() - 2000) + "</script>"), std::string::npos);
+  // the code is the page's script, line by line and in its order, the scene and the identities it opens on left out, the
+  // title's place kept; of its lines only those that are a comment and nothing else are missing
+  std::string script = Assets::page().substr(Assets::page().find("<script>", Assets::page().find("<body>")) + 8);
+  script.erase(script.rfind("</script>"));
+  for (const std::string cut : {"const PACKED='/*SCENE*/';", "const FOCUS=/*FOCUS*/;"}) script.erase(script.find(cut), cut.size());
+  std::istringstream lines(script);
+  std::string line, kept;
+  int comments = 0;
+  while (std::getline(lines, line)) {
+    const size_t first = line.find_first_not_of(" \t");
+    if (first != std::string::npos && line.compare(first, 2, "//") == 0) ++comments;
+    else kept += line + "\n";
+  }
+  EXPECT_EQ(Assets::viewerCode(), kept);
+  EXPECT_GT(comments, 100);
   EXPECT_EQ(Assets::viewerCode().find("/*SCENE*/"), std::string::npos);
   EXPECT_EQ(Assets::viewerCode().find("/*FOCUS*/"), std::string::npos);
   EXPECT_NE(Assets::viewerCode().find("/*TITLE*/"), std::string::npos);
@@ -586,6 +599,20 @@ TEST(TestViewerPage, ASceneWithADiagnosticSaysWhatWasDecided) {
   EXPECT_EQ(scene["rules"][1].size(), scene["fields"]["rule"].size());
 }
 
+/// A rule carries what its tool says of it while nothing breaks it, only in a scene where one does (REQ-01826-1).
+TEST(TestViewerPage, ARuleCarriesTheToolsWordForItsState) {
+  auto doc = shopWithWords();
+  drift::core::scene::RuleView rule, said;
+  doc.rules = {rule};
+  EXPECT_EQ(column(describedJson(doc), "rule", "state"), -1);
+  said.state = "told at the counter";
+  doc.rules.push_back(said);
+  const nlohmann::json scene = describedJson(doc);
+  EXPECT_EQ(scene["rules"][0][column(scene, "rule", "state")], "");
+  EXPECT_EQ(scene["rules"][1][column(scene, "rule", "state")], "told at the counter");
+  EXPECT_EQ(scene["rules"][1].size(), scene["fields"]["rule"].size());
+}
+
 /// A scene no rule of which says where it applies is written as it was: no column more (REQ-01778-1).
 TEST(TestViewerPage, ASceneWhoseRulesSayNoBoxIsWrittenAsItWas) {
   auto doc = shopWithWords();
@@ -613,6 +640,42 @@ TEST(TestViewerPage, ATagDeclaredAsAFilterIsWrittenForTheReader) {
   // nothing else of the scene changes
   scene.erase("filters");
   scene["fields"].erase("filter");
+  EXPECT_EQ(scene, before);
+}
+
+/// The reader's page is written as its tool declares it, its lists' and perspectives' columns named, and a scene that
+/// declares none is written without it (REQ-01826-1).
+TEST(TestViewerPage, TheDeclarationOfTheReadersPageIsWrittenAsTheToolGivesIt) {
+  using drift::core::scene::Draws;
+  using drift::core::scene::ListKeep;
+  using drift::core::scene::ListOf;
+  auto doc = shopWithWords();
+  const nlohmann::json before = describedJson(doc);
+  EXPECT_FALSE(before.contains("view"));
+  for (const char* record : {"list", "perspective"}) EXPECT_FALSE(before["fields"].contains(record)) << record;
+  drift::core::scene::SceneView view;
+  view.tool = "Shop";
+  view.perspectives = {{"stock", "stock", "what there is"}, {"checks", "checks", "what is checked", Draws::Rules, "alarms"}};
+  view.buttons = {{"list", "alarms", "every alarm", Draws::Boxes, "alarms"}};
+  view.panels = {{"alarms", "alarms", "bad", ListOf::Rules, {"diagnostic"}, "on the stock", "shared:", "", {{"all"}, {"quiet", ListKeep::Unlinked}}, true}};
+  view.card = {{"in", "inside", "hue-1"}};
+  view.counts = {{"n", "GOODS", "hue-1", ListOf::Contents, {}, "", "", "alarms"}};
+  view.large = 1;
+  view.links = true;
+  view.relations = {"owns"};
+  view.words = {{"rows", "fields"}, {"boxes", "goods"}};
+  doc.view = view;
+  nlohmann::json scene = describedJson(doc);
+  EXPECT_EQ(scene["fields"]["list"], nlohmann::json::array({"name", "title", "color", "of", "kinds", "note", "folded", "opens", "filters", "lines", "sought", "accent"}));
+  EXPECT_EQ(scene["fields"]["perspective"], nlohmann::json::array({"name", "title", "help", "draws", "opens"}));
+  EXPECT_EQ(scene["view"], nlohmann::json::parse(R"({"buttons":[["list","alarms","every alarm","boxes","alarms"]],
+    "card":[["in","inside","hue-1","contents",[],"","","",[],false,true,""]],
+    "counts":[["n","GOODS","hue-1","contents",[],"","","alarms",[],false,true,""]],"large":1,"links":true,
+    "panels":[["alarms","alarms","bad","rules",["diagnostic"],"on the stock","shared:","",[["all","all"],["quiet","unlinked"]],true,true,""]],
+    "perspectives":[["stock","stock","what there is","boxes",""],["checks","checks","what is checked","rules","alarms"]],
+    "relations":["owns"],"tool":"Shop","words":{"boxes":"goods","rows":"fields"}})"));
+  scene.erase("view");  // nothing else of the scene changes: a panel of rules names no artefact class
+  for (const char* record : {"list", "perspective"}) scene["fields"].erase(record);
   EXPECT_EQ(scene, before);
 }
 

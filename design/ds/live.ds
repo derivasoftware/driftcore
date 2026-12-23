@@ -134,24 +134,24 @@ package driftcore@drift_core {
 
     requirement REQ-01705-1 {
       tags: viewer, live
-      status: draft
+      status: approved
       @refines REQ-01316-1
-      title: The live page shall show the scene's use cases, requirements, verifications, constraints, diagrams and tours, the conversation, the rules, the findings and the coverage each as a tab of its own, as one list where the tabs do not fit
+      title: The live page shall show each panel the scene's tool declares, and the conversation, as a tab of its own, as one list where the tabs do not fit
       text:
-        The live page's bottom bar has a tab per list, each counting what it holds and coloured by its kind
-        (requirements green, verifications blue, constraints yellow, use cases pink); a tab opens its list filtered
-        as the viewer's card asks. The bar and the side card are resized by their edges and keep the reader's size.
-        Where the tabs do not fit they are one list to pick from. Ctrl+K in the page opens the viewer's palette.
+        The live page's bottom bar has a tab per panel the viewer tells it (REQ-01826-1), in the order declared, each
+        counting what it holds and in its colour, and one for the conversation, the page's own; a tab opens its list
+        filtered as the viewer's card asks. The bar and the side card are resized by their edges and keep the reader's
+        size. Where the tabs do not fit they are one list to pick from. Ctrl+K in the page opens the viewer's palette.
       rationale:
-        DS-1162: verifications, use cases, requirements and constraints are read apart, so each has its own panel at the
-        bottom; the history tab went into delta (REQ-01703-1).
+        DS-1162: what is read apart has its own panel at the bottom; the history tab went into delta (REQ-01703-1). The
+        panels are the tool's, so the page keeps no list of its own that a tool's model may not have.
       verification VER-01705-1 {
-        status: draft
+        status: approved
         @requirement REQ-01705-1
-        title: An integration test confirms the shell carries a tab per list, no history tab, the one list for narrow screens and the palette's key
+        title: An integration test confirms the shell makes a tab of each panel the viewer tells it, writes none itself but the conversation, and carries the one list for narrow screens and the palette's key
         method: test
         tests:
-          tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_the_lists_are_tabs_of_their_own_and_the_palette_opens_from_the_shell
+          tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_the_bar_is_the_viewers_and_the_shell_adds_the_conversation_alone
       }
     }
 
@@ -182,9 +182,10 @@ package driftcore@drift_core {
     }
 
     // what the session asks the tool, set once by the tool (ds sets its module driftspec): engine.tool, with
-    // files(workspace), read(workspace), Workspace(files) and severities()
+    // files(workspace), read(workspace), Workspace(files) and severities(), and session() when it says how it is called
     module engine {
       @requirement REQ-01316-1
+      function session() -> dict   // the tool's name, command, folder and words; plain ones for each it leaves out
     }
 
   module browser {                             // the browser this machine has, for the doors that open a page
