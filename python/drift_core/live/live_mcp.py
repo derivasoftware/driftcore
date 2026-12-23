@@ -31,10 +31,21 @@ def call(port: int, path: str, data: dict | None = None) -> dict:
 # ---------------------------------------------------------------- MCP over stdio: the same contract, for an agent
 # live_open is this door's own: it starts a session rather than asking one. Every other tool is an
 # operation of the contract, read from it.
-OPEN = Tool("live_open", "Open a workspace in the live viewer (starts the server if needed) and open the browser.",
+OPEN = Tool("live_open", "Open a {tool}workspace in the live viewer (starts the server if needed) and open the browser.",
             {"workspace": {"type": "string"}}, ("workspace",), 0)
 
-TOOLS = [OPEN.schema()] + [op.tool.schema() for op in LIVE.tools()]
+
+def tools() -> list[dict]:
+    """What tools/list says: each tool, its description in the words of the tool the session follows (DS-1397)."""
+    said = engine.session()
+    *most, last = said["things"] or ["box, a member", "whatever else its model names"]
+    things = f"{', '.join(most)} or {last}" if most else last
+    words = {"{tool}": f"{said['tool']} " if said["tool"] else "", "{things}": ("an " if things[0] in "aeiou" else "a ") + things}
+    told = [t.schema() for t in (OPEN, *(op.tool for op in LIVE.tools()))]
+    for one in told:
+        for mark, word in words.items():
+            one["description"] = one["description"].replace(mark, word)
+    return told
 
 
 def open_workspace(port: int, args: dict, opened: dict) -> str:
@@ -71,7 +82,7 @@ LIVE_STATE = next(op for op in LIVE.tools() if op.tool.name == "live_state")
 CALLS = {"live_open": open_workspace} | {op.tool.name: answering(op) for op in LIVE.tools()}
 
 # The arguments each tool requires, as tools/list states them.
-REQUIRED = {t["name"]: t["inputSchema"].get("required", []) for t in TOOLS}
+REQUIRED = {t.name: list(t.required) for t in (OPEN, *(op.tool for op in LIVE.tools()))}
 
 
 def tool(port: int, name: str, args: dict, opened: dict) -> object:
@@ -107,7 +118,7 @@ def called(port: int, msg: dict, opened: dict) -> dict:
 METHODS = {
     "initialize": initialize,
     "ping": lambda port, msg, opened: {},
-    "tools/list": lambda port, msg, opened: {"tools": TOOLS},
+    "tools/list": lambda port, msg, opened: {"tools": tools()},
     "tools/call": called,
 }
 

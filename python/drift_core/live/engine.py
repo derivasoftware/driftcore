@@ -20,14 +20,16 @@ session starts. The shape asked:
     session() -> dict                     optional (REQ-01826-1): what the session says of the tool, each key optional:
                                           name, what the page and the agent's server are called; command, what starts a
                                           session; folder, where a workspace keeps its notes; words, those its source is
-                                          coloured by, each a pattern of whole words; ids, the pattern of its identities there
+                                          coloured by, each a pattern of whole words; ids, the pattern of its identities there;
+                                          tool, its own name, and things, what of its model has an identity, both said to
+                                          an agent (DS-1397)
     render(workspace, diagram, "svg") -> str  one diagram drawn in svg (DS-1162); "" for a name or kind the tool does
                                           not draw (GET /drawing answers not found), any other failure raised
 """
 
 from __future__ import annotations
 
-PLAIN = {"name": "live", "command": "", "folder": ".live", "words": [], "ids": ""}
+PLAIN = {"name": "live", "command": "", "folder": ".live", "words": [], "ids": "", "tool": "", "things": []}
 
 
 def session() -> dict:

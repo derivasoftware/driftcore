@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import socket
+import types
 import unittest
 import os
 import sys
@@ -13,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "su
 
 from notes_tool import Folder  # noqa: E402
 
-from drift_core.live import live_mcp  # noqa: E402
+from drift_core.live import engine, live_mcp  # noqa: E402
 from drift_core.live.live_http import serve  # noqa: E402
 from drift_core.live.live_mcp import (  # noqa: E402
     LIVE_STATE,
@@ -28,15 +29,35 @@ from drift_core.live.live_mcp import (  # noqa: E402
     reply,
     state,
     tool,
+    tools,
 )
 
-__covers__ = (call, open_workspace, state, asked, answering, tool, initialize, called, reply, answer, mcp)
+__covers__ = (call, open_workspace, state, asked, answering, tool, tools, initialize, called, reply, answer, mcp)
 
 
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
+
+
+class TestTools(unittest.TestCase):
+    def told(self, **said) -> dict[str, str]:
+        self.addCleanup(setattr, engine, "tool", engine.tool)
+        engine.tool = types.SimpleNamespace(session=lambda: said)
+        return {t["name"]: t["description"] for t in tools()}
+
+    def test_a_description_names_the_tool_and_what_of_its_model_has_an_identity(self):
+        said = self.told(tool="Shelf", things=["shelf", "book", "loan"])
+        self.assertTrue(said["live_open"].startswith("Open a Shelf workspace in the live viewer"))
+        self.assertIn("an identity (a shelf, book or loan) in the live viewer", said["live_focus"])
+        self.assertIn("(an atlas)", self.told(things=["atlas"])["live_focus"])
+
+    def test_a_tool_that_says_neither_is_described_in_plain_words(self):
+        said = self.told()
+        self.assertTrue(said["live_open"].startswith("Open a workspace in the live viewer"))
+        self.assertIn("(a box, a member or whatever else its model names)", said["live_focus"])
+        self.assertNotIn("{", "".join(said.values()))
 
 
 class TestClient(unittest.TestCase):
