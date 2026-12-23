@@ -12,6 +12,7 @@ namespace {
 
 /// A sequence's fold mark is shown only where the drawing can fold (DS-865): its own script marks the drawing as wired
 /// when it runs. A picture whose script does not run (an img, a page that inserts the drawing as text) shows no mark.
+// @verifies VER-00876-1
 TEST(TestFoldMark, TheMarkShowsOnlyOnceTheDrawingsScriptHasRun) {
   const drift::core::theme::Theme theme{drift::core::theme::Palette::plain()};
   drift::core::render::Notation notation;

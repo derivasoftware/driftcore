@@ -1,3 +1,4 @@
+// @verifies VER-00353-1
 #include <gtest/gtest.h>
 
 #include <regex>
@@ -108,6 +109,7 @@ TEST_F(TestCanvasHoldsDrawing, ALongBranchConditionOfAFrameIsInsideThePicture) {
       << "x " << m[1] << ", advance " << charW() << ", canvas " << canvas.x << " + " << canvas.w;
 }
 
+// @verifies VER-00367-2
 TEST_F(TestCanvasHoldsDrawing, ASequenceThatIsTheWholeDocumentTakesTheDarkFrameColours) {
   // opened on its own or used as an image, nothing is above the drawing: each dark rule names it as the root too
   const std::string drawn = svg(kFrames);

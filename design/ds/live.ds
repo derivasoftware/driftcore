@@ -39,10 +39,6 @@ package driftcore@drift_core {
         @requirement REQ-01316-1
         title: Tests with a tool of the tests' own confirm a session follows the engine the tool sets, reloads only after a save, gives its state in the contract's fields, writes the shell with the tool's severities and serves its state and page over HTTP
         method: test
-        tests:
-          tests/integration/drift_core/live/test_live_alone.py::TestLiveAlone::test_a_session_follows_the_engine_the_tool_sets
-          tests/integration/drift_core/live/test_live_alone.py::TestLiveAlone::test_the_shell_is_titled_and_coloured_by_the_tools_severities
-          tests/integration/drift_core/live/test_live_alone.py::TestLiveAlone::test_the_session_is_served_over_http
       }
     }
 
@@ -67,9 +63,6 @@ package driftcore@drift_core {
         @requirement REQ-01613-1
         title: Integration tests with a tool of the tests' own confirm a tool with the hook gets pages with the tab and its line served once read, step by step, and a tool without it gets neither
         method: test
-        tests:
-          tests/integration/drift_core/live/test_live_delta_tab.py::TestLiveDeltaTab::test_a_tool_that_reads_a_line_gets_the_tab_and_the_line_is_served_once_read
-          tests/integration/drift_core/live/test_live_delta_tab.py::TestLiveDeltaTab::test_a_tool_that_reads_none_gets_no_tab_and_no_line
       }
     }
 
@@ -96,13 +89,6 @@ package driftcore@drift_core {
         @requirement REQ-01703-1
         title: Integration tests with a tool of the tests' own confirm uncommitted work is one step after the line, each reload replaces it, none is left when nothing is uncommitted and a workspace outside git has none
         method: test
-        tests:
-          tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_work_not_committed_is_one_step_after_the_line_over_the_last_commit
-          tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_each_reload_replaces_the_step_and_none_is_left_when_nothing_is_uncommitted
-          tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_a_committed_file_deleted_since_is_shown_removed
-          tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_the_readers_signing_and_hooks_leave_the_step_as_it_is
-          tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_a_file_the_tool_names_outside_the_workspace_is_left_out
-          tests/integration/drift_core/live/test_live_uncommitted.py::TestLiveUncommitted::test_a_workspace_outside_git_has_no_uncommitted_step
       }
     }
 
@@ -125,10 +111,6 @@ package driftcore@drift_core {
         @requirement REQ-01704-1
         title: Integration tests confirm a diagram is drawn by name and one the tool does not draw is not found, and the files, a file with its entities and an entity's place are read, a file outside the workspace not found
         method: test
-        tests:
-          tests/integration/drift_core/live/test_live_sources.py::TestLiveSources::test_a_diagram_is_drawn_by_name_and_one_the_tool_does_not_draw_is_not_found
-          tests/integration/drift_core/live/test_live_sources.py::TestLiveSources::test_the_tool_failing_to_draw_is_a_server_error_that_says_why
-          tests/integration/drift_core/live/test_live_sources.py::TestLiveSources::test_the_files_a_file_and_where_an_entity_is_written_are_read
       }
     }
 
@@ -150,8 +132,6 @@ package driftcore@drift_core {
         @requirement REQ-01705-1
         title: An integration test confirms the shell makes a tab of each panel the viewer tells it, writes none itself but the conversation, and carries the one list for narrow screens and the palette's key
         method: test
-        tests:
-          tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_the_bar_is_the_viewers_and_the_shell_adds_the_conversation_alone
       }
     }
 
@@ -175,9 +155,6 @@ package driftcore@drift_core {
         @requirement REQ-01775-1
         title: Integration tests confirm a served session's rule lines are the clauses its tool gives, whole and in order, none when it gives an empty list, and its fields split as before when it gives none
         method: test
-        tests:
-          tests/integration/drift_core/live/test_live_rules.py::TestLiveRules::test_a_rule_shows_the_clauses_its_tool_gives_whole_and_in_order
-          tests/integration/drift_core/live/test_live_rules.py::TestLiveRules::test_a_rule_whose_tool_gives_no_clauses_shows_its_fields_as_before
       }
     }
 

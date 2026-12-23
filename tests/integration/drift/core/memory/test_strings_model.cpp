@@ -16,11 +16,13 @@ using drift::core::test::Settings;
 
 class TestStringsModel : public ::testing::Test {};
 
+// @verifies VER-00607-1
 TEST_F(TestStringsModel, RandomOperationsMatchAHashMap) {
   EXPECT_EQ(run<StringsDriver>(Settings::fromEnv()), "");
   for (const Settings& s : seedsIn(DRIFTCORE_SOURCE_DIR "/tests/integration/drift/core/memory/seeds/strings.txt"))
     EXPECT_EQ(run<StringsDriver>(s), "") << "kept seed " << s.seed;
 }
+// @verifies VER-00644-1
 TEST_F(TestStringsModel, TheTableStaysUnderThreeQuartersFullAfterEveryStep) {
   // the driver checks it after every step (StringsDriver::invariants); a run long enough to rehash/resize many times
   Settings s = Settings::fromEnv(20000);

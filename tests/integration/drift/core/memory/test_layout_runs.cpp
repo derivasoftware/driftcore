@@ -22,6 +22,7 @@ constexpr bool fixedWidth() {
 }
 }  // namespace
 
+// @verifies VER-00422-2
 TEST(TestLayoutRuns, EveryRowTypeInUseHoldsFixedWidthFieldsAndNoPointer) {
   // the rows of the module's own Columns: Strings' blob, offsets, lengths, hashes and slots; Csr's offsets, targets
   // and cursors; Bitset's words

@@ -3,6 +3,7 @@
 // V: the value reads the same. R: valid but given back, poisoned under ASan, so a read is reported. X: invalid, a
 // heap-use-after-free under ASan, or a misuse a checked build stops. Cells that need ASan or a checked build are
 // checked where the build can see them and pass silently elsewhere, so every V cell is checked in every build.
+// @verifies VER-00637-1
 #include <gtest/gtest.h>
 
 #include <cstdint>
@@ -341,6 +342,7 @@ TEST(TestLifetimesRuns, Destroy) {
   EXPECT_FREED(read(element));
 }
 
+// @verifies VER-00635-1
 TEST(TestLifetimesRuns, AnArenaIsNeitherCopiedNorMoved) {
   static_assert(!std::is_copy_constructible<Arena>::value, "containers hold its address");
   static_assert(!std::is_move_constructible<Arena>::value, "containers hold its address");
@@ -349,6 +351,7 @@ TEST(TestLifetimesRuns, AnArenaIsNeitherCopiedNorMoved) {
   SUCCEED();
 }
 
+// @verifies VER-00634-1
 TEST(TestLifetimesRuns, EveryOperationOnAMovedFromObjectBehavesAsOnANewOne) {
   Region region(64);
   region.allocate<std::uint64_t>(4);
@@ -413,6 +416,7 @@ TEST(TestLifetimesRuns, EveryOperationOnAMovedFromObjectBehavesAsOnANewOne) {
   EXPECT_EQ(set.count(), 1u);
 }
 
+// @verifies VER-00633-1
 TEST(TestLifetimesRuns, EveryTypeFreesOnlyWhatItTookAndLeaksNothing) {
   // every type through its growth, copies, moves and resets; ASan's leak check and valgrind's memcheck at exit say
   // whether anything was freed twice, freed that it did not take, or kept

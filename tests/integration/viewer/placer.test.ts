@@ -4,6 +4,7 @@
 // (tests/fixtures/viewer/placed.answers.json; both held equal to what the core writes by
 // TestPagePlacer.TheViewerTestsPlacedSceneAndAnswersAreWhatTheCoreWrites). Run by vitest from the viewer-js job and
 // ctest: ROOT is the source tree.
+// @verifies VER-01733-3
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -43,6 +44,7 @@ describe("the core's placer, as the page carries it", () => {
     for (const a of answers) assert.deepEqual(placed(p.place(a.ask)), native(a.result), JSON.stringify(a.ask));
   });
 
+  // @verifies VER-01734-2
   test('isolating leaves only the isolated boxes, together in a world smaller than the page', async () => {
     const p = await part.placerOf(wasm, scene);
     const ids: string[] = JSON.parse(scene).nodes.map((n: unknown[]) => n[0]);
@@ -64,6 +66,7 @@ describe("the core's placer, as the page carries it", () => {
     assert.deepEqual(placed(p.place(answers[0].ask)), native(answers[0].result));
   });
 
+  // @verifies VER-01734-2
   test('the size rules: private members hidden first, then each layout set, in the order set', () => {
     assert.deepEqual(part.sizeRules(true, new Map()), []);
     assert.deepEqual(part.sizeRules(false, new Map([['shop.cart', 'collapsed'], ['shop.pay::Card', 'table']])),

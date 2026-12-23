@@ -1,3 +1,4 @@
+// @verifies VER-01403-1
 #include <gtest/gtest.h>
 
 #include <filesystem>
@@ -32,6 +33,8 @@ HandedVersions twoVersions() {
 /// A version loads from the bytes a caller hands, with no folder on the disk and no shell: its files come in path
 /// order as root:relative, hidden ones and other extensions not read, each read back as handed, of its root and
 /// displayed as written (REQ-01403-1, REQ-01404-1).
+// @verifies VER-01403-1
+// @verifies VER-01404-1
 TEST(TestHandedWorkspaces, AVersionLoadsFromHandedBytesWithNoFolder) {
   ASSERT_FALSE(std::filesystem::exists("spec"));  // nothing named so on the disk to read by mistake
   const HandedVersions source = twoVersions();
@@ -84,6 +87,7 @@ TEST(TestHandedWorkspaces, RefusesHandedPathsOutsideTheRootTwoOfOnePathAndTwoRoo
 
 /// A version source refuses a version with no name, no root or handed twice, and one asked for and never handed; the
 /// versions it keeps load as workspaces in the order handed (REQ-01404-1).
+// @verifies VER-01404-1
 TEST(TestHandedWorkspaces, AVersionSourceRefusesNoNameNoRootTwiceAndAVersionNeverHanded) {
   HandedVersions source = twoVersions();
   EXPECT_THROW(source.add("", {Root::of("spec", {})}), std::invalid_argument);

@@ -5,6 +5,7 @@
 // (tests/fixtures/viewer/styled.answers.json; both held equal to what the core writes by
 // TestPagePlacer.TheViewerTestsStyledSceneAndAnswersAreWhatTheCoreWrites). Run by vitest from the viewer-js job and
 // ctest: ROOT is the source tree.
+// @verifies VER-01745-2
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -102,6 +103,7 @@ const viewer = async () => {
 const shown = (r: number[]) => { const out: boolean[] = []; for (let o = 4; o < r.length; o += 5) out.push(!!r[o]); return out; };
 
 describe("the scene's looks in the viewer", () => {
+  // @verifies VER-01744-1
   test("hiding private members is a rule of the reader's layer, resolved and placed again by the core", async () => {
     assert.equal(looks.readerLayer(true, new Map()), '');
     assert.equal(looks.readerLayer(false, new Map()), 'node row visibility -: hidden');
@@ -118,6 +120,7 @@ describe("the scene's looks in the viewer", () => {
     assert.equal(looks.lk(t.N['shop.pay::Card'], 'dim', 'no'), 'yes');
   });
 
+  // @verifies VER-01744-1
   test("a box's layout from its card is a rule of the reader's layer", async () => {
     const layouts = new Map([['shop.cart::Cart', 'rows'], ['odd: one', 'list']]);
     assert.equal(looks.readerLayer(true, layouts), 'id shop.cart::Cart: layout rows\nid "odd: one": layout list');
@@ -226,6 +229,7 @@ describe("the scene's looks in the viewer", () => {
   });
 
   // REQ-01746-1: what the viewer's tables held is the core's layer now; a tool's word reaches the page only as a rule
+  // @verifies VER-01746-1
   test("the page keeps no table of a tool's words", () => {
     for (const table of ['LETTER', 'KCODE', 'KWORD', 'kcol', 'STYLE', 'FAMILY', 'GROUP'])
       assert.doesNotMatch(page, new RegExp(`\\b(const|let|var)\\s+${table}\\s*=`), `${table} is gone`);
@@ -237,6 +241,7 @@ describe("the scene's looks in the viewer", () => {
     assert.match(core, /^link inherits: /m);
   });
   // REQ-01756-1: one painter, its form and every property from the look; the node kinds' differences are the core's rules
+  // @verifies VER-01756-1
   test("one painter draws every form from its look, an interface's included", () => {
     const forms = { frame: { shape: 'round', fill: 'PKG', stroke: 'LINE', text: 'MUTED', accent: 'MUTED' },
       box: { shape: 'round', fill: 'PANEL', stroke: 'RULE', text: 'FG', accent: 'MUTED' }, port: { shape: 'square', fill: 'PANEL', stroke: 'LINE', text: 'FG', accent: 'MUTED' } };
@@ -275,6 +280,7 @@ describe("the scene's looks in the viewer", () => {
     assert.doesNotMatch(page, /\bBASE_FAR\b/, 'one mechanism of badges');
   });
 
+  // @verifies VER-01756-1
   test("a relation's badge names its far end on its source's header and draw badge draws no arrow", () => {
     const by = (o: Record<string, string>): Look => Object.fromEntries(Object.entries(o).map(([p, v]) => [p, { v, r: 0, f: -1 }]));
     const box: Record<string, string> = { A: 'm', B: 'm', C: 'n', D: 'n' };
@@ -295,6 +301,7 @@ describe("the scene's looks in the viewer", () => {
     assert.match(coreStyle, /^link inherits\|realises: badge \u25c1$/m);
   });
   // DS-1339, REQ-01757-1: the agent's highlights go as rules of its layer, resolved again by the core, the boxes kept
+  // @verifies VER-01757-1
   test("the agent's highlights are rules of the agent's layer and win over every other layer", async () => {
     const idsOf = (id: string) => (id === 'REQ-1' ? ['shop.pay::Card', 'shop.cart::Cart'] : [id]);
     const rules = channel.agentLayer([{ id: 'REQ-1', tone: 'set-2' }, { id: 'shop.pay::Card', tone: 'bad' }], idsOf, channel.TONES, looks.quoteId);
@@ -325,6 +332,7 @@ describe("the scene's looks in the viewer", () => {
       [['shop.cart::Cart', 'you'], ['shop.pay::Card', 'ok']]);
   });
 
+  // @verifies VER-01757-1
   test("a note of the annotations' list leaves the look as it is", async () => {
     // the live channel tells a page its notes and its highlights together; only the highlights become rules
     const told = { notes: [{ id: 'shop.cart::Cart', text: 'look here', tone: 'info', seen: false }], highlights: [] as { id: string; tone?: string }[] };
@@ -342,6 +350,7 @@ describe("the scene's looks in the viewer", () => {
     assert.deepEqual([...channel.notesOf(t.ORDER, (id) => t.N[id].look)], [['shop.cart::Cart', 'look here']]);
   });
   // DS-1355, REQ-01759-2: a panel of artefacts paints each artefact class by the look the core resolved for it
+  // @verifies VER-01759-2
   test("a panel's artefacts take the letter, chip and colour of their class's look", () => {
     const order = looks.artefactLook(L, 'order')!;
     // the tool's letter and chip, the design's colour over the tool's

@@ -2,6 +2,7 @@
 // threads read one object at once while none writes it, each worker writes only its own arena, and the module holds no
 // lock, no atomic and no thread_local. The TSan build of these tests is the check; in other builds they still run.
 // Types whose designed header does not exist yet are left out until it does.
+// @verifies VER-00631-1
 #include <gtest/gtest.h>
 
 #include <cstddef>
@@ -134,6 +135,7 @@ TEST_F(TestThreadsRuns, TheModuleHoldsNoLockNoAtomicAndNoThreadLocal) {
 }
 
 #if __has_include("drift/core/memory/WorkerArenas.hpp")
+// @verifies VER-00632-1
 TEST_F(TestThreadsRuns, WorkersWritingTheirOwnArenasRaceOnNothing) {
   memory::WorkerArenas arenas(kThreads, 256);
   for (int phase = 0; phase < 3; ++phase) {  // several phases, reset between them after the join (TH1)
@@ -149,6 +151,7 @@ TEST_F(TestThreadsRuns, WorkersWritingTheirOwnArenasRaceOnNothing) {
   }
 }
 
+// @verifies VER-00632-1
 TEST_F(TestThreadsRuns, EveryThreadReadsEveryArenaAfterTheJoin) {
   memory::WorkerArenas arenas(kThreads, 256);
   std::vector<std::uint64_t*> blocks(kThreads);

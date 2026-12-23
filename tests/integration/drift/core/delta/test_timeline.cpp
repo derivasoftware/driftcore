@@ -1,3 +1,4 @@
+// @verifies VER-01314-1
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -172,6 +173,7 @@ FactBase withTitle(const std::string& title) {
   return facts;
 }
 
+// @verifies VER-01309-1
 TEST(TestTimeline, APatchAppliedToAVersionGivesTheNextOne) {
   const FactBase before = earlier();
   const FactBase after = later();
@@ -195,6 +197,7 @@ TEST(TestTimeline, APatchAppliedToAVersionGivesTheNextOne) {
   EXPECT_EQ(dump(first), dump(before));
 }
 
+// @verifies VER-01309-1
 TEST(TestTimeline, AnOrderedKindsChildrenComeAsTheNextWritesThem) {
   const FactBase before = earlier();
   const FactBase after = later();
@@ -205,6 +208,7 @@ TEST(TestTimeline, AnOrderedKindsChildrenComeAsTheNextWritesThem) {
   EXPECT_EQ(childrenOf(next, "p"), childrenOf(after, "p"));
 }
 
+// @verifies VER-01310-1
 TEST(TestTimeline, BetweenTwoVersionsIsTheDeltaOfTheTwoWholeOnes) {
   Timeline timeline;
   timeline.append("r0", withTitle("one"));
@@ -218,6 +222,7 @@ TEST(TestTimeline, BetweenTwoVersionsIsTheDeltaOfTheTwoWholeOnes) {
   EXPECT_EQ(dump(timeline.at(2)), dump(withTitle("two")));
 }
 
+// @verifies VER-01311-1
 TEST(TestTimeline, AKeysHistoryNamesEachStepThatTouchedIt) {
   Timeline timeline;
   timeline.append("r0", withTitle("one"));  // B added
@@ -252,6 +257,7 @@ TEST(TestTimeline, AKeysHistoryNamesEachStepThatTouchedIt) {
   EXPECT_TRUE(timeline.history("p::nowhere").events.empty());
 }
 
+// @verifies VER-01312-1
 TEST(TestTimeline, AVersionEqualToTheLastAddsNoStep) {
   Timeline timeline;
   EXPECT_TRUE(timeline.append("r0", withTitle("one")));
@@ -292,6 +298,7 @@ FactBase generated(std::uint32_t n) {
   return facts;
 }
 
+// @verifies VER-01313-1
 TEST(TestTimeline, ATimelineOf333VersionsHoldsUnderTenMegabytes) {
   Timeline timeline;
   for (std::uint32_t n = 0; n < 333; ++n) timeline.append("r" + std::to_string(n), generated(n));
@@ -476,6 +483,7 @@ TEST(TestTimeline, ATimelineHandedTheCallersSidesIsTheTimelineHandedTheFacts) {
   EXPECT_THROW(bySides.append("r99", nullptr, *first, pairs), std::invalid_argument);
 }
 
+// @verifies VER-01317-2
 TEST(TestTimeline, ABoxesLivesMatchEveryVersionWrittenWhole) {
   Timeline timeline;
   for (std::uint32_t n = 0; n < 30; ++n) timeline.append("r" + std::to_string(n), churning(n));
@@ -513,6 +521,7 @@ TEST(TestTimeline, ABoxesLivesMatchEveryVersionWrittenWhole) {
 
 /// A box renamed twice under the ladder says what it was and at which step: each earlier key with the step that
 /// renamed it, written as `was` in the record, and a box never renamed writes no `was` (DS-1082).
+// @verifies VER-01511-1
 TEST(TestTimeline, ARenamedBoxSaysWhatItWasAndWhen) {
   const LineageHints hints;
   const auto executor = drift::core::exec::ExecutorFactory::of(1);
@@ -535,6 +544,7 @@ TEST(TestTimeline, ARenamedBoxSaysWhatItWasAndWhen) {
 
 /// A key's history counts a place by its file: a step where it only shifts line or column does not touch it, one where
 /// it is written in another file moves it (DS-1157, REQ-01311-1).
+// @verifies VER-01311-1
 TEST(TestTimeline, AKeysHistoryCountsAPlaceByItsFile) {
   const auto at = [](const std::string& place) {
     FactBase facts;

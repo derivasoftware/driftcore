@@ -30,6 +30,7 @@ drift::core::theme::Palette changed(const std::string& name, const char* light) 
 /// REQ-00844-1, as a language hands driftcore its palette: a palette that lacks a token the theme needs, or writes a
 /// light colour in another form, is refused where the theme is made, and the token is named; the palette as the
 /// language wrote it makes a theme that draws.
+// @verifies VER-00844-1
 TEST(TestPaletteRefused, ALanguagesPaletteWithATokenMissingOrMiswrittenIsRefusedAndTheWholeOneDraws) {
   const auto said = [](const drift::core::theme::Palette& palette) -> std::string {
     try {

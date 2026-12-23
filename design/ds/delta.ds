@@ -37,8 +37,6 @@ package driftcore@drift {
         @requirement REQ-01405-1
         title: An integration test confirms an entity unchanged between two versions read into two fact bases hashes alike whatever order its fields were written, one moved changes only its cosmetic hash, and one retitled its content hash and not its semantic one
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_field_hashes.cpp::TestFieldHashes.TwoVersionsCompareEntityByEntityAcrossTwoBases
       }
     }
 
@@ -74,10 +72,6 @@ package driftcore@drift {
         @requirement REQ-01406-2
         title: Integration tests confirm two versions written in different orders give their entities added, removed, changed with their fields and kind and moved, relations counted with their derived mark and findings without place, and a version compared with itself gives no change
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_model_deltas.cpp::TestModelDeltas.TwoVersionsGiveWhatChangedBetweenThem
-          tests/integration/drift/core/delta/test_model_deltas.cpp::TestModelDeltas.APlaceCountsByItsFileNotItsLineOrColumn
-          tests/integration/drift/core/delta/test_model_deltas.cpp::TestModelDeltas.AVersionComparedWithItselfHoldsNoChange
       }
     }
 
@@ -103,8 +97,6 @@ package driftcore@drift {
         @requirement REQ-01407-2
         title: An integration test confirms a delta is written as JSON through a sink with its fields in byte order and its lists in key order
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_model_deltas.cpp::TestModelDeltas.TheDeltaIsWrittenAsJsonThroughASink
       }
     }
 
@@ -134,12 +126,6 @@ package driftcore@drift {
         @requirement REQ-01480-2
         title: Integration tests confirm a finding is put down to the facts it binds, to the engine, to both, or named unexplained when neither or when its entity only moved, and follows its entity through the ladder's pairs and merges, its bound keys a set whatever order a rename sorts them in
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingThatAppearsIsPutDownToTheFactsItBindsOrToTheEngine
-          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingWithNoChangedFactAndTheSameEngineIsUnexplained
-          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingFollowsItsEntityThroughTheLaddersMerges
-          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingFollowsItsEntityThroughTheLaddersPairs
-          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingBindingTwoKeysFollowsOneRenamedThatSortsOtherwise
       }
     }
 
@@ -162,9 +148,6 @@ package driftcore@drift {
         @requirement REQ-01481-1
         title: Integration tests confirm a finding reworded and regraded is changed with what it said before, and bound keys holding any byte come back as written
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.AFindingSaidOtherwiseIsChangedNotGoneAndNew
-          tests/integration/drift/core/delta/test_finding_causes.cpp::TestFindingCauses.ABoundKeyComesBackWhateverBytesItHolds
       }
     }
 

@@ -43,6 +43,7 @@ class Notice : public drift::core::format::ADescription {
 /// of format, the sinks the factory of emit makes by name, the text helpers they write with.
 class TestDocumentsIntoSinks : public ::testing::Test {};
 
+// @verifies VER-00344-1
 TEST_F(TestDocumentsIntoSinks, EachTechnologyIsMadeByItsNameAndOneWithNoSinkFailsNamingWhatThereIs) {
   for (const auto& technology : drift::core::emit::SinkFactory::names()) EXPECT_NE(drift::core::emit::SinkFactory::of(technology, false), nullptr);
   try {
@@ -55,6 +56,8 @@ TEST_F(TestDocumentsIntoSinks, EachTechnologyIsMadeByItsNameAndOneWithNoSinkFail
   }
 }
 
+// @verifies VER-00346-1
+// @verifies VER-00352-1
 TEST_F(TestDocumentsIntoSinks, OneDescriptionIsWrittenAsItsStructureInJsonAndAsItsPresentationInText) {
   const Card card;
   const auto json = drift::core::emit::SinkFactory::of("json", false);
@@ -65,6 +68,7 @@ TEST_F(TestDocumentsIntoSinks, OneDescriptionIsWrittenAsItsStructureInJsonAndAsI
   EXPECT_EQ(text->result(), "card: a cart\n");
 }
 
+// @verifies VER-00346-1
 TEST_F(TestDocumentsIntoSinks, ADocumentASinkAcceptedNothingOfFailsNotImplementedNamingIt) {
   const auto json = drift::core::emit::SinkFactory::of("json", false);
   try {
@@ -76,6 +80,7 @@ TEST_F(TestDocumentsIntoSinks, ADocumentASinkAcceptedNothingOfFailsNotImplemente
   }
 }
 
+// @verifies VER-00347-1
 TEST_F(TestDocumentsIntoSinks, AVerbatimTextIsWrittenAsItIsInTextAndRefusedInJson) {
   const auto text = drift::core::emit::SinkFactory::of("text", false);
   Card(true).describe(*text);
@@ -84,6 +89,7 @@ TEST_F(TestDocumentsIntoSinks, AVerbatimTextIsWrittenAsItIsInTextAndRefusedInJso
   EXPECT_THROW(Card(true).describe(*json), drift::core::emit::NotImplemented);
 }
 
+// @verifies VER-00352-1
 TEST_F(TestDocumentsIntoSinks, APackedTextIsBase64ThatComesBackWhole) {
   const std::string page = "<html>" + std::string(2000, 'x') + "é</html>";
   const std::string packed = drift::core::format::common::Packing::pack(page);

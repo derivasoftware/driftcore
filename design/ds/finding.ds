@@ -61,15 +61,6 @@ package driftcore@drift {
       title: Integration tests confirm a fixture language's catalogue over three severities of its own, one of them note, with a row derived from the core's, finds rows by code and by printed code, makes findings with and without a subject, refuses a missing row, a row out of order and a severity outside its table, and that a language may take the core's row with another language's severities (sketch's, DS-646)
       text: DS-522. The fixture language (tests/integration/drift/core/finding/FixtureLanguage.hpp) has the severities error, warning and note and a row with a phase.
       method: test
-      tests:
-        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ALanguagesCatalogueHoldsItsRowsAndItsSeverities
-        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ARowIsFoundByItsCodeAndByItsPrintedCode
-        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.AFindingTakesItsCodeAndSeverityFromItsRow
-        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACatalogueMissingARowIsNotMade
-        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACatalogueWithARowOutOfOrderIsNotMade
-        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACatalogueNamingASeverityOutsideItsTableIsNotMade
-        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACatalogueThatPrintsTwoCodesAlikeIsNotMade
-        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ALanguageMayTakeTheCoresRowAndAnotherLanguagesSeverities
     }
 
     verification VER-00900-1 {
@@ -77,10 +68,6 @@ package driftcore@drift {
       @requirement REQ-00900-1
       title: Integration tests confirm a catalogue of codes read at run time finds its rows by place and by printed code, makes findings from them, refuses a row away from its place, two rows printed alike and a row past its last, and refuses a code past its rows when asked for its row or a finding
       method: test
-      tests:
-        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ALanguageWhoseCodesAreDataHasACatalogueOfItsRows
-        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACatalogueOfCodesThatAreDataRefusesWhatAnEnumsRefuses
-        tests/integration/drift/core/finding/test_findings_catalogue.cpp::TestFindingsCatalogue.ACodeThatIsDataPastTheRowsIsRefusedNotRead
     }
 
     // A severity: its place in the language's table. A language names its own as constants; what one means is its row.

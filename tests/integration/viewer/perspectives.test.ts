@@ -1,6 +1,7 @@
 // The high level's perspectives (DS-952): the parts of viewer/scene.html that pick the perspective, lay several
 // workspaces apart or by their source, order a card's doors and route a wire, taken as they ship. Run by vitest from
 // the viewer-js job: ROOT is the source tree.
+// @verifies VER-01721-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -62,6 +63,7 @@ const twoWorkspaces = (languages: boolean): Scene => ({
 const byId = (s: Scene) => Object.fromEntries(s.nodes.map((n) => [n.id, n]));
 
 describe("the high level's perspectives", () => {
+  // @verifies VER-01720-1
   test('source is shown until the reader picks another, and the pick is kept', () => {
     assert.equal(hldOf(null, 2), 'source');
     assert.equal(hldOf('workspaces', 2), 'workspaces');
@@ -70,11 +72,13 @@ describe("the high level's perspectives", () => {
     assert.equal(hldOf('anything', 2), 'source');
   });
 
+  // @verifies VER-01720-1
   test('a single workspace is shown as it is laid out', () => {
     assert.equal(hldOf('source', 1), 'workspaces');
     assert.equal(hldOf(null, 0), 'workspaces');
   });
 
+  // @verifies VER-01720-1
   test('one workspace with two boxes at the top is one workspace: nothing spreads or merges', () => {
     // the shape two workspaces read together have, but the scene names no workspaces (REQ-01724-1)
     const one = twoWorkspaces(false);
@@ -86,6 +90,7 @@ describe("the high level's perspectives", () => {
     assert.equal(JSON.stringify(one), before);
   });
 
+  // @verifies VER-01720-1
   test('in workspaces each root lies apart by 8% of the longer side, at least 240', () => {
     const s = twoWorkspaces(false);
     apartRoots(s);
@@ -182,11 +187,13 @@ describe('the source perspective', () => {
 });
 
 describe('doors and wires', () => {
+  // @verifies VER-01722-1
   test('the doors asked for from outside come first, each group in the written order', () => {
     assert.deepEqual(askedFirst(['a', 'b', 'c', 'd'], new Set(['d', 'b'])), ['b', 'd', 'a', 'c']);
     assert.deepEqual(askedFirst(['a', 'b'], new Set()), ['a', 'b']);
   });
 
+  // @verifies VER-01723-1
   test('a wire with a free way runs straight', () => {
     const path = wirePath([0, 100], [400, 300], 500, 20, 1, []);
     assert.deepEqual(path, [[0, 100], [500, 100], [500, 300], [400, 300]]);
@@ -195,6 +202,7 @@ describe('doors and wires', () => {
 
   // a card in the way of the last leg: the wire reaches the card at 380 from the right, out at 600
   const inTheWay: Rect = { x: 450, y: 250, w: 60, h: 100 };
+  // @verifies VER-01723-1
   test('a wire goes over or under the card in its way, its last leg before the card it reaches', () => {
     const path = wirePath([0, 100], [380, 300], 600, 20, 1, [inTheWay]);
     assert.equal(crossings(path, [inTheWay]), 0);
@@ -202,6 +210,7 @@ describe('doors and wires', () => {
     assert.ok(last[0] >= 380 && last[0] < 450, `the last leg at ${last[0]} runs in the gap before the card`);
   });
 
+  // @verifies VER-01723-1
   test('of the ways it tries, a wire takes the one crossing fewest cards, the shortest among equals', () => {
     assert.equal(crossings([[0, 100], [600, 100], [600, 300], [380, 300]], [inTheWay]), 1);   // straight: through it
     const path = wirePath([0, 100], [380, 300], 600, 20, 1, [inTheWay]);

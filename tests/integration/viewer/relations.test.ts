@@ -23,18 +23,21 @@ const coreAtRest = (kind: string) => new RegExp(`^link ${kind}: .*draw arrow`, '
 const on = (saved: string | null): string[] => Object.entries(decided.relationsOn(saved, coreAtRest)).filter(([, v]) => v).map(([k]) => k);
 
 describe('the relations the map draws at rest', () => {
+  // @verifies VER-01535-1
   test('inheritance alone until the reader turns a kind on', () => {
     assert.deepEqual(on(null), ['inherits', 'realises']);
     assert.deepEqual(on('not json'), ['inherits', 'realises'], 'a choice that cannot be read is no choice');
     assert.deepEqual(on('{"calls":true}'), ['inherits', 'realises'], 'nor one that is not a list of kinds');
   });
 
+  // @verifies VER-01535-1
   test('a choice is kept as the list of the kinds on, inheritance included', () => {
     assert.deepEqual(on('["calls","depends"]'), ['depends', 'calls']);
     assert.deepEqual(on('[]'), [], 'inheritance turned off stays off');
     assert.deepEqual(on('["inherits","nonsense"]'), ['inherits'], 'a name that is no kind is left out');
   });
 
+  // @verifies VER-01535-1
   test('every relation the map can draw is in the list, each drawn in a style of its own', () => {
     assert.deepEqual(decided.REL_KINDS, ['inherits', 'realises', 'depends', 'owns', 'shares', 'refs', 'uses', 'calls', 'consumes', 'breaks']);
     // each kind's stroke is a rule of the core's layer, which every scene carries (DS-1337)
@@ -43,6 +46,7 @@ describe('the relations the map draws at rest', () => {
     decided.REL_KINDS.forEach((k, i) => assert.ok(strokes[i], `${k} has its stroke`));
   });
 
+  // @verifies VER-01535-1
   test('across two boxes in structure a relation is drawn as their dependency, unless it inherits; elsewhere as itself', () => {
     assert.equal(decided.restKindOf('calls', 'boxes', false), 'depends');
     assert.equal(decided.restKindOf('owns', 'boxes', false), 'depends');

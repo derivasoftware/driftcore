@@ -51,6 +51,7 @@ class TestRefusedDrawings : public ::testing::Test {
 
 /// REQ-00840-1: a sequence that puts a message, a frame or a divider at a row with no message is refused, and says
 /// which row; the same sequence with its rows right is drawn.
+// @verifies VER-00840-1
 TEST_F(TestRefusedDrawings, ASequenceWithARowWhereNoMessageIsDrawnIsRefusedByBothRenderers) {
   EXPECT_EQ(said(sequence(2, 0, 2, 1)), "");
   EXPECT_EQ(said(sequence(-1, 0, 1, 1)), "a message of a sequence is at row -1, and its document has 3 edges");
@@ -62,6 +63,7 @@ TEST_F(TestRefusedDrawings, ASequenceWithARowWhereNoMessageIsDrawnIsRefusedByBot
 
 /// REQ-00842-1: two boxes that hold each other are refused, and the box is named; a box that names itself or a
 /// missing box as its parent is drawn at the top.
+// @verifies VER-00842-1
 TEST_F(TestRefusedDrawings, BoxesThatHoldEachOtherAreRefusedByBothRenderers) {
   EXPECT_EQ(said(R"({"ir": 1, "nodes": [{"id": "a", "kind": "container", "label": "A", "parent": "b"},
                                         {"id": "b", "kind": "container", "label": "B", "parent": "a"}]})"),
@@ -73,6 +75,7 @@ TEST_F(TestRefusedDrawings, BoxesThatHoldEachOtherAreRefusedByBothRenderers) {
 
 /// REQ-00845-1: JSON whose values have the wrong type is refused in words about the drawing, never in the JSON
 /// library's words; a text that is not JSON at all is refused as before.
+// @verifies VER-00845-1
 TEST_F(TestRefusedDrawings, JsonOfTheWrongShapeIsRefusedInWordsAboutTheDrawing) {
   for (const char* json : {R"({"nodes": [3]})", R"({"nodes": [{"id": "a", "abstract": "yes"}]})",
                            R"({"edges": [{"from": "a", "order": "one"}]})", R"({"table": []})"}) {

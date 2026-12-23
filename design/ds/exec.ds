@@ -21,9 +21,6 @@ package driftcore@drift {
         status: approved
         title: An integration test counts each index's runs at 1, 2, 4 and 8 jobs for no unit, one, fewer than the jobs and many, over many phases on one executor
         method: test
-        tests:
-          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.EveryUnitRunsExactlyOnceAtAnyNumberOfJobs
-          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.AnEmptyPhaseRunsNothingAndReturns
       }
     }
 
@@ -43,9 +40,6 @@ package driftcore@drift {
         @constraint CST-00019-1
         title: An integration test reads each unit's result at its index at 1, 2, 4 and 8 jobs, and finds the slots of -j1 at each of them a hundred times
         method: test
-        tests:
-          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.EachUnitsResultLandsInItsOwnSlot
-          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.TheSlotsAreTheSameAtAnyNumberOfJobs
       }
     }
 
@@ -63,8 +57,6 @@ package driftcore@drift {
         status: approved
         title: An integration test at 1, 2, 4 and 8 jobs, a hundred times each, makes two units throw and gets the lower one's error with every unit run
         method: test
-        tests:
-          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.TheLowestIndexsErrorComesBackAtAnyNumberOfJobs
       }
     }
 
@@ -83,9 +75,6 @@ package driftcore@drift {
         @constraint CST-00020-1
         title: An integration test asks the factory for no job count, for 0 and 1 jobs and finds the sequential executor, then for 4 and finds a pool of four threads, or one thread in WebAssembly
         method: test
-        tests:
-          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.TheFactoryIsSequentialByDefaultAndForOneJobOrNone
-          tests/integration/drift/core/exec/test_executor_runs.cpp::TestExecutorRuns.TheFactoryGivesAPoolForMoreJobsAndOneThreadInWebAssembly
       }
     }
 
@@ -105,8 +94,6 @@ package driftcore@drift {
         status: approved
         title: An integration test asks the factory for four thousand jobs and for one past the machine's threads, gets most() jobs, and finds a phase's results and error those of one thread
         method: test
-        tests:
-          tests/integration/drift/core/exec/test_executor_limits.cpp::TestExecutorLimits.JobsPastTheMachinesThreadsAreTheMachinesThreads
       }
     }
 
@@ -127,8 +114,6 @@ package driftcore@drift {
         status: approved
         title: An integration test makes pools allowed three threads of eight and none, and finds jobs() three and one, every worker below it, and the results and error of one thread
         method: test
-        tests:
-          tests/integration/drift/core/exec/test_executor_limits.cpp::TestExecutorLimits.APoolThatCannotMakeEveryThreadRunsWithTheOnesItMade
       }
     }
 

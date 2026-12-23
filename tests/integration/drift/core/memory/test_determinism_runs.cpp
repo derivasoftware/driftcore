@@ -1,6 +1,7 @@
 // Determinism (the constraint on bytes): the same operations give the same ids, offsets and bytes in every run, at any
 // number of workers, and on every platform: a digest of a reference build is pinned here, so the Linux and the
 // WebAssembly builds of this test compare against the same value.
+// @verifies VER-00640-1
 #include <gtest/gtest.h>
 
 #include <cstdint>

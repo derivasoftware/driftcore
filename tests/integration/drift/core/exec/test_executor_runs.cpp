@@ -1,5 +1,6 @@
 // exec as a phase runner sees it: every unit once, each result in its own slot, the same slots and the same error
 // as -j1 at N = 1, 2, 4, 8 (a hundred times each), and the factory's choice of executor.
+// @verifies VER-00329-1
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -81,6 +82,7 @@ TEST_F(TestExecutorRuns, TheSlotsAreTheSameAtAnyNumberOfJobs) {
   }
 }
 
+// @verifies VER-00330-1
 TEST_F(TestExecutorRuns, TheLowestIndexsErrorComesBackAtAnyNumberOfJobs) {
   const std::vector<std::uint64_t> in = input();
   for (std::size_t jobs : {1u, 2u, 4u, 8u}) {
@@ -98,6 +100,7 @@ TEST_F(TestExecutorRuns, TheLowestIndexsErrorComesBackAtAnyNumberOfJobs) {
   }
 }
 
+// @verifies VER-00328-1
 TEST_F(TestExecutorRuns, EveryUnitRunsExactlyOnceAtAnyNumberOfJobs) {
   for (std::size_t jobs : {1u, 2u, 4u, 8u}) {
     const auto executor = ExecutorFactory::of(jobs);
@@ -121,6 +124,7 @@ TEST_F(TestExecutorRuns, EachUnitsResultLandsInItsOwnSlot) {
   }
 }
 
+// @verifies VER-00328-1
 TEST_F(TestExecutorRuns, AnEmptyPhaseRunsNothingAndReturns) {
   for (std::size_t jobs : {1u, 4u}) {
     std::vector<std::atomic<int>> runs;
@@ -130,12 +134,14 @@ TEST_F(TestExecutorRuns, AnEmptyPhaseRunsNothingAndReturns) {
   }
 }
 
+// @verifies VER-00331-1
 TEST_F(TestExecutorRuns, TheFactoryIsSequentialByDefaultAndForOneJobOrNone) {
   EXPECT_NE(dynamic_cast<SequentialExecutor*>(ExecutorFactory::of().get()), nullptr);
   EXPECT_NE(dynamic_cast<SequentialExecutor*>(ExecutorFactory::of(1).get()), nullptr);
   EXPECT_NE(dynamic_cast<SequentialExecutor*>(ExecutorFactory::of(0).get()), nullptr);
 }
 
+// @verifies VER-00331-1
 TEST_F(TestExecutorRuns, TheFactoryGivesAPoolForMoreJobsAndOneThreadInWebAssembly) {
   const std::unique_ptr<IExecutor> executor = ExecutorFactory::of(4);
 #ifdef __EMSCRIPTEN__

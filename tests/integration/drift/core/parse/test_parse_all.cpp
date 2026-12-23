@@ -13,6 +13,7 @@ namespace {
 
 /// A workspace's files read in one call (REQ-00400-1): in one thread, each file is what parseText makes of it alone, in
 /// the order given, a file that does not parse and a file in CRLF included.
+// @verifies VER-00460-1
 TEST(TestParseAll, EachFileIsWhatParseTextMakesOfItAloneInTheOrderGiven) {
   std::vector<std::pair<std::string, std::string>> texts;
   for (int i = 0; i < 12; ++i) {
@@ -67,6 +68,7 @@ std::vector<std::pair<std::string, std::string>> workspace() {
 
 /// -jN (REQ-00520-1): the files parsed through an executor of 1, 2, 4 and 8 jobs, many times, come back in the order
 /// given and byte for byte what parsing them in one thread gives, a file that does not parse and one in CRLF included.
+// @verifies VER-00520-1
 TEST(TestParseAll, FilesParsedThroughAnExecutorOfAnyJobsAreWhatOneThreadGives) {
   const auto texts = workspace();
   drift::core::parse::Parser sequential{sketch::language()};
@@ -85,6 +87,7 @@ TEST(TestParseAll, FilesParsedThroughAnExecutorOfAnyJobsAreWhatOneThreadGives) {
 
 /// A file's parse depends on its text and its language alone (CST-00521-1): parsed alone, after other files, by
 /// another parser of the same language or on another thread, it is the same, byte for byte.
+// @verifies VER-00521-1
 TEST(TestParseAll, AFilesParseDependsOnItsTextAndLanguageAlone) {
   const auto texts = workspace();
   const auto& broken = texts[texts.size() - 2];

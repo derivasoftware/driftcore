@@ -1,4 +1,5 @@
 // The Column in the uses it is for (DS-728): one field of a table, its rows one after another in one block.
+// @verifies VER-00441-2
 #include <gtest/gtest.h>
 
 #include <cstdint>
@@ -36,6 +37,7 @@ TEST(TestColumnRuns, AColumnHoldsAFieldsRowsInOneBlockEachNamedByItsIndex) {
   EXPECT_EQ(kind.size(), 1005u);
 }
 
+// @verifies VER-00442-1
 TEST(TestColumnRuns, AResetColumnIsRefilledByTheNextReloadWithoutGrowing) {
   Column<std::uint64_t> names(1);
   for (std::uint64_t i = 0; i < 4096; ++i) names.push(i);
@@ -75,6 +77,7 @@ TEST(TestColumnRuns, ARowOfTheColumnItselfIsPushedAndAppendedEvenWhenTheBlockMov
   EXPECT_GE(pushed.relocations() + filled.relocations() + copied.relocations(), 3u);
 }
 
+// @verifies VER-00592-1
 TEST(TestColumnRuns, AReservedColumnFillsToItsReserveWithoutRelocating) {
   Column<std::uint64_t> ids(2);
   ids.reserve(5000);
@@ -86,6 +89,7 @@ TEST(TestColumnRuns, AReservedColumnFillsToItsReserveWithoutRelocating) {
   for (std::uint32_t i = 0; i < 5000; ++i) EXPECT_EQ(block[i], i * 3u);
 }
 
+// @verifies VER-00593-1
 TEST(TestColumnRuns, ATruncatedColumnKeepsTheRowsBelowTheCut) {
   Column<std::uint32_t> trail;  // a rule engine's trail of bindings, undone to a mark
   for (std::uint32_t i = 0; i < 400; ++i) trail.push(i);
@@ -102,6 +106,7 @@ TEST(TestColumnRuns, ATruncatedColumnKeepsTheRowsBelowTheCut) {
   EXPECT_EQ(trail.relocations(), relocations);
 }
 
+// @verifies VER-00593-1
 TEST(TestColumnRuns, ATruncatePastTheSizeStopsInACheckedBuild) {
   DRIFT_EXPECT_MISUSE_ABORTS({
     Column<std::uint32_t> c;
@@ -110,6 +115,7 @@ TEST(TestColumnRuns, ATruncatePastTheSizeStopsInACheckedBuild) {
   });
 }
 
+// @verifies VER-00594-1
 TEST(TestColumnRuns, ARowPastTheSizeStopsInACheckedBuild) {
   DRIFT_EXPECT_MISUSE_ABORTS({
     Column<std::uint32_t> c(64);
@@ -125,6 +131,7 @@ TEST(TestColumnRuns, ARowPastTheSizeStopsInACheckedBuild) {
   });
 }
 
+// @verifies VER-00595-1
 TEST(TestColumnRuns, AnAppendFromAPartlyOverlappingRangeStopsInACheckedBuild) {
   DRIFT_EXPECT_MISUSE_ABORTS({
     Column<std::uint32_t> c(64);
@@ -133,6 +140,7 @@ TEST(TestColumnRuns, AnAppendFromAPartlyOverlappingRangeStopsInACheckedBuild) {
   });
 }
 
+// @verifies VER-00595-1
 TEST(TestColumnRuns, AnAppendFromTheSpareRoomStopsInACheckedBuild) {
   DRIFT_EXPECT_MISUSE_ABORTS({
     Column<std::uint32_t> c(64);
@@ -141,6 +149,7 @@ TEST(TestColumnRuns, AnAppendFromTheSpareRoomStopsInACheckedBuild) {
   });
 }
 
+// @verifies VER-00596-1
 TEST(TestColumnRuns, RowsPastTheLimitThrowLimitExceeded) {
   // a count whose bytes wrap size_t: refused in every build, before anything is taken
   Column<std::uint64_t> wide;
@@ -187,6 +196,7 @@ TEST(TestColumnRuns, RowsPastTheLimitThrowLimitExceeded) {
   EXPECT_EQ(c.append(50, 3u), 50u);  // room again below the limit
 }
 
+// @verifies VER-00597-1
 TEST(TestColumnRuns, AMovedFromColumnIsEmptyAndUsable) {
   Column<std::uint32_t> source;
   source.append(300, 9u);

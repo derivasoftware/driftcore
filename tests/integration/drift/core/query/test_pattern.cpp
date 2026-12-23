@@ -45,6 +45,7 @@ std::vector<std::string> shown(const std::vector<Written>& model, const std::vec
   return shown;
 }
 
+// @verifies VER-01663-1
 TEST(TestPattern, AViewShowsWhatItsIncludesTakeLessWhatItsExcludesTakeWithTheToolsNamingAndContainers) {
   const std::vector<Written> model = {
       {"shop", "", true},

@@ -36,9 +36,6 @@ package driftcore@drift {
         @requirement REQ-01309-1
         title: Integration tests confirm a patch applied to a version gives the next one's facts, words, entities with their fields and order, relations, findings and frame, for added, removed, changed, moved and reordered entities and for equal versions
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.APatchAppliedToAVersionGivesTheNextOne
-          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AnOrderedKindsChildrenComeAsTheNextWritesThem
       }
     }
 
@@ -57,8 +54,6 @@ package driftcore@drift {
         @requirement REQ-01310-1
         title: An integration test confirms the delta between two versions of a timeline, with versions between them, is the delta of the two whole versions
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.BetweenTwoVersionsIsTheDeltaOfTheTwoWholeOnes
       }
     }
 
@@ -81,9 +76,6 @@ package driftcore@drift {
         @requirement REQ-01311-1
         title: An integration test confirms a key's history names each step that added, changed (with its fields), moved or removed it, with its revision, and no other step
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AKeysHistoryNamesEachStepThatTouchedIt
-          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AKeysHistoryCountsAPlaceByItsFile
       }
     }
 
@@ -102,8 +94,6 @@ package driftcore@drift {
         @requirement REQ-01312-1
         title: An integration test confirms a version equal to the last adds no step, its revision answers as the last step's, and a later change is one step
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AVersionEqualToTheLastAddsNoStep
       }
     }
 
@@ -128,10 +118,6 @@ package driftcore@drift {
         @requirement REQ-01314-1
         title: An integration test confirms a requirement edited, approved and revised to its next revision has one history asked by either key, the revision an event with the lineage rule and the fields that changed, a renamed class's history goes on under its new key, and a timeline with no ladder ends the old key
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AKeysHistoryGoesOnUnderTheKeyTheLadderPairsItWith
-          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.AStepHandsOutTheLaddersPairsOfItsTwoVersions
-          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.ATimelineHandedTheCallersSidesIsTheTimelineHandedTheFacts
       }
     }
 
@@ -159,8 +145,6 @@ package driftcore@drift {
         @requirement REQ-01317-2
         title: An integration test confirms a generated timeline's box lives match every version written whole, step by step, and a box renamed under the ladder is one box
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.ABoxesLivesMatchEveryVersionWrittenWhole
       }
     }
 
@@ -182,8 +166,6 @@ package driftcore@drift {
         @requirement REQ-01511-1
         title: An integration test renames a class twice under the ladder and reads both earlier keys with their steps, written as was in the record, and no was on the box never renamed
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.ARenamedBoxSaysWhatItWasAndWhen
       }
     }
 
@@ -206,8 +188,6 @@ package driftcore@drift {
       @constraint CST-01313-1
       title: An integration test confirms a generated timeline of 333 versions of 6,500 entities, each version changing a few, holds under 10 MB
       method: test
-      tests:
-        tests/integration/drift/core/delta/test_timeline.cpp::TestTimeline.ATimelineOf333VersionsHoldsUnderTenMegabytes
     }
 
     // What one version writes that the one before did not, with its text: ids into the timeline's names, in columns.

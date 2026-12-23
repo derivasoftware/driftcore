@@ -1,3 +1,4 @@
+// @verifies VER-00364-1
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -159,6 +160,7 @@ TEST(TestLayoutSweep, EveryEdgeOfTwoHundredGeneratedGraphsIsRouted) { EXPECT_EQ(
 /// How many edges are drawn through a box that is neither of their ends, counted and reported (DCD-19, DS-867). No
 /// requirement promises that every edge goes round every box: that is DIA-04, still open. The count today is the ceiling, so
 /// a change that draws more edges through boxes fails here and is seen; one that draws fewer passes, and lowers it.
+// @verifies VER-00848-1
 TEST(TestLayoutSweep, TheEdgesDrawnThroughABoxAreCountedAndDoNotRiseAboveTodays) {
   // of 2,941 edges in the 200 graphs, drawn through a box: 738 as of driftcore 0.2.4; 740 since jogs share rows
   // (DS-352): two cross-container edges whose shorter gap now runs past a box (739 with fewest rows), accepted; 617

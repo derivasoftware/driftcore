@@ -1,6 +1,7 @@
 // The memory module's benchmarks as tests (the constraint on constant time; catalogue CI4, M9, TH5): exact counts,
 // never times where a count can say it. They run in a plain Release build (ctest label 'benchmark'); a checked or
 // sanitizer build skips them, its checks and interceptors being what the counts would measure.
+// @verifies VER-00638-1
 #include <gtest/gtest.h>
 
 #include <cstdint>
@@ -153,6 +154,7 @@ TEST(TestBenchmarksRuns, EveryCounterIsKeptWithoutAWalk) {
   EXPECT_LT(100 * lots, kSameCountersPercent * one) << "a counter walked the chunks: " << lots << " instructions against " << one;
 }
 
+// @verifies VER-00642-1
 TEST(TestBenchmarksRuns, ReleaseHotReadsCarryNoCheck) {
   if (!counting()) GTEST_SKIP() << "a checked build carries its checks";
   EXPECT_FALSE(Misuse::kChecked);  // the checks compile out of this build

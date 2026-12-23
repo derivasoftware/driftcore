@@ -3,6 +3,7 @@
 // equal to what SceneDescription writes by TestViewerPage.TheViewerTestsSceneIsWhatTheCoreWrites). Which behaviour a
 // call goes on into is the tool's to say; the viewer only follows it. Run by vitest from the viewer-js job and ctest:
 // ROOT is the source tree.
+// @verifies VER-01531-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

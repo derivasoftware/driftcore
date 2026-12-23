@@ -17,6 +17,8 @@ from notes_tool import Folder, Notes  # noqa: E402
 from drift_core.live import engine  # noqa: E402
 from drift_core.live.live_http import serve  # noqa: E402
 
+__verifies__ = ("VER-01704-1",)
+
 
 class Drawing(Notes):
     """The notes tool that draws one diagram, overview."""

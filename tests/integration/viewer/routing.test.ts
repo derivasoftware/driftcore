@@ -3,6 +3,7 @@
 // the list. The map must not tell: the lines are the ones route() drew before (pinned from driftcore v0.3.0 over the
 // same scene, routing-pinned.json), and a route does not depend on the routes before it.
 // Run by vitest from the viewer-js job (DS-1097): ROOT is the source tree.
+// @verifies VER-01618-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

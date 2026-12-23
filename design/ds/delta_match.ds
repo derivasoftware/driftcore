@@ -35,8 +35,6 @@ package driftcore@drift {
         @requirement REQ-01470-1
         title: An integration test matches two versions and reads each pair's level, rule and evidence, the unpaired keys of each side, and each side's partner
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.ACorrespondenceSaysWhatFoundEachPairAndListsTheUnpaired
       }
     }
 
@@ -60,8 +58,6 @@ package driftcore@drift {
         @requirement REQ-01471-1
         title: An integration test pairs equal keys and realigns the steps of a sequence after one is inserted
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.EqualKeysPairAndStepsRealignAfterAnInsert
       }
     }
 
@@ -84,9 +80,6 @@ package driftcore@drift {
         @requirement REQ-01472-1
         title: Integration tests pair a renamed class by its content, propose a pair of thin content, and pair nothing by content found twice
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.ARenamedClassPairsByItsContentAndThinContentIsProposed
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.ContentThatIsNotUniqueIsNoEvidence
       }
     }
 
@@ -113,10 +106,6 @@ package driftcore@drift {
         @requirement REQ-01473-1
         title: Integration tests pair a renamed and changed class by its neighbours with its members carried, propose one anchor with the same name, pair nothing on a tie, and carry an aligned frame's message with it
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.ARenamedAndChangedClassPairsByItsAnchoredNeighbours
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.OneAnchorAndTheSameNameIsProposedAndATieIsNothing
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.AnAlignedStepCarriesItsKeyedChildren
       }
     }
 
@@ -139,9 +128,6 @@ package driftcore@drift {
         @requirement REQ-01474-1
         title: Integration tests pair a revised requirement by its lineage and a function become a method through the hints, and neither with no hints, and ask each key's name of the version it is in
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.LineageAndRelatedKindsComeFromTheToolsHints
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.TheToolIsAskedAKeysNameOfTheVersionItIsIn
       }
     }
 
@@ -161,8 +147,6 @@ package driftcore@drift {
         @requirement REQ-01475-1
         title: An integration test matches shuffled copies of two generated versions at 1, 4 and 8 jobs and compares every pair and unpaired key
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.TheSameCorrespondenceInAnyOrderAndAtAnyJobCount
       }
     }
 
@@ -190,14 +174,6 @@ package driftcore@drift {
         @requirement REQ-01496-1
         title: Integration tests lift two members to their owners' common ancestor as one merge and one member as a pair, lift nothing on a tie or when the tool says nothing, propose a merge whose content differs, keep a merge's members out of every pair the fixpoint after a lift makes, and give the same merges in any order and at any number of jobs
         method: test
-        tests:
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.MembersMovedUpToTheirOwnersCommonAncestorAreOneMerge
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.OneMemberMovedUpIsAPairByTheLiftedRule
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.TwoAncestorsGainingTheNameAreATieAndNothingIsLifted
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.NothingIsLiftedWhenTheToolSaysNoKeyDerivesFromAnother
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.AMergeWhoseContentDiffersIsProposed
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.TheSameMergesInAnyOrderAndAtAnyJobCount
-          tests/integration/drift/core/delta/test_ladder.cpp::TestLadder.TheMembersOfAMergeStayInItWhenALiftSetsTheFixpointGoingAgain
       }
     }
 

@@ -17,6 +17,8 @@ from notes_tool import Folder, Notes  # noqa: E402
 from drift_core.live import engine  # noqa: E402
 from drift_core.live.live_line import Line  # noqa: E402
 
+__verifies__ = ("VER-01703-1",)
+
 INDEX = json.dumps({"entries": [{"revision": "b", "step": 0}], "lives": {"boxes": [], "steps": ["a", "b"]}})
 
 

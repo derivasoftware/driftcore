@@ -1,3 +1,4 @@
+// @verifies VER-00349-4
 #include <vector>
 #include <utility>
 #include <gtest/gtest.h>
@@ -93,6 +94,8 @@ TEST_F(TestSyntaxErrors, EveryPlaceAFileDoesNotParseIsListedInOrder) {
 /// After an earlier error, an error sits in the box the text before it left it in, not in one the earlier error closed
 /// early (DS-659): the first error's "{" was taken by the error, its "}" closed the box, and what follows is still
 /// written inside it. The first error is said as before.
+// @verifies VER-00349-4
+// @verifies VER-00425-1
 TEST_F(TestSyntaxErrors, AfterAnEarlierErrorAnErrorSitsInTheBoxTheTextLeftItIn) {
   drift::core::parse::Parser parser{sketch::language()};
   const auto inBox = parser.parseText("x.sk", "group p {\n  box A {\n    bad { }\n    worse { }\n  }\n}\n");
@@ -111,6 +114,7 @@ TEST_F(TestSyntaxErrors, AfterAnEarlierErrorAnErrorSitsInTheBoxTheTextLeftItIn) 
 
 /// An error that starts on a line before the first error inside it is said where it starts (DS-978): recovery took
 /// the misspelt opener `bx A {` and what follows it into one error, and the `{` it then met inside is an echo of it.
+// @verifies VER-00956-1
 TEST_F(TestSyntaxErrors, AnErrorThatStartsOnALineBeforeItsInnerOneIsSaidWhereItStarts) {
   drift::core::parse::Parser parser{sketch::language()};
   const auto f = parser.parseText("x.sk", "group p {\n  bx A {\n    box B {\n      : z\n    }\n  }\n}\n");
@@ -124,6 +128,7 @@ TEST_F(TestSyntaxErrors, AnErrorThatStartsOnALineBeforeItsInnerOneIsSaidWhereItS
 /// Recovery may take a second misspelt opener into the error of the first, as driftspec's does (outline is a slice of
 /// its grammar): the declaration that starts over at the error's column, once the first block has closed, is an error
 /// of its own. A line at that column still inside the first block, or after a block never closed, is not (DS-986).
+// @verifies VER-00957-1
 TEST_F(TestSyntaxErrors, ADeclarationThatStartsOverInsideAnErrorIsAnErrorOfItsOwn) {
   drift::core::parse::Parser parser{outline::language()};
   const auto two = parser.parseText("x.ol",
@@ -143,6 +148,7 @@ TEST_F(TestSyntaxErrors, ADeclarationThatStartsOverInsideAnErrorIsAnErrorOfItsOw
 
 /// After an earlier error the box is read from the text, and the parser's own state is another box's: a list of what
 /// that state takes would contradict the box named, so none is given there (DS-854, LANG-04).
+// @verifies VER-00425-1
 TEST_F(TestSyntaxErrors, AfterAnEarlierErrorNoListContradictsTheBoxItNames) {
   drift::core::parse::Parser parser{sketch::language()};
   const auto f = parser.parseText("x.sk", "group p {\n  box A {\n    bad x {\n      kind v\n    } more {\n    }\n  }\n}\n");
@@ -158,6 +164,7 @@ TEST_F(TestSyntaxErrors, AfterAnEarlierErrorNoListContradictsTheBoxItNames) {
 /// 4.04 times (DDEV-1655), so a description that went quadratic, sixteen times, is far over.
 constexpr std::uint64_t kFourTimesTheLinesPercent = 500;
 
+// @verifies VER-00841-1
 TEST_F(TestSyntaxErrors, FourTimesTheLinesCostFarLessThanSixteenTimes) {
   drift::core::parse::Parser parser{sketch::language()};
   std::string skipped;

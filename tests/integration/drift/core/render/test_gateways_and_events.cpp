@@ -1,3 +1,4 @@
+// @verifies VER-00404-1
 #include <gtest/gtest.h>
 
 #include <map>
@@ -74,6 +75,7 @@ TEST_F(TestGatewaysAndEvents, TextDrawsADiamondBetweenAngleBrackets) {
   EXPECT_NE(text.find("<X>"), std::string::npos) << text;
 }
 
+// @verifies VER-00405-1
 TEST_F(TestGatewaysAndEvents, ARingIsAThinCircleAndABoldRingAThickOne) {
   const std::string svg = drift::core::render::Svg(theme_, notation_).render(flow());
   const std::string s = groupOf(svg, "s"), e = groupOf(svg, "e");
@@ -87,6 +89,7 @@ TEST_F(TestGatewaysAndEvents, ARingIsAThinCircleAndABoldRingAThickOne) {
   EXPECT_NE(s.find("<title>begin</title>"), std::string::npos) << s;
 }
 
+// @verifies VER-00405-1
 TEST_F(TestGatewaysAndEvents, TextDrawsARingAndABoldRing) {
   const std::string text = drift::core::render::Text(theme_, notation_).render(flow(), false);
   EXPECT_NE(text.find("\xE2\x97\x8B"), std::string::npos) << text;  // ○

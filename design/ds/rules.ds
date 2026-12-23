@@ -31,8 +31,6 @@ package driftcore@drift {
         @requirement REQ-01638-1
         title: An integration test binds a rule over two kinds with a never claim, a definition with two cases and a has literal, and a table with columns and a filter, and finds each told apart by its tag and holding what it was bound with
         method: test
-        tests:
-          tests/integration/drift/core/rules/test_formula.cpp::TestFormula.ARuleADefinitionAndATableAreFormulasAnEngineTellsApartByTheirTag
       }
     }
 
@@ -57,8 +55,6 @@ package driftcore@drift {
         @requirement REQ-01660-1
         title: An integration test reads a definition's derived tuples through facts that give every member of the surface, from the name a formula writes to the tuples holding a name, and a type lacking a member or copying a kind's members out is told apart
         method: test
-        tests:
-          tests/integration/drift/core/rules/test_facts_surface.cpp::TestFactsSurface.TheSearchReadsADefinitionsTuplesThroughAnyFactsThatGiveEveryMember
       }
     }
 
@@ -80,8 +76,6 @@ package driftcore@drift {
         @requirement REQ-01661-1
         title: An integration test derives a definition's tuples over a model's sorted names in rounds, reading between them, and finds each tuple once, listed in name order, by its first name and by its name at a position
         method: test
-        tests:
-          tests/integration/drift/core/rules/test_facts_surface.cpp::TestFactsSurface.ADefinitionDerivedInRoundsIsReadInNameOrderAndByNameBetweenThem
       }
     }
 
@@ -113,8 +107,6 @@ package driftcore@drift {
         @requirement REQ-01665-1
         title: An integration test reads a tool's fact base through the words it lends, a base kind by descent, a capture as a pair of contains, the tree with its written-in fallback, a call's arguments with its callee's parameters, and a tuple a definition derives
         method: test
-        tests:
-          tests/integration/drift/core/rules/test_facts.cpp::TestFactsOverABase.AToolsFactBaseIsReadAsTheFactsARuleIsEvaluatedOver
       }
     }
 
@@ -173,8 +165,6 @@ package driftcore@drift {
         @requirement REQ-01662-1
         title: An integration test stratifies two definitions, one recursive, derives each to its fixpoint by distinct solves, and answers a rule that negates one, over facts a test writes, finding every tuple once and the rule's answers in name order
         method: test
-        tests:
-          tests/integration/drift/core/rules/test_search.cpp::TestSearch.ARuleIsAnsweredOverDefinitionsDerivedInTheirStrataARecursiveOneToItsFixpoint
       }
     }
 
@@ -204,8 +194,6 @@ package driftcore@drift {
         @requirement REQ-01671-1
         title: An integration test asks a tool that is not DriftSpec the engine's questions through the seams it lends, its kinds and relations by descent on the core's kind table, a closed field, a field declared through a family and a list, an unread name, a name resolved and placed, and finds a broken rule, a broken warning rule and a relation that never joins told with the tool's own codes and severities, and a breach handed back to it
         method: test
-        tests:
-          tests/integration/drift/core/rules/test_seams.cpp::TestSeams.AToolsDomainNamesPlacesChecksAndOutputAnswerTheEnginesQuestionsInTheToolsOwnWords
       }
     }
 
@@ -236,8 +224,6 @@ package driftcore@drift {
         @requirement REQ-01672-1
         title: An integration test validates a tool's formulas that is not DriftSpec, over its facts in a fact base and its seams, and finds a rule over a base kind, a definition it applies and a table clean, and a rule with a wrong arity, a value its closed field never takes, an unbound variable and a relation that never leaves its kind told with the tool's own codes, in order, at the place written, and the body that rests on it matching nothing
         method: test
-        tests:
-          tests/integration/drift/core/rules/test_validation.cpp::TestValidation.AToolsFormulasAreCheckedInItsOwnWordsBeforeTheyAreEvaluated
       }
     }
 
@@ -267,8 +253,6 @@ package driftcore@drift {
         @requirement REQ-01673-1
         title: An integration test evaluates the rules of a tool that is not DriftSpec over its facts in a fact base and its seams, and finds a rule over a base kind and a warning rule broken, a never rule broken through a recursive definition with the case it went through, a rule with a fault told and not evaluated, and a table of the rules saying which are broken and which were not evaluated, each breach handed back at the place the tool read it
         method: test
-        tests:
-          tests/integration/drift/core/rules/test_evaluation.cpp::TestEvaluation.AToolsRulesAreEvaluatedOverItsFactsAndWhatBreaksThemHandedBackInItsOwnWords
       }
     }
 

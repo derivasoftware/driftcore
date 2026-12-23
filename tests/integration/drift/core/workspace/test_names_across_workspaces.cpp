@@ -34,6 +34,7 @@ class TestNamesAcrossWorkspaces : public ::testing::Test {
 
 /// Every tool reads a root prefix alike: a name and a single colon, a name's own double colon never one
 /// (REQ-00963-1).
+// @verifies VER-00963-1
 TEST_F(TestNamesAcrossWorkspaces, EveryEndSplitsAtItsRootPrefixAlike) {
   Names roots, locals;
   for (const Relation& r : written)
@@ -50,6 +51,7 @@ TEST_F(TestNamesAcrossWorkspaces, EveryEndSplitsAtItsRootPrefixAlike) {
 
 /// Ends into roots not loaded are no error: each such root is listed once, the first named first, a misspelt one with
 /// them; the workspace is unchanged and a second run keeps a list of its own (REQ-00964-1).
+// @verifies VER-00964-1
 TEST_F(TestNamesAcrossWorkspaces, EndsIntoRootsNotLoadedAreListedNeverRefused) {
   UnreadRoots run;
   int loaded = 0;
@@ -64,6 +66,7 @@ TEST_F(TestNamesAcrossWorkspaces, EndsIntoRootsNotLoadedAreListedNeverRefused) {
 
 /// A relation is handed on untyped, its ends and kind as written and its place kept, so the finding a tool makes of
 /// it lands where it is written (REQ-00965-1).
+// @verifies VER-00965-1
 TEST_F(TestNamesAcrossWorkspaces, ARelationIsHandedOnAsWrittenWithItsPlace) {
   const std::vector<Relation> handed = written;
   ASSERT_EQ(handed.size(), 4u);

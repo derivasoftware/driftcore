@@ -12,6 +12,7 @@ namespace {
 
 /// A project that takes driftcore as a subproject keeps its own options (REQ-00846-1): driftcore writes none of its
 /// cache. Configured offline, from the copies of the third parties this build already fetched.
+// @verifies VER-00846-1
 TEST(TestAsSubproject, ItLeavesTheConsumersOwnOptionsAsTheConsumerSaidThem) {
   const std::filesystem::path source(DRIFTCORE_SOURCE_DIR);
   const std::filesystem::path deps = std::filesystem::path(DRIFTCORE_BINARY_DIR) / "_deps";

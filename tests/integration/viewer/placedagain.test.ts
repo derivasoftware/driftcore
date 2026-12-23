@@ -4,6 +4,7 @@
 // the page's own placement, glides each box to the place it answers, hides what it does not show, sets the world and
 // forgets the routes, so the worker is asked for them again. Run by vitest from the viewer-js job and ctest: ROOT is
 // the source tree.
+// @verifies VER-01734-2
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

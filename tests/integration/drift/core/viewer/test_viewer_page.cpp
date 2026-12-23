@@ -1,3 +1,4 @@
+// @verifies VER-01738-1
 #include <gtest/gtest.h>
 
 #include <nlohmann/json.hpp>
@@ -57,6 +58,7 @@ std::string shopLives() {
 /// Several workspaces read together (DS-947) are named in the scene by their roots, so the viewer tells a workspace
 /// from a top-level box (DS-952): two or more are written as their nodes, as read; one workspace writes none, and a
 /// workspace two top-level boxes make is still one.
+// @verifies VER-01724-1
 TEST(TestViewerPage, TheWorkspacesReadTogetherAreTheirRootsAndOneIsNone) {
   const HashIdentities identities;
   auto document = ShopScene::make();
@@ -83,6 +85,7 @@ TEST(TestViewerPage, TheWorkspacesReadTogetherAreTheirRootsAndOneIsNone) {
 
 /// A tool's scene, written by the core alone, is one page that carries that scene as its description says it and
 /// the viewer's code packed (DS-1071).
+// @verifies VER-01315-1
 TEST(TestViewerPage, AToolsSceneIsWrittenAsOnePageThatCarriesIt) {
   const HashIdentities identities;
   const auto document = ShopScene::make();
@@ -107,6 +110,7 @@ TEST(TestViewerPage, AToolsSceneIsWrittenAsOnePageThatCarriesIt) {
 }
 
 /// A scene with a walkthrough, given its drawings, carries the walkthroughs' mode and the drawings packed (DS-470).
+// @verifies VER-01315-1
 TEST(TestViewerPage, ASceneWithAWalkthroughCarriesItsModeAndDrawings) {
   const HashIdentities identities;
   auto sink = SinkFactory::json(false);
@@ -119,6 +123,7 @@ TEST(TestViewerPage, ASceneWithAWalkthroughCarriesItsModeAndDrawings) {
 
 /// A page given what changed carries the delta's mode after every other and the overlay packed beside the scene; a
 /// page given none carries neither, and is written as it was (DS-1081).
+// @verifies VER-01483-2
 TEST(TestViewerPage, APageGivenADeltaCarriesItsModeAndTheOverlay) {
   const HashIdentities identities;
   auto plain = SinkFactory::json(false);
@@ -137,6 +142,7 @@ TEST(TestViewerPage, APageGivenADeltaCarriesItsModeAndTheOverlay) {
 
 /// A page asked to carry the Delta tab carries the global map to start late, the delta's mode and the tab last, with
 /// no lives, no overlay and no replay of its own; a page not asked carries none of them (DS-1153).
+// @verifies VER-01612-1
 TEST(TestViewerPage, APageAskedForTheLineCarriesTheDeltaTabLast) {
   const HashIdentities identities;
   auto plainSink = SinkFactory::json(false);
@@ -159,6 +165,7 @@ TEST(TestViewerPage, APageAskedForTheLineCarriesTheDeltaTabLast) {
 }
 
 /// Embedded, the page is one iframe that carries it whole.
+// @verifies VER-01315-1
 TEST(TestViewerPage, AnEmbeddedPageIsOneFrame) {
   const HashIdentities identities;
   auto sink = SinkFactory::json(false);
@@ -169,6 +176,8 @@ TEST(TestViewerPage, AnEmbeddedPageIsOneFrame) {
 }
 
 /// The files compiled in are viewer/'s, byte for byte.
+// @verifies VER-01315-1
+// @verifies VER-01318-1
 TEST(TestViewerPage, TheCompiledInFilesAreTheViewersFiles) {
   const std::string dir = DRIFTCORE_VIEWER_DIR;
   EXPECT_EQ(Assets::page(), fileText(dir + "/scene.html"));
@@ -213,6 +222,7 @@ TEST(TestViewerPage, TheCompiledInFilesAreTheViewersFiles) {
 /// The scene the viewer's own tests read (tests/integration/viewer, DS-1097) is the shop as the core describes it,
 /// kept in the repository so they need no build: equal to what SceneDescription writes now. DRIFTCORE_WRITE_FIXTURES=1
 /// writes it anew.
+// @verifies VER-01531-1
 TEST(TestViewerPage, TheViewerTestsSceneIsWhatTheCoreWrites) {
   const HashIdentities identities;
   auto described = SinkFactory::json(false);
@@ -225,6 +235,7 @@ TEST(TestViewerPage, TheViewerTestsSceneIsWhatTheCoreWrites) {
 
 /// A page given a timeline's box lives carries them packed and the global map in its code; given none, the page is
 /// the one it was (DS-1082).
+// @verifies VER-01318-1
 TEST(TestViewerPage, APageGivenBoxLivesCarriesTheGlobalMap) {
   const HashIdentities identities;
   auto plainSink = SinkFactory::json(false);
@@ -242,6 +253,7 @@ TEST(TestViewerPage, APageGivenBoxLivesCarriesTheGlobalMap) {
 
 /// The same page carries the replay after the map and the delta's mode it draws through after the replay, with no
 /// overlay of its own (DS-1082).
+// @verifies VER-01319-1
 TEST(TestViewerPage, APageGivenBoxLivesCarriesTheReplayBeforeTheDeltasMode) {
   const HashIdentities identities;
   auto sink = SinkFactory::json(false);
@@ -294,6 +306,7 @@ nlohmann::json boxJson(const drift::core::layout::Box& b) {
 }
 
 /// A scene is written with the boxes the core places from its measures and profile (REQ-01728-2, DS-1334, DS-1348).
+// @verifies VER-01728-2
 TEST(TestViewerPage, ASceneIsWrittenWithTheBoxesTheCorePlaces) {
   const auto doc = measuredScene();
   const auto placed = drift::core::scene::Placer(doc, doc.placement).place({});
@@ -305,6 +318,7 @@ TEST(TestViewerPage, ASceneIsWrittenWithTheBoxesTheCorePlaces) {
 
 /// The boxes with private members hidden are placed under hide-private, following the full ones: none wider, the
 /// private row with no lean box, and the lean world the one that placement gives (REQ-01728-2, DS-1334, DS-1348).
+// @verifies VER-01728-2
 TEST(TestViewerPage, TheLeanBoxesFollowTheFullOnesAndAHiddenRowHasNone) {
   const auto doc = measuredScene();
   const drift::core::scene::Placer placer(doc, doc.placement);
@@ -326,6 +340,7 @@ TEST(TestViewerPage, TheLeanBoxesFollowTheFullOnesAndAHiddenRowHasNone) {
 
 /// A tool that sets no profile of its own still hands no box: the core places its scene with the profile's defaults,
 /// every box inside the world (REQ-01728-2, DS-1348).
+// @verifies VER-01728-2
 TEST(TestViewerPage, ASceneWhoseToolSetsNoProfileIsPlacedWithTheDefaults) {
   auto doc = measuredScene();
   doc.placement = drift::core::scene::PlacementProfile{};
@@ -464,6 +479,7 @@ int coreRules() {
 
 /// A scene with style sources is written with them after the core's layer, the rules read, each node's and each
 /// link's look by its index, and placed by those looks (REQ-01743-2).
+// @verifies VER-01743-2
 TEST(TestViewerPage, ASceneWithStylesIsWrittenWithItsSourcesAndLooks) {
   const auto doc = shopWithStyles();
   const nlohmann::json scene = describedJson(doc);
@@ -502,6 +518,7 @@ TEST(TestViewerPage, ASceneWithStylesIsWrittenWithItsSourcesAndLooks) {
 }
 
 /// Nodes that resolve alike share one look, written once; the first look is the empty one (REQ-01743-2).
+// @verifies VER-01743-2
 TEST(TestViewerPage, EachDistinctLookIsWrittenOnce) {
   const nlohmann::json scene = describedJson(shopWithStyles());
   const nlohmann::json& sets = scene["looks"]["sets"];
@@ -518,6 +535,7 @@ TEST(TestViewerPage, EachDistinctLookIsWrittenOnce) {
 /// The rules the sheet could not read and the rules that match nothing are written with the looks, and the tool is
 /// given them as warnings with where they are written; a rule of the core's layer that matches nothing is none
 /// (REQ-01743-2).
+// @verifies VER-01743-2
 TEST(TestViewerPage, ProblemsAndRulesThatMatchNothingAreWritten) {
   const auto doc = shopWithStyles();
   const nlohmann::json scene = describedJson(doc);
@@ -536,6 +554,7 @@ TEST(TestViewerPage, ProblemsAndRulesThatMatchNothingAreWritten) {
 
 /// A scene whose tool and design hand no style source carries the core's layer, its looks and a look column, and no
 /// warning: a rule of the core's that matches nothing is none (REQ-01743-2).
+// @verifies VER-01743-2
 TEST(TestViewerPage, ASceneWithNoStyleOfItsOwnCarriesTheCoresLayer) {
   const nlohmann::json scene = describedJson(shopWithWords());
   ASSERT_TRUE(scene.contains("looks"));
@@ -559,6 +578,7 @@ TEST(TestViewerPage, ASceneWithNoStyleOfItsOwnCarriesTheCoresLayer) {
 
 /// A scene whose tool says the boxes a rule applies to writes them with the rule, by index, each with the box it has it
 /// from, beside the rule's level and whether a box holds it; a box the scene does not hold is left out (REQ-01778-1).
+// @verifies VER-01778-1
 TEST(TestViewerPage, ARuleIsWrittenWithTheBoxesItAppliesTo) {
   auto doc = shopWithWords();
   drift::core::scene::RuleView rule;
@@ -583,6 +603,7 @@ TEST(TestViewerPage, ARuleIsWrittenWithTheBoxesItAppliesTo) {
 
 /// A scene with a diagnostic says of each of its rules whether it was decided; one with none has no such column
 /// (REQ-01789-1).
+// @verifies VER-01789-1
 TEST(TestViewerPage, ASceneWithADiagnosticSaysWhatWasDecided) {
   auto doc = shopWithWords();
   drift::core::scene::RuleView rule;
@@ -600,6 +621,7 @@ TEST(TestViewerPage, ASceneWithADiagnosticSaysWhatWasDecided) {
 }
 
 /// A rule carries what its tool says of it while nothing breaks it, only in a scene where one does (REQ-01826-1).
+// @verifies VER-01826-1
 TEST(TestViewerPage, ARuleCarriesTheToolsWordForItsState) {
   auto doc = shopWithWords();
   drift::core::scene::RuleView rule, said;
@@ -614,6 +636,8 @@ TEST(TestViewerPage, ARuleCarriesTheToolsWordForItsState) {
 }
 
 /// A scene no rule of which says where it applies is written as it was: no column more (REQ-01778-1).
+// @verifies VER-01778-1
+// @verifies VER-01789-1
 TEST(TestViewerPage, ASceneWhoseRulesSayNoBoxIsWrittenAsItWas) {
   auto doc = shopWithWords();
   drift::core::scene::RuleView rule;
@@ -626,6 +650,7 @@ TEST(TestViewerPage, ASceneWhoseRulesSayNoBoxIsWrittenAsItWas) {
 }
 
 /// The tags the reader filters by are written, each a mark or a group with its title; without one, nothing is (DS-1377).
+// @verifies VER-01796-1
 TEST(TestViewerPage, ATagDeclaredAsAFilterIsWrittenForTheReader) {
   using drift::core::scene::TagFilter;
   auto doc = shopWithWords();
@@ -645,6 +670,7 @@ TEST(TestViewerPage, ATagDeclaredAsAFilterIsWrittenForTheReader) {
 
 /// The reader's page is written as its tool declares it, its lists' and perspectives' columns named, and a scene that
 /// declares none is written without it (REQ-01826-1).
+// @verifies VER-01826-1
 TEST(TestViewerPage, TheDeclarationOfTheReadersPageIsWrittenAsTheToolGivesIt) {
   using drift::core::scene::Draws;
   using drift::core::scene::ListKeep;
@@ -680,6 +706,7 @@ TEST(TestViewerPage, TheDeclarationOfTheReadersPageIsWrittenAsTheToolGivesIt) {
 }
 
 /// A row inherited says its box, by its place among the nodes; a scene without one has no such column (DS-1377).
+// @verifies VER-01797-1
 TEST(TestViewerPage, ARowSaysTheBoxItIsInheritedFrom) {
   auto doc = shopWithWords();
   EXPECT_EQ(column(describedJson(doc), "node", "from"), -1);

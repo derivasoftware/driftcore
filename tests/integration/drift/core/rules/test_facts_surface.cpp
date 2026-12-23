@@ -113,6 +113,7 @@ struct FactsWithoutDerived {
   Name constantOf(const std::string&, const std::string&) const { return nullptr; }
 };
 
+// @verifies VER-01660-1
 TEST(TestFactsSurface, TheSearchReadsADefinitionsTuplesThroughAnyFactsThatGiveEveryMember) {
   EXPECT_TRUE(drift::core::rules::assertFactsSurface<ModelFacts>());
   ModelFacts facts({"shop::Cart", "shop::Order", "shop::Pay", "shop::Stock"});
@@ -138,6 +139,7 @@ TEST(TestFactsSurface, TheSearchReadsADefinitionsTuplesThroughAnyFactsThatGiveEv
   EXPECT_FALSE(can<FactsWithoutDerived>(derived));
 }
 
+// @verifies VER-01661-1
 TEST(TestFactsSurface, ADefinitionDerivedInRoundsIsReadInNameOrderAndByNameBetweenThem) {
   const std::vector<std::string> names = {"a::A", "a::B", "a::C", "b::D"};
   Extension held{names};

@@ -2,6 +2,7 @@
 // reader's layer that say it, resolved by placer.wasm over the styled shop with tags put on it. These tests run the
 // parts of viewer/scene.html that decide it, taken as they ship. Run by vitest from the viewer-js job and ctest
 // (DS-1097): ROOT is the source tree.
+// @verifies VER-01796-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -81,6 +82,7 @@ describe("the reader's filters", () => {
     assert.equal(new Set(Object.values(hues)).size, 3);
   });
 
+  // @verifies VER-01797-1
   test("a row's box of origin is read by its identity", () => {
     const raw = fixture('shop.scene.json');
     raw.fields.node.push('from');

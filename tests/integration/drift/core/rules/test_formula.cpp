@@ -23,6 +23,7 @@ Term var(const std::string& name, const std::string& field = "") { return Term{n
 
 /// A tool's binder makes a rule, a definition and a table into formulas, each tagged with what it is; an engine reads
 /// each by its tag and its parts alone, never by the tool's kind of the entity it was written in.
+// @verifies VER-01638-1
 TEST(TestFormula, ARuleADefinitionAndATableAreFormulasAnEngineTellsApartByTheirTag) {
   // rule: for function|method f in shop where not tested(f) never public(f)
   Formula rule;

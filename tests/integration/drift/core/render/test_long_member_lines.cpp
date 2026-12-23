@@ -38,6 +38,7 @@ class TestLongMemberLines : public ::testing::Test {
   }
 };
 
+// @verifies VER-00783-1
 TEST_F(TestLongMemberLines, ALongLineIsDrawnOnASmallStack) {
   const std::string name(200000, 'x');
   EXPECT_NE(onASmallStack("+ run(" + name + ": int) -> T").find(name), std::string::npos);

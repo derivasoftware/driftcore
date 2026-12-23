@@ -2,6 +2,7 @@
 // with the names it gives them; the titles cite MEMORY-TEST-CATALOGUE.md's ids.
 // A misuse is a death test in a checked build (DRIFT_MEMORY_CHECKS), unchecked in Release (v2.2); a
 // limit throws LimitExceeded and a failed block std::bad_alloc, each leaving the region as it was (CST-00050-1).
+// @verifies VER-00566-1
 #include <gtest/gtest.h>
 
 #include <cstddef>
@@ -71,6 +72,7 @@ void expectAsSeen(const Region& r, const Seen& seen) {
 // ---- offsets, growth and alignment
 
 // VER-00408-2
+// @verifies VER-00408-2
 TEST(TestRegionRuns, OffsetsNameTheSameValuesAfterTheRegionGrowsAndMoves) {
   Region region(128);
   std::vector<Offset<Row>> rows;
@@ -94,6 +96,7 @@ TEST(TestRegionRuns, OffsetsNameTheSameValuesAfterTheRegionGrowsAndMoves) {
 }
 
 // REQ-00349-1
+// @verifies VER-00410-1
 TEST(TestRegionRuns, ARegionTakesItsEstimateFirstAndGrowsOnlyWhenAnAllocationDoesNotFit) {
   Region region(4096);
   EXPECT_EQ(region.capacity(), 4096u);
@@ -106,6 +109,7 @@ TEST(TestRegionRuns, ARegionTakesItsEstimateFirstAndGrowsOnlyWhenAnAllocationDoe
 }
 
 // REQ-00500-1 (catalogue R2, R5)
+// @verifies VER-00560-1
 TEST(TestRegionRuns, AZeroEstimateTakesSixtyFourBytesAndGrows) {
   for (const std::size_t estimate : {std::size_t{0}, std::size_t{1}, std::size_t{63}}) {
     Region region(estimate);
@@ -120,6 +124,7 @@ TEST(TestRegionRuns, AZeroEstimateTakesSixtyFourBytesAndGrows) {
 }
 
 // REQ-00350-2 (catalogue AN1)
+// @verifies VER-00411-2
 TEST(TestRegionRuns, EachPlaceIsAlignedForItsType) {
   Region region(4096);
   const auto onePlace = [&region](std::size_t alignment, std::uint32_t bytes) {
@@ -137,6 +142,7 @@ TEST(TestRegionRuns, EachPlaceIsAlignedForItsType) {
 }
 
 // REQ-00350-2 (catalogue AN5)
+// @verifies VER-00411-2
 TEST(TestRegionRuns, EachPlaceIsAlignedUpTo64BytesAfterARelocation) {
   Region region(64);
   std::vector<Offset<Aligned<64>>> wide;
@@ -156,6 +162,7 @@ TEST(TestRegionRuns, EachPlaceIsAlignedUpTo64BytesAfterARelocation) {
 }
 
 // CST-00015-2 (catalogue AN2)
+// @verifies VER-00422-2
 TEST(TestRegionRuns, ARegionHoldsOnlyPlainDataAlignedAtMostTo64Bytes) {
   static_assert(Region::holds<Row>(), "ids and offsets are plain data");
   static_assert(Region::holds<std::uint64_t>(), "integers are plain data");
@@ -176,6 +183,7 @@ TEST(TestRegionRuns, ARegionHoldsOnlyPlainDataAlignedAtMostTo64Bytes) {
 // ---- limits
 
 // REQ-00502-1 (catalogue LM1)
+// @verifies VER-00562-1
 TEST(TestRegionRuns, ACountWhoseByteSizeWrapsThrowsLimitExceeded) {
   Region region(64);
   region.allocate<std::uint32_t>(3);
@@ -193,6 +201,7 @@ TEST(TestRegionRuns, ACountWhoseByteSizeWrapsThrowsLimitExceeded) {
 }
 
 // REQ-00502-1 (catalogue LM2)
+// @verifies VER-00562-1
 TEST(TestRegionRuns, AnEndPastTheReachThrowsLimitExceeded) {
   Region region(64);
   region.allocate<char>(10);
@@ -205,6 +214,7 @@ TEST(TestRegionRuns, AnEndPastTheReachThrowsLimitExceeded) {
 }
 
 // CST-00016-2 (catalogue LM2, LM11)
+// @verifies VER-00423-2
 TEST(TestRegionRuns, ARegionHoldsUpToTheReachAndThrowsLimitExceededPastIt) {
   DRIFT_REQUIRE_SEAM();
   Seam seam;
@@ -235,6 +245,7 @@ TEST(TestRegionRuns, ARegionHoldsUpToTheReachAndThrowsLimitExceededPastIt) {
 }
 
 // CST-00016-2 (catalogue R5)
+// @verifies VER-00423-2
 TEST(TestRegionRuns, AnEstimatePastTheReachIsClamped) {
   DRIFT_REQUIRE_SEAM();
   Seam seam;
@@ -247,6 +258,7 @@ TEST(TestRegionRuns, AnEstimatePastTheReachIsClamped) {
 }
 
 // REQ-00503-1 (catalogue LM3)
+// @verifies VER-00563-1
 TEST(TestRegionRuns, ARequestForZeroValuesNamesNoPlace) {
   Region region(64);
   const Offset<std::uint32_t> atStart = region.allocate<std::uint32_t>(0);
@@ -270,6 +282,7 @@ TEST(TestRegionRuns, ARequestForZeroValuesNamesNoPlace) {
 // ---- failures of the block source
 
 // REQ-00504-1 (catalogue E1, SE1)
+// @verifies VER-00564-1
 TEST(TestRegionRuns, AFailedGrowthLeavesTheRegionAsItWas) {
   DRIFT_REQUIRE_SEAM();
   Seam seam;
@@ -306,6 +319,7 @@ TEST(TestRegionRuns, AFailedGrowthLeavesTheRegionAsItWas) {
 // ---- marks, rewinds and resets
 
 // REQ-00510-1 (catalogue M1, M3)
+// @verifies VER-00570-1
 TEST(TestRegionRuns, AMarkNamesTheUseAndMarksNest) {
   Region region(64);
   const std::uint32_t a = region.mark();
@@ -334,6 +348,7 @@ TEST(TestRegionRuns, AMarkNamesTheUseAndMarksNest) {
 }
 
 // REQ-00351-1
+// @verifies VER-00412-1
 TEST(TestRegionRuns, ARewindToAMarkGivesBackEveryPlaceHandedOutAfterIt) {
   Region region(256);
   region.allocate<std::uint32_t>(2);
@@ -346,6 +361,7 @@ TEST(TestRegionRuns, ARewindToAMarkGivesBackEveryPlaceHandedOutAfterIt) {
 }
 
 // REQ-00352-3 (catalogue M2, M5)
+// @verifies VER-00413-2
 TEST(TestRegionRuns, ARewindToAMarkAheadStopsInACheckedBuild) {
   Region region(256);
   region.allocate<std::uint32_t>(4);
@@ -356,6 +372,7 @@ TEST(TestRegionRuns, ARewindToAMarkAheadStopsInACheckedBuild) {
 }
 
 // REQ-00353-1
+// @verifies VER-00414-1
 TEST(TestRegionRuns, AResetRegionKeepsItsBlockForTheNextRun) {
   Region region(64);
   region.allocate<std::uint64_t>(1000);
@@ -371,6 +388,7 @@ TEST(TestRegionRuns, AResetRegionKeepsItsBlockForTheNextRun) {
 }
 
 // REQ-00354-1
+// @verifies VER-00415-1
 TEST(TestRegionRuns, TheHighWaterSizesTheNextRunSoItNeverGrows) {
   Region region(64);
   region.allocate<std::uint64_t>(1000);
@@ -385,6 +403,7 @@ TEST(TestRegionRuns, TheHighWaterSizesTheNextRunSoItNeverGrows) {
 }
 
 // REQ-00511-1 (catalogue R6)
+// @verifies VER-00571-1
 TEST(TestRegionRuns, TheCountersFollowEveryOperation) {
   Region region(64);
   const auto counters = [&region](std::size_t used, std::size_t capacity, std::size_t highWater) {
@@ -423,6 +442,7 @@ TEST(TestRegionRuns, TheCountersFollowEveryOperation) {
 }
 
 // REQ-00360-2
+// @verifies VER-00421-2
 TEST(TestRegionRuns, AScopedRewindReturnsTheRegionToItsMarkWhenTheScopeEnds) {
   Region region(64);
   region.allocate<std::uint32_t>(3);
@@ -444,6 +464,7 @@ TEST(TestRegionRuns, AScopedRewindReturnsTheRegionToItsMarkWhenTheScopeEnds) {
 }
 
 // REQ-00360-2 (catalogue M6)
+// @verifies VER-00421-2
 TEST(TestRegionRuns, AResetUnderALiveRegionRewindStopsInACheckedBuild) {
   Region region(64);
   region.allocate<std::uint32_t>(4);
@@ -458,6 +479,7 @@ TEST(TestRegionRuns, AResetUnderALiveRegionRewindStopsInACheckedBuild) {
 // ---- zero-filled places
 
 // REQ-00505-1 (D4)
+// @verifies VER-00565-1
 TEST(TestRegionRuns, APlaceAndItsPaddingAreZeroAfterARewindAndAReset) {
   Region region(64);
   const auto dirty = [&region] {  // every byte of the first 16 written, so stale bytes would show
@@ -487,6 +509,7 @@ TEST(TestRegionRuns, APlaceAndItsPaddingAreZeroAfterARewindAndAReset) {
 }
 
 // REQ-00505-1
+// @verifies VER-00565-1
 TEST(TestRegionRuns, TwoRegionsBuiltByTheSameOperationsHoldTheSameBytes) {
   const auto build = [](Region& r) {
     r.allocate<char>(3);
@@ -511,6 +534,7 @@ TEST(TestRegionRuns, TwoRegionsBuiltByTheSameOperationsHoldTheSameBytes) {
 // ---- copies and moves
 
 // REQ-00380-2 (catalogue L14, L15, R3)
+// @verifies VER-00440-2
 TEST(TestRegionRuns, ACopyHoldsTheSameValuesAtTheSameOffsetsInABlockOfItsOwn) {
   Region region(128);
   std::vector<Offset<Row>> rows;
@@ -537,6 +561,7 @@ TEST(TestRegionRuns, ACopyHoldsTheSameValuesAtTheSameOffsetsInABlockOfItsOwn) {
 }
 
 // REQ-00380-2 (catalogue R4)
+// @verifies VER-00440-2
 TEST(TestRegionRuns, ACopyIsANewRegionWithItsOwnCounters) {
   Region region(256);
   region.allocate<std::uint64_t>(1000);
@@ -556,6 +581,7 @@ TEST(TestRegionRuns, ACopyIsANewRegionWithItsOwnCounters) {
 }
 
 // REQ-00501-1 (catalogue R1, R2, L17, L18)
+// @verifies VER-00561-1
 TEST(TestRegionRuns, AMovedRegionKeepsItsValuesAndTheSourceAllocatesAnew) {
   Region source(256);
   const Offset<std::uint32_t> at = source.allocate<std::uint32_t>(4);
@@ -595,6 +621,7 @@ TEST(TestRegionRuns, AMovedRegionKeepsItsValuesAndTheSourceAllocatesAnew) {
 }
 
 // REQ-00501-1 (catalogue R3)
+// @verifies VER-00561-1
 TEST(TestRegionRuns, AMoveOntoItselfChangesNothing) {
   Region region(64);
   *region.at(region.allocate<std::uint32_t>()) = 5;
@@ -653,6 +680,7 @@ TEST(TestRegionRuns, UnitsAppendedInUnitOrderGiveTheSameBytesWhateverOrderTheyRa
 }
 
 // REQ-00507-1
+// @verifies VER-00567-1
 TEST(TestRegionRuns, ATrimGivesBackTheBlockAboveUseAndEstimate) {
   Region region(256);
   const Offset<std::uint32_t> kept = region.allocate<std::uint32_t>(10);
@@ -675,6 +703,7 @@ TEST(TestRegionRuns, ATrimGivesBackTheBlockAboveUseAndEstimate) {
 }
 
 // REQ-00508-1 (catalogue L8, SE3)
+// @verifies VER-00568-1
 TEST(TestRegionRuns, AnOffsetPastWhatItHoldsStopsInACheckedBuild) {
   Region region(256);
   region.allocate<std::uint32_t>(2);
@@ -694,6 +723,7 @@ TEST(TestRegionRuns, AnOffsetPastWhatItHoldsStopsInACheckedBuild) {
 }
 
 // REQ-00509-1
+// @verifies VER-00569-1
 TEST(TestRegionRuns, RegionsWithTheSameUsedBytesAreEqualWhateverTheirCapacity) {
   Region small(64), large(8192);
   large.allocate<std::uint64_t>(900);

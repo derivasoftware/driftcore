@@ -3,6 +3,7 @@
 // once the queue is empty the map is the one a frame that routed everything would draw. These tests run that part of
 // the viewer, taken from viewer/scene.html as it ships, with route(), the clock, the timer and the redraw stood in for.
 // Run by vitest from the viewer-js job (DS-1097): ROOT is the source tree.
+// @verifies VER-01618-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

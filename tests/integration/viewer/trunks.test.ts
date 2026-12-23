@@ -3,6 +3,7 @@
 // tests run the part of the viewer that decides it, taken from viewer/scene.html as it ships, over hand-placed boxes;
 // driftspec checks it over its own design. Run by vitest from the viewer-js job and ctest (DS-1097): ROOT is the source
 // tree.
+// @verifies VER-01539-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -4,6 +4,7 @@
 // gives them.
 // This file holds Region, Arena, Offset and the scoped rewinds; Column, Strings, Csr and Bitset add their rows
 // where each test says so.
+// @verifies VER-00629-1
 #include <gtest/gtest.h>
 
 #include <cstddef>
@@ -537,6 +538,7 @@ TEST(TestFailuresRuns, EveryLimitThrowsLimitExceededNamingTypeLimitAndRequest) {
 }
 
 // VER-00626-1 (CST-00051-1)
+// @verifies VER-00630-1
 TEST(TestFailuresRuns, EveryOperationThatTakesNoMemoryIsNoexcept) {
   Region region(64);
   const Region& constRegion = region;

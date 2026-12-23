@@ -1,3 +1,4 @@
+// @verifies VER-01406-2
 #include <gtest/gtest.h>
 
 #include <string>
@@ -125,6 +126,7 @@ TEST(TestModelDeltas, AVersionComparedWithItselfHoldsNoChange) {
 
 /// The delta written as JSON through a sink: one record, its fields in byte order, every list in the order of its keys
 /// (REQ-01407-2).
+// @verifies VER-01407-2
 TEST(TestModelDeltas, TheDeltaIsWrittenAsJsonThroughASink) {
   ModelDelta delta;
   delta.added = {"p::D"};

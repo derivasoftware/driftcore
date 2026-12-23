@@ -42,6 +42,7 @@ void fill(FactBase& facts, bool reversed, const std::string& name, const std::st
 /// Two versions read apart, their texts held by two bases: an entity whose fields did not change hashes alike in both
 /// whatever order they were written; one moved changes only its cosmetic hash; one retitled changes its content hash
 /// and not its semantic one (REQ-01405-1).
+// @verifies VER-01405-1
 TEST(TestFieldHashes, TwoVersionsCompareEntityByEntityAcrossTwoBases) {
   FactBase before, moved, retitled;
   fill(before, false, "A cart", "1");

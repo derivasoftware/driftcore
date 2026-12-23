@@ -28,8 +28,6 @@ package driftcore@drift {
         @requirement REQ-01663-1
         title: An integration test selects a view's entities with includes and excludes, containers, prefixes and a template, over a model written with DriftSpec's naming, and finds exactly what each pattern takes and drops
         method: test
-        tests:
-          tests/integration/drift/core/query/test_pattern.cpp::TestPattern.AViewShowsWhatItsIncludesTakeLessWhatItsExcludesTakeWithTheToolsNamingAndContainers
       }
     }
 

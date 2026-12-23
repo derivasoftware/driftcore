@@ -1,6 +1,7 @@
 // What a closed block shows of a change (DS-1162): the part of viewer/delta.js that decides how a block the reader's
 // level keeps closed shows what changed inside it, taken as it ships. Run by vitest from the viewer-js job: ROOT is the
 // source tree.
+// @verifies VER-01702-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

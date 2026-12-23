@@ -14,6 +14,7 @@ using k::KindTable;
 /// qualified name whatever place the load order gave it, the rules' questions (is it static? does it carry a
 /// lifecycle?) have the same answer, and a name declared twice, a parent the table does not hold and a name not
 /// written domain:kind are refused, naming them.
+// @verifies VER-01636-1
 TEST(TestKindTable, TwoDomainsOnTheBasesAnswerByNameAlikeInEitherOrderAndRefuseByName) {
   for (const bool designFirst : {true, false}) {
     KindTable t = KindTable::entities();

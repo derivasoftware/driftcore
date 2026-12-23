@@ -2,6 +2,7 @@
 // them on the box in place of its members, its own first and then those it inherits; a scene that says nothing keeps its
 // members. These tests run the part of viewer/scene.html that decides it, and the part that decodes the scene, taken as
 // they ship. Run by vitest from the viewer-js job and ctest (DS-1097): ROOT is the source tree.
+// @verifies VER-01778-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -48,6 +49,7 @@ describe('the rules a box lists in the logic perspective', () => {
     assert.deepEqual(['error', 'warning', 'information', ''].map(levelTone), ['bad', 'warn', 'muted', 'muted']);
   });
 
+  // @verifies VER-01789-1
   test('a rule holds or is broken, and a diagnostic found something, nothing, or was not run: it never holds', () => {
     const [r, d] = [{ kind: 'rule' }, { kind: 'diagnostic', diagnostic: true, decided: true }];
     assert.deepEqual([saidOfRule(r, 0), saidOfRule(r, 2)], [{ text: 'holds', tone: 'ok' }, { text: '2 broken', tone: 'bad' }]);
@@ -57,6 +59,7 @@ describe('the rules a box lists in the logic perspective', () => {
     assert.deepEqual([signOf(r, false), signOf(r, true), signOf(d, false), signOf(d, true)], ['✓ ', '✗ ', '', '✗ ']);
   });
 
+  // @verifies VER-01789-1
   test('a box lists its rules before its diagnostics and counts them apart', () => {
     const d = { ...rule('D', ['cat', '']), kind: 'diagnostic', diagnostic: true };
     assert.deepEqual(listed(rulesByBox([d, rule('A', ['cat', 'animal'])]), 'cat'), [['A', 'animal'], ['D', '']]);

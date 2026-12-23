@@ -1,3 +1,4 @@
+// @verifies VER-01480-2
 #include <gtest/gtest.h>
 
 #include <string>
@@ -97,6 +98,7 @@ TEST(TestFindingCauses, AFindingWithNoChangedFactAndTheSameEngineIsUnexplained) 
 
 /// A finding is its code, subject and bound keys: the same one in other words or at another severity is changed, with
 /// what it said before, never gone and new (REQ-01481-1).
+// @verifies VER-01481-1
 TEST(TestFindingCauses, AFindingSaidOtherwiseIsChangedNotGoneAndNew) {
   const Written was{"W-A", "warning", "p::A", {"p::A"}, "A is odd"};
   const Written is{"W-A", "error", "p::A", {"p::A"}, "A is wrong"};
@@ -161,6 +163,7 @@ TEST(TestFindingCauses, AFindingFollowsItsEntityThroughTheLaddersMerges) {
 }
 
 /// A finding's bound keys come back as they were written, whatever bytes a key holds: a colon, the unit separator.
+// @verifies VER-01481-1
 TEST(TestFindingCauses, ABoundKeyComesBackWhateverBytesItHolds) {
   const std::string odd = std::string("p::a\x1f") + "b:2";
   const Written onOdd{"W-O", "warning", odd, {odd, "p::c:d"}, "odd"};

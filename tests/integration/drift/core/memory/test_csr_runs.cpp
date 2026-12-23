@@ -42,6 +42,7 @@ Lists answer(const Csr& csr) {
 
 }  // namespace
 
+// @verifies VER-00608-1
 TEST(TestCsrRuns, EachNodesTargetsAreListedInTheOrderGivenForwardAndReverse) {
   // scrambled pairs over 6 nodes: node 0 and 5 have none, a self loop, a repeated pair (catalogue AL11, AL12)
   const std::vector<std::uint32_t> from = {3, 1, 4, 3, 2, 1, 3, 4, 2};
@@ -62,6 +63,7 @@ TEST(TestCsrRuns, EachNodesTargetsAreListedInTheOrderGivenForwardAndReverse) {
   EXPECT_EQ(loops.edges(), from.size());
 }
 
+// @verifies VER-00609-1
 TEST(TestCsrRuns, ABadPairOrTwoLengthsThrowAndLeaveTheLastBuild) {
   Csr csr;
   csr.build(3, column({0, 2, 2}), column({1, 0, 1}));
@@ -80,6 +82,7 @@ TEST(TestCsrRuns, ABadPairOrTwoLengthsThrowAndLeaveTheLastBuild) {
   EXPECT_EQ(fresh.nodes(), 0u);
 }
 
+// @verifies VER-00610-1
 TEST(TestCsrRuns, NodesPastTheLimitThrowLimitExceeded) {
   DRIFT_REQUIRE_SEAM();
   Seam seam;
@@ -99,6 +102,7 @@ TEST(TestCsrRuns, NodesPastTheLimitThrowLimitExceeded) {
   EXPECT_EQ(answer(csr), before);
 }
 
+// @verifies VER-00611-1
 TEST(TestCsrRuns, ARebuildGrowsNothingForTheSameSize) {
   Csr csr;
   std::vector<std::uint32_t> from, to;
@@ -118,6 +122,7 @@ TEST(TestCsrRuns, ARebuildGrowsNothingForTheSameSize) {
   EXPECT_EQ(csr.relocations(), relocations);
 }
 
+// @verifies VER-00612-1
 TEST(TestCsrRuns, ANodePastTheNodesStopsInACheckedBuild) {
   DRIFT_EXPECT_MISUSE_ABORTS({
     Csr csr;
@@ -132,6 +137,7 @@ TEST(TestCsrRuns, ANodePastTheNodesStopsInACheckedBuild) {
   });
 }
 
+// @verifies VER-00613-1
 TEST(TestCsrRuns, TheCountsFollowEveryBuild) {
   Csr csr(4, 16);
   EXPECT_EQ(csr.nodes(), 0u);

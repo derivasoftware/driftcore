@@ -1,6 +1,7 @@
 // WorkerArenas: one Arena per worker of a parallel phase (REQ-00520-1, REQ-00521-1, REQ-00522-1). The phases run on
 // real threads, so the TSan build of these tests is the race check the design asks for (MEMORY-TEST-CATALOGUE.md
 // section 11: TH1, TH2, TH5, TH6). Misuse (a worker past the count) aborts in checked builds: a death test elsewhere.
+// @verifies VER-00587-1
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -65,6 +66,7 @@ TEST_F(TestWorkerArenasRuns, UnitsGiveTheSameResultsAtAnyNumberOfWorkers) {
   }
 }
 
+// @verifies VER-00588-1
 TEST_F(TestWorkerArenasRuns, AResetKeepsEveryWorkersChunksForTheNextPhase) {
   WorkerArenas arenas(4, 256);  // small: the first phase opens chunks
   phase(arenas, 400);
@@ -79,6 +81,7 @@ TEST_F(TestWorkerArenasRuns, AResetKeepsEveryWorkersChunksForTheNextPhase) {
   EXPECT_EQ(arenas.chunks(), chunks);
 }
 
+// @verifies VER-00590-1
 TEST_F(TestWorkerArenasRuns, NoTwoWorkersArenasShareACacheLine) {
   WorkerArenas arenas(8, 256);
   EXPECT_EQ(alignof(Arena) % 64, 0u);
@@ -106,6 +109,7 @@ TEST_F(TestWorkerArenasRuns, AWorkerPastTheCountStopsInACheckedBuild) {
 }
 
 // REQ: WorkerArenas' high water, the busiest worker's (catalogue TH5)
+// @verifies VER-00589-1
 TEST_F(TestWorkerArenasRuns, TheHighWaterIsTheBusiestWorkers) {
   WorkerArenas arenas(4, 256);
   const std::size_t sizes[] = {64, 4096, 512, 1024};

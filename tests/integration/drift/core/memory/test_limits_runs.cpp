@@ -1,5 +1,6 @@
 // Every precondition and every limit of the memory module (the constraints on checks and on ids; catalogue LM1-LM11,
 // SE3): a misuse stops a checked build, a limit throws LimitExceeded in every build, and no type hands out none().
+// @verifies VER-00642-1
 #include <gtest/gtest.h>
 
 #include <cstdint>
@@ -97,6 +98,7 @@ TEST(TestLimitsRuns, EveryLimitThrowsInEveryBuild) {
   }
 }
 
+// @verifies VER-00639-1
 TEST(TestLimitsRuns, NoTypeHandsOutTheReservedNone) {
   DRIFT_REQUIRE_SEAM();
   Seam seam;

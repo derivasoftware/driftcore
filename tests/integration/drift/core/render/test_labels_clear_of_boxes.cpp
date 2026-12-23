@@ -1,3 +1,4 @@
+// @verifies VER-00878-1
 #include <gtest/gtest.h>
 
 #include <regex>
@@ -170,6 +171,7 @@ TEST(TestLabelsClearOfBoxes, NoLineRunsThroughALabelInTheTerminal) {
 
 /// Given a width, a terminal drawing that its labels would make wider wraps them (DS-908): every row keeps within the
 /// width and every word of every label is still written. Under a width it already keeps, no label is wrapped.
+// @verifies VER-00849-1
 TEST(TestLabelsClearOfBoxes, TheTerminalWrapsALongLabelToKeepWithinTheWidth) {
   const drift::core::theme::Theme theme{sketch::palette()};
   const std::size_t width = 60;
@@ -206,6 +208,7 @@ const std::string kLongLoop =
     R"J(}],"title":"ST_Loop"})J";
 
 /// Given a width, a loop's label wraps as any other does (DS-909): every row keeps within the width, every word written.
+// @verifies VER-00849-1
 TEST(TestLabelsClearOfBoxes, TheTerminalWrapsALoopsLongLabelToKeepWithinTheWidth) {
   const drift::core::theme::Theme theme{sketch::palette()};
   const std::size_t width = 40;

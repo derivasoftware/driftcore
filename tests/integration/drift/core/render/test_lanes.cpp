@@ -1,3 +1,4 @@
+// @verifies VER-00407-1
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -138,6 +139,7 @@ TEST_F(TestLanes, ALaneIsAtLeastAsWideAsItsLabel) {
   EXPECT_LE(r.at("a").x + r.at("a").w, r.at("l").x + r.at("l").w);
 }
 
+// @verifies VER-00406-1
 TEST_F(TestLanes, AnEdgeBetweenLanesPassesThroughNoNode) {
   const auto lay = placedSvg(doc_);
   EXPECT_EQ(lay.routes.size(), doc_.edges.size());
@@ -145,6 +147,7 @@ TEST_F(TestLanes, AnEdgeBetweenLanesPassesThroughNoNode) {
   EXPECT_TRUE(bad.empty()) << (bad.empty() ? "" : bad.front());
 }
 
+// @verifies VER-00406-1
 TEST_F(TestLanes, TextRoutesAnEdgeBetweenLanesAroundNodes) {
   const auto lay = placedText(doc_);
   EXPECT_EQ(lay.routes.size(), doc_.edges.size());
@@ -152,6 +155,7 @@ TEST_F(TestLanes, TextRoutesAnEdgeBetweenLanesAroundNodes) {
   EXPECT_TRUE(bad.empty()) << (bad.empty() ? "" : bad.front());
 }
 
+// @verifies VER-00403-1
 TEST_F(TestLanes, SvgDrawsEachLaneAsAColumnWithItsName) {
   const std::string svg = drift::core::render::Svg(theme_, notation_).render(doc_);
   const auto r = rects(placedSvg(doc_));
@@ -169,6 +173,7 @@ TEST_F(TestLanes, SvgDrawsEachLaneAsAColumnWithItsName) {
   EXPECT_LT(svg.find("data-id=\"agent\""), svg.find("<path", svg.find("</defs>")));
 }
 
+// @verifies VER-00403-1
 TEST_F(TestLanes, TextDrawsEachLaneAsAFramedColumn) {
   const std::string text = drift::core::render::Text(theme_, notation_).render(doc_, false);
   std::istringstream in(text);
@@ -181,6 +186,7 @@ TEST_F(TestLanes, TextDrawsEachLaneAsAFramedColumn) {
   EXPECT_NE(text.find("ask for a change"), std::string::npos);
 }
 
+// @verifies VER-00403-1
 TEST_F(TestLanes, ADrawingWithNoLaneIsUnchanged) {
   const auto doc = IrDocument::parse(R"J({"ir": 1, "title": "plain", "kind": "process",
     "nodes": [{"id": "a", "kind": "task", "label": "a"}, {"id": "b", "kind": "task", "label": "b"},
