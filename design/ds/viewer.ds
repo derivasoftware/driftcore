@@ -8,7 +8,7 @@ package driftcore@drift {
   module core {                            // drift::core (DS-529)
   requirement REQ-01796-1 {
     tags: viewer, scene
-    status: draft
+    status: approved
     @refines REQ-01736-1
     title: The viewer shall let the reader keep only the boxes with the tags a tool declares as filters, and light and mark with a colour those of each group
     text:
@@ -26,7 +26,7 @@ package driftcore@drift {
       Groups overlap, so they are a filter and a colour, not an area. The tool says which tags matter; ds declares none,
       so its viewer does not change.
     verification VER-01796-1 {
-      status: draft
+      status: approved
       @requirement REQ-01796-1
       title: Integration tests confirm a scene writes its filters only when a tag is one, that the mark and the groups keep the boxes that have them and leave out the modules left empty, that the rules written for them hide the rest in the core's placer and undo nothing the scene hides, and that each group has its colour
       method: test
@@ -42,7 +42,7 @@ package driftcore@drift {
 
   requirement REQ-01797-1 {
     tags: viewer, scene
-    status: draft
+    status: approved
     @refines REQ-01315-1
     title: The viewer shall close a row that a box inherits with the name of the box it comes from
     text:
@@ -54,7 +54,7 @@ package driftcore@drift {
       Owner, 2026-12-22 (DS-1377): a concept is understood without going to its parent. The tool gives the rows, as
       inheritance is the tool's meaning.
     verification VER-01797-1 {
-      status: draft
+      status: approved
       @requirement REQ-01797-1
       title: Integration tests confirm a row is written with the box it is inherited from, and a scene without such a row as it was, and that the viewer reads that box by its identity
       method: test
