@@ -26,7 +26,7 @@ package driftcore {
 
   constraint CST-00852-1 {
     tags: architecture, driftcore, release
-    status: draft
+    status: approved
     category: architecture
     title: driftcore builds and passes its tests on Linux x86-64, Windows x86-64 and macOS on Apple silicon
     rationale:
@@ -37,7 +37,7 @@ package driftcore {
   }
 
   verification VER-00852-1 {
-    status: draft
+    status: approved
     @constraint CST-00852-1
     title: GitHub Actions' build workflow builds driftcore in Release and runs every ctest test on ubuntu-24.04 (GCC), windows-2022 (MSVC) and macos-15 (Apple silicon) on every push and tag, main included
     method: analysis

@@ -433,7 +433,7 @@ package driftcore@drift {
     }
 
     requirement REQ-00849-1 {
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The renderers shall keep a bounded sequence, table or terminal box drawing within its width by writing a long message, frame condition, cell or edge label on several lines
       text:
@@ -453,7 +453,7 @@ package driftcore@drift {
         state machine 97 columns wide under -w 40.
       tags: render, driftcore
       verification VER-00849-1 {
-        status: draft
+        status: approved
         title: An integration test draws a sequence with long messages, a frame with a long condition and a table with long cells, as text bounded to 80 columns and as SVG bounded to 640 pixels, finds them within the bound with every word, and the same as unbounded under a bound they keep; another draws a state machine with long labels in a terminal bounded to 60 columns, within it with every word, and unwrapped at 100; and one whose loop carries a long label, within 40 columns
         method: test
         tests:
