@@ -2,6 +2,7 @@
 // closed blocks stay the same, and a label too long for its room cut by halving rather than a character at a time.
 // These tests run those parts of the viewer, taken from viewer/scene.html as it ships, and hold each to the answer
 // the walk it replaced gives. Run by vitest from the viewer-js job and ctest: ROOT is the source tree.
+// @verifies VER-01618-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

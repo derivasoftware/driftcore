@@ -29,6 +29,7 @@ using drift::core::facts::Perspective;
 /// own code and severity, at the place the shop read it, in the order the validator meets it; a relation that never
 /// leaves or reaches the kind it is bound to is told, and the body that rests on it, by a literal not negated, matches
 /// nothing.
+// @verifies VER-01672-1
 TEST(TestValidation, AToolsFormulasAreCheckedInItsOwnWordsBeforeTheyAreEvaluated) {
   FactBase base;
   r::FactWords words;

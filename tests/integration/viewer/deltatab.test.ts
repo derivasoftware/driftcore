@@ -1,6 +1,7 @@
 // The Delta tab's line, decided (DS-1153): the part of viewer/deltatab.js that decides what the tab draws from the
 // line's index and a step's record, taken as it ships. Run by vitest from the viewer-js job and ctest: ROOT is the
 // source tree.
+// @verifies VER-01612-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

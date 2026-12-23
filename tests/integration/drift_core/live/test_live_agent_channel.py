@@ -17,6 +17,8 @@ from notes_tool import Folder  # noqa: E402
 from drift_core.live.live_http import serve  # noqa: E402
 from drift_core.live.live_mcp import mcp  # noqa: E402
 
+__verifies__ = ("VER-01757-1",)
+
 S, LIST, B = {"type": "string"}, {"type": "array", "items": {"type": "string"}}, {"type": "boolean"}
 
 # every tool an agent calls, with its parameters and those it requires, as they were before the channel became two

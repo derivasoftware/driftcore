@@ -78,6 +78,7 @@ IrDocument twoLanes() {
 
 /// A sequence composed through the factory, from a document its caller holds: every lane, message and frame the figure
 /// reads points into that document, and reads its text while the figure lives.
+// @verifies VER-00519-1
 TEST(TestComposedDocumentLifetime, ASequenceFigureReadsOnlyTheDocumentItsCallerHolds) {
   const drift::core::render::Metrics m = drift::core::render::Metrics::svg(sketch::theme().measures(drift::core::theme::Sink::svg));
   const IrDocument doc = twoLanes();

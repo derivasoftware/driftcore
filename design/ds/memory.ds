@@ -88,8 +88,6 @@ package driftcore@drift {
         status: approved
         title: An integration test configures a consumer that sets BUILD_TESTS and BUILD_SHARED_LIBS and finds both kept and no option of driftcore's libraries in its cache
         method: test
-        tests:
-          tests/integration/drift/core/subproject/test_as_subproject.cpp::TestAsSubproject.ItLeavesTheConsumersOwnOptionsAsTheConsumerSaidThem
       }
     }
 
@@ -111,8 +109,6 @@ package driftcore@drift {
         status: approved
         title: An integration test fills a region past its block with rows that point at each other by offset, and reads them all back after it grows and after a move
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.OffsetsNameTheSameValuesAfterTheRegionGrowsAndMoves
       }
     }
 
@@ -132,8 +128,6 @@ package driftcore@drift {
         status: approved
         title: An integration test fills a region exactly to its estimate without a relocation, and one allocation more relocates it once
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARegionTakesItsEstimateFirstAndGrowsOnlyWhenAnAllocationDoesNotFit
       }
     }
 
@@ -155,9 +149,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests interleave single bytes with 2, 4, 8, 16, 32 and 64-byte aligned values and find each aligned, also after a relocation (catalogue AN1, AN5)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.EachPlaceIsAlignedForItsType
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.EachPlaceIsAlignedUpTo64BytesAfterARelocation
       }
     }
 
@@ -177,8 +168,6 @@ package driftcore@drift {
         status: approved
         title: An integration test rewinds a region to a mark and gets the first place handed out after the mark again
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARewindToAMarkGivesBackEveryPlaceHandedOutAfterIt
       }
     }
 
@@ -199,8 +188,6 @@ package driftcore@drift {
         status: approved
         title: A death test rewinds a region past its use, and after a reset under a live mark, in a checked build (catalogue M2, M5, M6)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARewindToAMarkAheadStopsInACheckedBuild
       }
     }
 
@@ -219,8 +206,6 @@ package driftcore@drift {
         status: approved
         title: An integration test resets a grown region and runs the same allocations again without a relocation
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AResetRegionKeepsItsBlockForTheNextRun
       }
     }
 
@@ -239,8 +224,6 @@ package driftcore@drift {
         status: approved
         title: An integration test reads the high water after a rewind and sizes a second region from it that never relocates
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.TheHighWaterSizesTheNextRunSoItNeverGrows
       }
     }
 
@@ -262,9 +245,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests copy and copy-assign regions, also onto themselves, change the original, and read the old values at the same offsets in the copies, with the copy's capacity and counters as stated (catalogue L14, L15, R3, R4)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ACopyHoldsTheSameValuesAtTheSameOffsetsInABlockOfItsOwn
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ACopyIsANewRegionWithItsOwnCounters
       }
     }
 
@@ -288,9 +268,6 @@ package driftcore@drift {
       @constraint CST-00015-2
       title: Integration tests ask holds<T> of plain, pointer-holding, string, vector and 128-byte aligned types, a compile-fail target allocates an over-aligned type, and a test checks every row type in use for fixed-width fields and no pointer (catalogue AN2)
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARegionHoldsOnlyPlainDataAlignedAtMostTo64Bytes
-        tests/integration/drift/core/memory/test_layout_runs.cpp::TestLayoutRuns.EveryRowTypeInUseHoldsFixedWidthFieldsAndNoPointer
     }
 
     constraint CST-00016-2 {
@@ -312,9 +289,6 @@ package driftcore@drift {
       @constraint CST-00016-2
       title: Integration tests allocate to exactly the reach and one byte past it (the block source's limit lowered by the test seam), and make a region with an estimate past the reach (catalogue LM2, LM11, R5)
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARegionHoldsUpToTheReachAndThrowsLimitExceededPastIt
-        tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AnEstimatePastTheReachIsClamped
     }
 
     requirement REQ-00500-1 {
@@ -332,8 +306,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests make regions with estimates 0, 1 and 63 and allocate past them (catalogue R2, R5)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AZeroEstimateTakesSixtyFourBytesAndGrows
       }
     }
 
@@ -354,9 +326,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests move regions by construction, by assignment and onto themselves, read old offsets and pointers in the target, and allocate, copy and rewind on the source (catalogue R1, R2, R3, L17, L18)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AMovedRegionKeepsItsValuesAndTheSourceAllocatesAnew
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AMoveOntoItselfChangesNothing
       }
     }
 
@@ -376,9 +345,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests ask for counts whose byte size wraps size_t and whose end passes the reach, and find LimitExceeded and the region unchanged (catalogue LM1, LM2)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ACountWhoseByteSizeWrapsThrowsLimitExceeded
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AnEndPastTheReachThrowsLimitExceeded
       }
     }
 
@@ -398,8 +364,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests allocate zero values at the start, in the middle and at the reach (catalogue LM3)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARequestForZeroValuesNamesNoPlace
       }
     }
 
@@ -418,8 +382,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests make the block source fail at the Nth request (the test seam) during allocate, copy and append, and compare the region with a copy taken before (catalogue E1, SE1)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AFailedGrowthLeavesTheRegionAsItWas
       }
     }
 
@@ -439,9 +401,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests allocate after a rewind over written bytes and after a reset and find the place and its padding zero; two regions built alike compare equal
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.APlaceAndItsPaddingAreZeroAfterARewindAndAReset
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.TwoRegionsBuiltByTheSameOperationsHoldTheSameBytes
       }
     }
 
@@ -461,10 +420,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests append regions holding offsets into themselves, rebase them by the answered base, append a region to itself, and get the same bytes whatever order the units ran in
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AnAppendedRegionIsFoundAtTheAnsweredAlignedBase
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ARegionAppendedToItselfAppendsWhatItHeld
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.UnitsAppendedInUnitOrderGiveTheSameBytesWhateverOrderTheyRan
       }
     }
 
@@ -483,8 +438,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests grow a region, rewind it, trim it, and read every kept offset
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.ATrimGivesBackTheBlockAboveUseAndEstimate
       }
     }
 
@@ -504,8 +457,6 @@ package driftcore@drift {
         status: approved
         title: Death tests read through an offset taken before a rewind and one past the end in a checked build (catalogue L8, SE3)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AnOffsetPastWhatItHoldsStopsInACheckedBuild
       }
     }
 
@@ -524,8 +475,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests compare regions with the same bytes at different capacities, and regions differing in one byte or in length
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.RegionsWithTheSameUsedBytesAreEqualWhateverTheirCapacity
       }
     }
 
@@ -544,8 +493,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests take marks, nest them, and check each names the use at the time (catalogue M1, M3)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AMarkNamesTheUseAndMarksNest
       }
     }
 
@@ -565,8 +512,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests read the counters through growth, rewind, reset, trim, copy and move (catalogue R6)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.TheCountersFollowEveryOperation
       }
     }
 
@@ -586,8 +531,6 @@ package driftcore@drift {
         status: approved
         title: A property test drives a Region and its model through seeded random operations (100k per pipeline, millions nightly, fewer under valgrind), and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_model.cpp::TestRegionModel.RandomOperationsMatchTheReferenceModel
       }
     }
 
@@ -611,8 +554,6 @@ package driftcore@drift {
         status: approved
         title: An integration test runs vectors of bytes, integers and 32-byte-aligned blocks on an arena and checks their alignment and that the arena equals only itself
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.TheStandardContainersRunOnTheArenaAlignedAsEachRequestAsks
       }
     }
 
@@ -632,8 +573,6 @@ package driftcore@drift {
         status: approved
         title: An integration test fills an arena's first chunk, then makes a request larger than it, and finds a second chunk and the first data where it was
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnArenaTakesItsEstimateFirstAndAFurtherChunkOnlyForWhatDoesNotFitWithoutMovingWhatItGave
       }
     }
 
@@ -653,8 +592,6 @@ package driftcore@drift {
         status: approved
         title: An integration test runs a backtracking search whose steps rewind the arena, finds its answers in order and nothing left in use, and gets the same bytes again after a rewind
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.ARewindGivesBackWhatCameAfterTheMarkAndABacktrackingSearchKeepsItsAnswersInOrder
       }
     }
 
@@ -673,8 +610,6 @@ package driftcore@drift {
         status: approved
         title: An integration test runs the same work three times with a reset between and finds the same chunk count each time
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AResetArenaKeepsEveryChunkForTheNextRun
       }
     }
 
@@ -693,8 +628,6 @@ package driftcore@drift {
         status: approved
         title: An integration test grows an arena to several chunks, resets and trims it, and finds one chunk that still serves
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.ATrimGivesBackEveryChunkPastTheFirst
       }
     }
 
@@ -716,9 +649,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests allocate across a skip to a new chunk and read the counters, the unused tail excluded, before and after a reset (catalogue A2, A3)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnArenaReportsItsAllocationsBytesInUseAndHighWater
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.TheUnusedTailOfAChunkIsNotInUse
       }
     }
 
@@ -739,8 +669,6 @@ package driftcore@drift {
       @constraint CST-00017-1
       title: An integration test frees an allocation and a container's buffer and finds the bytes still in use until the reset
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.FreeingOneAllocationGivesNothingBackOnlyARewindAResetOrATrimDo
     }
 
     requirement REQ-00513-1 {
@@ -758,8 +686,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests ask for zero bytes at the start of a chunk, at its end and after a reset
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AZeroByteRequestIsServed
       }
     }
 
@@ -778,9 +704,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests ask for every power-of-two alignment from 1 to 4096 at every offset within a chunk (catalogue AN3)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.EveryPowerOfTwoAlignmentUpTo4KiBIsHonoured
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnAlignmentWhosePaddingPassesTheChunkEndTakesANewChunk
       }
     }
 
@@ -799,8 +722,6 @@ package driftcore@drift {
         status: approved
         title: Death tests ask for alignments 3, 24 and 8192 in a checked build (catalogue AN4)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnAlignmentThatIsNotAPowerOfTwoStopsInACheckedBuild
       }
     }
 
@@ -820,8 +741,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests ask for sizes near size_t's maximum at every alignment and find std::bad_alloc and the counters unchanged (catalogue LM4)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AnOverflowingRequestThrowsBadAllocAndChangesNothing
       }
     }
 
@@ -840,8 +759,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests make the block source fail when a chunk is opened and read the counters and every live allocation (catalogue E5, SE1)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AFailedChunkLeavesTheArenaAsItWas
       }
     }
 
@@ -860,8 +777,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests allocate a hundred times the estimate in small requests and count the chunks
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.GrowthIsGeometricSoManyBytesTakeFewChunks
       }
     }
 
@@ -880,8 +795,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests make one large request between small ones and check the chunk sizes (catalogue LM5)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.ALargeRequestTakesAChunkOfItsOwn
       }
     }
 
@@ -901,8 +814,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests reset, make a first request larger than chunk 1, and check marks taken in later chunks before it (catalogue M7)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.ANewChunkNeverShiftsTheChunksBeforeIt
       }
     }
 
@@ -921,8 +832,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests take marks in several chunks and check each (catalogue M1)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AMarkNamesTheChunkAndTheUse
       }
     }
 
@@ -942,8 +851,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests nest marks across chunk boundaries and rewind them in order and twice (catalogue M1, M3)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.NestedMarksRewindLastInFirstOutAcrossChunks
       }
     }
 
@@ -963,8 +870,6 @@ package driftcore@drift {
         status: approved
         title: Death tests rewind out of order, after a reset and after a trim in a checked build (catalogue M2, M5)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AMarkAheadStopsInACheckedBuild
       }
     }
 
@@ -983,8 +888,6 @@ package driftcore@drift {
         status: approved
         title: A death test trims an arena with a live allocation in a checked build (catalogue L13, M8)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.ATrimWithMemoryInUseStopsInACheckedBuild
       }
     }
 
@@ -1004,9 +907,6 @@ package driftcore@drift {
         status: approved
         title: Death tests destroy a pmr list made after a mark once the mark is rewound, grow a container made before a mark after it, and declare a guard after its containers, in a checked build (catalogue L10, L21)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AContainerThatOutlivesItsRewindStopsInACheckedBuild
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AGuardDeclaredAfterItsContainersStopsInACheckedBuild
       }
     }
 
@@ -1026,8 +926,6 @@ package driftcore@drift {
         status: approved
         title: A property test drives an Arena and its model of live intervals through seeded random operations, writing a pattern into each allocation, and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_model.cpp::TestArenaModel.RandomOperationsMatchTheReferenceModel
       }
     }
 
@@ -1049,10 +947,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests run units on 1, 2, 8 and 64 workers and check every arena's address and contents at the join; death tests ask for zero workers and a worker past the count (catalogue TH1, TH7, W1, L19)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_worker_arenas_runs.cpp::TestWorkerArenasRuns.EachWorkerHasAnArenaOfItsOwn
-          tests/integration/drift/core/memory/test_worker_arenas_runs.cpp::TestWorkerArenasRuns.UnitsGiveTheSameResultsAtAnyNumberOfWorkers
-          tests/integration/drift/core/memory/test_worker_arenas_runs.cpp::TestWorkerArenasRuns.AWorkerPastTheCountStopsInACheckedBuild
       }
     }
 
@@ -1071,8 +965,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests run two phases with a reset between and find no new chunk in the second (catalogue TH5)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_worker_arenas_runs.cpp::TestWorkerArenasRuns.AResetKeepsEveryWorkersChunksForTheNextPhase
       }
     }
 
@@ -1091,8 +983,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests load workers unevenly and read the maximum and the chunk count
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_worker_arenas_runs.cpp::TestWorkerArenasRuns.TheHighWaterIsTheBusiestWorkers
       }
     }
 
@@ -1111,8 +1001,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests check the address and size of every worker's arena object (catalogue TH6)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_worker_arenas_runs.cpp::TestWorkerArenasRuns.NoTwoWorkersArenasShareACacheLine
       }
     }
 
@@ -1136,9 +1024,6 @@ package driftcore@drift {
         title: Integration tests fill two columns of one table row by row and in bulk past their first block and read every row by its index and through one pointer, and push and append rows of a column into itself while its block moves
         rationale: Revision 2 (DS-739): push and append read their argument after allocate could move the block, a use-after-free when the argument was a row of the same column; the regression test is the second one.
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.AColumnHoldsAFieldsRowsInOneBlockEachNamedByItsIndex
-          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.ARowOfTheColumnItselfIsPushedAndAppendedEvenWhenTheBlockMoves
       }
     }
 
@@ -1158,8 +1043,6 @@ package driftcore@drift {
         status: approved
         title: An integration test fills a column, resets it, refills it to the same size and finds no further relocation
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.AResetColumnIsRefilledByTheNextReloadWithoutGrowing
       }
     }
 
@@ -1179,8 +1062,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests reserve, take data(), fill to the reserve, and check the pointer and every value (catalogue L4)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.AReservedColumnFillsToItsReserveWithoutRelocating
       }
     }
 
@@ -1199,9 +1080,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests truncate in steps to zero and grow again; a death test truncates past the size
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.ATruncatedColumnKeepsTheRowsBelowTheCut
-          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.ATruncatePastTheSizeStopsInACheckedBuild
       }
     }
 
@@ -1220,8 +1098,6 @@ package driftcore@drift {
         status: approved
         title: Death tests read a row after a truncate and past the end in a checked build (catalogue SE3)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.ARowPastTheSizeStopsInACheckedBuild
       }
     }
 
@@ -1241,9 +1117,6 @@ package driftcore@drift {
         status: approved
         title: Death tests append from an overlapping range and from the spare room in a checked build (catalogue AL4, AL5, AL9)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.AnAppendFromAPartlyOverlappingRangeStopsInACheckedBuild
-          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.AnAppendFromTheSpareRoomStopsInACheckedBuild
       }
     }
 
@@ -1262,8 +1135,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests append past the row limit and make a column whose estimate wraps, with the limits lowered by the test seam (catalogue LM6, C1)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.RowsPastTheLimitThrowLimitExceeded
       }
     }
 
@@ -1282,8 +1153,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests move columns and push on the source (catalogue L17)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_column_runs.cpp::TestColumnRuns.AMovedFromColumnIsEmptyAndUsable
       }
     }
 
@@ -1303,8 +1172,6 @@ package driftcore@drift {
         status: approved
         title: A property test drives a Column and a std::vector through seeded random operations under ASan, and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_column_model.cpp::TestColumnModel.RandomOperationsMatchAStdVector
       }
     }
 
@@ -1328,9 +1195,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests allocate in a scope with a RegionRewind, nested twice, and find the region back at each mark; a death test resets the region under a live guard in a checked build
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AScopedRewindReturnsTheRegionToItsMarkWhenTheScopeEnds
-          tests/integration/drift/core/memory/test_region_runs.cpp::TestRegionRuns.AResetUnderALiveRegionRewindStopsInACheckedBuild
       }
     }
 
@@ -1349,8 +1213,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests allocate pmr containers in a scope with an ArenaRewind, nested twice, and find the arena back at each mark
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AScopedRewindReturnsTheArenaToItsMarkWhenTheScopeEnds
       }
     }
 
@@ -1372,9 +1234,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests intern names with repeats, the empty text, embedded zeros, non-ASCII UTF-8, shared prefixes and views of its own texts while the blob grows (catalogue AL7, AL8)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.EachDistinctTextIsInternedOnceAndNamedByADenseIdInArrivalOrder
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.AViewOfItsOwnTextIsInternedWhileTheBlobGrows
       }
     }
 
@@ -1393,9 +1252,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests find present and absent texts, on an empty table, and texts forced to one hash by the test seam (catalogue SE4)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.ATextsIdIsFoundWithoutAddingItAndAnAbsentTextIsNone
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.TextsWithOneHashAreToldApartByTheirBytes
       }
     }
 
@@ -1414,9 +1270,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests read back every text after the blob and the table grew; a death test views an id past the size (catalogue L3, L5, L9)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.AnIdGivesBackItsExactBytes
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.AnIdPastTheSizeStopsInACheckedBuild
       }
     }
 
@@ -1435,8 +1288,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests reset an interner and reintern the same names without a rehash
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.AResetForgetsEveryNameAndAReloadOfTheSameNamesRehashesNothing
       }
     }
 
@@ -1455,8 +1306,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests intern exactly the estimated count without a rehash and one more past the bound with one (catalogue S1)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.TheEstimatedNumberOfNamesInternsWithoutARehash
       }
     }
 
@@ -1477,9 +1326,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests split a name list among 1, 2 and 8 interners, absorb them in order, absorb one into itself, and compare with one interner given the whole list
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.AbsorbingInOrderGivesTheIdsOneInternerWouldGive
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.AFullTableAbsorbsTheNamesItHolds
       }
     }
 
@@ -1499,8 +1345,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests make the block source fail at every request of an intern and an absorb and compare the interner with a copy taken before (catalogue E3, SE1)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.AFailedInternLeavesEveryNameAsItWas
       }
     }
 
@@ -1520,8 +1364,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests intern past each limit with the limits lowered by the test seam (catalogue LM9)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_strings_runs.cpp::TestStringsRuns.PastTheLimitsInterningThrowsLimitExceeded
       }
     }
 
@@ -1541,8 +1383,6 @@ package driftcore@drift {
         status: approved
         title: A property test drives Strings and its model through seeded random operations, and a libFuzzer target interns fuzzed byte strings (catalogue P1, P2)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_strings_model.cpp::TestStringsModel.RandomOperationsMatchAHashMap
       }
     }
 
@@ -1564,8 +1404,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests build forward and reverse from scrambled pairs with empty nodes, self loops, repeated pairs and one column as both ends (catalogue AL11, AL12)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.EachNodesTargetsAreListedInTheOrderGivenForwardAndReverse
       }
     }
 
@@ -1586,8 +1424,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests build, then attempt builds with a node past the nodes and with columns of two lengths, and find std::invalid_argument and the first build intact (catalogue E4, LM10)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.ABadPairOrTwoLengthsThrowAndLeaveTheLastBuild
       }
     }
 
@@ -1606,8 +1442,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests build at the node limit and past it with the limit lowered by the test seam (catalogue LM10)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.NodesPastTheLimitThrowLimitExceeded
       }
     }
 
@@ -1626,8 +1460,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests rebuild from a different relation of the same size and find no further growth
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.ARebuildGrowsNothingForTheSameSize
       }
     }
 
@@ -1646,8 +1478,6 @@ package driftcore@drift {
         status: approved
         title: Death tests ask for a node past the nodes, also on an empty Csr, in a checked build (catalogue K1)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.ANodePastTheNodesStopsInACheckedBuild
       }
     }
 
@@ -1666,8 +1496,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests read the counts of new, built, rebuilt and reset Csrs
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_csr_runs.cpp::TestCsrRuns.TheCountsFollowEveryBuild
       }
     }
 
@@ -1686,8 +1514,6 @@ package driftcore@drift {
         status: approved
         title: A property test builds seeded random relations forward and reverse and compares each with a list of lists
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_csr_model.cpp::TestCsrModel.RandomRelationsMatchAListOfLists
       }
     }
 
@@ -1708,9 +1534,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests set, clear and test ids at 0, 63, 64 and size - 1 against a naive set; a death test sets an id past the size (catalogue LM8)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.EachIdIsSetClearedAndTested
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.AnIdPastTheSizeStopsInACheckedBuild
       }
     }
 
@@ -1729,8 +1552,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests count sets of sizes around word boundaries
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.TheCountIsTheNumberOfMembers
       }
     }
 
@@ -1749,8 +1570,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests unite copies and a set with itself, for sizes not a multiple of 64 (catalogue AL13)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.SetsOfOneSizeAreUnited
       }
     }
 
@@ -1769,8 +1588,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests intersect copies and a set with itself, for sizes not a multiple of 64 (catalogue AL13)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.SetsOfOneSizeAreIntersected
       }
     }
 
@@ -1789,8 +1606,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests subtract copies and a set from itself, for sizes not a multiple of 64 (catalogue AL13)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.SetsOfOneSizeAreSubtracted
       }
     }
 
@@ -1809,8 +1624,6 @@ package driftcore@drift {
         status: approved
         title: Death tests unite, intersect and subtract sets of two sizes in a checked build
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.TwoSizesStopInACheckedBuild
       }
     }
 
@@ -1829,8 +1642,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests visit sets filled out of order, empty and full
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.MembersAreVisitedInAscendingOrder
       }
     }
 
@@ -1849,8 +1660,6 @@ package driftcore@drift {
         status: approved
         title: A death test changes the set from forEach's callback in a checked build (catalogue AL14)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.ChangingTheSetDuringAVisitStopsInACheckedBuild
       }
     }
 
@@ -1869,8 +1678,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests resize filled sets to their own size, smaller and larger
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.AResizeClearsTheSetInPlace
       }
     }
 
@@ -1889,8 +1696,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests count the words of sizes around 2^32 - 1 (catalogue LM7)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.TheLargestSizesAreCountedWithoutOverflow
       }
     }
 
@@ -1909,8 +1714,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests resize past the limit lowered by the test seam (catalogue LM7)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.ASizePastTheLimitThrowsLimitExceeded
       }
     }
 
@@ -1929,8 +1732,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests compare sets built by different operations to the same members, and sets differing in size or one member
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.SetsWithTheSameSizeAndMembersAreEqual
       }
     }
 
@@ -1949,8 +1750,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests move sets and resize and set on the source (catalogue L17)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_runs.cpp::TestBitsetRuns.AMovedFromSetIsEmptyAndUsable
       }
     }
 
@@ -1970,8 +1769,6 @@ package driftcore@drift {
         status: approved
         title: A property test drives Bitsets and their models through seeded random operations, and a libFuzzer target drives the same sequences (catalogue P1, P2)
         method: test
-        tests:
-          tests/integration/drift/core/memory/test_bitset_model.cpp::TestBitsetModel.RandomOperationsMatchAVectorOfBool
       }
     }
 
@@ -2000,11 +1797,6 @@ package driftcore@drift {
       @constraint CST-00050-1
       title: Integration tests make the block source fail at the Nth request of every allocating operation of every type and compare the object with a copy taken before; death tests run every misuse in a checked build; a test catches every limit as LimitExceeded with its fields
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.EveryAllocatingOperationIsUnchangedWhenItsNthBlockFails
-        tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.EveryMisuseStopsWithItsMessageInACheckedBuild
-        tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.EveryLimitThrowsLimitExceededNamingTypeLimitAndRequest
-        tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.ACopyAssignOfStringsOrCsrLeavesTheTargetAsItWasWhenABlockFails
     }
 
     constraint CST-00051-1 {
@@ -2025,8 +1817,6 @@ package driftcore@drift {
       @constraint CST-00051-1
       title: A compile-time test checks noexcept on every listed operation of every type
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_failures_runs.cpp::TestFailuresRuns.EveryOperationThatTakesNoMemoryIsNoexcept
     }
 
     constraint CST-00052-1 {
@@ -2046,9 +1836,6 @@ package driftcore@drift {
       @constraint CST-00052-1
       title: A TSan build reads one object of each type from 8 threads; a static test finds no mutex, atomic or thread_local in the module's sources
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_threads_runs.cpp::TestThreadsRuns.ManyReadersOfOneObjectRaceOnNothing
-        tests/integration/drift/core/memory/test_threads_runs.cpp::TestThreadsRuns.TheModuleHoldsNoLockNoAtomicAndNoThreadLocal
     }
 
     constraint CST-00053-1 {
@@ -2071,9 +1858,6 @@ package driftcore@drift {
       @constraint CST-00053-1
       title: TSan runs phases on 1, 2, 8 and 64 workers with reads after the join; an expected-to-fail target writes across workers during a phase to show TSan sees it (catalogue TH1, TH2, TH3, TH4)
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_threads_runs.cpp::TestThreadsRuns.WorkersWritingTheirOwnArenasRaceOnNothing
-        tests/integration/drift/core/memory/test_threads_runs.cpp::TestThreadsRuns.EveryThreadReadsEveryArenaAfterTheJoin
     }
 
     constraint CST-00054-1 {
@@ -2093,8 +1877,6 @@ package driftcore@drift {
       @constraint CST-00054-1
       title: The model tests run under ASan and valgrind memcheck with no leak, double free or invalid free reported
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.EveryTypeFreesOnlyWhatItTookAndLeaksNothing
     }
 
     constraint CST-00055-1 {
@@ -2115,8 +1897,6 @@ package driftcore@drift {
       @constraint CST-00055-1
       title: Integration tests move every type and run every operation on the moved-from object (catalogue L17)
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.EveryOperationOnAMovedFromObjectBehavesAsOnANewOne
     }
 
     constraint CST-00056-1 {
@@ -2136,8 +1916,6 @@ package driftcore@drift {
       @constraint CST-00056-1
       title: A compile-time test checks Arena is neither copy- nor move-constructible nor assignable (catalogue L16, L19)
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.AnArenaIsNeitherCopiedNorMoved
     }
 
     constraint CST-00057-1 {
@@ -2158,8 +1936,6 @@ package driftcore@drift {
       @constraint CST-00057-1
       title: Death tests in a checked build: a container that outlives its rewind, one made before a mark and grown after it, and a guard declared after its containers (catalogue L10, L21)
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_arena_runs.cpp::TestArenaRuns.AContainerThatOutlivesItsRewindStopsInACheckedBuild
     }
 
     constraint CST-00058-1 {
@@ -2184,18 +1960,6 @@ package driftcore@drift {
       @constraint CST-00058-1
       title: One test per row of the table holds every kind of handle across the operation under ASan, with poisoning on (the test seam), and uses each as its cell says (catalogue L1-L21)
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.AllocateThatRelocates
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.AllocateThatFits
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.ArenaNewChunk
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.RewindAtOrBelow
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.RewindAbove
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.Reset
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.RegionTrim
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.ArenaTrim
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.Copy
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.Move
-        tests/integration/drift/core/memory/test_lifetimes_runs.cpp::TestLifetimesRuns.Destroy
     }
 
     constraint CST-00059-1 {
@@ -2217,9 +1981,6 @@ package driftcore@drift {
       @constraint CST-00059-1
       title: Benchmark tests in the Release build assert exact counts for a fixed workload loaded twice (driftspec's design and the 3,200-class one): after the first load, zero relocations, chunks, rehashes and system allocations (catalogue CI4, M9, TH5)
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_benchmarks_runs.cpp::TestBenchmarksRuns.ASecondLoadOfTheSameWorkloadAllocatesNothing
-        tests/integration/drift/core/memory/test_benchmarks_runs.cpp::TestBenchmarksRuns.EveryCounterIsKeptWithoutAWalk
     }
 
     constraint CST-00060-1 {
@@ -2242,8 +2003,6 @@ package driftcore@drift {
       @constraint CST-00060-1
       title: Integration tests fill each type to its last valid id with the limits lowered by the test seam and find none() never handed out
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_limits_runs.cpp::TestLimitsRuns.NoTypeHandsOutTheReservedNone
     }
 
     constraint CST-00062-1 {
@@ -2266,9 +2025,6 @@ package driftcore@drift {
       @constraint CST-00062-1
       title: Integration tests build the same tables twice and on 1, 2 and 8 workers and compare their bytes; CI compares a dump of a reference build between the Linux and WebAssembly builds
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_determinism_runs.cpp::TestDeterminismRuns.TheSameOperationsGiveTheSameBytesAtAnyNumberOfWorkers
-        tests/integration/drift/core/memory/test_determinism_runs.cpp::TestDeterminismRuns.TheReferenceDumpIsTheSameOnLinuxAndWasm
     }
 
     constraint CST-00063-1 {
@@ -2290,10 +2046,6 @@ package driftcore@drift {
       @constraint CST-00063-1
       title: Death tests run every precondition violation in a checked build; the Release CI build runs the limit tests and a count benchmark of the hot reads
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_limits_runs.cpp::TestLimitsRuns.EveryPreconditionStopsInACheckedBuild
-        tests/integration/drift/core/memory/test_limits_runs.cpp::TestLimitsRuns.EveryLimitThrowsInEveryBuild
-        tests/integration/drift/core/memory/test_benchmarks_runs.cpp::TestBenchmarksRuns.ReleaseHotReadsCarryNoCheck
     }
 
     constraint CST-00064-1 {
@@ -2314,8 +2066,6 @@ package driftcore@drift {
       @constraint CST-00064-1
       title: The Bitset property test checks the tail bits after every step
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_bitset_model.cpp::TestBitsetModel.TheBitsPastTheSizeStayClearAfterEveryStep
     }
 
     constraint CST-00065-1 {
@@ -2334,8 +2084,6 @@ package driftcore@drift {
       @constraint CST-00065-1
       title: The Strings property test checks the load after every step
       method: test
-      tests:
-        tests/integration/drift/core/memory/test_strings_model.cpp::TestStringsModel.TheTableStaysUnderThreeQuartersFullAfterEveryStep
     }
 
     constraint CST-00066-1 {

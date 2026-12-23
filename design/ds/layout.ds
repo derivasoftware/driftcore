@@ -48,8 +48,6 @@ package driftcore@drift {
         @requirement REQ-01725-1
         title: An integration test confirms a column frame of narrow children stacks them one under another at its left edge, with its room and gap, as wide as its widest child, also when following
         method: test
-        tests:
-          tests/integration/drift/core/layout/test_layout_placement.cpp::TestLayoutPlacement.AColumnStacksItsChildrenOneToAShelf
       }
     }
     requirement REQ-01545-1 {
@@ -79,8 +77,6 @@ package driftcore@drift {
         status: draft
         title: An integration test confirms an edge whose every one-jog route passes a box goes round it by a second jog
         method: test
-        tests:
-          tests/integration/drift/core/layout/test_edges_between_containers.cpp::TestEdgesBetweenContainers.AnEdgeWhoseEveryGapPassesABoxGoesRoundItByASecondJog
       }
     }
     requirement REQ-01502-1 {
@@ -108,8 +104,6 @@ package driftcore@drift {
         status: draft
         title: An integration test confirms an edge from one container into another jogs below the box above its end instead of dropping through it
         method: test
-        tests:
-          tests/integration/drift/core/layout/test_edges_between_containers.cpp::TestEdgesBetweenContainers.AnEdgeIntoAContainerJogsBelowTheBoxAboveItsEndInsteadOfDroppingThroughIt
       }
     }
     requirement REQ-01500-1 {
@@ -134,9 +128,6 @@ package driftcore@drift {
         status: draft
         title: Integration tests confirm the layered engine draws jogs on shared rows and no two jogs of a row over each other in either packing, and fewest rows is never taller
         method: test
-        tests:
-          tests/integration/drift/core/layout/test_shared_jog_rows.cpp::TestSharedJogRows.NoTwoJogsOnOneRowOverlapInEitherPacking
-          tests/integration/drift/core/layout/test_shared_jog_rows.cpp::TestSharedJogRows.JogsShareRowsAndTheFewestRowsAreNeverTaller
       }
     }
     requirement REQ-00882-1 {
@@ -157,8 +148,6 @@ package driftcore@drift {
       @requirement REQ-00882-1
       title: An integration test confirms an inner frame with a long label stays inside its outer frame
       method: test
-      tests:
-        tests/integration/drift/core/render/test_frame_holds_inner.cpp::TestFrameHoldsInner.AnInnerFrameWithALongLabelStaysInsideItsOuterFrame
     }
 
     requirement REQ-00210-2 {
@@ -180,33 +169,16 @@ package driftcore@drift {
         status: approved
         title: An integration test confirms the last lifeline's message to itself is drawn whole, in text and inside the SVG (DIA-16, DS-849)
         method: test
-        tests:
-          tests/integration/drift/core/render/test_self_call_label.cpp::TestSelfCallLabel.TheLastLanesMessageToItselfIsDrawnWhole
       }
       verification VER-00364-1 {
         status: approved
         title: Integration tests confirm the engine the factory hands out places every box of a nested graph inside its parent and apart from its siblings, and a second placement following the first is never wider
         method: test
-        tests:
-          tests/integration/drift/core/layout/test_layout_placement.cpp::TestLayoutPlacement.EveryBoxLandsInsideItsParentApartFromItsSiblings
-          tests/integration/drift/core/layout/test_layout_placement.cpp::TestLayoutPlacement.ASecondPlacementOfShorterBoxesFollowingTheFirstIsNeverWider
-          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.TheLabelsAreWholeInText
-          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.TheNextBoxStartsPastTheLoopsAndALoopGoesRoundTheLabelBeforeIt
-          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.TheCanvasOfAnSvgHoldsTheLabel
-          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.ALabelInAnSvgIsClearOfTheLoopRoundIt
-          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.ABoxWithALoopStaysCentredOverTheBoxUnderIt
-          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.EachLoopOfABoxStartsAndEndsAtAPointOfItsOwn
-          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.EachLoopOfAShortBoxInTextHasRowsOfItsOwnOffTheCorners
-          tests/integration/drift/core/render/test_self_links.cpp::TestSelfLinks.ALabelWithAccentsTakesTheRoomOfItsCharacters
-          tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryBoxOfTwoHundredGeneratedGraphsLandsInsideItsParentApartFromTheOthers
-          tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.EveryEdgeOfTwoHundredGeneratedGraphsIsRouted
       }
       verification VER-00848-1 {
         status: approved
         title: An integration test counts the edges drawn through a box in 200 generated graphs and fails when there are more than today
         method: test
-        tests:
-          tests/integration/drift/core/render/test_layout_sweep.cpp::TestLayoutSweep.TheEdgesDrawnThroughABoxAreCountedAndDoNotRiseAboveTodays
       }
     }
 
@@ -279,11 +251,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests confirm each node is placed inside its lane's column, the columns are adjacent and of one height, the flow runs down across them, and a lane is as wide as its label
         method: test
-        tests:
-          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.EachNodeIsPlacedInsideItsLanesColumn
-          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.LanesAreAdjacentColumnsOfOneHeight
-          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.TheFlowRunsTopToBottomAcrossLanes
-          tests/integration/drift/core/render/test_lanes.cpp::TestLanes.ALaneIsAtLeastAsWideAsItsLabel
       }
     }
 
@@ -305,9 +272,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests confirm causa's fixture keeps its rows with and without its bidirected edges, as causa draws it, that the same edges ordering the layers bend them, and that each is routed, the one inside a row underneath
         method: test
-        tests:
-          tests/integration/drift/core/render/test_edges_outside_layers.cpp::TestEdgesOutsideLayers.AnEdgeThatOrdersNoLayerKeepsEveryBoxInItsRowAndTheRowsAreCausas
-          tests/integration/drift/core/render/test_edges_outside_layers.cpp::TestEdgesOutsideLayers.AnEdgeThatOrdersNoLayerIsRoutedAndGoesRoundWhatLiesBetween
       }
     }
 

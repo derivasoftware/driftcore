@@ -39,6 +39,7 @@ class TestWidthByCharacters : public ::testing::Test {
   }
 };
 
+// @verifies VER-00847-1
 TEST_F(TestWidthByCharacters, ADrawingWithAccentedLabelsIsTheSameSizeAsOneWithPlainLetters) {
   const std::string plain = "Nandu cafe n", accented = "\xC3\x91" "and\xC3\xBA caf\xC3\xA9 \xC3\xB1";
   EXPECT_EQ(text(accented), text(plain));

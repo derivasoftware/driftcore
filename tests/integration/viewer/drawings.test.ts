@@ -1,6 +1,7 @@
 // A drawing at rest, the same on every page (DS-1097): the part of viewer/drawings.js that decides how a drawing rests,
 // taken as it ships, over the classes a drawing's edges and boxes carry. driftspec checks it over the drawings ds
 // writes. Run by vitest from the viewer-js job and ctest: ROOT is the source tree.
+// @verifies VER-01537-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

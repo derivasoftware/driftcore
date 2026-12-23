@@ -16,11 +16,13 @@ using drift::core::test::Settings;
 
 class TestBitsetModel : public ::testing::Test {};
 
+// @verifies VER-00628-1
 TEST_F(TestBitsetModel, RandomOperationsMatchAVectorOfBool) {
   EXPECT_EQ(run<BitsetDriver>(Settings::fromEnv()), "");
   for (const Settings& s : seedsIn(DRIFTCORE_SOURCE_DIR "/tests/integration/drift/core/memory/seeds/bitset.txt"))
     EXPECT_EQ(run<BitsetDriver>(s), "") << "kept seed " << s.seed;
 }
+// @verifies VER-00643-1
 TEST_F(TestBitsetModel, TheBitsPastTheSizeStayClearAfterEveryStep) {
   // the driver checks it after every step (BitsetDriver::invariants); a run long enough to rehash/resize many times
   Settings s = Settings::fromEnv(20000);

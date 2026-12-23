@@ -1,3 +1,4 @@
+// @verifies VER-01302-1
 #include <gtest/gtest.h>
 
 #include <functional>
@@ -68,6 +69,7 @@ std::string refusal(const std::function<void()>& write) {
 /// The words a tool declares come back with what it said of each, a field is a kind's, one name a field of two
 /// classes on two kinds, and
 /// declaring one again the same way gives its row, another way is refused naming it (REQ-01301-1).
+// @verifies VER-01301-1
 TEST(TestFactBase, KeepsTheWordsAToolDeclaresAndRefusesOneDeclaredTwoWays) {
   FactBase facts = aDesign();
   const std::uint32_t sequence = facts.kind("sequence", Perspective::Dynamic, Containment::Ordered);
@@ -124,6 +126,7 @@ TEST(TestFactBase, AnswersEachEntityByItsKeyWithItsKindAndParent) {
 
 /// An entity's fields come in the order written, and one by its name; a field it does not carry, or no field at all,
 /// is none (REQ-01304-1).
+// @verifies VER-01304-1
 TEST(TestFactBase, KeepsEachEntitysFieldsInTheOrderWritten) {
   FactBase facts = aDesign();
   facts.seal();
@@ -159,6 +162,7 @@ TEST(TestFactBase, GivesChildrenInTheOrderWrittenAndKeepsAParentItHoldsNoEntityF
 
 /// A relation kind joins keys both ways, in the order written; an end that is no entity keeps its own name, the same
 /// relation written twice is kept twice, and what qualifies a pair comes back as written (REQ-01303-1).
+// @verifies VER-01303-1
 TEST(TestFactBase, JoinsKeysBothWaysPerRelationKindKeepingEndsThatAreNoEntityAndRepeats) {
   FactBase facts = aDesign();
   facts.relationKind("owns", false);
@@ -189,6 +193,7 @@ TEST(TestFactBase, JoinsKeysBothWaysPerRelationKindKeepingEndsThatAreNoEntityAnd
 
 /// Findings keep their code, severity, subject, the keys they bind, message and place; the frame comes back as given
 /// (REQ-01305-1).
+// @verifies VER-01305-1
 TEST(TestFactBase, KeepsFindingsWithTheKeysTheyBindAndTheFrame) {
   FactBase facts = aDesign();
   facts.finding("E-RULE-BROKEN", "error", "shop::Cart", {"shop::Cart", "shop::Cart::total"}, "a cart totals itself",
@@ -223,6 +228,7 @@ TEST(TestFactBase, RefusesAKeyTwiceOrAnUndeclaredKindNamingIt) {
 }
 
 /// A relation of an undeclared kind is refused, the error naming it (REQ-01303-1).
+// @verifies VER-01303-1
 TEST(TestFactBase, RefusesAnUndeclaredRelationKindNamingIt) {
   FactBase facts = aDesign();
   EXPECT_NE(refusal([&] { facts.relation("inherits", "a", "b", ""); }).find("'inherits'"), std::string::npos);
@@ -232,6 +238,7 @@ TEST(TestFactBase, RefusesAnUndeclaredRelationKindNamingIt) {
 
 /// A value on a key that is no entity, an undeclared field or a field twice on one entity is refused, the error
 /// naming it; the value written first stays (REQ-01304-1).
+// @verifies VER-01304-1
 TEST(TestFactBase, RefusesAFieldTwiceAnUndeclaredFieldOrAValueOnNoEntityNamingIt) {
   FactBase facts = aDesign();
   EXPECT_NE(refusal([&] { facts.value("shop::Cart", "colour", "red"); }).find("'colour'"), std::string::npos);
@@ -245,6 +252,7 @@ TEST(TestFactBase, RefusesAFieldTwiceAnUndeclaredFieldOrAValueOnNoEntityNamingIt
 
 /// Two versions' bases are put into one id space through their names: the same key is one id there, whatever its
 /// id in either base, so a delta compares keys, never a base's own ids (REQ-01306-1).
+// @verifies VER-01306-1
 TEST(TestFactBase, TwoBasesShareOneIdSpaceThroughTheirNames) {
   FactBase before = aDesign();
   FactBase after;

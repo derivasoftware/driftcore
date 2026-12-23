@@ -11,6 +11,7 @@ namespace {
 
 /// REQ-00843-1, through the door a consumer uses: the JSON sink SinkFactory hands out, which is unchecked in a
 /// Release build, still refuses every write that would make its document no JSON, and takes a right one.
+// @verifies VER-00843-1
 TEST(TestSinkRefusesBrokenJson, TheSinkTheFactoryHandsOutRefusesAWriteThatBreaksTheJsonInEveryBuild) {
   const auto refused = [](void (*write)(drift::core::emit::ISink&)) {
     for (const bool pretty : {false, true}) {

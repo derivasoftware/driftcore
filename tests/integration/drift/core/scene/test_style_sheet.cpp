@@ -1,3 +1,4 @@
+// @verifies VER-01741-1
 #include <gtest/gtest.h>
 
 #include <set>
@@ -175,6 +176,7 @@ TEST(TestStyleSheet, TheTokensAColourNamesAreTheViewerPagesTokens) {
 /// naming another word is left out as a problem of its sheet, where it is written (REQ-01747-1).
 /// A node takes its form, its corners and its header's badge, and a relation its badge, a word, and its draw as a badge;
 /// a value outside the list is a problem (REQ-01756-1).
+// @verifies VER-01756-1
 TEST(TestStyleSheet, ANodeTakesItsFormCornersAndBadgeAndARelationItsBadge) {
   const StyleSheet sheet = read(
       "node interface: draw port, shape square, badge none\nnode package: draw frame, shape pill, badge letter\n"
@@ -192,6 +194,7 @@ TEST(TestStyleSheet, ANodeTakesItsFormCornersAndBadgeAndARelationItsBadge) {
 
 /// A node takes its highlight, a colour, and its note, a short text that may hold spaces when quoted; an empty note or
 /// a highlight that is no colour is a problem (REQ-01757-1).
+// @verifies VER-01757-1
 TEST(TestStyleSheet, ANodeTakesItsHighlightAndItsNote) {
   const StyleSheet sheet = read(
       "id shop.cart::Cart: highlight r-uses, note \"look here, first\"\nid shop.pay: highlight #ffd166, dim\n"
@@ -208,6 +211,7 @@ TEST(TestStyleSheet, ANodeTakesItsHighlightAndItsNote) {
   EXPECT_EQ(sheet.problems()[2].line, 5);
 }
 
+// @verifies VER-01747-1
 TEST(TestStyleSheet, AToolsLayerNamingAWordItDoesNotDeclareIsAProblem) {
   const std::set<std::string> declared = {"class", "layer"};
   const StyleSheet sheet({{StyleLayer::Tool, "", 1, "kind class: letter C\nkind entity: letter E\ntag layer=core: dim\ntag ghost: dim\nrole type: chip TYP\nlink realises: dash 6 4"},

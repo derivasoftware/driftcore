@@ -47,8 +47,6 @@ package driftcore@drift {
         @requirement REQ-01636-1
         title: An integration test loads two domains on the core's bases in either order and finds each kind by its qualified name with its inherited fields, its traits and its descent alike, and a name twice, a parent the table does not hold and a name not written domain:kind refused by name
         method: test
-        tests:
-          tests/integration/drift/core/kind/test_kind_table.cpp::TestKindTable.TwoDomainsOnTheBasesAnswerByNameAlikeInEitherOrderAndRefuseByName
       }
     }
 

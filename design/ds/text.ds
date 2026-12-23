@@ -105,8 +105,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests confirm the first byte of a text that is not UTF-8 is found once by text, marked by the parser at its line and column, and refused by the JSON sink
         method: test
-        tests:
-          tests/integration/drift/core/parse/test_reading_a_folder.cpp::TestReadingAFolder.ATextThatIsNotUtf8IsFoundAtItsFirstSuchByteByTheParserAndRefusedByTheJsonSink
       }
     }
 

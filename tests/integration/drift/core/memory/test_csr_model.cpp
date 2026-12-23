@@ -16,6 +16,7 @@ using drift::core::test::Settings;
 
 class TestCsrModel : public ::testing::Test {};
 
+// @verifies VER-00614-1
 TEST_F(TestCsrModel, RandomRelationsMatchAListOfLists) {
   EXPECT_EQ(run<CsrDriver>(Settings::fromEnv(5000)), "");  // each step a whole relation: thousands
   for (const Settings& s : seedsIn(DRIFTCORE_SOURCE_DIR "/tests/integration/drift/core/memory/seeds/csr.txt"))

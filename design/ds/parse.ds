@@ -44,9 +44,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests confirm every file of the language under a folder is read in path order, other files left, and one that does not parse or is not UTF-8 marked where it stops
         method: test
-        tests:
-          tests/integration/drift/core/parse/test_reading_a_folder.cpp::TestReadingAFolder.EveryFileOfTheLanguageIsReadInPathOrderAndABrokenOneIsMarkedWhereItStops
-          tests/integration/drift/core/parse/test_reading_a_folder.cpp::TestReadingAFolder.APathIsWrittenWithASlashOnEverySystemAndSortsSo
       }
     }
 
@@ -62,9 +59,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests confirm a parser with no language, with no grammar and with a grammar of another version is refused
         method: test
-        tests:
-          tests/integration/drift/core/parse/test_refused_grammar.cpp::TestRefusedGrammar.ALanguageWithNoGrammarIsRefused
-          tests/integration/drift/core/parse/test_refused_grammar.cpp::TestRefusedGrammar.AGrammarOfAnotherVersionIsRefused
       }
     }
 
@@ -87,8 +81,6 @@ package driftcore@drift {
       @constraint CST-00841-1
       title: An integration test times two sizes of a file with open lines and of a file with an error on each, in one run
       method: test
-      tests:
-        tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.FourTimesTheLinesCostFarLessThanSixteenTimes
     }
 
     requirement REQ-00080-4 {
@@ -124,15 +116,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests confirm a syntax error says where it sits, in the words of the language it was read in, and what the grammar takes there
         method: test
-        tests:
-          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AWordTheGrammarDoesNotTakeNamesWhatTheGroupTakes
-          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.ADeclarationABoxDoesNotHoldNamesWhatItHolds
-          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.WhereAnErrorSitsIsSaidInTheWordsOfTheLanguageItWasReadIn
-          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.WhatAPlaceTakesIsSaidInTheWordsOfTheLanguageItWasReadIn
-          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.EveryPlaceAFileDoesNotParseIsListedInOrder
-          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AfterAnEarlierErrorAnErrorSitsInTheBoxTheTextLeftItIn
-          tests/integration/drift/core/parse/test_deep_syntax_errors.cpp::TestDeepSyntaxErrors.AnErrorTwentyThousandLevelsDeepIsFoundOnASmallStack
-          tests/integration/drift/core/parse/test_deep_syntax_errors.cpp::TestDeepSyntaxErrors.AnErrorAFewLevelsDeepIsPlacedAsBefore
       }
     }
 
@@ -155,8 +138,6 @@ package driftcore@drift {
         status: draft
         title: An integration test confirms an error that starts a line before its inner error is placed where it starts and said as itself
         method: test
-        tests:
-          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AnErrorThatStartsOnALineBeforeItsInnerOneIsSaidWhereItStarts
       }
     }
 
@@ -180,8 +161,6 @@ package driftcore@drift {
         status: draft
         title: An integration test confirms a declaration restarted inside a syntax error is reported at its own line, and a line inside the first block or after an unclosed one is not
         method: test
-        tests:
-          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.ADeclarationThatStartsOverInsideAnErrorIsAnErrorOfItsOwn
       }
     }
 
@@ -206,9 +185,6 @@ package driftcore@drift {
         status: approved
         title: An integration test confirms that after an earlier error each later error names the box the text before it left open, and with none the tree's
         method: test
-        tests:
-          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AfterAnEarlierErrorAnErrorSitsInTheBoxTheTextLeftItIn
-          tests/integration/drift/core/parse/test_syntax_errors.cpp::TestSyntaxErrors.AfterAnEarlierErrorNoListContradictsTheBoxItNames
       }
     }
 
@@ -231,8 +207,6 @@ package driftcore@drift {
         status: approved
         title: An integration test confirms CRLF line ends are read as LF with the same tree, text and error places as the LF text, and every other byte as it is
         method: test
-        tests:
-          tests/integration/drift/core/parse/test_reading_crlf.cpp::TestReadingCrlf.CrlfLineEndsAreReadAsLfAndEveryOtherByteAsItIs
       }
     }
 
@@ -255,8 +229,6 @@ package driftcore@drift {
         status: approved
         title: An integration test confirms files parsed together come back in the order given, each with the tree, text and errors parsing it alone gives
         method: test
-        tests:
-          tests/integration/drift/core/parse/test_parse_all.cpp::TestParseAll.EachFileIsWhatParseTextMakesOfItAloneInTheOrderGiven
       }
     }
 
@@ -280,8 +252,6 @@ package driftcore@drift {
         status: approved
         title: An integration test parses forty-two files through executors of 1, 2, 4 and 8 jobs twenty times each and finds every file byte for byte what one thread gives, in the order given
         method: test
-        tests:
-          tests/integration/drift/core/parse/test_parse_all.cpp::TestParseAll.FilesParsedThroughAnExecutorOfAnyJobsAreWhatOneThreadGives
       }
     }
 
@@ -306,8 +276,6 @@ package driftcore@drift {
       @constraint CST-00521-1
       title: An integration test finds a file parsed alone, by a parser that read every other file and on four workers at once the same, byte for byte
       method: test
-      tests:
-        tests/integration/drift/core/parse/test_parse_all.cpp::TestParseAll.AFilesParseDependsOnItsTextAndLanguageAlone
     }
 
     // ---- what parse is, as requirements and the rules that hold them (DS-374) ---------------------------------------
@@ -347,8 +315,6 @@ package driftcore@drift {
         status: approved
         title: An integration test confirms a tree reader refuses a temporary file and reads a held one
         method: test
-        tests:
-          tests/integration/drift/core/render/test_temporaries_refused.cpp::TestTemporariesRefused.ATreeReaderRefusesATemporaryFileAndReadsAHeldOne
       }
     }
 

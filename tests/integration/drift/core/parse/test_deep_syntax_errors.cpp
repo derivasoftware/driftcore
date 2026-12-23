@@ -1,3 +1,4 @@
+// @verifies VER-00349-4
 #include <gtest/gtest.h>
 
 #include "Platform.hpp"

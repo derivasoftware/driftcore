@@ -26,8 +26,6 @@ package driftcore@drift {
       status: approved
       title: An integration test makes each mistake on the JSON sink the factory hands out, compact and indented, and each is refused
       method: test
-      tests:
-        tests/integration/drift/core/emit/test_sink_refuses_broken_json.cpp::TestSinkRefusesBrokenJson.TheSinkTheFactoryHandsOutRefusesAWriteThatBreaksTheJsonInEveryBuild
     }
   }
 
@@ -55,9 +53,6 @@ package driftcore@drift {
       status: approved
       title: Integration tests confirm one description is written as its structure in JSON and as its presentation in text, and a sink that accepted nothing of a document fails NotImplemented naming it
       method: test
-      tests:
-        tests/integration/drift/core/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.OneDescriptionIsWrittenAsItsStructureInJsonAndAsItsPresentationInText
-        tests/integration/drift/core/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.ADocumentASinkAcceptedNothingOfFailsNotImplementedNamingIt
     }
   }
 
@@ -82,8 +77,6 @@ package driftcore@drift {
       status: approved
       title: Integration tests confirm a verbatim text is written as it is in text and refused in JSON
       method: test
-      tests:
-        tests/integration/drift/core/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.AVerbatimTextIsWrittenAsItIsInTextAndRefusedInJson
     }
   }
 
@@ -117,8 +110,6 @@ package driftcore@drift {
         status: approved
         title: Integration tests confirm every technology is made by its name by SinkFactory, and one with no sink fails NotImplemented naming what there is
         method: test
-        tests:
-          tests/integration/drift/core/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.EachTechnologyIsMadeByItsNameAndOneWithNoSinkFailsNamingWhatThereIs
       }
     }
 

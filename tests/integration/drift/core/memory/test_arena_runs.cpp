@@ -2,6 +2,7 @@
 // with the names it gives them; the titles cite MEMORY-TEST-CATALOGUE.md's ids.
 // A misuse is a death test in a checked build (DRIFT_MEMORY_CHECKS), unchecked in Release (v2.2); an
 // overflowing request and a failed chunk throw std::bad_alloc, each leaving the arena as it was (CST-00050-1).
+// @verifies VER-00574-1
 #include <gtest/gtest.h>
 
 #include <cstddef>
@@ -61,6 +62,7 @@ void expectAsSeen(const Arena& a, const Seen& seen) {
 // ---- the standard containers
 
 // REQ-00348-2
+// @verifies VER-00409-2
 TEST(TestArenaRuns, TheStandardContainersRunOnTheArenaAlignedAsEachRequestAsks) {
   Arena arena(4096), other(4096);
   std::pmr::vector<std::uint64_t> wide({1, 2, 3}, &arena);
@@ -81,6 +83,7 @@ TEST(TestArenaRuns, TheStandardContainersRunOnTheArenaAlignedAsEachRequestAsks) 
 }
 
 // REQ-00355-1
+// @verifies VER-00416-1
 TEST(TestArenaRuns, AnArenaTakesItsEstimateFirstAndAFurtherChunkOnlyForWhatDoesNotFitWithoutMovingWhatItGave) {
   Arena arena(4096);
   std::pmr::vector<int> first(&arena);
@@ -95,6 +98,7 @@ TEST(TestArenaRuns, AnArenaTakesItsEstimateFirstAndAFurtherChunkOnlyForWhatDoesN
 }
 
 // REQ-00359-2 (catalogue A2), REQ-00424-1
+// @verifies VER-00424-1
 TEST(TestArenaRuns, FreeingOneAllocationGivesNothingBackOnlyARewindAResetOrATrimDo) {
   Arena arena(4096);
   void* p = arena.allocate(256, 8);
@@ -114,6 +118,7 @@ TEST(TestArenaRuns, FreeingOneAllocationGivesNothingBackOnlyARewindAResetOrATrim
 // ---- requests: sizes and alignments
 
 // REQ-00513-1
+// @verifies VER-00573-1
 TEST(TestArenaRuns, AZeroByteRequestIsServed) {
   Arena arena(256);
   void* atStart = arena.allocate(0, 8);  // at the start of a chunk
@@ -167,6 +172,7 @@ TEST(TestArenaRuns, AnAlignmentWhosePaddingPassesTheChunkEndTakesANewChunk) {
 }
 
 // REQ-00515-1 (catalogue AN4)
+// @verifies VER-00575-1
 TEST(TestArenaRuns, AnAlignmentThatIsNotAPowerOfTwoStopsInACheckedBuild) {
   Arena arena(256);
   // read at run time: Clang warns about a constant alignment that is no power of two
@@ -178,6 +184,7 @@ TEST(TestArenaRuns, AnAlignmentThatIsNotAPowerOfTwoStopsInACheckedBuild) {
 }
 
 // REQ-00516-1 (catalogue LM4)
+// @verifies VER-00576-1
 TEST(TestArenaRuns, AnOverflowingRequestThrowsBadAllocAndChangesNothing) {
   Arena arena(256);
   static_cast<void>(arena.allocate(100, 8));
@@ -194,6 +201,7 @@ TEST(TestArenaRuns, AnOverflowingRequestThrowsBadAllocAndChangesNothing) {
 }
 
 // REQ-00517-1 (catalogue E5, SE1)
+// @verifies VER-00577-1
 TEST(TestArenaRuns, AFailedChunkLeavesTheArenaAsItWas) {
   DRIFT_REQUIRE_SEAM();
   Seam seam;
@@ -215,6 +223,7 @@ TEST(TestArenaRuns, AFailedChunkLeavesTheArenaAsItWas) {
 // ---- chunks
 
 // REQ-00518-1
+// @verifies VER-00578-1
 TEST(TestArenaRuns, GrowthIsGeometricSoManyBytesTakeFewChunks) {
   Arena arena(1024);
   for (std::size_t bytes = 0; bytes < 100 * 1024; bytes += 100) static_cast<void>(arena.allocate(100, 8));
@@ -224,6 +233,7 @@ TEST(TestArenaRuns, GrowthIsGeometricSoManyBytesTakeFewChunks) {
 }
 
 // REQ-00519-1 (catalogue LM5)
+// @verifies VER-00579-1
 TEST(TestArenaRuns, ALargeRequestTakesAChunkOfItsOwn) {
   Arena arena(256);
   auto* small = static_cast<char*>(arena.allocate(100, 8));
@@ -241,6 +251,7 @@ TEST(TestArenaRuns, ALargeRequestTakesAChunkOfItsOwn) {
 }
 
 // REQ-00520-1 (catalogue M7)
+// @verifies VER-00580-1
 TEST(TestArenaRuns, ANewChunkNeverShiftsTheChunksBeforeIt) {
   Arena arena(256);
   static_cast<void>(arena.allocate(200, 8));  // chunk 0: 256
@@ -272,6 +283,7 @@ TEST(TestArenaRuns, ANewChunkNeverShiftsTheChunksBeforeIt) {
 // ---- marks and rewinds
 
 // REQ-00521-1 (catalogue M1)
+// @verifies VER-00581-1
 TEST(TestArenaRuns, AMarkNamesTheChunkAndTheUse) {
   Arena arena(256);
   EXPECT_EQ(arena.mark().chunk, 0u);
@@ -289,6 +301,7 @@ TEST(TestArenaRuns, AMarkNamesTheChunkAndTheUse) {
 }
 
 // REQ-00356-1
+// @verifies VER-00417-1
 TEST(TestArenaRuns, ARewindGivesBackWhatCameAfterTheMarkAndABacktrackingSearchKeepsItsAnswersInOrder) {
   Arena arena(4096);
   std::pmr::vector<int> bound(&arena);
@@ -305,6 +318,7 @@ TEST(TestArenaRuns, ARewindGivesBackWhatCameAfterTheMarkAndABacktrackingSearchKe
 }
 
 // REQ-00522-1 (catalogue M1, M3)
+// @verifies VER-00582-1
 TEST(TestArenaRuns, NestedMarksRewindLastInFirstOutAcrossChunks) {
   Arena arena(256);
   const ArenaMark a = arena.mark();
@@ -328,6 +342,7 @@ TEST(TestArenaRuns, NestedMarksRewindLastInFirstOutAcrossChunks) {
 }
 
 // REQ-00523-1 (catalogue M2, M5)
+// @verifies VER-00583-1
 TEST(TestArenaRuns, AMarkAheadStopsInACheckedBuild) {
   Arena arena(256);
   const ArenaMark first = arena.mark();
@@ -357,6 +372,7 @@ TEST(TestArenaRuns, AMarkAheadStopsInACheckedBuild) {
 }
 
 // REQ-00531-1
+// @verifies VER-00591-1
 TEST(TestArenaRuns, AScopedRewindReturnsTheArenaToItsMarkWhenTheScopeEnds) {
   Arena arena(256);
   std::pmr::vector<int> kept({1, 2, 3}, &arena);
@@ -379,6 +395,8 @@ TEST(TestArenaRuns, AScopedRewindReturnsTheArenaToItsMarkWhenTheScopeEnds) {
 }
 
 // REQ-00525-1, VER-00632-1 (catalogue L10)
+// @verifies VER-00585-1
+// @verifies VER-00636-1
 TEST(TestArenaRuns, AContainerThatOutlivesItsRewindStopsInACheckedBuild) {
   const auto aListOutlivesItsRewind = [] {
     Arena arena(1024);
@@ -402,6 +420,7 @@ TEST(TestArenaRuns, AContainerThatOutlivesItsRewindStopsInACheckedBuild) {
 }
 
 // REQ-00525-1, CST on arena containers (catalogue L21)
+// @verifies VER-00585-1
 TEST(TestArenaRuns, AGuardDeclaredAfterItsContainersStopsInACheckedBuild) {
   const auto aGuardAfterItsContainer = [] {
     Arena arena(1024);
@@ -415,6 +434,7 @@ TEST(TestArenaRuns, AGuardDeclaredAfterItsContainersStopsInACheckedBuild) {
 // ---- reset, trim and the counters
 
 // REQ-00357-1 (catalogue M9, L12)
+// @verifies VER-00418-1
 TEST(TestArenaRuns, AResetArenaKeepsEveryChunkForTheNextRun) {
   Arena arena(512);
   std::size_t chunks = 0;
@@ -434,6 +454,7 @@ TEST(TestArenaRuns, AResetArenaKeepsEveryChunkForTheNextRun) {
 }
 
 // REQ-00358-1 (catalogue M8)
+// @verifies VER-00419-1
 TEST(TestArenaRuns, ATrimGivesBackEveryChunkPastTheFirst) {
   Arena arena(256);
   static_cast<void>(arena.allocate(1024, 8));
@@ -454,6 +475,7 @@ TEST(TestArenaRuns, ATrimGivesBackEveryChunkPastTheFirst) {
 }
 
 // REQ-00524-1 (catalogue L13, M8)
+// @verifies VER-00584-1
 TEST(TestArenaRuns, ATrimWithMemoryInUseStopsInACheckedBuild) {
   Arena arena(256);
   static_cast<void>(arena.allocate(100, 8));
@@ -462,6 +484,7 @@ TEST(TestArenaRuns, ATrimWithMemoryInUseStopsInACheckedBuild) {
 }
 
 // REQ-00359-2
+// @verifies VER-00420-2
 TEST(TestArenaRuns, AnArenaReportsItsAllocationsBytesInUseAndHighWater) {
   Arena arena(4096);
   static_cast<void>(arena.allocate(100, 4));
@@ -479,6 +502,7 @@ TEST(TestArenaRuns, AnArenaReportsItsAllocationsBytesInUseAndHighWater) {
 }
 
 // REQ-00359-2 (catalogue A3)
+// @verifies VER-00420-2
 TEST(TestArenaRuns, TheUnusedTailOfAChunkIsNotInUse) {
   Arena arena(256);
   static_cast<void>(arena.allocate(200, 8));

@@ -12,6 +12,7 @@
 namespace {
 
 /// A message the last lifeline sends itself was cut at the drawing's edge: helper(a) read helper( (DIA-16, DS-849).
+// @verifies VER-00761-1
 TEST(TestSelfCallLabel, TheLastLanesMessageToItselfIsDrawnWhole) {
   const drift::core::theme::Theme theme{sketch::palette()};
   const auto document = drift::core::render::IrDocument::parse(

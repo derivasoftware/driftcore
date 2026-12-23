@@ -1,5 +1,6 @@
 // The command palette's match (DS-1162): the part of viewer/scene.html that decides what the palette offers for what is
 // typed, taken as it ships. Run by vitest from the viewer-js job: ROOT is the source tree.
+// @verifies VER-01700-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

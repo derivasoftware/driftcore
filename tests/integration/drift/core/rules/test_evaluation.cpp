@@ -31,6 +31,7 @@ using Pairs = std::vector<std::pair<std::string, std::string>>;
 /// rule with a fault and a table that says which rules hold: each breach and the table handed back to the shop, each
 /// finding in its own code at the place it read what breaks the rule, and what each rule speaks of; the rule with a
 /// fault is told and not evaluated.
+// @verifies VER-01673-1
 TEST(TestEvaluation, AToolsRulesAreEvaluatedOverItsFactsAndWhatBreaksThemHandedBackInItsOwnWords) {
   FactBase base;
   r::FactWords words;

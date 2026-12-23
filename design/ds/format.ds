@@ -27,9 +27,6 @@ package driftcore@drift {
       status: approved
       title: Integration tests confirm a description says its document once into the sink it is lent, and a packed text is base64 that comes back whole
       method: test
-      tests:
-        tests/integration/drift/core/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.OneDescriptionIsWrittenAsItsStructureInJsonAndAsItsPresentationInText
-        tests/integration/drift/core/format/test_documents_into_sinks.cpp::TestDocumentsIntoSinks.APackedTextIsBase64ThatComesBackWhole
     }
   }
 

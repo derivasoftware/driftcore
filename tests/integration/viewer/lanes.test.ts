@@ -3,6 +3,7 @@
 // outer lanes of a busy corridor into the box beside it when zoomed out (6 lanes at a scale of 0.311: 5 px out against
 // a margin of 3.1 px). These tests run laneGap(), taken from viewer/scene.html as it ships, with routeMargin as the
 // viewer sets it. Run by vitest from the viewer-js job (DS-1097): ROOT is the source tree.
+// @verifies VER-01619-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

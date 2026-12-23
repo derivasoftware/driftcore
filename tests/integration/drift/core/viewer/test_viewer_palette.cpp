@@ -35,6 +35,7 @@ class TestViewerPalette : public ::testing::Test {
 
 /// Each of the viewer's three pages carries, between its markers, what the theme writes for it: change a colour in the
 /// palette and the check fails until tools/theme.py --write rewrites the pages (REQ-01479-1).
+// @verifies VER-01479-1
 TEST_F(TestViewerPalette, EachPageOfTheViewerCarriesWhatTheThemeWritesForIt) {
   const auto writers = drift::core::theme::ThemeWriterFactory::of(theme);
   const std::pair<const char*, const char*> files[] = {

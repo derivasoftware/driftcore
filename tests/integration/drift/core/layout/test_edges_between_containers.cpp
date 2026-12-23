@@ -51,6 +51,7 @@ class TestEdgesBetweenContainers : public ::testing::Test {
   }
 };
 
+// @verifies VER-01503-1
 TEST_F(TestEdgesBetweenContainers, AnEdgeIntoAContainerJogsBelowTheBoxAboveItsEndInsteadOfDroppingThroughIt) {
   // root 0; upper 1 holding source 2; lower 3 holding over 4 above target 5 (narrow, under over's middle) and wide 6
   // beside over, which widens lower so that upper, centred over it, has the source right of over. Dropping from the
@@ -75,6 +76,7 @@ TEST_F(TestEdgesBetweenContainers, AnEdgeIntoAContainerJogsBelowTheBoxAboveItsEn
   EXPECT_FALSE(through(placed.routes.at(1), over));
 }
 
+// @verifies VER-01546-1
 TEST_F(TestEdgesBetweenContainers, AnEdgeWhoseEveryGapPassesABoxGoesRoundItByASecondJog) {
   // root 0; upper 1 holding source 2; lower 3 holding over 4 above target 5, over as wide as the row: whichever gap
   // the edge from source to target turns in, one of its legs crosses over. It goes round over by a second jog down a

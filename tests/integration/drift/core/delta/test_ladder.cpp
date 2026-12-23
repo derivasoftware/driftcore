@@ -1,3 +1,4 @@
+// @verifies VER-01496-1
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -104,6 +105,7 @@ const drift::core::delta::Pair* pairOf(const Correspondence& c, std::string_view
 
 /// Every pair says what found it, the keys left unpaired are listed on each side, and each side answers the
 /// other's key (REQ-01470-1).
+// @verifies VER-01470-1
 TEST(TestLadder, ACorrespondenceSaysWhatFoundEachPairAndListsTheUnpaired) {
   FactBase a;
   shop(a);
@@ -139,6 +141,7 @@ TEST(TestLadder, ACorrespondenceSaysWhatFoundEachPairAndListsTheUnpaired) {
 
 /// Equal keys pair at the first level; a message inserted in a sequence shifts the positional keys after it, and the
 /// steps are aligned by position and content instead of paired by key (REQ-01471-1).
+// @verifies VER-01471-1
 TEST(TestLadder, EqualKeysPairAndStepsRealignAfterAnInsert) {
   FactBase a;
   shop(a);
@@ -166,6 +169,7 @@ TEST(TestLadder, EqualKeysPairAndStepsRealignAfterAnInsert) {
 
 /// A class renamed with its members unchanged pairs by its content; the evidence names the weight, and content of
 /// weight 2 or 3 is only proposed (REQ-01472-1).
+// @verifies VER-01472-1
 TEST(TestLadder, ARenamedClassPairsByItsContentAndThinContentIsProposed) {
   FactBase a;
   shop(a);
@@ -194,6 +198,7 @@ TEST(TestLadder, ARenamedClassPairsByItsContentAndThinContentIsProposed) {
 }
 
 /// The same content twice on one side is no evidence: neither copy pairs by it (REQ-01472-1).
+// @verifies VER-01472-1
 TEST(TestLadder, ContentThatIsNotUniqueIsNoEvidence) {
   FactBase a;
   declare(a);
@@ -218,6 +223,7 @@ TEST(TestLadder, ContentThatIsNotUniqueIsNoEvidence) {
 
 /// A class renamed and changed pairs by its anchored neighbours: the class that uses it and its package; its
 /// same-named members follow it (REQ-01473-1).
+// @verifies VER-01473-1
 TEST(TestLadder, ARenamedAndChangedClassPairsByItsAnchoredNeighbours) {
   FactBase a;
   shop(a);
@@ -259,6 +265,7 @@ void frames(FactBase& f, bool inserted, Containment frameChildren) {
 
 /// A frame is known by what it holds: realigned after an insert, it brings its message, carried when the frame keeps
 /// its messages keyed and aligned when it keeps them in order, taken outright either way (REQ-01471-1, REQ-01473-1).
+// @verifies VER-01473-1
 TEST(TestLadder, AnAlignedStepCarriesItsKeyedChildren) {
   const PathHints hints;
   for (const auto [shape, rule] : {std::pair{Containment::Keyed, Rule::Carried},
@@ -282,6 +289,7 @@ TEST(TestLadder, AnAlignedStepCarriesItsKeyedChildren) {
 
 /// One anchor and the same name is enough, but only proposed; two candidates with the same evidence are a tie, and
 /// nothing pairs (REQ-01473-1).
+// @verifies VER-01473-1
 TEST(TestLadder, OneAnchorAndTheSameNameIsProposedAndATieIsNothing) {
   FactBase a;
   declare(a);
@@ -334,6 +342,7 @@ TEST(TestLadder, OneAnchorAndTheSameNameIsProposedAndATieIsNothing) {
 
 /// The tool's lineage pairs a revised requirement, and a function become a method pairs as one element because the
 /// tool says the kinds are related; with no hints neither happens (REQ-01474-1).
+// @verifies VER-01474-1
 TEST(TestLadder, LineageAndRelatedKindsComeFromTheToolsHints) {
   FactBase a;
   declare(a);
@@ -382,6 +391,7 @@ class SideHints : public PathHints {
 
 /// The ladder asks the tool a key's name of the version the key is in: a key both versions hold is named as each names
 /// it, the version before never reading the after's name (DS-1089).
+// @verifies VER-01474-1
 TEST(TestLadder, TheToolIsAskedAKeysNameOfTheVersionItIsIn) {
   FactBase a;
   shop(a);
@@ -461,6 +471,7 @@ std::vector<std::tuple<std::string, std::string, int, std::string, bool>> rows(c
 
 /// The correspondence is the same whatever order the tool wrote the facts in, and at any number of jobs
 /// (REQ-01475-1).
+// @verifies VER-01475-1
 TEST(TestLadder, TheSameCorrespondenceInAnyOrderAndAtAnyJobCount) {
   const PathHints hints;
   FactBase a;

@@ -1,3 +1,5 @@
+// @verifies VER-00361-1
+// @verifies VER-00367-2
 #include <gtest/gtest.h>
 
 #include <string>
@@ -46,6 +48,7 @@ TEST_F(TestThemeDrawings, TheTerminalDrawingColoursEachRoleAsItsThemeSays) {
 
 /// The old diff mark is gone (DS-880, ARCH-04): a document that still carries a change on a box, a relation or a
 /// message is drawn as one without it, in the SVG and in the terminal.
+// @verifies VER-00361-1
 TEST_F(TestThemeDrawings, AnOldChangeMarkDrawsNothing) {
   const std::string boxes = R"J({"ir": 1, "title": "t", "nodes": [{"id": "A", "kind": "box", "label": "A", "refs": {"change": "added"}},
       {"id": "B", "kind": "box", "label": "B"}],
@@ -65,6 +68,7 @@ TEST_F(TestThemeDrawings, AnOldChangeMarkDrawsNothing) {
   EXPECT_EQ(sequence.find("> run()"), std::string::npos) << sequence;
 }
 
+// @verifies VER-00367-2
 TEST_F(TestThemeDrawings, ABoxGrowsByTheThemesAdvanceForEachCharacter) {
   for (const auto sink : {drift::core::theme::Sink::svg, drift::core::theme::Sink::text}) {
     const drift::core::theme::Measures m = theme.measures(sink);

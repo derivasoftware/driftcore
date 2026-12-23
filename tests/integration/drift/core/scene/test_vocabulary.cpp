@@ -1,3 +1,4 @@
+// @verifies VER-01737-1
 #include <gtest/gtest.h>
 
 #include <stdexcept>
@@ -53,6 +54,7 @@ class TestVocabulary : public ::testing::Test {
 
 /// A node's role is its own when its tool gives one, else the one its kind is declared with, else its node kind's
 /// (REQ-01735-1).
+// @verifies VER-01735-1
 TEST_F(TestVocabulary, ANodeTakesItsOwnRoleElseItsKindsElseItsNodeKinds) {
   const Vocabulary words(doc);
   EXPECT_EQ(words.role(node("a", "unit", "record")), Role::Value);
@@ -71,6 +73,7 @@ TEST_F(TestVocabulary, ANodeTakesItsOwnRoleElseItsKindsElseItsNodeKinds) {
 }
 
 /// A link's role is the core's, from its kind (REQ-01735-1).
+// @verifies VER-01735-1
 TEST_F(TestVocabulary, ALinkTakesTheRoleOfItsKind) {
   const auto roleOf = [](const std::string& kind) { return Vocabulary::role(Link{"a", "b", kind, 1, "", {}}); };
   EXPECT_EQ(roleOf("inherits"), "hierarchy");
@@ -82,6 +85,7 @@ TEST_F(TestVocabulary, ALinkTakesTheRoleOfItsKind) {
 
 /// A word declared twice the same way is one word; another way, or a role the core does not define, is refused naming
 /// it (REQ-01735-1).
+// @verifies VER-01735-1
 TEST_F(TestVocabulary, AKindDeclaredTwoWaysOrWithAnUnknownRoleIsRefused) {
   doc.kinds.push_back({"record", Role::Value, "structure", ""});
   EXPECT_NO_THROW(Vocabulary{doc});
@@ -101,6 +105,7 @@ TEST_F(TestVocabulary, AKindDeclaredTwoWaysOrWithAnUnknownRoleIsRefused) {
 }
 
 /// A node keeps the tags its tool gives it, in that order, each with its value (REQ-01736-1).
+// @verifies VER-01736-1
 TEST_F(TestVocabulary, ANodeKeepsItsTagsInOrderWithTheirValues) {
   Node n = node("u", "unit", "record");
   n.tags = {{"layer", "core"}, {"abstract", ""}};
@@ -114,6 +119,7 @@ TEST_F(TestVocabulary, ANodeKeepsItsTagsInOrderWithTheirValues) {
 
 /// A shown tag is written after the member, «word» or «word value», two spaces before each, in the node's order; a
 /// tag not shown is not written (REQ-01736-1).
+// @verifies VER-01736-1
 TEST_F(TestVocabulary, AShownTagIsWrittenAfterTheMemberAndAHiddenOneIsNot) {
   const Vocabulary words(doc);
   Member m;
@@ -126,6 +132,7 @@ TEST_F(TestVocabulary, AShownTagIsWrittenAfterTheMemberAndAHiddenOneIsNot) {
 }
 
 /// A node's tag whose word is not declared, or a tag word declared two ways, is refused naming it (REQ-01736-1).
+// @verifies VER-01736-1
 TEST_F(TestVocabulary, AnUndeclaredTagOrOneDeclaredTwoWaysIsRefused) {
   Node n = node("u", "unit", "record");
   n.tags = {{"shiny", ""}};

@@ -3,6 +3,7 @@
 // route runs on the page's thread. The Worker is the page's own: routeWorkerSource() is the route's functions as their
 // source, and a stand-in Worker here runs exactly that text, answering when the test lets it.
 // Run by vitest from the viewer-js job (DS-1097): ROOT is the source tree.
+// @verifies VER-01618-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

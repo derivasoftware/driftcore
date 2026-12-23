@@ -18,6 +18,8 @@ from notes_tool import Folder, Loaded, Notes  # noqa: E402
 from drift_core.live import engine  # noqa: E402
 from drift_core.live.live_http import serve  # noqa: E402
 
+__verifies__ = ("VER-01613-1",)
+
 
 class LinedVersion(Loaded):
     """One version, its page saying whether the session asked it to carry the tab."""

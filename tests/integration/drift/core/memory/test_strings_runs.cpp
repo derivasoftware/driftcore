@@ -1,6 +1,7 @@
 // Strings in the uses it is for: a workspace's qualified names held once, each entity and reference holding an id;
 // the interners of a parallel phase merged after it. One test per verification of design/ds/memory.ds (the Strings
 // requirements); titles cite MEMORY-TEST-CATALOGUE.md.
+// @verifies VER-00599-1
 #include <gtest/gtest.h>
 
 #include <cstdint>
@@ -70,6 +71,7 @@ TEST(TestStringsRuns, AViewOfItsOwnTextIsInternedWhileTheBlobGrows) {
   }
 }
 
+// @verifies VER-00600-1
 TEST(TestStringsRuns, ATextsIdIsFoundWithoutAddingItAndAnAbsentTextIsNone) {
   const Strings empty;
   EXPECT_EQ(empty.find(""), Strings::none());
@@ -88,6 +90,7 @@ TEST(TestStringsRuns, ATextsIdIsFoundWithoutAddingItAndAnAbsentTextIsNone) {
   before.expectIn(s);
 }
 
+// @verifies VER-00600-1
 TEST(TestStringsRuns, TextsWithOneHashAreToldApartByTheirBytes) {
   DRIFT_REQUIRE_SEAM();
   Seam seam;
@@ -109,6 +112,7 @@ TEST(TestStringsRuns, TextsWithOneHashAreToldApartByTheirBytes) {
   EXPECT_EQ(s.find(qualified(199)), texts.size() + 199);
 }
 
+// @verifies VER-00601-1
 TEST(TestStringsRuns, AnIdGivesBackItsExactBytes) {
   const std::vector<std::string> texts = {"", std::string("a\0b", 3), std::string("\xff\xfe\xc3", 3), "almac\xc3\xa9n",
                                           std::string(10000, 'q'), "a", "ab", "abc"};
@@ -121,6 +125,7 @@ TEST(TestStringsRuns, AnIdGivesBackItsExactBytes) {
   for (std::size_t i = 0; i < texts.size(); ++i) EXPECT_EQ(s.view(ids[i]), std::string_view(texts[i])) << i;
 }
 
+// @verifies VER-00601-1
 TEST(TestStringsRuns, AnIdPastTheSizeStopsInACheckedBuild) {
   DRIFT_EXPECT_MISUSE_ABORTS({
     Strings s;
@@ -137,6 +142,7 @@ TEST(TestStringsRuns, AnIdPastTheSizeStopsInACheckedBuild) {
   });
 }
 
+// @verifies VER-00602-1
 TEST(TestStringsRuns, AResetForgetsEveryNameAndAReloadOfTheSameNamesRehashesNothing) {
   Strings s(16, 64);
   for (std::size_t i = 0; i < 5000; ++i) s.intern(qualified(i));
@@ -150,6 +156,7 @@ TEST(TestStringsRuns, AResetForgetsEveryNameAndAReloadOfTheSameNamesRehashesNoth
   EXPECT_EQ(s.slotCount(), slots);  // and no rehash
 }
 
+// @verifies VER-00603-1
 TEST(TestStringsRuns, TheEstimatedNumberOfNamesInternsWithoutARehash) {
   for (std::size_t estimate : {0u, 1u, 7u, 64u, 1000u, 4096u}) {
     Strings s(estimate, 16);
@@ -163,6 +170,7 @@ TEST(TestStringsRuns, TheEstimatedNumberOfNamesInternsWithoutARehash) {
   }
 }
 
+// @verifies VER-00604-1
 TEST(TestStringsRuns, AbsorbingInOrderGivesTheIdsOneInternerWouldGive) {
   std::vector<std::string> all;
   for (std::size_t i = 0; i < 2000; ++i) all.push_back(qualified(i * 31 % 700));  // repeats across the parts
@@ -189,6 +197,7 @@ TEST(TestStringsRuns, AbsorbingInOrderGivesTheIdsOneInternerWouldGive) {
   EXPECT_EQ(one.blobBytes(), bytes);  // its table may grow: absorb makes room for every name first
 }
 
+// @verifies VER-00605-1
 TEST(TestStringsRuns, AFailedInternLeavesEveryNameAsItWas) {
   DRIFT_REQUIRE_SEAM();
   // an intern that rehashes and grows the columns, failed at each block it takes in turn (catalogue E3, SE1): the
@@ -242,6 +251,7 @@ TEST(TestStringsRuns, AFailedInternLeavesEveryNameAsItWas) {
   EXPECT_GE(absorbFailures, 1u);
 }
 
+// @verifies VER-00606-1
 TEST(TestStringsRuns, PastTheLimitsInterningThrowsLimitExceeded) {
   DRIFT_REQUIRE_SEAM();
   {
@@ -292,6 +302,7 @@ TEST(TestStringsRuns, PastTheLimitsInterningThrowsLimitExceeded) {
 // Names it already holds take no room, through an absorb as through an intern: a table at its name limit absorbs
 // itself and a worker's table of names it holds (found red on 7d3c06b, fixed in eca8f23: absorb makes room only for
 // the names it lacks).
+// @verifies VER-00604-1
 TEST(TestStringsRuns, AFullTableAbsorbsTheNamesItHolds) {
   DRIFT_REQUIRE_SEAM();
   Seam seam;

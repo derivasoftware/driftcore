@@ -30,13 +30,6 @@ package driftcore@drift {
       @requirement REQ-01796-1
       title: Integration tests confirm a scene writes its filters only when a tag is one, that the mark and the groups keep the boxes that have them and leave out the modules left empty, that the rules written for them hide the rest in the core's placer and undo nothing the scene hides, and that each group has its colour
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ATagDeclaredAsAFilterIsWrittenForTheReader
-        tests/integration/viewer/filters.test.ts::a scene that declares no filter has none, and nothing is left out
-        tests/integration/viewer/filters.test.ts::the mark and the groups keep the boxes that have them, and a module left empty goes with its boxes
-        tests/integration/viewer/filters.test.ts::a filter is written as rules by tag, and what the scene hides stays hidden
-        tests/integration/viewer/filters.test.ts::the core's placer hides what the rules leave out and lights a group
-        tests/integration/viewer/filters.test.ts::each group has a colour of its own, in the order declared
     }
   }
 
@@ -58,9 +51,6 @@ package driftcore@drift {
       @requirement REQ-01797-1
       title: Integration tests confirm a row is written with the box it is inherited from, and a scene without such a row as it was, and that the viewer reads that box by its identity
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ARowSaysTheBoxItIsInheritedFrom
-        tests/integration/viewer/filters.test.ts::a row's box of origin is read by its identity
     }
   }
 
@@ -91,18 +81,6 @@ package driftcore@drift {
       @requirement REQ-01826-1
       title: Integration tests confirm a scene writes its declaration only when it has one, that the viewer makes its perspectives, panels, tabs, counts and words from it in its order, that a scene that declares none offers only what every scene has, that the live page takes its bar from the viewer, and that no word of a tool is in the viewer, the live page or the core's layer
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheDeclarationOfTheReadersPageIsWrittenAsTheToolGivesIt
-        tests/integration/viewer/declared.test.ts::a scene that declares no page offers only what every scene has
-        tests/integration/viewer/declared.test.ts::the perspectives, panels, tabs and counts are the declared ones, in their order
-        tests/integration/viewer/declared.test.ts::a panel lists the rules or the artefacts of the kinds it names
-        tests/integration/viewer/declared.test.ts::a breach says the text its tool wrote for it, and what is bound when there is none
-        tests/integration/viewer/declared.test.ts::a word is the declared one, or the core's own when none is
-        tests/integration/viewer/declared.test.ts::no word of a tool is in the viewer, the live page or the core's layer
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ARuleCarriesTheToolsWordForItsState
-        tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_the_bar_is_the_viewers_and_the_shell_adds_the_conversation_alone
-        tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_what_a_tool_says_of_itself_is_the_shells_and_one_that_says_nothing_is_live
-        tests/integration/drift_core/live/test_live_rules.py::TestLiveRules::test_a_rule_says_its_state_and_a_finding_the_rule_it_is_of
     }
   }
 
@@ -128,12 +106,6 @@ package driftcore@drift {
       @requirement REQ-01789-1
       title: Integration tests confirm a scene writes whether each rule was decided only when it has a diagnostic, that a rule holds or is broken while a diagnostic found something, nothing or was not run, that a box lists its rules before its diagnostics and counts them apart, and that the live page says the same
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithADiagnosticSaysWhatWasDecided
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWhoseRulesSayNoBoxIsWrittenAsItWas
-        tests/integration/viewer/boxrules.test.ts::a rule holds or is broken, and a diagnostic found something, nothing, or was not run: it never holds
-        tests/integration/viewer/boxrules.test.ts::a box lists its rules before its diagnostics and counts them apart
-        tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_the_rules_tab_tells_a_diagnostic_from_a_rule_and_never_says_it_holds
     }
   }
 
@@ -160,15 +132,6 @@ package driftcore@drift {
       @requirement REQ-01778-1
       title: Integration tests confirm a rule is written with the boxes it applies to and a scene that says none as it was, and that a box lists its own rules first and then those inherited, each with its row and its level's colour, or its members when no rule says a box
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ARuleIsWrittenWithTheBoxesItAppliesTo
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWhoseRulesSayNoBoxIsWrittenAsItWas
-        tests/integration/viewer/boxrules.test.ts::a scene that says no box of any rule lists none, so every box keeps its members
-        tests/integration/viewer/boxrules.test.ts::a box lists its own rules first, then those of each box it inherits from, together and in the order written
-        tests/integration/viewer/boxrules.test.ts::a rule is a row as high as a member, or lower so that every rule of the box has its row
-        tests/integration/viewer/boxrules.test.ts::an error, a warning and the rest are told apart by their colour
-        tests/integration/viewer/boxrules.test.ts::the boxes a rule applies to are read by their identity, with the box each has it from
-        tests/integration/drift_core/live/test_live_tabs.py::TestLiveTabs::test_a_rule_pressed_on_a_box_of_the_viewer_opens_its_card_in_the_rules_tab
     }
   }
 
@@ -195,11 +158,6 @@ package driftcore@drift {
       @requirement REQ-01315-1
       title: Integration tests confirm a tool's hand-made scene, named by a grammar of the tests' own, is written as one page carrying its description and the packed viewer, with the walkthroughs' mode and drawings when given, embedded as one frame, and the compiled-in files equal to viewer/'s
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.AToolsSceneIsWrittenAsOnePageThatCarriesIt
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithAWalkthroughCarriesItsModeAndDrawings
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.AnEmbeddedPageIsOneFrame
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheCompiledInFilesAreTheViewersFiles
     }
   }
 
@@ -222,14 +180,6 @@ package driftcore@drift {
       status: draft
       title: Integration tests confirm the viewer reads the shop the core describes back as named records and replays its checkout into the card's charge and back, and its declined path alone; the fixture equals what the core writes
       method: test
-      tests:
-        tests/integration/viewer/scene.test.ts::its records come back named by their columns, and what an index named by its identity
-        tests/integration/viewer/scene.test.ts::a scene of another version is read as it comes
-        tests/integration/viewer/scene.test.ts::each box reads its language by its name, a member row none
-        tests/integration/viewer/scene.test.ts::a version-2 reader reads a scene with a column appended that it does not know, and one without the language as before
-        tests/integration/viewer/scene.test.ts::a call goes on into the behaviour the tool says, one level deeper, and its answer comes back
-        tests/integration/viewer/scene.test.ts::a call that goes on into nothing stops there, and a named path is a tour of its own
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheViewerTestsSceneIsWhatTheCoreWrites
     }
   }
 
@@ -250,10 +200,6 @@ package driftcore@drift {
       status: draft
       title: Integration tests confirm the walkthroughs' mode reads the shop's walkthrough step by step, names the behaviour a step replays as the tours do, and finds none in a scene without one
       method: test
-      tests:
-        tests/integration/viewer/walkthroughs.test.ts::each step comes with its diagram by name and what it lights by identity, in the order written
-        tests/integration/viewer/walkthroughs.test.ts::a step that replays a behaviour names it as the tours do; one that replays none names none
-        tests/integration/viewer/walkthroughs.test.ts::a scene with no walkthrough has none to play
     }
   }
 
@@ -276,11 +222,6 @@ package driftcore@drift {
       status: draft
       title: Integration tests confirm the core viewer's code draws inheritance alone until a kind is turned on, keeps the reader's choice, lists every kind with a stroke of its own, and draws a relation across two boxes in structure as their dependency
       method: test
-      tests:
-        tests/integration/viewer/relations.test.ts::inheritance alone until the reader turns a kind on
-        tests/integration/viewer/relations.test.ts::a choice is kept as the list of the kinds on, inheritance included
-        tests/integration/viewer/relations.test.ts::every relation the map can draw is in the list, each drawn in a style of its own
-        tests/integration/viewer/relations.test.ts::across two boxes in structure a relation is drawn as their dependency, unless it inherits; elsewhere as itself
     }
     // the kinds the reader turns on drawn without holding the page (DS-496): with every kind on, routing each new pair
     // inside the frame held the first zoom-in on DriftSpec's design 1.6 to 1.9 s (4.2 s on the card's own workspace);
@@ -291,25 +232,6 @@ package driftcore@drift {
       status: draft
       title: Integration tests confirm the viewer routes a pair it draws before it is routed outside the frame, a slice of milliseconds at a time, with route() as it is, and drops a pair no longer drawn or moved, and that route() draws each pair on the line it drew before DS-1249, whatever it routed before; in a Worker when the page can start one (DS-1216), the same lines, an answer for a forgotten cache dropped, and the page's own slices when the Worker fails; and that a frame finds a node's box and closed block as the walk up the tree does, anew when the closed blocks change, and cuts a long label where trimming a character at a time does (DS-1281)
       method: test
-      tests:
-        tests/integration/viewer/routes.test.ts::a pair not routed yet is not routed in the frame: it answers nothing, so the map draws an elbow, and waits
-        tests/integration/viewer/routes.test.ts::between frames the queue routes each pair with route() as it is, and the map draws again with its line
-        tests/integration/viewer/routes.test.ts::a drain stops after its slice of a few milliseconds and leaves the rest for the next one
-        tests/integration/viewer/routes.test.ts::a pair the last frame no longer drew, or one whose boxes moved, is dropped unrouted
-        tests/integration/viewer/routing.test.ts::every pair is drawn on the line route() drew before its search was kept in arrays and a heap
-        tests/integration/viewer/routing.test.ts::a route does not depend on the routes before it: routed in the reverse order, each pair is drawn the same
-        tests/integration/viewer/routing.test.ts::a route alone, in a viewer that routed nothing before, is drawn the same as in a busy one
-        tests/integration/viewer/routeworker.test.ts::with a Worker the drain routes nothing on the page: each pair goes to the Worker once, and an answer draws again
-        tests/integration/viewer/routeworker.test.ts::the lines the Worker draws are the ones route() draws on the page
-        tests/integration/viewer/routeworker.test.ts::an answer for a cache the page has since forgotten is dropped, and the pair asked again is answered anew
-        tests/integration/viewer/routeworker.test.ts::a Worker that fails hands its pairs back, and the page routes them a slice at a time as it does without one
-        tests/integration/viewer/routeworker.test.ts::asking the Worker is sliced too: a drain asks for a few milliseconds and leaves the rest to the next
-        tests/integration/viewer/routeworker.test.ts::without a Worker the page routes the pairs itself, the same lines
-        tests/integration/viewer/drawlookups.test.ts::a node's box is the one the walk up the tree finds, asked once or many times
-        tests/integration/viewer/drawlookups.test.ts::a closed block follows the closed blocks: a new set of them answers anew
-        tests/integration/viewer/drawlookups.test.ts::cuts at the same place the trim a character at a time does, at every room, in a monospace font
-        tests/integration/viewer/drawlookups.test.ts::cuts at the same place the trim a character at a time does, at every room, in a proportional font
-        tests/integration/viewer/drawlookups.test.ts::measures a long label a handful of times, not once per character
     }
   }
 
@@ -332,9 +254,6 @@ package driftcore@drift {
       status: draft
       title: Integration tests confirm the script decides each relation's kind and rest, and each tip's colour and size, from the classes a drawing carries
       method: test
-      tests:
-        tests/integration/viewer/drawings.test.ts::each relation says its kind, and one that touches a class waits to be asked unless it inherits
-        tests/integration/viewer/drawings.test.ts::a tip wears the colour of the kind of card it touches and is drawn at three quarters of its size
     }
   }
 
@@ -357,10 +276,6 @@ package driftcore@drift {
       status: draft
       title: Integration tests confirm the trunk over hand-placed boxes: drawn with nothing in its way, refused with a box on any of its legs, kept beside a box it only touches
       method: test
-      tests:
-        tests/integration/viewer/trunks.test.ts::with nothing between them, the line is the trunk: up, across at most half the gap, up into the base
-        tests/integration/viewer/trunks.test.ts::a box in its way, on any of its three legs, leaves no trunk: the line is routed round the boxes
-        tests/integration/viewer/trunks.test.ts::a box beside the trunk, or one it only touches, leaves it a trunk
     }
     // the lanes of a shared corridor (DS-1112): a 2 px floor drew the outer lanes of a busy corridor inside the box
     // beside it when zoomed out (6 lanes at 0.311 on dd's page of driftspec's design: 1.89 px inside "common")
@@ -368,11 +283,6 @@ package driftcore@drift {
       status: draft
       title: Integration tests confirm the lanes of a shared corridor keep the outermost inside the margin route() keeps from every box at any zoom, and are drawn as before where they fit
       method: test
-      tests:
-        tests/integration/viewer/lanes.test.ts::the outermost lane stays inside the margin route() keeps from every box, however far out the map is zoomed
-        tests/integration/viewer/lanes.test.ts::where they fit, lanes are drawn as before: at least 2 px apart, at most 7
-        tests/integration/viewer/lanes.test.ts::a lane alone, or a segment in no corridor, is drawn on its line
-        tests/integration/viewer/lanes.test.ts::zoomed out past the margin, every lane of the corridor is drawn on the line itself, never on the far side
     }
   }
 
@@ -408,13 +318,6 @@ package driftcore@drift {
       @requirement REQ-01483-2
       title: Integration tests confirm a change's overlay marks each touched entity, folds the ladder's pairs into renames, revisions and merges, keeps a removed one's kind, parent and name, counts by mark and perspective and is written as one document, and that a page carries the overlay and the delta's mode only when given one
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.EachEntityAChangeTouchedIsMarkedAndAPairIsOneEntity
-        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.ItIsWrittenAsOneDocumentWithTheHistoriesItIsGiven
-        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.ARenameThatAlsoChangedCarriesItsFieldsOnItsOneMark
-        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.APairsFieldsAreItsOwnAndAMoveThatAlsoChangedKeepsItsParent
-        tests/integration/drift/core/viewer/test_delta_overlay.cpp::TestDeltaOverlay.TheNameFieldIsTheOneTheToolNamesItsEntitiesIn
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageGivenADeltaCarriesItsModeAndTheOverlay
     }
   }
 
@@ -440,9 +343,6 @@ package driftcore@drift {
       @requirement REQ-01318-1
       title: Integration tests confirm a page given box lives carries them packed and the global map in its code, a page given none is written byte for byte as before, and the compiled-in map and replay are viewer/globalmap.js and viewer/film.js
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageGivenBoxLivesCarriesTheGlobalMap
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheCompiledInFilesAreTheViewersFiles
     }
   }
 
@@ -466,8 +366,6 @@ package driftcore@drift {
       @requirement REQ-01319-1
       title: An integration test confirms a page given box lives carries the replay between the global map and the delta's mode, with no overlay of its own
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageGivenBoxLivesCarriesTheReplayBeforeTheDeltasMode
     }
   }
 
@@ -501,13 +399,6 @@ package driftcore@drift {
       @requirement REQ-01612-1
       title: An integration test confirms a page asked for the line carries the global map, the delta's mode and the tab last, and one not asked none; viewer-js tests confirm the chart's bars, gaps and names and the enum values each side lights
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.APageAskedForTheLineCarriesTheDeltaTabLast
-        tests/integration/viewer/deltatab.test.ts::a version is named by its merge request when it names one, and by its revision
-        tests/integration/viewer/deltatab.test.ts::a version read without a retired construct says so; one read as written or that does not read, nothing
-        tests/integration/viewer/deltatab.test.ts::each version is a bar stacked by kind in the kinds order, a version that does not read a gap, one that changed nothing flat
-        tests/integration/viewer/deltatab.test.ts::the version that changed most is the tallest, by the log of its count
-        tests/integration/viewer/deltatab.test.ts::an enum's values are lit by their text: after, the ones it gained; before, the ones it lost, under its key then
     }
   }
 
@@ -529,8 +420,6 @@ package driftcore@drift {
       @requirement REQ-01479-1
       title: An integration test confirms each of the viewer's three pages carries between its markers what the core's theme writes from the viewer's palette
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_palette.cpp::TestViewerPalette.EachPageOfTheViewerCarriesWhatTheThemeWritesForIt
     }
   }
 
@@ -556,11 +445,6 @@ package driftcore@drift {
       @requirement REQ-01700-1
       title: Integration tests confirm the palette offers the orders when nothing is typed, keeps only items holding every word, ranks them by where the first word sits and by kind, and ignores case
       method: test
-      tests:
-        tests/integration/viewer/palette.test.ts::with nothing typed it offers the orders alone
-        tests/integration/viewer/palette.test.ts::every word typed is found in the name, where it sits or its kind
-        tests/integration/viewer/palette.test.ts::a name starting with the first word comes first, then one where a word of it does, then the rest; a box before what it holds
-        tests/integration/viewer/palette.test.ts::case does not matter
     }
   }
 
@@ -587,13 +471,6 @@ package driftcore@drift {
       @requirement REQ-01701-1
       title: Integration tests confirm a step's frame: the whole drawing when it points at nothing, the focus centred no closer than 1.5, a near highlight joined and a far one left out, never smaller than the whole, a sequence's heads at the top
       method: test
-      tests:
-        tests/integration/viewer/walkframe.test.ts::a step that points at nothing in the drawing leaves the whole drawing fitted
-        tests/integration/viewer/walkframe.test.ts::the focus is framed in the middle of the view, no closer than 1.5
-        tests/integration/viewer/walkframe.test.ts::what is highlighted joins the frame while the focus keeps more than half its size
-        tests/integration/viewer/walkframe.test.ts::a highlight far from the focus is left out of the frame, which stays on the focus
-        tests/integration/viewer/walkframe.test.ts::never smaller than the whole drawing fitted
-        tests/integration/viewer/walkframe.test.ts::a sequence's heads sit at the top of the view, its calls under them
     }
   }
 
@@ -615,10 +492,6 @@ package driftcore@drift {
       @requirement REQ-01702-1
       title: Integration tests confirm a closed block shows nothing when untouched, counts each kind of change inside it in the mode's order and wears the first, and wears its own mark when marked itself
       method: test
-      tests:
-        tests/integration/viewer/deltablock.test.ts::a block nothing touched shows nothing
-        tests/integration/viewer/deltablock.test.ts::it counts each kind of change inside it, in the mode order, and wears the first
-        tests/integration/viewer/deltablock.test.ts::a block marked itself wears its own mark, with the counts of what is inside
     }
   }
 
@@ -641,11 +514,6 @@ package driftcore@drift {
       @requirement REQ-01720-1
       title: Integration tests confirm the perspective is source until another is picked, the pick is kept, deploy is not taken, a single workspace is shown laid out, and workspaces lie apart
       method: test
-      tests:
-        tests/integration/viewer/perspectives.test.ts::source is shown until the reader picks another, and the pick is kept
-        tests/integration/viewer/perspectives.test.ts::a single workspace is shown as it is laid out
-        tests/integration/viewer/perspectives.test.ts::one workspace with two boxes at the top is one workspace: nothing spreads or merges
-        tests/integration/viewer/perspectives.test.ts::in workspaces each root lies apart by 8% of the longer side, at least 240
     }
   }
 
@@ -665,8 +533,6 @@ package driftcore@drift {
       @requirement REQ-01724-1
       title: An integration test confirms two workspaces are written as their roots in the order read, one workspace with two boxes at the top as none, and the page carries what the scene says
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheWorkspacesReadTogetherAreTheirRootsAndOneIsNone
     }
   }
 
@@ -691,13 +557,6 @@ package driftcore@drift {
       @requirement REQ-01721-1
       title: Integration tests confirm a shared namespace is one box with each workspace's part, a namespace of one workspace stays its own, relations follow the merged boxes, languages are boxes above when given and none when not, and small boxes grow
       method: test
-      tests:
-        tests/integration/viewer/perspectives.test.ts::a namespace two workspaces share is one box holding the part of each, named after its workspace
-        tests/integration/viewer/perspectives.test.ts::a namespace of one workspace stays a box of its own and the roots give way
-        tests/integration/viewer/perspectives.test.ts::a relation to a box merged into another touches the box that holds it
-        tests/integration/viewer/perspectives.test.ts::with languages given, a box per language holds its namespaces above them
-        tests/integration/viewer/perspectives.test.ts::with no language given, the namespaces are the top
-        tests/integration/viewer/perspectives.test.ts::a box too small to say anything grows with its inside, one with nothing inside gets the shape of a card
     }
   }
 
@@ -716,8 +575,6 @@ package driftcore@drift {
       @requirement REQ-01722-1
       title: Integration tests confirm a card's asked-for doors come first, each group in the written order
       method: test
-      tests:
-        tests/integration/viewer/perspectives.test.ts::the doors asked for from outside come first, each group in the written order
     }
   }
 
@@ -737,10 +594,6 @@ package driftcore@drift {
       @requirement REQ-01723-1
       title: Integration tests confirm a wire stays straight on a free way, goes round a card in its way, and takes the way crossing fewest
       method: test
-      tests:
-        tests/integration/viewer/perspectives.test.ts::a wire with a free way runs straight
-        tests/integration/viewer/perspectives.test.ts::a wire goes over or under the card in its way, its last leg before the card it reaches
-        tests/integration/viewer/perspectives.test.ts::of the ways it tries, a wire takes the one crossing fewest cards, the shortest among equals
     }
   }
 
@@ -781,19 +634,6 @@ package driftcore@drift {
       @requirement REQ-01726-1
       title: Integration tests confirm the placer lays a measured scene's units by their measures and the profile, keeps the tool's order, sets a base above what inherits from it and a package's boxes after what they inherit from, puts a package's interfaces on its border and a module's first or last, keeps room above a nested module, places two rows of one identity apart, survives cycles and missing parents, and gives the world of what it shows
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AUnitIsAsWideAsItsHeadOrWidestRowWithinTheProfilesBounds
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AUnitIsAsTallAsItsHeadItsRowsAndTheRoomBelow
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.TheChildrenKeepTheToolsOrderWhenHeightsAreEqual
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.ABaseSitsAboveWhatInheritsFromItInOneContainer
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.APackagesInterfacesSitOnItsLeftBorder
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.ANestedModuleKeepsRoomAboveIt
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.TwoRowsOfOneIdentityAreTwoBoxes
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.EveryBoxLandsInsideItsParentAndTheWorldHoldsThemAll
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.APackagesBoxesComeAfterTheBoxesTheyInheritFrom
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AModulesInterfacesComeFirstUnlessTheProfileSaysLast
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.ACycleOfInheritanceOrParentsStillPlacesEveryBox
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.ANodeWhoseParentIsMissingSitsAtTheTopAndARowThereIsNotDrawn
     }
   }
 
@@ -819,14 +659,6 @@ package driftcore@drift {
       @requirement REQ-01727-1
       title: Integration tests confirm hide-private hides private rows and shortens their unit, each unit and container layout sizes as said, the selectors pick what they say, a later rule wins, and what is hidden takes no room
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.HidePrivateHidesPrivateRowsAndShortensTheUnit
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AUnitLaidAsAListIsAsWideAsItsLongestName
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AUnitLaidAsATableHasAHeaderRow
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.ACollapsedUnitIsItsHeadAlone
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.ACollapsedContainerShowsNothingInside
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AContainerLaidAsAListStacksItsUnitsAsHeads
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.TheSelectorsPickWhatTheySayAndALaterRuleWins
     }
   }
 
@@ -855,10 +687,6 @@ package driftcore@drift {
       @requirement REQ-01728-2
       title: Integration tests confirm a scene is written with the boxes the core places and lean boxes no wider, following them, a hidden row with none, and a scene whose tool sets no profile placed with the defaults
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneIsWrittenWithTheBoxesTheCorePlaces
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.TheLeanBoxesFollowTheFullOnesAndAHiddenRowHasNone
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWhoseToolSetsNoProfileIsPlacedWithTheDefaults
     }
   }
 
@@ -883,11 +711,6 @@ package driftcore@drift {
       @requirement REQ-01732-1
       title: Integration tests confirm isolating shows only the isolated boxes and what they hold, side by side at the top in a world of their own, each the size it had, a row standing for its unit, an unknown identity ignored, the size rules applied and an earlier placement followed
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacerIsolating.OnlyTheIsolatedBoxesArePlacedTogetherAtTheTop
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacerIsolating.AnIsolatedBoxKeepsItsSize
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacerIsolating.ARowStandsForItsUnitAndAnUnknownIdentityIsIgnored
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacerIsolating.IsolatingFollowsAnEarlierPlacement
     }
   }
 
@@ -931,19 +754,6 @@ package driftcore@drift {
       @requirement REQ-01733-3
       title: Tests confirm the page's placer reads a scene as the core writes it and places it as the core does, refuses what it cannot read or place saying why, the page carries the placer's pack as it is compiled in, as a resource of its own, but where its workspaces are set apart, the pack compiled in is viewer's and unpacks to placer.wasm, and placer.wasm stands alone, small, answering every ask as the native placer
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ItReadsTheSceneAsTheCoreWritesItAndPlacesItAsTheCoreDoes
-        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ItsRulesAndIsolationAreTheCoresFollowingThePagesPlacement
-        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ASceneItCannotPlaceLeavesItNotReadySayingWhy
-        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ARecordOfTheWrongTypesIsReadAsWhatItLacks
-        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ABrokenAskIsRefusedAndTheLastPlacementKept
-        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.APageCarriesThePlacerUnlessItsWorkspacesAreSetApart
-        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ThePlacerCompiledInIsViewersPlacerWasm
-        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.ThePackCompiledInIsViewersPlacerPackAndUnpacksToPlacerWasm
-        tests/integration/drift/core/viewer/test_page_placer.cpp::TestPagePlacer.TheViewerTestsPlacedSceneAndAnswersAreWhatTheCoreWrites
-        tests/integration/viewer/placer.test.ts::places every ask as the native placer does, number for number
-        tests/integration/viewer/placer.test.ts::a broken scene is refused with its reason, and so is a broken ask, the next one placed
-        tests/integration/viewer/placer.test.ts::it stands alone and is small: no import but the memory growing, under 100 KB with gzip
     }
   }
 
@@ -974,12 +784,6 @@ package driftcore@drift {
       @requirement REQ-01734-2
       title: Tests run the viewer's own code over a placed scene with placer.wasm and confirm isolating asks the core for only those boxes following the page, the boxes glide to its answer and the rest hides, the routes are forgotten once placed, a fold or layout is a size rule in order and the layouts cycle back to none, and the asked rules put private members first
       method: test
-      tests:
-        tests/integration/viewer/placedagain.test.ts::isolating asks the core for only those boxes, following the page, and they glide there; the rest hides
-        tests/integration/viewer/placedagain.test.ts::once placed, the routes are forgotten, so the worker is asked for them again
-        tests/integration/viewer/placedagain.test.ts::a box's layout is a size rule: folding a module places it as its head, and the layouts cycle back to none
-        tests/integration/viewer/placer.test.ts::isolating leaves only the isolated boxes, together in a world smaller than the page
-        tests/integration/viewer/placer.test.ts::the size rules: private members hidden first, then each layout set, in the order set
     }
   }
 
@@ -1010,10 +814,6 @@ package driftcore@drift {
       @requirement REQ-01735-1
       title: Integration tests confirm a node takes its own role, else its kind's, else its node kind's, a link takes its kind's, and a kind declared two ways or with an unknown role is refused naming it
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.ANodeTakesItsOwnRoleElseItsKindsElseItsNodeKinds
-        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.ALinkTakesTheRoleOfItsKind
-        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.AKindDeclaredTwoWaysOrWithAnUnknownRoleIsRefused
     }
   }
 
@@ -1037,10 +837,6 @@ package driftcore@drift {
       @requirement REQ-01736-1
       title: Integration tests confirm a node keeps its tags in order with their values, a shown tag is written after the member and a hidden one is not, and an undeclared word or one declared two ways is refused naming it
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.ANodeKeepsItsTagsInOrderWithTheirValues
-        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.AShownTagIsWrittenAfterTheMemberAndAHiddenOneIsNot
-        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.AnUndeclaredTagOrOneDeclaredTwoWaysIsRefused
     }
   }
 
@@ -1069,12 +865,6 @@ package driftcore@drift {
       @requirement REQ-01737-1
       title: Integration tests confirm the core composes a row from its parts with its kind's notation or the core's, omits a group whose part is absent, tells no parameters from an empty list, keeps the label of a row without parts, and refuses a notation naming an unknown part
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.ARowIsComposedFromItsPartsWithItsKindsNotation
-        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.AKindWithoutNotationTakesTheCores
-        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.AGroupWhosePartIsAbsentIsOmittedAndNoParametersIsNotAnEmptyList
-        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.ARowWithoutPartsKeepsItsToolsLabel
-        tests/integration/drift/core/scene/test_vocabulary.cpp::TestVocabulary.ANotationNamingAnUnknownPartIsRefused
     }
   }
 
@@ -1099,11 +889,6 @@ package driftcore@drift {
       @requirement REQ-01738-1
       title: Integration tests confirm a scene with declared kinds is written with each node's role, tags and parts and each link's role, a row's label composed by the core, categories from the kinds, and a scene that declares nothing byte for byte as before
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithKindsIsWrittenWithRolesTagsAndParts
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ARowWithPartsIsWrittenWithTheLabelTheCoreComposes
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.CategoriesAreWrittenFromTheKindsDeclared
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneThatDeclaresNothingIsWrittenAsBefore
     }
   }
 
@@ -1137,15 +922,6 @@ package driftcore@drift {
       @requirement REQ-01741-1
       title: Integration tests confirm a sheet is read rule by rule with each selector's keys, alternatives, tag values and specificity, identities of both tools read whole, continued lines and quoted values, each broken rule left out as a problem naming its file and line, and a colour of three digits or named by a token the viewer's palette does not hold a broken rule (DS-1354)
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.ARuleIsASelectorAndItsPropertiesWithItsOrigin
-        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.TheSelectorEndsAtAColonFollowedBySpaceSoIdentitiesAreReadWhole
-        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.ATagMatchesAnyValueOrTheOneGivenAndAlternativesAreJoinedByABar
-        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.SpecificityIsTheSumOfItsKeys
-        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.ALineEndingInACommaGoesOnAndAQuotedValueKeepsItsSpaces
-        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.ABrokenRuleIsLeftOutAsAProblemNamingItsFileAndLine
-        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.AColourIsSixDigitsOrATokenTheViewersPaletteHolds
-        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.TheTokensAColourNamesAreTheViewerPagesTokens
     }
   }
 
@@ -1172,13 +948,6 @@ package driftcore@drift {
       @requirement REQ-01742-1
       title: Integration tests confirm a higher layer wins over a more specific rule below, specificity then order decide within a layer, text and dim are inherited and hidden reaches what is inside, each property keeps its rule, and a rule that matches nothing is named with its origin
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.AHigherLayerWinsOverAMoreSpecificRuleBelow
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.WithinALayerSpecificityThenOrderDecide
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.TextAndDimAreInheritedAndHiddenReachesWhatIsInside
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.ARelationIsMatchedByKindRoleAndItsEnds
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.EachPropertyKeepsTheRuleThatSetIt
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.ARuleThatMatchesNothingIsNamedWithItsOrigin
     }
   }
 
@@ -1207,11 +976,6 @@ package driftcore@drift {
       @requirement REQ-01743-2
       title: Integration tests confirm a scene is written with its sources, the core's layer first, each distinct look once and each node and relation its index, the problems and the rules of the design's layer that match nothing, and a scene whose tool hands no source carries the core's layer
       method: test
-      tests:
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithStylesIsWrittenWithItsSourcesAndLooks
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.EachDistinctLookIsWrittenOnce
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ProblemsAndRulesThatMatchNothingAreWritten
-        tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ASceneWithNoStyleOfItsOwnCarriesTheCoresLayer
     }
   }
 
@@ -1238,11 +1002,6 @@ package driftcore@drift {
       @requirement REQ-01744-1
       title: Integration tests confirm the placer places by the hidden and layout a design's rule sets, a reader's rule wins over the design's, and the page re-resolves and places again through placer.wasm when the reader hides private members or changes a layout
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.HiddenAndLayoutComeFromTheResolvedLooks
-        tests/integration/drift/core/scene/test_placer.cpp::TestPlacer.AReadersRuleWinsOverTheDesigns
-        tests/integration/viewer/looks.test.ts::hiding private members is a rule of the reader's layer, resolved and placed again by the core
-        tests/integration/viewer/looks.test.ts::a box's layout from its card is a rule of the reader's layer
     }
   }
 
@@ -1273,13 +1032,6 @@ package driftcore@drift {
       @requirement REQ-01745-2
       title: Tests run the viewer's code over a scene with looks and confirm each property is painted, a token follows the theme, a draw from the core's or a tool's layer is the reader's default and a design's decides, a touched box lights up in the light token of each relation's kind, and the hover names the layer and rule of each property
       method: test
-      tests:
-        tests/integration/viewer/looks.test.ts::a node is painted with its look and what no rule sets as before
-        tests/integration/viewer/looks.test.ts::a relation is drawn at rest, lit on touch or hidden as its look says
-        tests/integration/viewer/looks.test.ts::a draw from the core's or a tool's layer is the reader's default, a design's decides
-        tests/integration/viewer/looks.test.ts::a touched box lights up in the light token of each relation's kind
-        tests/integration/viewer/looks.test.ts::a colour token follows the theme
-        tests/integration/viewer/looks.test.ts::the hover names the layer and the rule of each property
     }
   }
 
@@ -1304,10 +1056,6 @@ package driftcore@drift {
       @requirement REQ-01746-1
       title: Tests confirm the core's layer names no word outside the core's roles and kinds, every scene resolves it first, a kind no layer styles takes its role's look, and viewer/scene.html holds none of the old tables
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.TheCoresLayerNamesOnlyRolesAndTheCoresKinds
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.AKindNoLayerStylesTakesItsRolesLook
-        tests/integration/viewer/looks.test.ts::the page keeps no table of a tool's words
     }
   }
 
@@ -1328,9 +1076,6 @@ package driftcore@drift {
       @requirement REQ-01747-1
       title: Integration tests confirm a tool's layer styles its declared kinds above the core's, and a word the tool does not declare is a problem of its sheet
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.AToolsLayerStylesItsKindsAboveTheCores
-        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.AToolsLayerNamingAWordItDoesNotDeclareIsAProblem
     }
   }
 
@@ -1363,11 +1108,6 @@ package driftcore@drift {
       @requirement REQ-01756-1
       title: Tests confirm the sheet reads draw, shape and badge for a node and badge and draw badge for a relation, the core's layer gives each node kind its form, every property is painted on every form including an interface, and a relation's badge names its far end on its source's header and draw badge draws no arrow
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.ANodeTakesItsFormCornersAndBadgeAndARelationItsBadge
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.TheCoresLayerGivesEachNodeKindItsForm
-        tests/integration/viewer/looks.test.ts::one painter draws every form from its look, an interface's included
-        tests/integration/viewer/looks.test.ts::a relation's badge names its far end on its source's header and draw badge draws no arrow
     }
   }
 
@@ -1395,9 +1135,6 @@ package driftcore@drift {
       @requirement REQ-01759-2
       title: Tests confirm the artefact classes are those the declared panels name, each takes its look from a tool's domain, a design's style and the agent in that order and none from the core, a rule naming a node holds for none, and the panel's colours, letter and chip come from that look
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_cascade.cpp::TestCascade.EachArtefactClassTakesItsLookFromItsLayers
-        tests/integration/viewer/looks.test.ts::a panel's artefacts take the letter, chip and colour of their class's look
     }
   }
 
@@ -1428,11 +1165,6 @@ package driftcore@drift {
       @requirement REQ-01757-1
       title: Tests confirm the sheet reads highlight and note for a node, the page writes the agent's highlights as rules of the agent's layer that win over the design's and resolve again without placing, a note of the annotations' list changes no look, and the live tools keep their contract
       method: test
-      tests:
-        tests/integration/drift/core/scene/test_style_sheet.cpp::TestStyleSheet.ANodeTakesItsHighlightAndItsNote
-        tests/integration/viewer/looks.test.ts::the agent's highlights are rules of the agent's layer and win over every other layer
-        tests/integration/viewer/looks.test.ts::a note of the annotations' list leaves the look as it is
-        tests/integration/drift_core/live/test_live_agent_channel.py::TestLiveAgentChannel::test_the_agents_tools_keep_their_names_and_parameters
     }
   }
 

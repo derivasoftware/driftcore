@@ -70,6 +70,7 @@ class TestFactsOverABase : public ::testing::Test {
 /// is a pair of the containment and holds nothing; an entity no containment holds is in the box it was written in; a
 /// call's arguments pair with its callee's parameters; the search reads them through its surface, and what a
 /// definition derives is kept where the facts keep the names (REQ-01665-1).
+// @verifies VER-01665-1
 TEST_F(TestFactsOverABase, AToolsFactBaseIsReadAsTheFactsARuleIsEvaluatedOver) {
   static_assert(drift::core::rules::assertFactsSurface<Facts>(), "the core's facts are facts the search reads");
   Facts facts(base, words, {{"goods", {"product", "service"}}});

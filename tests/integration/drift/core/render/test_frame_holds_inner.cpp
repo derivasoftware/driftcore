@@ -39,6 +39,7 @@ std::vector<Edges> frames(const std::string& svg) {
 
 /// A frame holds every frame inside it (REQ-00882-1, DS-887, DIA-19): an inner frame widened for its own long label widens the frame
 /// round it too, so its right edge never sticks out past its outer frame's.
+// @verifies VER-00883-1
 TEST(TestFrameHoldsInner, AnInnerFrameWithALongLabelStaysInsideItsOuterFrame) {
   const drift::core::theme::Theme theme{sketch::palette()};
   const std::string svg = drift::core::render::Svg(theme, sketch::notation()).render(drift::core::render::IrDocument::parse(kNested));

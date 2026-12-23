@@ -48,6 +48,7 @@ std::pair<std::vector<std::size_t>, std::string> phase(const drift::core::exec::
 
 /// -jN is at most the machine's threads (REQ-00700-1): asked for four thousand, or for one more than it has, the
 /// factory gives most() jobs, at least one, and the phase's results are those of one thread.
+// @verifies VER-00700-1
 TEST(TestExecutorLimits, JobsPastTheMachinesThreadsAreTheMachinesThreads) {
   using drift::core::exec::ExecutorFactory;
   const std::size_t most = ExecutorFactory::most();
@@ -63,6 +64,7 @@ TEST(TestExecutorLimits, JobsPastTheMachinesThreadsAreTheMachinesThreads) {
 /// A pool that cannot make every thread it is asked for runs with the ones it made (REQ-00701-1): three of eight,
 /// or none, in which case every unit runs in the calling thread as worker 0; jobs() says so, and the results and the
 /// error are those of one thread.
+// @verifies VER-00701-1
 TEST(TestExecutorLimits, APoolThatCannotMakeEveryThreadRunsWithTheOnesItMade) {
   const auto expected = phase(drift::core::exec::SequentialExecutor(), 300, {11, 250});
   const drift::core::exec::PoolExecutor three(8, 3);

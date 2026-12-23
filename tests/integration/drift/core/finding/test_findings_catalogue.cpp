@@ -1,3 +1,4 @@
+// @verifies VER-00327-3
 #include <gtest/gtest.h>
 
 #include <stdexcept>
@@ -146,6 +147,7 @@ std::string whyDataNotMade(const std::vector<std::pair<std::size_t, std::string>
 
 /// A language with no Code enum hands rows it read at run time: its codes are as many as its rows, each found by its
 /// place and by its printed code, and its findings are made as an enum's are.
+// @verifies VER-00900-1
 TEST(TestFindingsCatalogue, ALanguageWhoseCodesAreDataHasACatalogueOfItsRows) {
   const DataCatalogue catalogue(rowsRead({{0, "W-REQ-NO-VER"}, {1, "E-ATTR-TYPE"}, {2, "W-FROZEN"}}), fixture::Language::severities());
   ASSERT_EQ(catalogue.rows().size(), 3U);
@@ -162,6 +164,7 @@ TEST(TestFindingsCatalogue, ALanguageWhoseCodesAreDataHasACatalogueOfItsRows) {
 
 /// A catalogue of codes that are data is checked as an enum's is: each row at its place, no printed code twice, no row
 /// past its last.
+// @verifies VER-00900-1
 TEST(TestFindingsCatalogue, ACatalogueOfCodesThatAreDataRefusesWhatAnEnumsRefuses) {
   EXPECT_EQ(whyDataNotMade({{0, "W-A"}, {1, "W-B"}}), "");
   EXPECT_EQ(whyDataNotMade({{1, "W-B"}, {0, "W-A"}}), "the catalogue is out of the order of Code at W-B: it is row 0, its Code value is 1");
@@ -171,6 +174,7 @@ TEST(TestFindingsCatalogue, ACatalogueOfCodesThatAreDataRefusesWhatAnEnumsRefuse
 
 /// A code that is data can be handed past the rows (an enum's cannot): asking its row or a finding of it is refused,
 /// naming its place, and nothing past the rows is read.
+// @verifies VER-00900-1
 TEST(TestFindingsCatalogue, ACodeThatIsDataPastTheRowsIsRefusedNotRead) {
   const DataCatalogue catalogue(rowsRead({{0, "W-A"}, {1, "E-B"}}), fixture::Language::severities());
   EXPECT_EQ(catalogue.rowOf(drift::core::finding::CodeId{1}).code, "E-B");

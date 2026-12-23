@@ -1,5 +1,6 @@
 // Bitset in the uses it is for: which entities are of a kind, which an edit affected, walked in id order.
 // One test per verification of design/ds/memory.ds (the Bitset requirements); titles cite MEMORY-TEST-CATALOGUE.md.
+// @verifies VER-00615-1
 #include <gtest/gtest.h>
 
 #include <cstdint>
@@ -83,6 +84,7 @@ TEST(TestBitsetRuns, AnIdPastTheSizeStopsInACheckedBuild) {
   });
 }
 
+// @verifies VER-00616-1
 TEST(TestBitsetRuns, TheCountIsTheNumberOfMembers) {
   for (std::uint32_t size : kSizes) {
     Bitset b(size);
@@ -98,6 +100,7 @@ TEST(TestBitsetRuns, TheCountIsTheNumberOfMembers) {
   }
 }
 
+// @verifies VER-00617-1
 TEST(TestBitsetRuns, SetsOfOneSizeAreUnited) {
   for (std::uint32_t size : kSizes) {
     const Pair p(size);
@@ -113,6 +116,7 @@ TEST(TestBitsetRuns, SetsOfOneSizeAreUnited) {
   }
 }
 
+// @verifies VER-00618-1
 TEST(TestBitsetRuns, SetsOfOneSizeAreIntersected) {
   for (std::uint32_t size : kSizes) {
     const Pair p(size);
@@ -127,6 +131,7 @@ TEST(TestBitsetRuns, SetsOfOneSizeAreIntersected) {
   }
 }
 
+// @verifies VER-00619-1
 TEST(TestBitsetRuns, SetsOfOneSizeAreSubtracted) {
   for (std::uint32_t size : kSizes) {
     const Pair p(size);
@@ -142,6 +147,7 @@ TEST(TestBitsetRuns, SetsOfOneSizeAreSubtracted) {
   }
 }
 
+// @verifies VER-00620-1
 TEST(TestBitsetRuns, TwoSizesStopInACheckedBuild) {
   DRIFT_EXPECT_MISUSE_ABORTS({
     Bitset a(64);
@@ -157,6 +163,7 @@ TEST(TestBitsetRuns, TwoSizesStopInACheckedBuild) {
   });
 }
 
+// @verifies VER-00621-1
 TEST(TestBitsetRuns, MembersAreVisitedInAscendingOrder) {
   Bitset b(1000);
   for (std::uint32_t id : {999u, 0u, 500u, 64u, 63u, 128u, 1u}) b.set(id);
@@ -170,6 +177,7 @@ TEST(TestBitsetRuns, MembersAreVisitedInAscendingOrder) {
   for (std::uint32_t id = 0; id < 130; ++id) EXPECT_EQ(all[id], id);
 }
 
+// @verifies VER-00622-1
 TEST(TestBitsetRuns, ChangingTheSetDuringAVisitStopsInACheckedBuild) {
   DRIFT_EXPECT_MISUSE_ABORTS({
     Bitset b(100);
@@ -184,6 +192,7 @@ TEST(TestBitsetRuns, ChangingTheSetDuringAVisitStopsInACheckedBuild) {
   });
 }
 
+// @verifies VER-00623-1
 TEST(TestBitsetRuns, AResizeClearsTheSetInPlace) {
   Bitset b = of(1000, {1, 500, 999});
   const std::size_t relocations = b.relocations();
@@ -204,6 +213,7 @@ TEST(TestBitsetRuns, AResizeClearsTheSetInPlace) {
   EXPECT_EQ(members(b), (std::vector<std::uint32_t>{99999}));
 }
 
+// @verifies VER-00624-1
 TEST(TestBitsetRuns, TheLargestSizesAreCountedWithoutOverflow) {
   DRIFT_REQUIRE_SEAM();
   // the words of a size near 2^32 - 1, read from what the set asks its Column for: the Column's row limit is lowered
@@ -230,6 +240,7 @@ TEST(TestBitsetRuns, TheLargestSizesAreCountedWithoutOverflow) {
   }
 }
 
+// @verifies VER-00625-1
 TEST(TestBitsetRuns, ASizePastTheLimitThrowsLimitExceeded) {
   DRIFT_REQUIRE_SEAM();
   Seam seam;
@@ -247,6 +258,7 @@ TEST(TestBitsetRuns, ASizePastTheLimitThrowsLimitExceeded) {
   EXPECT_THROW(Bitset{101}, LimitExceeded);
 }
 
+// @verifies VER-00626-1
 TEST(TestBitsetRuns, SetsWithTheSameSizeAndMembersAreEqual) {
   const Bitset direct = of(200, {5, 64, 199});
   Bitset algebra = of(200, {5, 6, 199});
@@ -264,6 +276,7 @@ TEST(TestBitsetRuns, SetsWithTheSameSizeAndMembersAreEqual) {
   EXPECT_FALSE(of(100, {99}) == of(100, {98}));
 }
 
+// @verifies VER-00627-1
 TEST(TestBitsetRuns, AMovedFromSetIsEmptyAndUsable) {
   Bitset source = of(300, {7, 299});
   Bitset target(std::move(source));

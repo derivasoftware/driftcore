@@ -20,6 +20,7 @@ namespace t = drift::core::test;
 /// value can be, whether a field is declared (a family too) and a list, whether a name lies unread, what a name resolves to and where it was read; then a broken rule, a
 /// broken warning rule and a relation that never joins are told with the tool's own codes and severities, and the
 /// breach and what the rule speaks of are handed back to it. Nothing in the engine's side names a word of the tool.
+// @verifies VER-01671-1
 TEST(TestSeams, AToolsDomainNamesPlacesChecksAndOutputAnswerTheEnginesQuestionsInTheToolsOwnWords) {
   const t::ShopDomain shop;
   t::ShopNames names;

@@ -1,3 +1,4 @@
+// @verifies VER-01726-1
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -168,6 +169,7 @@ TEST_F(TestPlacer, EveryBoxLandsInsideItsParentAndTheWorldHoldsThemAll) {
   }
 }
 
+// @verifies VER-01727-1
 TEST_F(TestPlacer, HidePrivateHidesPrivateRowsAndShortensTheUnit) {
   add("m", "module", "");
   const int u = unit("m::U", "m");
@@ -181,6 +183,7 @@ TEST_F(TestPlacer, HidePrivateHidesPrivateRowsAndShortensTheUnit) {
   EXPECT_DOUBLE_EQ(p.boxes[c].y, p.boxes[a].y + 11);
 }
 
+// @verifies VER-01727-1
 TEST_F(TestPlacer, AUnitLaidAsAListIsAsWideAsItsLongestName) {
   add("m", "module", "");
   const int u = unit("m::U", "m", 100);
@@ -190,6 +193,7 @@ TEST_F(TestPlacer, AUnitLaidAsAListIsAsWideAsItsLongestName) {
   EXPECT_DOUBLE_EQ(place({{"id m::U", "layout", "list"}}).boxes[u].w, 200);
 }
 
+// @verifies VER-01727-1
 TEST_F(TestPlacer, AUnitLaidAsATableHasAHeaderRow) {
   add("m", "module", "");
   const int u = unit("m::U", "m");
@@ -199,6 +203,7 @@ TEST_F(TestPlacer, AUnitLaidAsATableHasAHeaderRow) {
   EXPECT_DOUBLE_EQ(p.boxes[u].h, 22 + 2 * 11 + 6);
 }
 
+// @verifies VER-01727-1
 TEST_F(TestPlacer, ACollapsedUnitIsItsHeadAlone) {
   add("m", "module", "");
   const int u = unit("m::U", "m");
@@ -208,6 +213,7 @@ TEST_F(TestPlacer, ACollapsedUnitIsItsHeadAlone) {
   EXPECT_DOUBLE_EQ(p.boxes[u].h, 22 + 6);
 }
 
+// @verifies VER-01727-1
 TEST_F(TestPlacer, ACollapsedContainerShowsNothingInside) {
   const int m = add("m", "module", "", {500});
   const int u = unit("m::U", "m");
@@ -220,6 +226,7 @@ TEST_F(TestPlacer, ACollapsedContainerShowsNothingInside) {
   EXPECT_DOUBLE_EQ(p.boxes[m].h, profile.module.top + profile.module.bottom);
 }
 
+// @verifies VER-01727-1
 TEST_F(TestPlacer, AContainerLaidAsAListStacksItsUnitsAsHeads) {
   add("m", "module", "");
   const int a = unit("m::A", "m");
@@ -234,6 +241,7 @@ TEST_F(TestPlacer, AContainerLaidAsAListStacksItsUnitsAsHeads) {
   EXPECT_DOUBLE_EQ(p.boxes[c].y, p.boxes[b].y + p.boxes[b].h + profile.module.gap);
 }
 
+// @verifies VER-01727-1
 TEST_F(TestPlacer, TheSelectorsPickWhatTheySayAndALaterRuleWins) {
   add("m", "module", "");
   unit("m::U", "m");
@@ -311,6 +319,7 @@ drift::core::scene::Looks looksOf(const SceneDocument& doc, const std::vector<dr
 /// The placer places by the hidden and the layout the resolved looks give, whichever layer's rule set them: a design
 /// that folds a module, lays a unit out as a table and hides a unit is placed so, and a layout a box cannot take is
 /// left (REQ-01744-1, DS-1336).
+// @verifies VER-01744-1
 TEST_F(TestPlacer, HiddenAndLayoutComeFromTheResolvedLooks) {
   using drift::core::scene::StyleLayer;
   const int m = add("m", "module", "", {500});
@@ -338,6 +347,7 @@ TEST_F(TestPlacer, HiddenAndLayoutComeFromTheResolvedLooks) {
 
 /// The reader's layer is the last: its rule wins over the design's on the same box, as a reader folding or unfolding
 /// a box the design laid out (REQ-01744-1, DS-1336).
+// @verifies VER-01744-1
 TEST_F(TestPlacer, AReadersRuleWinsOverTheDesigns) {
   using drift::core::scene::StyleLayer;
   add("m", "module", "");
@@ -378,6 +388,7 @@ class TestPlacerIsolating : public TestPlacer {
 
 /// Isolating places only the isolated boxes, with what is inside them, together at the top: the modules around them
 /// and every other box are not shown, and the world holds only what is left (REQ-01732-1, DS-1349).
+// @verifies VER-01732-1
 TEST_F(TestPlacerIsolating, OnlyTheIsolatedBoxesArePlacedTogetherAtTheTop) {
   profile.root.atLeast = 1000;  // room for both on one shelf
   build();
@@ -400,6 +411,7 @@ TEST_F(TestPlacerIsolating, OnlyTheIsolatedBoxesArePlacedTogetherAtTheTop) {
 
 /// A box keeps its size when isolated: what is inside it is placed as it was, only where it lands moves
 /// (REQ-01732-1, DS-1349).
+// @verifies VER-01732-1
 TEST_F(TestPlacerIsolating, AnIsolatedBoxKeepsItsSize) {
   build();
   const PlacedScene all = place();
@@ -417,6 +429,7 @@ TEST_F(TestPlacerIsolating, AnIsolatedBoxKeepsItsSize) {
 
 /// Isolating a row isolates its unit; an identity no node has is ignored, and when none is known every box is placed
 /// as without isolating; the size rules still apply to what is left (REQ-01732-1, DS-1349).
+// @verifies VER-01732-1
 TEST_F(TestPlacerIsolating, ARowStandsForItsUnitAndAnUnknownIdentityIsIgnored) {
   build();
   const PlacedScene row = isolate({"b::U4#x", "nowhere"});
@@ -436,6 +449,7 @@ TEST_F(TestPlacerIsolating, ARowStandsForItsUnitAndAnUnknownIdentityIsIgnored) {
 
 /// Isolating follows an earlier placement as placing does: the top's shelves come out no wider than it kept them
 /// (REQ-01732-1, DS-1349).
+// @verifies VER-01732-1
 TEST_F(TestPlacerIsolating, IsolatingFollowsAnEarlierPlacement) {
   build();
   const PlacedScene all = place();

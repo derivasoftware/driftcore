@@ -33,13 +33,6 @@ package driftcore@drift {
         @requirement REQ-00962-1
         title: Integration tests confirm the roots' files come in root order and path order, each under its deepest root, hidden files and symbolic links skipped, a path outside every root of none, displayed as root:relative, and two roots of one name or one folder, or a name no written name reaches, refused
         method: test
-        tests:
-          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.YieldsEveryRootsFilesRootsInOrderAndPathOrderWithin
-          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.ReadsNoFileThroughASymbolicLink
-          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.AFileIsOfTheDeepestRootItLiesInAndAPathOutsideIsOfNone
-          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.DisplaysAPathAsItsRootAndThePathInsideIt
-          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.RefusesTwoRootsOfOneNameOrFolderNoneAndANameNoneReaches
-          tests/integration/drift/core/workspace/test_reading_workspaces.cpp::TestReadingWorkspaces.ARootWhoseFolderCannotBeWalkedThrows
       }
     }
 
@@ -64,8 +57,6 @@ package driftcore@drift {
         @requirement REQ-00963-1
         title: An integration test confirms every end of the relations a bridge writes splits at its root prefix alike, a name's own double colon never one
         method: test
-        tests:
-          tests/integration/drift/core/workspace/test_names_across_workspaces.cpp::TestNamesAcrossWorkspaces.EveryEndSplitsAtItsRootPrefixAlike
       }
     }
 
@@ -89,8 +80,6 @@ package driftcore@drift {
         @requirement REQ-00964-1
         title: An integration test confirms the ends a bridge writes into roots not loaded are listed once, the first named first, a misspelt one with them, never refused, each run with its own list
         method: test
-        tests:
-          tests/integration/drift/core/workspace/test_names_across_workspaces.cpp::TestNamesAcrossWorkspaces.EndsIntoRootsNotLoadedAreListedNeverRefused
       }
     }
 
@@ -112,8 +101,6 @@ package driftcore@drift {
         @requirement REQ-00965-1
         title: An integration test confirms a relation is handed on untyped with its ends and kind as written and its place kept
         method: test
-        tests:
-          tests/integration/drift/core/workspace/test_names_across_workspaces.cpp::TestNamesAcrossWorkspaces.ARelationIsHandedOnAsWrittenWithItsPlace
       }
     }
 
@@ -139,10 +126,6 @@ package driftcore@drift {
         @requirement REQ-01403-1
         title: Integration tests confirm a version loads from handed bytes with no folder, its files listed, read, placed and displayed, a handed root reads beside a folder in the order given, and a path outside its root, two files at one path and two roots of one name are refused
         method: test
-        tests:
-          tests/integration/drift/core/workspace/test_handed_workspaces.cpp::TestHandedWorkspaces.AVersionLoadsFromHandedBytesWithNoFolder
-          tests/integration/drift/core/workspace/test_handed_workspaces.cpp::TestHandedWorkspaces.AHandedOwnRootReadsBesideAFolder
-          tests/integration/drift/core/workspace/test_handed_workspaces.cpp::TestHandedWorkspaces.RefusesHandedPathsOutsideTheRootTwoOfOnePathAndTwoRootsOfOneName
       }
     }
 
@@ -165,9 +148,6 @@ package driftcore@drift {
         @requirement REQ-01404-1
         title: Integration tests confirm handed versions come back in the order handed with their roots, load as workspaces, and an unnamed, rootless, twice-handed or unknown version is refused
         method: test
-        tests:
-          tests/integration/drift/core/workspace/test_handed_workspaces.cpp::TestHandedWorkspaces.AVersionLoadsFromHandedBytesWithNoFolder
-          tests/integration/drift/core/workspace/test_handed_workspaces.cpp::TestHandedWorkspaces.AVersionSourceRefusesNoNameNoRootTwiceAndAVersionNeverHanded
       }
     }
 

@@ -1,3 +1,4 @@
+// @verifies VER-01742-1
 #include <gtest/gtest.h>
 
 #include <map>
@@ -159,6 +160,7 @@ TEST_F(TestCascade, ARuleThatMatchesNothingIsNamedWithItsOrigin) {
 
 /// The core's layer, compiled into the core, reads without a problem and names no word but the core's: its roles, its
 /// node kinds, its relation kinds and their roles (REQ-01746-1).
+// @verifies VER-01746-1
 TEST_F(TestCascade, TheCoresLayerNamesOnlyRolesAndTheCoresKinds) {
   const StyleSheet core({{StyleLayer::Core, "core.style", 1, drift::core::viewer::Assets::coreStyle()}});
   EXPECT_TRUE(core.problems().empty());
@@ -178,6 +180,7 @@ TEST_F(TestCascade, TheCoresLayerNamesOnlyRolesAndTheCoresKinds) {
 
 /// With the core's layer alone, a word no layer styles takes its role's look: a class is a type, a record a value
 /// (REQ-01746-1).
+// @verifies VER-01746-1
 TEST_F(TestCascade, AKindNoLayerStylesTakesItsRolesLook) {
   const auto r = resolve({{StyleLayer::Core, "core.style", 1, drift::core::viewer::Assets::coreStyle()}});
   EXPECT_EQ(r.node(at("p::m::A"), "letter"), "T");
@@ -191,6 +194,7 @@ TEST_F(TestCascade, AKindNoLayerStylesTakesItsRolesLook) {
 
 /// A tool's layer styles the kinds it declares above the core's, which still gives the rest their role's look
 /// (REQ-01747-1).
+// @verifies VER-01747-1
 TEST_F(TestCascade, AToolsLayerStylesItsKindsAboveTheCores) {
   const auto r = resolve({{StyleLayer::Core, "core.style", 1, drift::core::viewer::Assets::coreStyle()},
                           {StyleLayer::Tool, "", 1, "kind class: letter C, chip CLS, accent hue-1"}});
@@ -207,6 +211,7 @@ TEST_F(TestCascade, AToolsLayerStylesItsKindsAboveTheCores) {
 /// Each artefact class of the traces panel takes its look from the layers as a node does (REQ-01759-2): the classes
 /// are those the declared panels name and the core gives none a look; a tool's domain does, a design's style above that and the agent's above all; a rule
 /// with a key an artefact has not (in, id, role) holds for none, and a design's rule for one is no unmatched rule.
+// @verifies VER-01759-2
 TEST_F(TestCascade, EachArtefactClassTakesItsLookFromItsLayers) {
   const auto artefact = [](const Resolved& r, const std::string& kind, const std::string& p) {
     for (const auto& [k, set] : r.looks.artefacts)
@@ -247,6 +252,7 @@ TEST_F(TestCascade, EachArtefactClassTakesItsLookFromItsLayers) {
   EXPECT_EQ(unmatched, (std::vector<std::string>{"in p kind requirement", "id REQ-1"}));
 }
 
+// @verifies VER-01756-1
 TEST_F(TestCascade, TheCoresLayerGivesEachNodeKindItsForm) {
   const auto r = resolve({{StyleLayer::Core, "core.style", 1, drift::core::viewer::Assets::coreStyle()}});
   EXPECT_EQ(r.node(at("p"), "draw"), "frame");

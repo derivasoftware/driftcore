@@ -1,3 +1,4 @@
+// @verifies VER-00890-1
 #include <gtest/gtest.h>
 
 #include <memory>
@@ -65,6 +66,7 @@ TEST(TestTemporariesRefused, WhatTheCallerHoldsIsStillTaken) {
 
 /// A tree reader keeps a reference to the parsed file, so a temporary file is refused where it is written (DCD-12,
 /// DS-864): `TreeReader(parser.parseText(...))` compiled and read the file after it ended. A held file is still read.
+// @verifies VER-00891-1
 TEST(TestTemporariesRefused, ATreeReaderRefusesATemporaryFileAndReadsAHeldOne) {
   EXPECT_FALSE((std::is_constructible_v<drift::core::parse::TreeReader, drift::core::parse::ParsedFile>));
   EXPECT_TRUE((std::is_constructible_v<drift::core::parse::TreeReader, const drift::core::parse::ParsedFile&>));

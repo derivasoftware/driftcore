@@ -2,6 +2,7 @@
 // come from the scene, and a scene that declares none has only what every scene has. These tests run the part of
 // viewer/scene.html that decides it and the part that decodes the scene, taken as they ship. Run by vitest from the
 // viewer-js job and ctest (DS-1097): ROOT is the source tree.
+// @verifies VER-01826-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

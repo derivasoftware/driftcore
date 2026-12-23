@@ -10,6 +10,7 @@ namespace {
 
 /// A text written on Windows is read with LF line ends, every line and column where it was; a text with no carriage
 /// return is read as it is; a lone carriage return is kept (REQ-00376-1).
+// @verifies VER-00436-1
 TEST(TestReadingCrlf, CrlfLineEndsAreReadAsLfAndEveryOtherByteAsItIs) {
   drift::core::parse::Parser parser{sketch::language()};
   const auto crlf = parser.parseText("w.sk", "group p {\r\n  box A { }\r\n}\r\n");

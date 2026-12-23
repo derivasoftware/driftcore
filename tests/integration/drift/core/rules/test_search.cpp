@@ -107,6 +107,7 @@ class TestSearch : public ::testing::Test {
   }
 };
 
+// @verifies VER-01662-1
 TEST_F(TestSearch, ARuleIsAnsweredOverDefinitionsDerivedInTheirStrataARecursiveOneToItsFixpoint) {
   Strata<MapFacts> strata(facts, formulas);
   std::set<std::string> invalid;

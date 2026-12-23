@@ -1,3 +1,4 @@
+// @verifies VER-00348-1
 #include <gtest/gtest.h>
 
 #include <filesystem>
@@ -71,6 +72,7 @@ TEST_F(TestReadingAFolder, APathIsWrittenWithASlashOnEverySystemAndSortsSo) {
 
 /// The first byte of a text that is not part of a well-formed UTF-8 character is found once, by text: the parser marks
 /// the file at its line and column, and the JSON sink refuses the text (REQ-00201-1).
+// @verifies VER-00343-1
 TEST_F(TestReadingAFolder, ATextThatIsNotUtf8IsFoundAtItsFirstSuchByteByTheParserAndRefusedByTheJsonSink) {
   const std::string latin = "group latin { title: caf\xe9 }\n";
   EXPECT_EQ(drift::core::text::Utf8::invalidAt(latin), latin.find('\xe9'));

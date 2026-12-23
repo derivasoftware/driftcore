@@ -25,6 +25,7 @@ class TestEdgeRoutes : public ::testing::Test {
 
 /// A route that starts with a zero-length segment is a corner at its start: the corner takes no point before the
 /// route's first, and the line runs on to the target (DS-716). Under ASan the read before it failed this test.
+// @verifies VER-00323-1
 TEST_F(TestEdgeRoutes, ARouteThatStartsWithAZeroLengthSegmentIsDrawnFromItsOwnPoints) {
   drift::core::render::Figure figure;
   figure.owned = drift::core::render::IrDocument::parse(kTwoBoxes);

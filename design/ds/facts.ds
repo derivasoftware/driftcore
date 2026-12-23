@@ -43,8 +43,6 @@ package driftcore@drift {
         @requirement REQ-01301-1
         title: An integration test declares kinds, relation kinds and fields, reads back what was said of each and finds each by name, and is refused a word declared two ways
         method: test
-        tests:
-          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.KeepsTheWordsAToolDeclaresAndRefusesOneDeclaredTwoWays
       }
     }
 
@@ -67,10 +65,6 @@ package driftcore@drift {
         @requirement REQ-01302-1
         title: Integration tests find entities by key with their kind and parent, give children in the order written and keep a parent that is no entity, and refuse a key twice or an undeclared kind
         method: test
-        tests:
-          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.AnswersEachEntityByItsKeyWithItsKindAndParent
-          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.GivesChildrenInTheOrderWrittenAndKeepsAParentItHoldsNoEntityFor
-          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.RefusesAKeyTwiceOrAnUndeclaredKindNamingIt
       }
     }
 
@@ -94,9 +88,6 @@ package driftcore@drift {
         @requirement REQ-01303-1
         title: Integration tests join keys both ways per relation kind, keep an end that is no entity, a repeat and a qualifier, and refuse an undeclared relation kind
         method: test
-        tests:
-          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.JoinsKeysBothWaysPerRelationKindKeepingEndsThatAreNoEntityAndRepeats
-          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.RefusesAnUndeclaredRelationKindNamingIt
       }
     }
 
@@ -118,9 +109,6 @@ package driftcore@drift {
         @requirement REQ-01304-1
         title: Integration tests read an entity's fields in the order written and one by name, and refuse a value on no entity, a field its kind does not declare or a field twice
         method: test
-        tests:
-          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.KeepsEachEntitysFieldsInTheOrderWritten
-          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.RefusesAFieldTwiceAnUndeclaredFieldOrAValueOnNoEntityNamingIt
       }
     }
 
@@ -143,8 +131,6 @@ package driftcore@drift {
         @requirement REQ-01305-1
         title: An integration test keeps findings with their subject, bound keys, message and place, one about no entity, and the frame
         method: test
-        tests:
-          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.KeepsFindingsWithTheKeysTheyBindAndTheFrame
       }
     }
 
@@ -166,8 +152,6 @@ package driftcore@drift {
         @requirement REQ-01306-1
         title: An integration test absorbs one version's names into another's and finds the same key at one id there
         method: test
-        tests:
-          tests/integration/drift/core/facts/test_fact_base.cpp::TestFactBase.TwoBasesShareOneIdSpaceThroughTheirNames
       }
     }
 

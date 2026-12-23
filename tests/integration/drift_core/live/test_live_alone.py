@@ -17,6 +17,8 @@ from drift_core.live import live_page, live_session  # noqa: E402
 from drift_core.live.live_contract import STATE  # noqa: E402
 from drift_core.live.live_http import serve  # noqa: E402
 
+__verifies__ = ("VER-01316-1",)
+
 
 class TestLiveAlone(unittest.TestCase):
     def setUp(self):

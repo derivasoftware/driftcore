@@ -11,6 +11,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "support", "python"))
 
+from citations import verifies  # noqa: E402
 import notes_tool  # noqa: E402
 
 from drift_core.live.live_http import serve  # noqa: E402
@@ -44,13 +45,16 @@ class TestLiveRules(unittest.TestCase):
         self.folder.close()
         notes_tool.Model.entities = self.was
 
+    @verifies("VER-01775-1")
     def test_a_rule_shows_the_clauses_its_tool_gives_whole_and_in_order(self):
         self.assertEqual(self.lines["given"], [list(c) for c in CLAUSES])
         self.assertEqual(self.lines["none"], [])
 
+    @verifies("VER-01775-1")
     def test_a_rule_whose_tool_gives_no_clauses_shows_its_fields_as_before(self):
         self.assertEqual(self.lines["fields"], [["for", "class a"], ["never", "a uses b"], ["never", "b uses a"]])
 
+    @verifies("VER-01826-1")
     def test_a_rule_says_its_state_and_a_finding_the_rule_it_is_of(self):
         self.assertEqual(self.rules["given"]["state"], "told at the counter")
         self.assertNotIn("state", self.rules["fields"])

@@ -43,6 +43,7 @@ class TestDividerLabel : public ::testing::Test {
   }
 };
 
+// @verifies VER-00811-1
 TEST_F(TestDividerLabel, ALabelIsUnderItsLineAndInsideItsFrame) {
   const std::string svg = drawn();
   const std::regex line("<line class=\"pr-frame-divider\"[^>]* y1=\"([0-9]+)\" x2=\"([0-9]+)\"");

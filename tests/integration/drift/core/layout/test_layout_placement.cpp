@@ -1,3 +1,4 @@
+// @verifies VER-00364-1
 #include <gtest/gtest.h>
 
 #include <functional>
@@ -112,6 +113,7 @@ TEST_F(TestLayoutPlacement, ASecondPlacementOfShorterBoxesFollowingTheFirstIsNev
 
 /// A column stacks its children one to a shelf however narrow they are, with the room and gap of shelves, also when a
 /// placement follows widths that would have put them side by side (REQ-01725-1, DS-1334).
+// @verifies VER-01725-1
 TEST_F(TestLayoutPlacement, AColumnStacksItsChildrenOneToAShelf) {
   Frame column;
   column.id = "col";

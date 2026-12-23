@@ -1,6 +1,7 @@
 // The walkthroughs the viewer plays, decoded (DS-1097): the part of viewer/walkplayer.js that decodes them, taken as it
 // ships, over the shop the core describes (tests/fixtures/viewer/shop.scene.json). Run by vitest from the viewer-js job
 // and ctest: ROOT is the source tree.
+// @verifies VER-01533-1
 import { describe, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
