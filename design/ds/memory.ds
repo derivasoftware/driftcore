@@ -184,7 +184,7 @@ package driftcore@drift {
 
     requirement REQ-00352-3 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Region shall stop the program, in checked builds, on a rewind to a mark ahead of where it stands
       text:
@@ -1571,7 +1571,7 @@ package driftcore@drift {
 
     requirement REQ-00552-2 {
       tags: memory, performance
-      status: draft
+      status: approved
       @refines SREQ-00021-1
       title: The Csr shall throw std::invalid_argument, before it writes anything, on a pair whose from node is past its nodes or on columns of two lengths
       text:
