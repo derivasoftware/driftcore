@@ -19,7 +19,7 @@ package driftcore {
       or as terminal text, and one theme. It builds on its own and inside a tool, and names no language: a tool
       hands it its grammar, its files' extension and its field names.
     rationale:
-      Owner, 2026-11-25 and 2026-11-26 (DS-497): driftcore holds the base every tool shares; DriftSpec is its
+      DS-497: driftcore holds the base every tool shares; DriftSpec is its
       first consumer, and the requirements of the parts that moved move with them, under this one.
     tags: architecture, driftcore
   }
@@ -30,7 +30,7 @@ package driftcore {
     category: architecture
     title: driftcore builds and passes its tests on Linux x86-64, Windows x86-64 and macOS on Apple silicon
     rationale:
-      code-f3 for the Owner, 2026-12-07 (DS-912, DS-913): DriftSpec 0.3 is published as wheels for these three
+      DS-912, DS-913: DriftSpec 0.3 is published as wheels for these three
       systems and builds from source on each, so the library under it builds there with the compilers its users
       have: GCC, MSVC and Apple clang. Test code says what it asks of the system once per system
       (tests/support/Platform.hpp); the library itself asks nothing of one.
@@ -44,7 +44,7 @@ package driftcore {
     text: .github/workflows/build.yml, on the public mirror github.com/derivasoftware/driftcore, pushed by hand with a commit already green on GitLab (RELEASING.md); the mirror publishes nothing, and GitLab's version tag does not wait for its run.
   }
 
-  package drift {                           // the drift family's one root namespace (Owner, 2026-11-26, DS-529)
+  package drift {                           // the drift family's one root namespace (DS-529)
     module core {                           // the library, drift::core: one namespace per module
       @requirement SREQ-00021-1
       // Each module offers a tool one interface, named after it (DS-658): what a tool's design names in its @consumes

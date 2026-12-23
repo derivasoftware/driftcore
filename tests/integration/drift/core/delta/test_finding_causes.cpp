@@ -149,7 +149,7 @@ TEST(TestFindingCauses, AFindingBindingTwoKeysFollowsOneRenamedThatSortsOtherwis
 }
 
 /// A finding on a member that moved up with others into one of their owners' ancestor, a merge of the ladder, follows
-/// it as through a pair: the finding on the member before is the one on the member after (w2:p24, !124's merges).
+/// it as through a pair: the finding on the member before is the one on the member after.
 TEST(TestFindingCauses, AFindingFollowsItsEntityThroughTheLaddersMerges) {
   const Print was = version({{"p::A", "x"}, {"p::B", "x"}}, {{"W-M", "warning", "p::A", {"p::A"}, "m"}});
   const Print is = version({{"p::M", "x"}}, {{"W-M", "warning", "p::M", {"p::M"}, "m"}});
@@ -160,8 +160,7 @@ TEST(TestFindingCauses, AFindingFollowsItsEntityThroughTheLaddersMerges) {
   EXPECT_TRUE(followed.findingsChanged.empty());
 }
 
-/// A finding's bound keys come back as they were written, whatever bytes a key holds: a colon, the unit separator
-/// (w2:pC, !114's review).
+/// A finding's bound keys come back as they were written, whatever bytes a key holds: a colon, the unit separator.
 TEST(TestFindingCauses, ABoundKeyComesBackWhateverBytesItHolds) {
   const std::string odd = std::string("p::a\x1f") + "b:2";
   const Written onOdd{"W-O", "warning", odd, {odd, "p::c:d"}, "odd"};

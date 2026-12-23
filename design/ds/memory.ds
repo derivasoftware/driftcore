@@ -1,6 +1,5 @@
-// LLD of the memory namespace (drift::core::memory): where a run puts what it computes. Second version for the Owner's
-// review (MEMORY-MODULE-BRIEF, 2026-12-01; DS-741), folding in the Owner's decisions, w2:pC's HLD review, w2:p23's
-// aliasing and lifetime points and w2:p24's test catalogue (catalogue ids are cited in the verifications' titles).
+// LLD of the memory namespace (drift::core::memory): where a run puts what it computes (DS-741), with
+// its aliasing and lifetime rules and its test catalogue (catalogue ids are cited in the verifications' titles).
 //
 // LAYERING (each layer uses only those to its left; nothing is built both ways):
 //   BlockSource < Offset < Region < Column < {Strings, Csr, Bitset}    plain data, addressed by offsets and ids
@@ -30,9 +29,9 @@
 //                                                with it); an Arena is never moved
 //   Destroy                  X   X   X   X   X
 //   A throwing operation leaves every value as it was, but may already have grown a block (an intern, a Csr build,
-//   a resize reserve before they write): its P and W are X even when it throws (w2:pC, #17).
+//   a resize reserve before they write): its P and W are X even when it throws.
 //
-// SMALL DECISIONS (w2:pS, w2:p24): minimums: a Region 64 bytes, an Arena's first chunk 256 bytes, a Column with no
+// SMALL DECISIONS: minimums: a Region 64 bytes, an Arena's first chunk 256 bytes, a Column with no
 // estimate a 64-byte region, a Strings table the next power of two at or above 4/3 of its estimate and at least 64
 // slots; trim() is no relocation (relocations count growth); append(nullptr, 0) and reserve(0) are legal and change
 // nothing; absorb(*this) adds nothing; Bitset(0) takes part in the algebra and two empty sets of different sizes
@@ -42,7 +41,7 @@
 // a branch no test can reach is removed (the spike's chunk-size cap, the slot-count cap, a Release fallback for a
 // misuse) or explained here.
 //
-// DROPPED, with the reason: a region identity on Offset and on marks in checked builds (w2:pC, catalogue M4). An
+// DROPPED, with the reason: a region identity on Offset and on marks in checked builds (catalogue M4). An
 // Offset must be 4 bytes in every build, because rows holding offsets are dumped and mapped; bounds checks and
 // poisoning catch a foreign offset that lands outside; one that lands inside stays undetected.
 //
@@ -57,7 +56,7 @@
 //   every user: hold no reference, pointer or view across a call that can grow the object it points into, even within
 //     one expression (C++17 sequences a class operator='s right side after its left: c[i] = c[j] beside a push may
 //     read freed memory); copy the value first. Guidance, not a constraint: no check reaches the users' code, so
-//     their ASan runs are what catch it (w2:pC).
+//     their ASan runs are what catch it.
 //
 // TESTS AND BUILDS (a test names its artefact through the verification that lists it; titles cite the catalogue):
 //   checked-build death tests (misuse)     Debug, ASan+UBSan, TSan (a checked AND an ASan build in CI, or they skip)
@@ -103,10 +102,9 @@ package driftcore@drift {
         An allocation returns an Offset, never a pointer. When the block is replaced by a larger one, or the Region is
         moved, every offset handed out before still names the value it named.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
-        Use: the Owner's layout principle: a run's tables mean the same at any address and on any device, so the block can be
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
+        Use: a run's tables mean the same at any address and on any device, so the block can be
         mapped as is (a GPU sharing the memory).
         Revision 2 (DS-709): revision 1 named every Region behaviour at once; each is now its own requirement.
       verification VER-00408-2 {
@@ -127,9 +125,8 @@ package driftcore@drift {
         Made with an estimate, the Region's block is that size. Allocations that fit in it never replace it; the first
         one that does not fit replaces it by a larger one, and the Region counts that relocation.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: a run sized from its last high water allocates once.
       verification VER-00410-1 {
         status: approved
@@ -151,9 +148,8 @@ package driftcore@drift {
         up to 64 is placed aligned, after any allocation and after every relocation. Revision 2 (DS-741):
         revision 1 bounded alignment by max_align_t.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: values are read in place, as the type they are, with no copy.
       verification VER-00411-2 {
         status: approved
@@ -174,9 +170,8 @@ package driftcore@drift {
         A mark is where the Region stands; a rewind to it gives back what came after, and the next allocation reuses
         those places.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: a search undoes a step on backtracking instead of copying what it built.
       verification VER-00412-1 {
         status: approved
@@ -187,19 +182,18 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00352-2 {
+    requirement REQ-00352-3 {
       tags: memory, performance
       status: approved
       @refines SREQ-00021-1
       title: The Region shall stop the program, in checked builds, on a rewind to a mark ahead of where it stands
       text:
-        Revision 2 (DS-741): the Owner's rule of 2026-12-01, misuse aborts in checked builds, is unchecked in
+        Since revision 2 (DS-741) a misuse aborts in checked builds and is unchecked in
         Release, and noexcept is kept; revision 1 threw, which a RegionRewind destructor turned into
         std::terminate (catalogue M6).
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: a mistaken mark shows at once instead of handing out places still in use.
       verification VER-00413-2 {
         status: approved
@@ -218,9 +212,8 @@ package driftcore@drift {
       text:
         A reset empties the Region and keeps the block it grew to.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: the playground, the live viewer and the language server run again and again on one region.
       verification VER-00414-1 {
         status: approved
@@ -239,9 +232,8 @@ package driftcore@drift {
       text:
         The high water is the largest use since the Region was made; rewinds and resets do not lower it.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: a caller sizes the next run's region so it never grows.
       verification VER-00415-1 {
         status: approved
@@ -263,9 +255,8 @@ package driftcore@drift {
         O(used), and a change to one is not seen in the other. Copy-assigning a region to itself changes
         nothing. Revision 2 (DS-741): revision 1 copied the capacity and the counters (catalogue R3, R4).
       rationale:
-        Owner, 2026-12-01 (CONSOLIDATE item 1, via code-f3): the memory pieces the readers use, consolidated from
-        the store research (spike/store-poc, SPEEDUP.md): the rule engine's facts over dense ids and the
-        data-oriented store hold their tables as columns of plain rows (the Owner's layout principle, BOK-00007-1).
+        One of the memory pieces the readers use, from the research on the store: the rule engine's facts over dense
+        ids and the data-oriented store hold their tables as columns of plain rows (BOK-00007-1).
         Use: a snapshot of a run's tables, kept while the next run changes the original.
       verification VER-00440-2 {
         status: approved
@@ -284,7 +275,7 @@ package driftcore@drift {
       bok: BOK-00007-1
       title: Every value a Region holds shall be plain data of fixed width: trivially copyable, holding no pointer, aligned at most to 64 bytes
       rationale:
-        The Owner's layout principle (BOK-00007-1): no pointer, no string, no vector inside a region, so its bytes
+        The layout principle (BOK-00007-1): no pointer, no string, no vector inside a region, so its bytes
         are its values and the block can be copied, dumped or mapped as is; fields of fixed-width types only
         (std::uint32_t, not std::size_t), so a dump is the same on Linux and wasm32. Region::holds<T>() checks
         what the compiler can; a test lists the rows the module and the store instantiate and checks the rest.
@@ -334,9 +325,8 @@ package driftcore@drift {
       text:
         Growth doubles from the block it has, never from zero.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a region made before its size is known, and a region left by a move.
       verification VER-00560-1 {
         status: approved
@@ -357,9 +347,8 @@ package driftcore@drift {
         block, no bytes and capacity zero; its next allocation takes a block from its estimate. Moving a region onto
         itself changes nothing.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a region handed from a phase to its caller is never written through a block it no longer owns.
       verification VER-00561-1 {
         status: approved
@@ -380,9 +369,8 @@ package driftcore@drift {
         allocate<T>(n) checks n against (reach - start) / sizeof(T) before multiplying; past it, LimitExceeded names the
         type, the limit and the request, in every build, and the region is as it was.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a count read from a file never wraps into a small allocation.
       verification VER-00562-1 {
         status: approved
@@ -403,9 +391,8 @@ package driftcore@drift {
         allocate<T>(0) returns Offset::noPlace() and takes nothing, so no two live allocations share an offset and no
         allocation reads as no place.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: an empty table names no place instead of the next table's.
       verification VER-00563-1 {
         status: approved
@@ -424,9 +411,8 @@ package driftcore@drift {
       text:
         The new block is taken before the old one is given back; a failure leaves the block, the bytes and the counters.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a run that runs out of memory fails without corrupting what it holds.
       verification VER-00564-1 {
         status: approved
@@ -446,9 +432,8 @@ package driftcore@drift {
         The block is zeroed when taken, when it grows (the new part) and when a rewind or reset gives bytes back (D4),
         so two regions built by the same operations hold the same bytes.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a region dumped, compared byte for byte (the identity gate) or mapped to another device means the same.
       verification VER-00565-1 {
         status: approved
@@ -469,9 +454,8 @@ package driftcore@drift {
         append(other) places other's used bytes at the next multiple of kBlockAlignment and returns that base; other's
         offset o names base + o here. Appending a region to itself appends a copy of what it held before.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: the sections of a parallel phase merged in unit order after it, without a lock during it.
       verification VER-00566-1 {
         status: approved
@@ -492,9 +476,8 @@ package driftcore@drift {
       text:
         Offsets below the use and marks stay valid; pointers do not.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a long-lived caller after one unusually large run.
       verification VER-00567-1 {
         status: approved
@@ -514,9 +497,8 @@ package driftcore@drift {
         at(offset) of an offset whose value does not end within the used bytes aborts with a message naming the offset
         and the use when DRIFT_MEMORY_CHECKS is on; in a Release build it is a plain read.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a stale offset after a rewind or reset shows in the test and sanitizer builds.
       verification VER-00568-1 {
         status: approved
@@ -535,9 +517,8 @@ package driftcore@drift {
       text:
         Equality compares the used bytes only, never the capacity, the estimate or the counters.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a snapshot checked against its source; the identity gate of a region dump.
       verification VER-00569-1 {
         status: approved
@@ -556,9 +537,8 @@ package driftcore@drift {
       text:
         mark() is the use, a plain integer; marks taken in order nest.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a backtracking step remembers where it began.
       verification VER-00570-1 {
         status: approved
@@ -578,9 +558,8 @@ package driftcore@drift {
         used(), capacity() and relocations() are kept in constant time; capacity is never below use; one allocation that
         needs several doublings counts one relocation.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: tests and benchmarks count relocations; a caller sizes the next run.
       verification VER-00571-1 {
         status: approved
@@ -600,9 +579,8 @@ package driftcore@drift {
         A seeded random sequence of millions of operations, applied to a Region and to a model holding the live offsets
         and their values, leaves the same bytes, offsets, use and high water after every step.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: the combinations no hand-written test thinks of.
       verification VER-00572-1 {
         status: approved
@@ -624,11 +602,10 @@ package driftcore@drift {
         Any std::pmr container takes an Arena as its resource. Each allocation is aligned as requested, and an Arena
         compares equal only to itself, so a container never frees into another resource.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: the structures that still hold pointers (the rule engine's binding vectors today), with the std::pmr interfaces
-        on top as the Owner asked.
+        on top.
         Revision 2 (DS-709): revision 1 named every Arena behaviour at once; each is now its own requirement.
       verification VER-00409-2 {
         status: approved
@@ -648,9 +625,8 @@ package driftcore@drift {
         The first chunk is the estimate (a run's small buffer, large enough that most runs take no other). A request
         that does not fit takes a new chunk at least as large; nothing handed out before moves.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: pointers into the arena stay valid while it grows.
       verification VER-00416-1 {
         status: approved
@@ -670,9 +646,8 @@ package driftcore@drift {
         A mark is the chunk being filled and the bytes used in it; a rewind returns there, and the next request reuses
         the bytes given back.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: a backtracking search undoes its bindings instead of copying them.
       verification VER-00417-1 {
         status: approved
@@ -691,9 +666,8 @@ package driftcore@drift {
       text:
         A reset gives back everything allocated and keeps the chunks for the next run.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: the playground, the live viewer and the language server run again and again on one arena.
       verification VER-00418-1 {
         status: approved
@@ -712,9 +686,8 @@ package driftcore@drift {
       text:
         A trim returns the arena to its first chunk, the estimate, which still serves.
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: a long-lived caller after an unusually large run.
       verification VER-00419-1 {
         status: approved
@@ -736,9 +709,8 @@ package driftcore@drift {
         highWater() is its maximum and the next run's estimate; each is kept in constant time. Revision 2
         (DS-741): revision 1 counted earlier chunks whole and walked them on every allocation (catalogue A3).
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: the next run's estimate, and the allocation counts the ARENA measurements compare.
       verification VER-00420-2 {
         status: approved
@@ -779,9 +751,8 @@ package driftcore@drift {
       text:
         A zero-byte request returns a pointer inside a chunk; it may be passed to deallocate.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: containers asking for empty buffers.
       verification VER-00573-1 {
         status: approved
@@ -800,9 +771,8 @@ package driftcore@drift {
       text:
         Chunks are aligned to 64 bytes; a larger alignment is met by padding, in a new chunk when needed.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: SIMD rows aligned to 32 or 64 bytes; page-aligned scratch buffers.
       verification VER-00574-1 {
         status: approved
@@ -822,9 +792,8 @@ package driftcore@drift {
       text:
         pmr's own precondition; Release does not check it.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a caller's wrong alignment shows in the test builds.
       verification VER-00575-1 {
         status: approved
@@ -844,9 +813,8 @@ package driftcore@drift {
         The fit test and the chunk size are computed without wrapping; past size_t, std::bad_alloc (pmr's contract), and
         the arena is as it was.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a container's corrupt size never becomes a small allocation.
       verification VER-00576-1 {
         status: approved
@@ -865,9 +833,8 @@ package driftcore@drift {
       text:
         The chunk is taken before any counter changes.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a run that runs out of memory fails without corrupting the containers already on the arena.
       verification VER-00577-1 {
         status: approved
@@ -886,9 +853,8 @@ package driftcore@drift {
       text:
         Growth is geometric from the estimate, so n bytes take O(log n) regular chunks.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a run that outgrows its estimate pays a few chunks, not one per request.
       verification VER-00578-1 {
         status: approved
@@ -907,9 +873,8 @@ package driftcore@drift {
       text:
         The oversized chunk becomes the current one; its tail serves the following requests.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: one large buffer does not inflate every later chunk.
       verification VER-00579-1 {
         status: approved
@@ -929,9 +894,8 @@ package driftcore@drift {
         After a reset, requests reuse the kept chunks in order, skipping one too small; a request that fits none appends a
         chunk at the end. A mark taken in any chunk keeps naming it.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: marks stay meaningful across chunk reuse.
       verification VER-00580-1 {
         status: approved
@@ -950,9 +914,8 @@ package driftcore@drift {
       text:
         A mark is the chunk index and the bytes used in it.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a backtracking step remembers where it began.
       verification VER-00581-1 {
         status: approved
@@ -972,9 +935,8 @@ package driftcore@drift {
         Marks taken a, b, c are rewound c, b, a, each giving back what came after it; a rewind to a mark already reached
         changes nothing.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a backtracking search several levels deep.
       verification VER-00582-1 {
         status: approved
@@ -994,9 +956,8 @@ package driftcore@drift {
         A mark from before a reset or a trim, or one already rewound past, is ahead or names a chunk that no longer exists;
         Release does not check.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a stale mark shows in the test builds.
       verification VER-00583-1 {
         status: approved
@@ -1015,9 +976,8 @@ package driftcore@drift {
       text:
         trim() is for a reset arena; Release does not check.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a trim never frees memory a container still holds.
       verification VER-00584-1 {
         status: approved
@@ -1037,9 +997,8 @@ package driftcore@drift {
         Checked builds record where the arena stands; a deallocation at or past that point, which only a container that
         outlived its rewind makes, aborts with a message.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a pmr container that outlives the rewind below it shows in the test builds, whatever its element type.
       verification VER-00585-1 {
         status: approved
@@ -1060,9 +1019,8 @@ package driftcore@drift {
         A seeded random sequence of millions of operations keeps every live allocation's bytes intact, aligned, inside a
         chunk and apart from every other, and the counters equal to the model's.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: the combinations no hand-written test thinks of.
       verification VER-00586-1 {
         status: approved
@@ -1084,9 +1042,8 @@ package driftcore@drift {
         of(w) is worker w's arena for the whole phase at an address that never changes; no two workers share one. Zero
         workers, or a worker past the count, stops the program in checked builds.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: the units of a parallel phase allocate without contention (-jN).
       verification VER-00587-1 {
         status: approved
@@ -1107,9 +1064,8 @@ package driftcore@drift {
       text:
         reset() is called by the phase's owner after the join; every pointer from every arena dies.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: the next phase allocates nothing it allocated before.
       verification VER-00588-1 {
         status: approved
@@ -1128,9 +1084,8 @@ package driftcore@drift {
       text:
         highWater() is the maximum over the workers, not the sum; chunks() is the sum, a diagnostic count.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: each worker of the next run starts at the size the busiest one needed.
       verification VER-00589-1 {
         status: approved
@@ -1149,9 +1104,8 @@ package driftcore@drift {
       text:
         Each Arena object is aligned to 64 bytes and padded to a multiple of 64.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: workers do not slow each other through false sharing.
       verification VER-00590-1 {
         status: approved
@@ -1174,9 +1128,8 @@ package driftcore@drift {
         contiguous so one pointer walks the whole field, and when the block grows every row keeps its index and
         value. A table is a structure of arrays: one Column per field.
       rationale:
-        Owner, 2026-12-01 (CONSOLIDATE item 1, via code-f3): the memory pieces the readers use, consolidated from
-        the store research (spike/store-poc, SPEEDUP.md): the rule engine's facts over dense ids and the
-        data-oriented store hold their tables as columns of plain rows (the Owner's layout principle, BOK-00007-1).
+        One of the memory pieces the readers use, from the research on the store: the rule engine's facts over dense
+        ids and the data-oriented store hold their tables as columns of plain rows (BOK-00007-1).
         Use: the columns of an identity graph or of a rule engine's facts, scanned field by field.
       verification VER-00441-2 {
         status: approved
@@ -1198,9 +1151,8 @@ package driftcore@drift {
         A reset empties the Column and keeps the block it grew to; its high water in rows says how large the field
         was.
       rationale:
-        Owner, 2026-12-01 (CONSOLIDATE item 1, via code-f3): the memory pieces the readers use, consolidated from
-        the store research (spike/store-poc, SPEEDUP.md): the rule engine's facts over dense ids and the
-        data-oriented store hold their tables as columns of plain rows (the Owner's layout principle, BOK-00007-1).
+        One of the memory pieces the readers use, from the research on the store: the rule engine's facts over dense
+        ids and the data-oriented store hold their tables as columns of plain rows (BOK-00007-1).
         Use: a reload of the same workspace fills its columns without allocating.
       verification VER-00442-1 {
         status: approved
@@ -1220,9 +1172,8 @@ package driftcore@drift {
         reserve(n) grows the block once to hold n rows, leaving the size and the high water as they were; pushes up to n
         rows never relocate, and data() taken after the reserve stays valid through them.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a load that knows its entity count fills its columns in place.
       verification VER-00592-1 {
         status: approved
@@ -1241,9 +1192,8 @@ package driftcore@drift {
       text:
         truncate(n) drops the rows from n on (zero-filled, D4); n past size() stops the program in checked builds.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a rule engine's trail of bindings undone to a mark instead of copied.
       verification VER-00593-1 {
         status: approved
@@ -1263,9 +1213,8 @@ package driftcore@drift {
       text:
         operator[] of a row at or past size() aborts with a message when DRIFT_MEMORY_CHECKS is on.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a stale row after a truncate or reset shows in the test builds.
       verification VER-00594-1 {
         status: approved
@@ -1285,9 +1234,8 @@ package driftcore@drift {
         A range that starts among the rows and ends past them, or lies in the spare room past size(), reads rows not
         written or a block a relocation frees.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: the aliasing class of DS-739 cannot come back through a partly overlapping range.
       verification VER-00595-1 {
         status: approved
@@ -1307,9 +1255,8 @@ package driftcore@drift {
       text:
         The row count is checked before the cast to uint32; the byte size by the Region.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a corrupt count never wraps the size.
       verification VER-00596-1 {
         status: approved
@@ -1328,9 +1275,8 @@ package driftcore@drift {
       text:
         The target holds the rows and the block; the source has no rows and takes a block on its next push.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a column handed out of a phase.
       verification VER-00597-1 {
         status: approved
@@ -1350,9 +1296,8 @@ package driftcore@drift {
         A seeded random sequence of millions of operations, half with arguments drawn from the column's own rows, leaves
         the same rows as a std::vector after every step.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: the aliasing and lifetime combinations no hand-written test thinks of (DS-739 was one).
       verification VER-00598-1 {
         status: approved
@@ -1376,9 +1321,8 @@ package driftcore@drift {
         Revision 2 (DS-741): revision 1 named both scoped rewinds; the ArenaRewind is its own requirement. The
         destructor is noexcept: a Region reset under a live guard is a misuse caught in checked builds (M6).
       rationale:
-        Owner, 2026-11-30 (ARENA, via code-f3): a type-agnostic memory module in driftcore, sized from an
-        estimate, reset and reused between runs, for the rule engine's backtracking and the binder's hot
-        allocations; split one capability per requirement by the Owner's rule of the same day (DS-709).
+        DS-709: a type-agnostic memory module, sized from an estimate, reset and reused between runs, serves the rule
+        engine's backtracking and the binder's hot allocations.
         Use: one backtracking step written as one scope.
       verification VER-00421-2 {
         status: approved
@@ -1398,9 +1342,8 @@ package driftcore@drift {
       text:
         Its destructor is noexcept; it is declared before the containers it covers (the constraint on arena containers).
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: one backtracking step written as one scope, its containers inside it.
       verification VER-00591-1 {
         status: approved
@@ -1422,9 +1365,8 @@ package driftcore@drift {
         Interning a new text answers the next id, a known one its id; ids do not depend on the hash. A text may be a view
         of one it holds, also while its blob grows.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a workspace's qualified names held once, every entity and reference holding an id.
       verification VER-00599-1 {
         status: approved
@@ -1444,9 +1386,8 @@ package driftcore@drift {
       text:
         A lookup compares the stored hash before the bytes and changes nothing.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: resolving a written reference to an entity in constant time.
       verification VER-00600-1 {
         status: approved
@@ -1466,9 +1407,8 @@ package driftcore@drift {
       text:
         view(id) of an id past size() stops the program in checked builds.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a tool prints an id through its name.
       verification VER-00601-1 {
         status: approved
@@ -1488,9 +1428,8 @@ package driftcore@drift {
       text:
         A reset empties the blob, the columns and the table, keeping their blocks and the table's size; ids restart at 0.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a reload of the same workspace interns its names without allocating or rehashing.
       verification VER-00602-1 {
         status: approved
@@ -1509,9 +1448,8 @@ package driftcore@drift {
       text:
         Made with an estimate of n names, the table holds n names under three quarters full.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a load sized from the last run's count interns in one table.
       verification VER-00603-1 {
         status: approved
@@ -1532,9 +1470,8 @@ package driftcore@drift {
         absorbing workers' interners in worker order gives the same ids at any number of workers. Absorbing itself
         answers the identity map.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: the per-worker interners of a parallel phase merged after it.
       verification VER-00604-1 {
         status: approved
@@ -1555,9 +1492,8 @@ package driftcore@drift {
         Room is made in the blob, the three columns and the table before any of them is written, so std::bad_alloc or
         LimitExceeded leaves them in step.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a failed intern never leaves an id whose text is another's (the spike's defect).
       verification VER-00605-1 {
         status: approved
@@ -1577,9 +1513,8 @@ package driftcore@drift {
         2^30 names keep the table, at most 2^31 slots, under three quarters full; one text longer than the reach is past the
         bytes.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a pathological input does not corrupt the names held.
       verification VER-00606-1 {
         status: approved
@@ -1599,9 +1534,8 @@ package driftcore@drift {
         A seeded random sequence of millions of operations over texts from a small alphabet gives the same ids as a
         std::unordered_map and the same texts as a std::vector after every step.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: the combinations no hand-written test thinks of.
       verification VER-00607-1 {
         status: approved
@@ -1623,9 +1557,8 @@ package driftcore@drift {
         Built over nodes [0, n) from two columns of one length, it answers a node's targets as one contiguous range; the
         inverse is the same build with the columns swapped; one column as both ends gives self loops.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a rule engine's joins walk a relation and its inverse by node.
       verification VER-00608-1 {
         status: approved
@@ -1636,19 +1569,18 @@ package driftcore@drift {
       }
     }
 
-    requirement REQ-00552-1 {
+    requirement REQ-00552-2 {
       tags: memory, performance
       status: approved
       @refines SREQ-00021-1
       title: The Csr shall throw std::invalid_argument, before it writes anything, on a pair whose from node is past its nodes or on columns of two lengths
       text:
         Every pair's from is checked before anything is written, in every build, so a refused build leaves the last build
-        (or a new Csr) as it was; a to may be any id. The Owner, 2026-12-01: a build's bad input throws
+        (or a new Csr) as it was; a to may be any id. A build's bad input throws
         std::invalid_argument, the fourth kind of failure the first constraint names.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a reader's wrong pair is reported and costs nothing already built.
       verification VER-00609-1 {
         status: approved
@@ -1667,9 +1599,8 @@ package driftcore@drift {
       text:
         nodes + 1 offsets must fit a Column.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a corrupt node count never wraps.
       verification VER-00610-1 {
         status: approved
@@ -1688,9 +1619,8 @@ package driftcore@drift {
       text:
         A build replaces the last one and reuses its columns; every CsrRange from the last build dies.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: each reload rebuilds the workspace's relations without allocating.
       verification VER-00611-1 {
         status: approved
@@ -1709,9 +1639,8 @@ package driftcore@drift {
       text:
         targets(n) with n at or past nodes() aborts with a message when DRIFT_MEMORY_CHECKS is on.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a stale node shows in the test builds.
       verification VER-00612-1 {
         status: approved
@@ -1730,9 +1659,8 @@ package driftcore@drift {
       text:
         nodes() and edges() are the last build's, zero for a new or reset Csr.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: readers size their loops; benchmarks count growth.
       verification VER-00613-1 {
         status: approved
@@ -1751,9 +1679,8 @@ package driftcore@drift {
       text:
         Random relations of random sizes, none and one node included, give the same targets as a list of lists.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: the shapes no hand-written test thinks of.
       verification VER-00614-1 {
         status: approved
@@ -1774,9 +1701,8 @@ package driftcore@drift {
       text:
         One bit per id in 64-bit words; an id at or past size() stops the program in checked builds.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: which entities are of a kind; which were affected by an edit.
       verification VER-00615-1 {
         status: approved
@@ -1796,9 +1722,8 @@ package driftcore@drift {
       text:
         A population count a word at a time; the bits past the size are always clear.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: how many entities a set holds.
       verification VER-00616-1 {
         status: approved
@@ -1817,9 +1742,8 @@ package driftcore@drift {
       text:
         this |= other; the other may be this set itself, which changes nothing. A copy is a set of its own.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a kind with its descendants.
       verification VER-00617-1 {
         status: approved
@@ -1838,9 +1762,8 @@ package driftcore@drift {
       text:
         this &= other; the other may be this set itself, which changes nothing.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: an affected set within a kind.
       verification VER-00618-1 {
         status: approved
@@ -1859,9 +1782,8 @@ package driftcore@drift {
       text:
         this &= ~other; the other may be this set itself, which leaves it empty.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a delta: what one set holds and the other does not.
       verification VER-00619-1 {
         status: approved
@@ -1880,9 +1802,8 @@ package driftcore@drift {
       text:
         Release does not check.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a set of the wrong table shows in the test builds.
       verification VER-00620-1 {
         status: approved
@@ -1901,9 +1822,8 @@ package driftcore@drift {
       text:
         forEach calls a function with each member, lowest first, skipping empty words.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a reader walks a set in id order, which keeps every output in one order.
       verification VER-00621-1 {
         status: approved
@@ -1922,9 +1842,8 @@ package driftcore@drift {
       text:
         A function that sets, clears or resizes the set during forEach is a misuse; checked builds count the set's changes.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a visit that edits what it walks shows in the test builds.
       verification VER-00622-1 {
         status: approved
@@ -1943,9 +1862,8 @@ package driftcore@drift {
       text:
         A resize empties the set at its new size and keeps its block.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: each reload sizes its sets to the workspace's entities without allocating.
       verification VER-00623-1 {
         status: approved
@@ -1964,9 +1882,8 @@ package driftcore@drift {
       text:
         The word count is computed in 64 bits: (size + 63) / 64 never wraps.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a large entity count never becomes a set too small for its ids.
       verification VER-00624-1 {
         status: approved
@@ -1985,9 +1902,8 @@ package driftcore@drift {
       text:
         Its limit is 2^32 - 1 ids, lowered by the test seam.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a size past what a set can hold is reported.
       verification VER-00625-1 {
         status: approved
@@ -2006,9 +1922,8 @@ package driftcore@drift {
       text:
         Equality compares the size and the words.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a delta checked against an expected set.
       verification VER-00626-1 {
         status: approved
@@ -2027,9 +1942,8 @@ package driftcore@drift {
       text:
         The source has size zero and takes a block on its next resize.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: a set handed out of a phase.
       verification VER-00627-1 {
         status: approved
@@ -2049,9 +1963,8 @@ package driftcore@drift {
         A seeded random sequence of millions of operations, sizes around word boundaries, gives the same members as a
         std::vector<bool> after every step.
       rationale:
-        Owner, 2026-12-01 (MEMORY-MODULE-BRIEF, via code-f3): the memory module needs an exhaustive design, a clean
-        implementation and very many tests; one capability per requirement, invariants as constraints, every
-        lifetime and failure written down. Reviewed by w2:pC (HLD), w2:p23 and w2:p24's test catalogue.
+        DS-741: every tool's run rests on the memory module, so each of its lifetimes and failures is written down and
+        tested.
         Use: the combinations no hand-written test thinks of.
       verification VER-00628-1 {
         status: approved
@@ -2071,11 +1984,11 @@ package driftcore@drift {
       bok: BOK-00007-1
       title: Every failure of the memory module shall be one of four kinds: a misuse stops the program in checked builds, a limit throws LimitExceeded, an exhausted memory throws std::bad_alloc and a build's bad input throws std::invalid_argument
       rationale:
-        The Owner, 2026-12-01: misuse aborts with a message in checked builds (DRIFT_MEMORY_CHECKS: Debug, sanitizer and
+        Misuse aborts with a message in checked builds (DRIFT_MEMORY_CHECKS: Debug, sanitizer and
         test builds), unchecked in Release; OOM and limits still throw (std::bad_alloc; LimitExceeded, a
         std::length_error naming the type, the limit and the request). A throwing operation gives the strong
         guarantee. A build's bad input (a Csr pair past the nodes, two lengths) throws std::invalid_argument, also with
-        the strong guarantee (the Owner, 2026-12-01). Nothing else is thrown, and nothing aborts outside checked builds.
+        the strong guarantee. Nothing else is thrown, and nothing aborts outside checked builds.
     }
 
     verification VER-00629-1 {
@@ -2123,7 +2036,7 @@ package driftcore@drift {
       bok: BOK-00007-1
       title: Every object of the memory module shall be read by any number of threads at once while none writes it, written by one thread at a time, and hold no lock and no atomic
       rationale:
-        No synchronisation inside (the Owner: an arena per worker, no locks); a const operation writes nothing (the checked
+        No synchronisation inside, as each worker has an arena of its own and needs no lock; a const operation writes nothing (the checked
         builds' change counter is written only by non-const operations).
     }
 
@@ -2432,10 +2345,10 @@ package driftcore@drift {
       bok: BOK-00007-1
       title: The memory module's sources shall be covered to 100% of their lines and 100% of their branches by its tests, measured in CI, and a branch no test can reach shall be removed or explained in this design
       rationale:
-        The Owner, 2026-12-01 (D9): no exemptions. llvm-cov over src/drift/core/memory and include/drift/core/memory in
+        No exemptions: a branch no test reaches is removed or explained. llvm-cov over src/drift/core/memory and include/drift/core/memory in
         a job of its own, on the checked build (the checks exist only there), failing below 100%. A death test's child
         dies in abort(), so in a coverage build (DRIFT_MEMORY_COVERAGE) the misuse handler writes the profile first,
-        LLVM_PROFILE_FILE carries %p so each child writes its own, and llvm-profdata merges them (w2:p23). A Release
+        LLVM_PROFILE_FILE carries %p so each child writes its own, and llvm-profdata merges them. A Release
         job runs the same tests with the checks compiled out (death tests skipped).
     }
 
@@ -2497,7 +2410,7 @@ package driftcore@drift {
     }
 
     // where every block of the module comes from, zero-filled and aligned to 64 bytes; each kind's limit; Strings'
-    // hash. Its seam (w2:pS's API) is declared in every build and acts only in DRIFT_MEMORY_TESTING builds: failAt(n)
+    // hash. Its seam is declared in every build and acts only in DRIFT_MEMORY_TESTING builds: failAt(n)
     // makes the nth take() from now throw std::bad_alloc (0 = never), lowerReach(type, limit) lowers a kind's limit by
     // its LimitExceeded name (another name is a misuse), forceHash(h) gives every text the hash h, taken() counts the
     // takes, placeAt(offset) starts every block that many bytes past a 4 KiB boundary (testing builds take each block
@@ -2534,7 +2447,7 @@ package driftcore@drift {
       @requirement REQ-00349-1
       @requirement REQ-00350-2
       @requirement REQ-00351-1
-      @requirement REQ-00352-2
+      @requirement REQ-00352-3
       @requirement REQ-00353-1
       @requirement REQ-00354-1
       @requirement REQ-00380-2
@@ -2772,7 +2685,7 @@ package driftcore@drift {
     // Not for: a relation that changes without a rebuild.
     class Csr <<=>> {
       @requirement REQ-00551-1
-      @requirement REQ-00552-1
+      @requirement REQ-00552-2
       @requirement REQ-00553-1
       @requirement REQ-00554-1
       @requirement REQ-00555-1

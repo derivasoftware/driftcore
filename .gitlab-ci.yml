@@ -110,8 +110,8 @@ viewer-js:
       junit: viewer.junit.xml
 
 # driftcore built for the browser, as driftspec builds it (DS-1069): Emscripten's standard library is libc++, which
-# does not pull in by the way what libstdc++ does (<iterator> for std::back_inserter broke driftspec's wasm build twice
-# on 2026-12-11, !121 and !122). Every source of driftcore's own is compiled for syntax only with em++, at the
+# does not pull in by the way what libstdc++ does (<iterator> for std::back_inserter broke driftspec's wasm build
+# twice). Every source of driftcore's own is compiled for syntax only with em++, at the
 # version driftspec's wasm job pins: about 10 s to configure and 30 s to compile at two processes. The SDK (1.8 GB) is
 # kept per runner in $HOME, fetched once, as ccache is, not in GitLab's cache, which would pack it on every job.
 wasm-syntax:
@@ -215,11 +215,11 @@ argos-diagnose:
     - pip install --no-deps -r ci/argos-plugins.txt  # the plugin and the reader, pinned (DS-645)
     - !reference [.argos-diagnose-gate, script]
 
-# A release (DS-611, the Owner's rule: GitLab's own package registry, releases only; no GitHub, no
+# A release (DS-611: GitLab's own package registry, releases only; no GitHub, no
 # public step; ci-templates' version-tag job tags each merged version). release-build makes on every pipeline what
 # the version in version.json would publish, so each merge request proves its release: the source archive
 # driftcore-<v>.tar.gz (git archive of the commit, prefix driftcore-<v>/) and its .sha256; what changed is in the
-# commits and argos, not in a changelog (the Owner, 2026-12-05). release-publish, on main only, uploads them to this
+# commits and the design, not in a changelog. release-publish, on main only, uploads them to this
 # project's generic package registry as driftcore/<v>; a final version only (X.Y.Z), and never twice: a
 # version already there is left as it is (a published version is immutable). RELEASING.md says the rest.
 .release-files:
@@ -272,7 +272,7 @@ release-publish:
       done
       echo "published driftcore $V: $BASE/"
 
-# The memory module's own jobs (design/ds/memory.ds, TESTS AND BUILDS; the Owner's D9): its tests carry the ctest
+# The memory module's own jobs (design/ds/memory.ds, TESTS AND BUILDS): its tests carry the ctest
 # label `memory` (the benchmarks also `benchmark`, which run in cpp-test's Release build only). Each job builds what
 # it needs in its own folder; one build at a time on the shared host, as the variables above say.
 # clang and LLVM 18 for the memory jobs that need them: the runner's own when present, else the toolchain
@@ -306,7 +306,7 @@ release-publish:
 # hand may. That switch (ci-templates' base.yml) sends every other job aside, so such a run publishes nothing. In a
 # merge request they are
 # optional manual steps: anyone may start one with a click, and none blocks the pipeline or the merge. A merge request's
-# pipeline must take under five minutes (the Owner, 2026-12-04, DS-869), and these take 6 to 15 minutes each.
+# pipeline must take under five minutes (DS-869), and these take 6 to 15 minutes each.
 .memory:
   extends: [.ccache]
   rules:
@@ -331,7 +331,7 @@ memory-checked:
   extends: [.memory]
   parallel:
     matrix:
-      - COMPILER: [gcc, clang]  # poisoning keys on each compiler's ASan (w2:pC's N1)
+      - COMPILER: [gcc, clang]  # poisoning keys on each compiler's ASan
   script:
     - !reference [.memory-llvm, script]
     - if [ "$COMPILER" = clang ]; then export CC=clang CXX=clang++; else export CC=gcc CXX=g++; fi

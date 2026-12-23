@@ -1,6 +1,6 @@
 // LLD of the viewer in the core (drift::core::scene, drift::core::viewer; DS-1071): the scene's document a tool fills,
 // and the viewer's page written from it, with the page's files compiled in. Moved from ds without a change of
-// behaviour (Owner's decision 2026-12-11, step 7 of the delta roadmap): ds's goldens and live-session tests pass
+// behaviour: ds's goldens and live-session tests pass
 // unchanged through the core. The core knows no grammar of identities: the one thing of a tool the scene asks is
 // where a behaviour's identity splits into subject and scenario (IIdentities), which the tool lends.
 
@@ -22,7 +22,7 @@ package driftcore@drift {
       layer over the tags, and undo nothing the scene's own rules hide. A scene that declares none is written and drawn
       as before.
     rationale:
-      Owner, 2026-12-22 (DS-1377): on a map of a domain, abstract parents, traits and support types hide the concepts.
+      DS-1377: on a map of a domain, abstract parents, traits and support types hide the concepts.
       Groups overlap, so they are a filter and a colour, not an area. The tool says which tags matter; ds declares none,
       so its viewer does not change.
     verification VER-01796-1 {
@@ -51,7 +51,7 @@ package driftcore@drift {
       own text is cut before it. The card of the box lists it the same way. A scene where no row says so is written and
       drawn as before.
     rationale:
-      Owner, 2026-12-22 (DS-1377): a concept is understood without going to its parent. The tool gives the rows, as
+      DS-1377: a concept is understood without going to its parent. The tool gives the rows, as
       inheritance is the tool's meaning.
     verification VER-01797-1 {
       status: approved
@@ -78,7 +78,7 @@ package driftcore@drift {
       it, and in the logic perspective a rule a box keeps is ticked. A scene with no diagnostic and no box said of its
       rules is written and drawn as before.
     rationale:
-      Owner, 2026-12-22 (DS-1379): the rules of a domain's design and the diagnostics of its data are two planes, and a
+      DS-1379: the rules of a domain's design and the diagnostics of its data are two planes, and a
       diagnostic nobody ran was shown as holding. ds gives rules of a design alone, whose holds is real, so its viewer
       does not change.
     verification VER-01789-1 {
@@ -111,7 +111,7 @@ package driftcore@drift {
       the rules tab. The boxes keep their place and size in every perspective. A scene that says nothing of this is
       written and drawn as before.
     rationale:
-      Owner, 2026-12-22 (DS-1375): on a map of a domain's kinds, logic showed the attributes structure shows. The tool
+      DS-1375: on a map of a domain's kinds, logic showed the attributes structure shows. The tool
       says what applies, as inheritance is the tool's meaning; ds says nothing, so its viewer does not change.
     verification VER-01778-1 {
       status: approved
@@ -145,7 +145,7 @@ package driftcore@drift {
       (scene.html, walkplayer.js, walk.js, drawings.js) are compiled into the core byte for byte as viewer/ holds
       them, and viewer/ is where a tool that serves them as files reads them.
     rationale:
-      Owner, 2026-12-11 (via code-f3): the generic viewer goes into driftcore, so ds and dd draw through one copy;
+      DS-1071: the generic viewer is driftcore's, so ds and dd draw through one copy;
       ds's copy is removed once ds runs on it (DS-1072). Moved without a change of behaviour: ds's goldens are the
       proof (REQ-00070-1, REQ-00071-2, REQ-00077-1, REQ-00092-3, REQ-00106-4, REQ-00069-2 on ds's side).
     verification VER-01315-1 {
@@ -357,11 +357,10 @@ package driftcore@drift {
       saying what the change did and, on touching an element, its change and history. Other modes drive it through
       window.DS_DELTA (set, clear, history.open, summary). A page given no delta is written as it was.
     rationale:
-      Delta roadmap step 8 (DS-1081, code-f3's GO 2026-12-11). -2: a rename that also changed showed renamed only
-      (w2:p23's review of !133), and one mark per key is pinned (w2:pC's): the replay sketch's frame answered in the product, built
-      once in the core viewer. Marks are an overlay, not render IR, so drawing and delta stay apart (roadmap §3.3).
-      Ghosts dashed and without layout, a list when their parent went (code-f3). w2:p3's replay and map (DS-1082)
-      drive this mode instead of drawing a second one.
+      DS-1081: the change is shown where the reader already looks, built once in the core viewer. Marks are an overlay,
+      not render IR, so drawing and delta stay apart. Ghosts are dashed and without layout, a list when their parent
+      went. The replay and the map (DS-1082) drive this mode instead of drawing a second one. -2: a rename that also
+      changed showed renamed only, and one mark per key is pinned.
     verification VER-01483-2 {
       status: draft
       @requirement REQ-01483-2
@@ -391,8 +390,8 @@ package driftcore@drift {
       it. A slider and a play button walk the steps; touching a box the scene still holds frames it there, and any
       other box names its life. The map opens from its own button, or with ?map in the page's address.
     rationale:
-      Owner via code-f3, 2026-12-11 (roadmap §3.3 and step 9): the replay sketch's global map in the product, fed by
-      the timeline instead of a second walk of the versions. The strip of step 8 (DS-1081) drives it through
+      DS-1082: the replay sketch's global map in the product, fed by
+      the timeline instead of a second walk of the versions. The delta's strip (DS-1081) drives it through
       window.dsMap once it lands.
     verification VER-01318-1 {
       status: draft
@@ -418,9 +417,8 @@ package driftcore@drift {
       box; a box removed long ago is on the map and in the step's card only. The camera does not move. It opens from
       its own button or with ?replay in the page's address.
     rationale:
-      Owner via code-f3, 2026-12-11 (roadmap §3.3 and step 9): the replay sketch's film over the product's scene,
-      played on the last version's scene with the map and the card for what it no longer holds (decided with the
-      plan of DS-1082: no scene per step).
+      DS-1082: the replay sketch's film over the product's scene, played on the last version's scene, with the map and
+      the card for what it no longer holds, so no step needs a scene of its own.
     verification VER-01319-1 {
       status: draft
       @requirement REQ-01319-1
@@ -453,9 +451,9 @@ package driftcore@drift {
       perspective, the view and the step chosen hold across the pages the session swaps in, and the session's address
       may open it (#delta, #delta/global, #delta/global/squares).
     rationale:
-      Owner, 2026-12-12 and 2026-12-13 (DS-1153, "consolida"): the Delta tab of w2:p2C's mock (spike 2d6e44a) in the
-      product's live viewer, with the mock's workarounds made the core's own: the perspective joined to the
-      scene's own switch, the global map started late, the room given by the tab, the data from the session.
+      DS-1153: how a design came to be is read where the design is, in the live viewer. What a mock had to work around
+      is the core's own: the perspective joined to the scene's own switch, the global map started late, the room given
+      by the tab, the data from the session.
     verification VER-01612-1 {
       status: draft
       @requirement REQ-01612-1
@@ -481,7 +479,7 @@ package driftcore@drift {
       pages carry, between their theme markers, what the core's theme writes for them from these colours; a tool
       that draws pages of its own adds them to the viewer's, and may take its colours from the viewer's by role.
     rationale:
-      Owner, 2026-12-11 (via code-f3, DS-1095): the viewer lives in the core, so the core owns its colours and a
+      DS-1095: the viewer lives in the core, so the core owns its colours and a
       colour of the viewer changes in one repository; ds's playground follows the viewer. Moved with today's values:
       the three regions are byte for byte what ds wrote.
     verification VER-01479-1 {
@@ -508,7 +506,7 @@ package driftcore@drift {
       a requirement or verification is shown, a diagram or walkthrough opens in the work area, a tour plays, a level,
       view or panel is set. Escape closes it.
     rationale:
-      Owner, 2026-12-16 (DS-1162, "la paleta de comandos?", consolidated with the viewer's rework): with thousands
+      DS-1162: with thousands
       of entities the map and the lists are not how a reader finds one thing.
     verification VER-01700-1 {
       status: draft
@@ -538,7 +536,7 @@ package driftcore@drift {
       1.5, a sequence's heads at the top. Back returns to the step the reader was on. On a narrow screen the steps'
       list is left out.
     rationale:
-      Owner, 2026-12-16 (DS-1162, "sí unifícalo"): the walkthrough player had a stage of its own beside the diagram
+      DS-1162: the walkthrough player had a stage of its own beside the diagram
       view, listing every diagram of the design instead of the walk's steps, and framed none of what a step pointed
       at; one view for both.
     verification VER-01701-1 {
@@ -567,7 +565,7 @@ package driftcore@drift {
       revised, merged, moved, removed), and carries a chip per kind with its count, sized to the block. A block
       nothing touched shows nothing. The global map's replay steps through the line at the level the reader set.
     rationale:
-      Owner, 2026-12-16 (DS-1162, "el replay no funciona bien con los niveles de abstracción"): marks were drawn
+      DS-1162: marks were drawn
       only on visible entities, so at module level a change inside a closed block showed nothing.
     verification VER-01702-1 {
       status: draft
@@ -593,7 +591,7 @@ package driftcore@drift {
       is kept in the browser and a new pick reads the page again under it. A single workspace is shown as it is laid
       out, with no switch.
     rationale:
-      Owner, 2026-12-16 (DS-952, the design chat): the high level of several repositories read together is read by
+      DS-952: the high level of several repositories read together is read by
       workspace or by the code they make; deployment is a perspective for later.
     verification VER-01720-1 {
       status: draft
@@ -617,7 +615,7 @@ package driftcore@drift {
       A scene of two workspaces or more read together (DS-947) names each one's root node, in the order they were
       read. A scene of one workspace names none, however many boxes it has at the top.
     rationale:
-      w2:pC's review of DS-952, 2026-12-16: the viewer took every box at the top as a workspace, so one workspace
+      DS-952: the viewer took every box at the top as a workspace, so one workspace
       with two packages at the top was laid out as two.
     verification VER-01724-1 {
       status: draft
@@ -643,7 +641,7 @@ package driftcore@drift {
       it, above them. A box too small to say anything is drawn bigger, its inside with it, towards 70% of the biggest,
       and a box with nothing drawn inside has a card's shape.
     rationale:
-      Owner, 2026-12-16 (DS-952, the design chat): read together, driftspec and driftcore are one code base whose
+      DS-952: read together, driftspec and driftcore are one code base whose
       namespaces they share; the reader sees the code first and which repository writes each part.
     verification VER-01721-1 {
       status: draft
@@ -669,7 +667,7 @@ package driftcore@drift {
       A card shows as many of the interfaces it provides as it has room for. Those that a relation from outside the
       card uses, consumes or calls come first, in the order they are written, then the rest in that order.
     rationale:
-      Owner, 2026-12-16 (DS-952, the design chat): a wire whose door did not fit ended at the card's corner.
+      DS-952: a wire whose door did not fit ended at the card's corner.
     verification VER-01722-1 {
       status: draft
       @requirement REQ-01722-1
@@ -690,7 +688,7 @@ package driftcore@drift {
       going over the top or under the bottom of the cards in the way, its last leg in the gap before the card it
       reaches, and takes the way that crosses the fewest cards, the shortest among equals.
     rationale:
-      Owner, 2026-12-16 (DS-952, the design chat): wires drawn over the cards hid what the cards say.
+      DS-952: wires drawn over the cards hid what the cards say.
     verification VER-01723-1 {
       status: draft
       @requirement REQ-01723-1
@@ -884,7 +882,7 @@ package driftcore@drift {
       the boxes it was written with; a scene written without a placement is one PagePlacer still refuses. -3 (DS-1351): packing the placer on every page cost
       ds's render of a hundred classes about 45 million instructions of its 125 million, and counted as the tool's own
       code it took ds's page over the 112 KB its viewer's code is bounded by; kept packed and compiled in packed, a page
-      only copies it, and as a resource of its own a tool bounds it apart (the Owner, 2026-12-20).
+      only copies it, and as a resource of its own a tool bounds it apart.
     verification VER-01733-3 {
       status: approved
       @requirement REQ-01733-3
@@ -1087,7 +1085,7 @@ package driftcore@drift {
       separator, an unknown key, property or value, a key without its value) is a problem naming its file and line,
       and the rule is left out. The core knows no tool's words: kinds and tags are matched as written.
     rationale:
-      DS-1336 and DS-1337, after DS-1329's spike (frictions 5 and 6) and the Owner's mock-up of the presentation layer
+      DS-1336 and DS-1337, after DS-1329's spike (frictions 5 and 6) and the mock-up of the presentation layer
       (DS-1332): the mock-up split a rule at its first colon, which breaks on the identities of ds and of dd alike; one
       language read once by the core serves the design's style block, the tool's and the core's layers and the agent's,
       and tells a broken rule where it is written.
@@ -1124,7 +1122,7 @@ package driftcore@drift {
       (REQ-01735-1) and a relation's the core's.
     rationale:
       DS-1336 and DS-1337, after DS-1329's spike: the mock-up's order (layer, specificity, line) and its inheritance,
-      kept as the Owner showed them, and the spike's warning for a rule that matches nothing, which is what a typo in an
+      kept as they were, and the spike's warning for a rule that matches nothing, which is what a typo in an
       identity silently became.
     verification VER-01742-1 {
       status: approved
@@ -1281,7 +1279,7 @@ package driftcore@drift {
       tags, the core's roles and node kinds and the relation kinds; a word it does not declare is a problem of its sheet.
     rationale:
       DS-1337: a tool declares each word it writes with its role (DS-1335); its look goes with it, written as rules, so
-      the Owner reads and overrides it in the same language and ds's class and dd's entity each keep their own badge.
+      a reader reads and overrides it in the same language and ds's class and dd's entity each keep their own badge.
     verification VER-01747-1 {
       status: approved
       @requirement REQ-01747-1

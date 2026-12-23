@@ -5,10 +5,10 @@ namespace drift {
 namespace core {
 namespace memory {
 
-/// What a checked build does with a misuse of the memory module (the Owner, 2026-12-01: misuse aborts with a message
-/// in checked builds, noexcept is kept): a row, offset, id, node, mark, alignment or operand the caller got wrong. It
+/// What a checked build does with a misuse of the memory module (it aborts with a message, so
+/// noexcept is kept): a row, offset, id, node, mark, alignment or operand the caller got wrong. It
 /// prints the type and operation and what was wrong, and aborts. In a coverage build, one with DRIFT_MEMORY_COVERAGE, it
-/// writes the profile first, so a death test's child keeps its counts (w2:p23). Not for: limits and exhausted memory,
+/// writes the profile first, so a death test's child keeps its counts. Not for: limits and exhausted memory,
 /// which throw.
 class Misuse {
  public:

@@ -42,7 +42,7 @@ Arena::~Arena() {
 void* Arena::do_allocate(std::size_t bytes, std::size_t alignment) {
   Misuse::expect(alignment != 0 && (alignment & (alignment - 1)) == 0 && alignment <= kMaxAlignment,
                       "Arena::allocate", "an alignment that is not a power of two up to 4 KiB");
-  // a new chunk is bytes + alignment rounded up to 64: room for both is checked before any sum (w2:pC, #6)
+  // a new chunk is bytes + alignment rounded up to 64: room for both is checked before any sum
   if (bytes > std::numeric_limits<std::size_t>::max() - alignment - BlockSource::kAlignment) throw std::bad_alloc();
   // where the request goes, decided before anything changes: the current chunk, a kept one after it, or a new one
   std::size_t chunk = current_;
@@ -104,7 +104,7 @@ void Arena::do_deallocate(void* p, std::size_t bytes, std::size_t alignment) noe
 
 void Arena::rewind(ArenaMark mark) noexcept {
   // behind where the arena stands: in an earlier chunk, within what that chunk held when the arena left it (a mark
-  // taken before a rewind may name more than the chunk holds now, w2:pS); in the current chunk, within its use
+  // taken before a rewind may name more than the chunk holds now); in the current chunk, within its use
   const bool behind = mark.chunk < current_ ? mark.used <= chunks_[mark.chunk].filled
                                             : mark.chunk == current_ && mark.used <= used_;
   Misuse::expect(behind, "Arena::rewind", "a mark ahead of where the arena stands");

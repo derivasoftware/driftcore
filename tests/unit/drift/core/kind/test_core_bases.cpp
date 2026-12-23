@@ -15,7 +15,7 @@ std::vector<std::string> names(const std::vector<k::Base>& bases) {
   return out;
 }
 
-/// The entity bases are METADOMAIN-2's, each a root: the three perspectives, then view and finding.
+/// The entity bases, each a root: the three perspectives, then view and finding.
 TEST(TestEntityBases, TheyAreThePerspectivesThenViewAndFindingEachARoot) {
   EXPECT_EQ(names(k::entityBases()), (std::vector<std::string>{"static", "dynamic", "logic", "view", "finding"}));
   for (const auto& b : k::entityBases()) EXPECT_TRUE(b.parent.empty()) << b.name;

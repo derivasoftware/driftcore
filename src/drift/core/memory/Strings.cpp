@@ -117,7 +117,7 @@ Strings::NameId Strings::intern(std::string_view text) {
 
 Column<Strings::NameId> Strings::absorb(const Strings& other) {
   Column<NameId> answer(other.size());
-  // room for what is new only (w2:pC, #11): absorbing itself, or names already held, takes nothing
+  // room for what is new only: absorbing itself, or names already held, takes nothing
   std::size_t names = 0;
   std::size_t bytes = 0;
   if (&other != this) {

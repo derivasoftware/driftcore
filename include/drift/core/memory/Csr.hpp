@@ -30,7 +30,7 @@ class Csr {
   Csr& operator=(Csr&&) noexcept = default;
 
   /// over nodes [0, nodes) from pairs (from[i], to[i]); std::invalid_argument for columns of two lengths,
-  /// a from past the nodes too (the Owner: bad input throws), LimitExceeded past the node limit; each leaves the last build
+  /// a from past the nodes too (bad input throws in every build), LimitExceeded past the node limit; each leaves the last build
   void build(std::uint32_t nodes, const Column<std::uint32_t>& from, const Column<std::uint32_t>& to);
   CsrRange targets(std::uint32_t node) const noexcept {
     Misuse::expect(node < nodes(), "Csr::targets", "a node past the nodes");

@@ -10,7 +10,7 @@ tags:
 
 # What a run computes lives in regions of plain data, addressed by offsets
 
-The Owner set this principle on 2026-11-30, for the drift tools' core: the data a run
+The principle of the drift tools' core: the data a run
 computes (entities, names, relations, the sets a check works over) is laid out so that it
 could be handed to a GPU and processed in parallel, above all on hardware where the CPU and
 the GPU share one memory and nothing is copied. It is not a GPU port. The `std::pmr`

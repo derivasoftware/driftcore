@@ -1,5 +1,5 @@
-// The invalidation table of design/ds/memory.ds, row by row (CST: every handle is valid exactly as the table says;
-// w2:pC's review #1): each test holds every kind of handle across one operation and uses it as its cell says.
+// The invalidation table of design/ds/memory.ds, row by row (CST: every handle is valid exactly as the table
+// says): each test holds every kind of handle across one operation and uses it as its cell says.
 // V: the value reads the same. R: valid but given back, poisoned under ASan, so a read is reported. X: invalid, a
 // heap-use-after-free under ASan, or a misuse a checked build stops. Cells that need ASan or a checked build are
 // checked where the build can see them and pass silently elsewhere, so every V cell is checked in every build.

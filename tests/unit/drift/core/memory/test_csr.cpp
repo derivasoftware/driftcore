@@ -1,7 +1,6 @@
 // Csr: a relation's adjacency as plain data, built from a flat table of (from, to) pairs.
 // Unit tests per function and per invariant (MEMORY-TEST-CATALOGUE.md: aliasing AL11/AL12, lifetimes L3, exception
-// guarantee E4, moves L17), written against w2:p3's design (design/ds/memory.ds, REQ-00550-1..REQ-00554-1) and the
-// Owner's decisions of 2026-12-01: a misuse aborts in a checked build; bad input data throws in every build.
+// guarantee E4, moves L17), written against the design (design/ds/memory.ds, REQ-00550-1..REQ-00554-1): a misuse aborts in a checked build; bad input data throws in every build.
 #include <gtest/gtest.h>
 
 #include <cstdint>
@@ -111,7 +110,7 @@ TEST_F(TestCsr, OneColumnMayBeBothEnds) {  // AL11
   EXPECT_EQ(answer(csr), (Lists{{0}, {1, 1}, {2}}));
 }
 
-// ---- rebuild and reset (REQ-00552-1)
+// ---- rebuild and reset (REQ-00552-2)
 
 TEST_F(TestCsr, ARebuildReplacesTheLastAndGrowsNothingForTheSameSize) {
   Csr csr;

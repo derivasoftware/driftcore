@@ -915,7 +915,7 @@ function drawWires(){if(!DM()||!REL_ON.ports) return; let WI=0; ctx.save(); ctx.
     const lw=Math.max(2,p.u*.22), dx=Math.max(40,Math.abs(ty-p.cy)*.35+30);
     const hot=SEL&&(SEL===p.block||(q&&SEL===q.block)||SEL===p.id); ctx.globalAlpha=SEL&&!hot?.25:.9; ctx.strokeStyle=col; ctx.lineWidth=hot?lw*1.6:lw;
     const step=Math.max(lw*3,p.u*1.4), lx=Math.max(p.cx,tx)+dx*.6+WI*step; WI++; ctx.lineJoin='round';
-    // around the cards, never over them (Owner, DS-952)
+    // around the cards, never over them (DS-952)
     const path=wirePath([p.cx+p.u*.4,p.cy],[tx+p.u*.4,ty],lx,step,WI,OBST);
     ctx.beginPath(); path.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke();
     ctx.fillStyle=col; ctx.beginPath(); ctx.arc(tx+p.u*.4,ty,lw*1.3,0,7); ctx.fill();});
@@ -2266,7 +2266,7 @@ function drawLogic(){if(PERSP!=='logic'||!RULES.length) return; const home=new M
   const speaks=new Map(); RULES.forEach(r=>{if(r.kind!=='rule'||(on&&r!==on)) return; const broke=new Set(r.breaches.map(b=>b.node));
     (r.covers||[]).forEach(c=>{if(!N[c]) return; const l=speaks.get(c)||[]; l.push({name:r.name,broken:broke.has(c)}); speaks.set(c,l);});});
   // Beside the box, on its right, from its top: by name only the rules it breaks (and the lit rule), then one line
-  // counting the rest; a design whose broad rules speak of every class keeps its map (w2:pC, code-f3 on !660). Only
+  // counting the rest; a design whose broad rules speak of every class keeps its map. Only
   // a class or interface box drawn large enough to read carries it; a package or a module keeps its badge. A line
   // stays in the gap before the next box drawn on its right and is left out where it does not fit (the box's ring
   // still marks a breach); when the lines outnumber the box's height the last one left is the count

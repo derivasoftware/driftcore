@@ -1,10 +1,10 @@
-// LLD of the rules namespace (drift::core::rules, DS-1201 T1): what a rule, a definition and a table say, as data a
-// tool's binder makes from its syntax and the core's rule engine reads. The Owner's path (2026-12-15): driftcore is the
-// generic engine, so ds's current engine moves into the core (T1 the formula types, T2 the search, T3 the facts, T4
-// the validator and evaluator, T5 query). These types are ds's drift::ds::model formula types as they are today
-// (driftspec 0.3.134), moved without a change of shape, plus the tag that tells a formula's own kind (FormulaOf), so
-// the engine never asks the tool's kind of the entity a formula was written in. ds keeps aliases to them. T4-0 adds the
-// seams the engine reads a tool through, named in METADOMAIN-2's words (Kinds, Relations, Words, Checks).
+// LLD of the rules namespace (drift::core::rules, DS-1201): what a rule, a definition and a table say, as data a
+// tool's binder makes from its syntax and the core's rule engine reads. driftcore is the generic engine, so ds's engine
+// moved into the core: the formula types, the search, the facts, the validator and evaluator, and query. These types are
+// ds's drift::ds::model formula types (driftspec 0.3.134), moved without a change of shape, plus the tag that tells a
+// formula's own kind (FormulaOf), so the engine never asks the tool's kind of the entity a formula was written in. ds
+// keeps aliases to them. The seams the engine reads a tool through are named by a domain's parts (Kinds, Relations,
+// Words, Checks).
 
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
@@ -23,8 +23,8 @@ package driftcore@drift {
         property. A formula carries which of the three it is, rule, definition or table, set by the tool's binder, and
         a rule's breaks and a table's answer are data of the core too. None of it names a tool's kind.
       rationale:
-        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201, T1): ds's engine moves into the core onto the kind table, and
-        every part of it names these types, so they come first. The tag (w2:pS, T2) lets the strata tell a
+        DS-1201: ds's engine moves into the core onto the kind table, and every part of it names these types. The tag
+        lets the strata tell a
         definition from the formula itself rather than from ds's Kind::Definition.
       verification VER-01638-1 {
         status: draft
@@ -50,8 +50,7 @@ package driftcore@drift {
         facts the search reads, with no virtual call. A type that lacks a member, or gives a kind's members by copy,
         does not compile, and the error names the member. The formulas are not facts: the search takes them apart.
       rationale:
-        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201): ds's engine moves into the core, the search (T2) and the facts
-        (T3) apart and in parallel. The surface is the seam both build on, so ds's facts and the core's generic facts
+        DS-1201: ds's engine moves into the core, its search and its facts apart. The surface is the seam both build on, so ds's facts and the core's generic facts
         both fit, and the search costs what it costs today.
       verification VER-01660-1 {
         status: draft
@@ -74,7 +73,7 @@ package driftcore@drift {
         came, finds the first that begins at or after a name, and finds the tuples with a given name at a given
         position, in the order they came, kept up to date as tuples are added.
       rationale:
-        Owner, 2026-12-15 (DS-1201): the facts hand the search what a definition derived so far, so the extension is
+        DS-1201: the facts hand the search what a definition derived so far, so the extension is
         part of the surface both the search and the facts build on; it moves from ds as it is.
       verification VER-01661-1 {
         status: draft
@@ -106,7 +105,7 @@ package driftcore@drift {
         holds is the evaluator's answer, given before a solve; asked unset, the facts refuse. Whether a name points
         where the workspace was not read is the tool's domain's answer, which the engine asks, not the facts.
       rationale:
-        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201 T3): the core is the generic engine and each tool a domain on its
+        DS-1201: the core is the generic engine and each tool a domain on its
         base kinds. ds's facts read ds's model; the core's read the fact base every drift tool fills, so a tool
         gets the engine by filling its facts and lending its words; DS-1203 has dd generate the words from a .dd.
       verification VER-01665-1 {
@@ -126,28 +125,28 @@ package driftcore@drift {
       bok: BOK-00007-1
       title: The core's facts shall give a tool every answer its own facts give
       rationale:
-        Owner, 2026-12-15 (DS-1201 T3, code-f3): moving ds's engine into the core is worth it only at ds's answers and
+        DS-1201: moving ds's engine into the core is worth it only at ds's answers and
         ds's cost. Measured (laptop): every answer of ds's facts against the core's over 88 workspaces, 29.3M
-        answers, the same. Cost, callgrind Ir of a whole ds check reading the core's facts (driftspec, DS-1201 T3 step
-        3): +9.5% on design and +8.6% on flipped-design. ds's own facts reuse the model index the checker builds anyway
-        (53M); the core's fill a base and index it (68M + 89M). By the Owner's ruling of 2026-12-15, the cost target is
-        set at the end of the consolidation (DS-1208) and cost gates nothing until then. (An earlier +0.80% measured ds's
+        answers, the same. Cost, callgrind Ir of a whole ds check reading the core's facts (driftspec,
+        DS-1201): +9.5% on design and +8.6% on flipped-design. ds's own facts reuse the model index the checker builds anyway
+        (53M); the core's fill a base and index it (68M + 89M). No target is set, so the cost
+        gates nothing. (An earlier +0.80% measured ds's
         index from scratch, 148.5M, which a check never pays.)
-        After DS-1208 (closed 2026-12-16; driftcore v0.2.116 builds the facts once, v0.2.117 reads values in place,
+        After DS-1208 (driftcore v0.2.116 builds the facts once, v0.2.117 reads values in place,
         driftspec and driftdomain pin v0.2.117): on driftspec's design 1,478.1M -> 1,390.2M (-87.9M, -5.95%), on
         flipped-design 2,841.2M -> 2,707.1M (-4.72%), over 83 workspaces -4.34%; allocations on design 1,063,024 ->
         943,727 blocks; every output the same (82 workspaces, 14,296 outputs). The rules-only fill, -0.66% more, was
         not carried (DS-1259). The remaining cost against ds's own facts is not measured again: ds no longer has
-        them. The target is the Owner's to set.
-      note: 2026-12-15: measured +9.5% (design) / +8.6% (flipped) on ds check; Owner's ruling: performance gates nothing until the end of the consolidation, where its target is set (DS-1208).
+        them.
+      note: measured +9.5% (design) / +8.6% (flipped) on ds check before DS-1208; no target is set, so the cost gates nothing.
     }
 
     verification VER-01666-1 {
       status: draft
       @constraint CST-01666-1
-      title: ds's parity probe compares every answer of ds's facts with the core's over every identity workspace, and callgrind measures ds check before and after, on the MR
+      title: ds's parity probe compares every answer of ds's facts with the core's over every identity workspace, and callgrind measures ds check before and after
       method: analysis
-      text: The probe and the measurement are ds's, run on the MR that swaps the facts (DS-1201 T3 step 3); the figures are recorded on this MR and in CST-01666-1's rationale.
+      text: The probe and the measurement are ds's, run on the change that swaps the facts (DS-1201); the figures are recorded in CST-01666-1's rationale.
     }
 
     requirement REQ-01662-1 {
@@ -166,7 +165,7 @@ package driftcore@drift {
         reads the facts through their surface alone, and the kind of the calls an arg literal walks is the one the
         tool names.
       rationale:
-        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201, T2): ds's search (Solver, Strata, Variables) moves into the core
+        DS-1201: ds's search (Solver, Strata, Variables) moves into the core
         as it is, over the facts surface both ds's facts and the core's generic facts give, so every tool's rules run
         on one engine. ds named its calls' kind in the search ("message"); the core takes it from the tool.
       verification VER-01662-1 {
@@ -196,11 +195,10 @@ package driftcore@drift {
         finding carries the tool's code and severity. The engine hands back each breach, each table, what each rule
         speaks of and each formula restated, and the tool keeps them where it keeps its model.
       rationale:
-        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201): ds's validator and evaluator move into the core (T4), and dd
-        makes each tool's domain on the core, so the engine must read any tool's words through what the tool lends.
-        METADOMAIN-2 "The metadomain, v2" §1 (Owner, 2026-11-27) names a domain's parts: its Kinds, Relations, Checks
-        and Words, generated from its .dd (DS-1203); the seams carry those names. Agreed with T3 (w2:p2N) and code-f3,
-        2026-12-15: places have one home, lent beside the names, and never enter the facts.
+        DS-1201: ds's validator and evaluator move into the core, and dd makes each tool's domain on the core, so the
+        engine must read any tool's words through what the tool lends. The seams carry the names of a domain's parts,
+        its Kinds, Relations, Checks and Words, generated from its .dd (DS-1203). Places have one home, lent beside the
+        names, and never enter the facts.
       verification VER-01671-1 {
         status: draft
         @requirement REQ-01671-1
@@ -228,7 +226,7 @@ package driftcore@drift {
         formula as its subject. A formula with a fault is not evaluated; the validator keeps what each name resolves
         to and each pattern compiled, for the evaluator.
       rationale:
-        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201 T4-1): ds's validator moves into the core, so every tool's rules are
+        DS-1201: ds's validator moves into the core, so every tool's rules are
         checked by one engine (the family HLD's REQ-01675-1, driftdomain design/hld.ds), reading the tool through the
         seams of REQ-01671-1 (the family's REQ-01676-1). Its checks are ds's REQ-00097-1 and those refining it (REQ-00117-1,
         REQ-00196-1, REQ-00750-1, REQ-00752-1, REQ-00753-1, REQ-00961-1, REQ-01629-1), moved unchanged: the findings say
@@ -259,7 +257,7 @@ package driftcore@drift {
         that passes its where and a cell per column: a field, what the entity is, what it relates to, whether a body
         holds, and of a rule whether it holds, is broken or was not evaluated. A formula with a fault is not evaluated.
       rationale:
-        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201 T4-2): ds's evaluator moves into the core, so every tool's rules are
+        DS-1201: ds's evaluator moves into the core, so every tool's rules are
         decided by one engine (the family HLD's REQ-01675-1, driftdomain design/hld.ds), the tool lending what it reads
         and keeping what it is handed (REQ-01676-1, the seams of REQ-01671-1), called per formula and per finding. Its
         answers are ds's REQ-00096-1 and those refining it (REQ-00348-1, REQ-00349-1, REQ-00754-1, REQ-00755-1,
@@ -710,7 +708,7 @@ package driftcore@drift {
       + ids: std::vector<std::string>
     }
 
-    // The seams the engine reads a tool through (DS-1201 T4, METADOMAIN-2 §1): IKinds, IRelations and IWords make an IDomain (METADOMAIN-2's Kinds, Relations, Words).
+    // The seams the engine reads a tool through (DS-1201): IKinds, IRelations and IWords make an IDomain.
     class IKinds {
       @requirement REQ-01671-1
       + ~IKinds()

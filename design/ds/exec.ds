@@ -15,8 +15,8 @@ package driftcore@drift {
         forEach(n, unit) calls unit.run(i, worker) once for each i in [0, n), at any number of jobs, with fewer units
         than jobs and with no unit at all; it returns only when every unit has finished.
       rationale:
-        Owner, 2026-12-01 (PAR, w2:pC): a parallel core that knows nothing of what it runs, enabled by -jN with -j1 the
-        default, with byte-identical results at any N. Secondary to optimising -j1, so kept small.
+        A parallel core that knows nothing of what it runs serves any phase, enabled by -jN with -j1 the default and with
+        byte-identical results at any N. It is secondary to optimising -j1, so it is kept small.
       verification VER-00328-1 {
         status: approved
         title: An integration test counts each index's runs at 1, 2, 4 and 8 jobs for no unit, one, fewer than the jobs and many, over many phases on one executor
@@ -36,7 +36,7 @@ package driftcore@drift {
         Slots<T> holds one fixed slot per index, made before the phase; unit i writes slot i. Read in index order after
         the phase, slot i holds what unit i computed, whatever the number of jobs and the order the units finished in.
       rationale:
-        Owner, 2026-12-01 (PAR, w2:pC): ordered results are merged in index order, never in completion order.
+        Ordered results are merged in index order, never in completion order.
       verification VER-00329-1 {
         status: approved
         @constraint CST-00018-1
@@ -58,7 +58,7 @@ package driftcore@drift {
         A unit that throws stops only itself. When the phase is over, the exception of the lowest failing index is
         rethrown, so a run fails with the same error at any number of jobs.
       rationale:
-        Owner, 2026-12-01 (PAR, w2:pC): the error a user sees must not depend on N or on timing.
+        The error a user sees must not depend on N or on timing.
       verification VER-00330-1 {
         status: approved
         title: An integration test at 1, 2, 4 and 8 jobs, a hundred times each, makes two units throw and gets the lower one's error with every unit run
@@ -77,7 +77,7 @@ package driftcore@drift {
         ExecutorFactory::of(jobs) gives the SequentialExecutor when jobs is 1 (the default) or 0; for more jobs, a
         PoolExecutor of that many threads.
       rationale:
-        Owner, 2026-12-01 (PAR, w2:pC): -j1 stays the default and the Owner's main interest.
+        -j1 is the default and what every gain is measured at, so asking for nothing gives no threads.
       verification VER-00331-1 {
         status: approved
         @constraint CST-00020-1
@@ -98,7 +98,7 @@ package driftcore@drift {
         cannot say, one in WebAssembly), the factory gives that many; a tool says the bound in its -j help. Since a
         phase's results are byte-identical at any number of jobs (CST-00018-1), the bound changes only how long it takes.
       rationale:
-        w2:p23's review of driftspec !515 (DS-750): -j4000 made four thousand threads. More threads than the machine runs
+        DS-750: -j4000 made four thousand threads. More threads than the machine runs
         at once only cost their stacks and their switching.
       tags: exec, parallel
       verification VER-00700-1 {
@@ -120,7 +120,7 @@ package driftcore@drift {
         0. Every unit still runs once, each result lands in its slot, and the error rethrown is the lowest index's, as at
         any number of jobs.
       rationale:
-        w2:p23's review of driftspec !515 (DS-750): a pool that threw while making its threads left a tool with no way
+        DS-750: a pool that threw while making its threads left a tool with no way
         to run at all, though one thread is always enough to give the result.
       tags: exec, parallel
       verification VER-00701-1 {
@@ -139,7 +139,7 @@ package driftcore@drift {
       bok: BOK-00007-1
       title: The results of a phase at any number of jobs shall be byte-identical to its results at -j1
       rationale:
-        Owner, 2026-12-01 (PAR, w2:pC): -jN is a speed-up only; no output may depend on N, on the worker index or on
+        -jN is a speed-up only; no output may depend on N, on the worker index or on
         the order the units finished in.
     }
 

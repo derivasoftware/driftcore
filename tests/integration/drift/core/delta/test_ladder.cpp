@@ -381,7 +381,7 @@ class SideHints : public PathHints {
 };
 
 /// The ladder asks the tool a key's name of the version the key is in: a key both versions hold is named as each names
-/// it, the version before never reading the after's name (DS-1089, the review of driftspec !678).
+/// it, the version before never reading the after's name (DS-1089).
 TEST(TestLadder, TheToolIsAskedAKeysNameOfTheVersionItIsIn) {
   FactBase a;
   shop(a);

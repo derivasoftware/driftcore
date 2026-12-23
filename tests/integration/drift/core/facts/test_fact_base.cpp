@@ -244,7 +244,7 @@ TEST(TestFactBase, RefusesAFieldTwiceAnUndeclaredFieldOrAValueOnNoEntityNamingIt
 }
 
 /// Two versions' bases are put into one id space through their names: the same key is one id there, whatever its
-/// id in either base, so a delta compares keys, never a base's own ids (REQ-01306-1, Owner's decision 2).
+/// id in either base, so a delta compares keys, never a base's own ids (REQ-01306-1).
 TEST(TestFactBase, TwoBasesShareOneIdSpaceThroughTheirNames) {
   FactBase before = aDesign();
   FactBase after;

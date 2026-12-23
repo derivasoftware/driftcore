@@ -20,7 +20,7 @@ namespace drift {
 namespace core {
 namespace viewer {
 
-/// What changed between two versions, laid over the later one's scene (DS-1081, delta roadmap step 8): the marks on
+/// What changed between two versions, laid over the later one's scene (DS-1081): the marks on
 /// its entities and relations, the findings that appeared, went or changed, and the histories of marked keys, beside
 /// the scene and never inside it, keyed as the scene's nodes are. It knows no tool: kinds, perspectives and names
 /// come from the two fact bases, pairs from the ladder's correspondence.

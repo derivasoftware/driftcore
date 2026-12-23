@@ -43,8 +43,8 @@ class Print {
   using Relation = std::tuple<NameId, NameId, NameId, NameId, bool>;  // kind, from, to, qualifier, derived
   using Finding = std::array<NameId, 5>;                               // code, severity, subject, message, bound keys
   static std::vector<std::string> fieldsChanged(const Print& before, std::size_t b, const Print& after, std::size_t a);
-  /// A finding's bound keys as one text, each key after its length and a colon, so a key may hold any byte (w2:pC,
-  /// !114's review); split reads them back.
+  /// A finding's bound keys as one text, each key after its length and a colon, so a key may hold any byte;
+  /// split reads them back.
   static void append(std::string& out_joined, std::string_view key);
   static std::vector<std::string> split(std::string_view text);
   /// A finding's bound keys as one text, sorted and each once: a set, so the same keys written in another order, or

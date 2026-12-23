@@ -155,7 +155,7 @@ TEST_F(TestSyntaxErrors, AfterAnEarlierErrorNoListContradictsTheBoxItNames) {
 /// as much, not sixteen, whether many lines stand open after one error or each line is an error of its own. The cost is
 /// counted in instructions (DDEV-1655), the same on any machine and under any load, so the bound can be tight.
 /// What four times the lines may cost, counted (was nine times the best of seven timings, DS-913): counted 3.96 and
-/// 4.04 times (DDEV-1655, 2026-12-08), so a description that went quadratic, sixteen times, is far over.
+/// 4.04 times (DDEV-1655), so a description that went quadratic, sixteen times, is far over.
 constexpr std::uint64_t kFourTimesTheLinesPercent = 500;
 
 TEST_F(TestSyntaxErrors, FourTimesTheLinesCostFarLessThanSixteenTimes) {

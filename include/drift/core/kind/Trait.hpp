@@ -8,7 +8,7 @@ namespace drift {
 namespace core {
 namespace kind {
 
-/// A trait as the core declares it (METADOMAIN-2 §1): a set of fields a kind of any base may carry beside its parent.
+/// A trait as the core declares it: a set of fields a kind of any base may carry beside its parent.
 /// `lifecycle` (status, revision, text) is what was the artefact base: a requirement leans static, a use case dynamic
 /// and a constraint logic, all three with a lifecycle, and an entity with one is what `traces` leaves from.
 struct Trait {

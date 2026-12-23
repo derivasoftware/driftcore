@@ -46,7 +46,7 @@ package driftcore@drift {
       is past the last row stops it, with a message that names the row. A code past its rows, which a reader of data
       can be handed, is refused when its row or a finding is asked of it, naming its place; it is never read.
     rationale:
-      driftdomain on driftcore (DS-598, METADOMAIN-2 decision 8): the data loaded at run time is the truth, so a
+      driftdomain on driftcore (DS-598): the data loaded at run time is the truth, so a
       domain's codes, its checks' and its renames of the core checks', arrive with the domain and not with a build.
       A code that is a place mirrors a severity that is a place (REQ-00304-1), and keeps the catalogue the one maker
       of a finding for every language.

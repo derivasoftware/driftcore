@@ -8,7 +8,7 @@ namespace drift {
 namespace core {
 namespace rules {
 
-/// The words of a tool's domain the rule engine reads by name (METADOMAIN-2 §1, Words; DS-1201 T4): the fields a rule
+/// The words of a tool's domain the rule engine reads by name (DS-1201): the fields a rule
 /// may read, the values a closed field may hold, and the field and value that make a rule a warning. No tool word is
 /// written inside the core. Not FactWords: those are the words the facts read a fact base by (what holds what, a
 /// name's field, the expected flag); these are the words the engine reads a rule by.

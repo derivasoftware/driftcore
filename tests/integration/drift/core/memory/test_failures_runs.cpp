@@ -1,9 +1,9 @@
 // The memory module's failures across its types (CST-00050-1, CST-00051-1; DS-741): a misuse stops a checked build
 // with a message naming the type and the operation, a limit throws LimitExceeded naming the type and the limit, a
 // failed block leaves the object as it was, and whatever takes no memory is noexcept. Names as design/ds/memory.ds
-// gives them (driftcore dev/mem-design 22914cd).
-// This file holds Region, Arena, Offset and the scoped rewinds (w2:pS); Column, Strings, Csr and Bitset add their rows
-// where each test says so (w2:p24).
+// gives them.
+// This file holds Region, Arena, Offset and the scoped rewinds; Column, Strings, Csr and Bitset add their rows
+// where each test says so.
 #include <gtest/gtest.h>
 
 #include <cstddef>
@@ -58,7 +58,7 @@ struct RegionSeen {
   std::size_t capacity, highWater, relocations;
 };
 
-// a Column, Strings, Csr or Bitset as what it answers and its counters, to find it unchanged after a failure (w2:p24)
+// a Column, Strings, Csr or Bitset as what it answers and its counters, to find it unchanged after a failure
 struct ColumnSeen {
   explicit ColumnSeen(const Column<std::uint32_t>& c)
       : rows(c.data(), c.data() + c.size()), data(c.data()), capacity(c.capacityRows()), relocations(c.relocations()) {}
@@ -95,7 +95,7 @@ struct CsrSeen {
       for (std::uint32_t n = 0; n < nodes; ++n) lists.emplace_back(c.targets(n).begin(), c.targets(n).end());
   }
   // what it answers; its relocation count may rise when a build reserves its first columns and fails on a later one
-  // (the relation is intact: reported to w2:p3 as a wording point of CST-00050-1)
+  // (the relation is intact, which is what CST-00050-1 asks)
   bool operator==(const CsrSeen& o) const { return nodes == o.nodes && edges == o.edges && lists == o.lists; }
   bool matches(const Csr& c) const { return c.nodes() == nodes && c.edges() == edges && CsrSeen(c) == *this; }
   std::uint32_t nodes, edges;
@@ -279,7 +279,7 @@ TEST(TestFailuresRuns, EveryAllocatingOperationIsUnchangedWhenItsNthBlockFails) 
     EXPECT_EQ(arena.highWater(), highWater);
     EXPECT_EQ(live[49], 49u);
   }
-  // Column (w2:p24): each operation that grows the block, from a column at its capacity
+  // Column: each operation that grows the block, from a column at its capacity
   using C = Column<std::uint32_t>;
   failEachBlockOf(onObject<C, ColumnSeen>(fullColumn, [](C& c) { c.push(1); }), "Column::push");
   failEachBlockOf(onObject<C, ColumnSeen>(fullColumn, [](C& c) { c.push(c[0]); }), "Column::push(own row)");
@@ -345,8 +345,8 @@ TEST(TestFailuresRuns, EveryAllocatingOperationIsUnchangedWhenItsNthBlockFails) 
   assignFailsCleanly<Bitset, BitsetSeen>(someMembers, [] { return Bitset(100000); }, "Bitset::operator=");
 }
 
-// RED on dev/mem-impl eca8f23, reported to w2:p3 (CST-00050-1, catalogue E1-E5): Strings and Csr take the implicit
-// copy-assign, which copies their columns one by one; a block failed after the first leaves the target half assigned
+// CST-00050-1, catalogue E1-E5: Strings and Csr hold several columns, and an implicit copy-assign, which copies them
+// one by one, would leave the target half assigned when a block after the first fails
 // (Strings: one table's blob with the other's ids and slots, its own names no longer found; Csr: another relation's
 // offsets over this one's targets, so a read of the targets runs past them). Column and Bitset hold one block each and
 // are all or nothing (in the test above).
@@ -407,7 +407,7 @@ TEST(TestFailuresRuns, EveryMisuseStopsWithItsMessageInACheckedBuild) {
   if (DRIFT_TEST_SEAM) {  // the seam's own misuse: a name no LimitExceeded carries
     DRIFT_EXPECT_MISUSE_SAYS(BlockSource::lowerReach("Regions", 10), "BlockSource.*lowerReach");
   }
-  // Column, Strings, Csr and Bitset (w2:p24), each with its type and operation
+  // Column, Strings, Csr and Bitset, each with its type and operation
   Column<std::uint32_t> column(64);
   column.append(10, 1u);
   DRIFT_EXPECT_MISUSE_SAYS(static_cast<void>(column[10]), "Column::operator\\[\\]");
@@ -482,7 +482,7 @@ TEST(TestFailuresRuns, EveryLimitThrowsLimitExceededNamingTypeLimitAndRequest) {
       EXPECT_EQ(BlockSource::reach(kinds[(k + 1) % 6].second), others) << kinds[k].first;
     }
   }
-  // Column, Strings, Csr and Bitset (w2:p24), each naming its own type, its limit and the request
+  // Column, Strings, Csr and Bitset, each naming its own type, its limit and the request
   const auto expectNamed = [](const std::function<void()>& op, const char* type, std::size_t limit,
                               std::size_t requested) {
     try {
@@ -564,7 +564,7 @@ TEST(TestFailuresRuns, EveryOperationThatTakesNoMemoryIsNoexcept) {
   static_assert(std::is_nothrow_constructible<RegionRewind, Region&>::value &&
                     std::is_nothrow_constructible<ArenaRewind, Arena&>::value,
                 "taking a mark");
-  // Column, Strings, Csr and Bitset (w2:p24): reads, views, truncates, counters, moves
+  // Column, Strings, Csr and Bitset: reads, views, truncates, counters, moves
   using C = Column<std::uint32_t>;
   C column;
   const C& constColumn = column;

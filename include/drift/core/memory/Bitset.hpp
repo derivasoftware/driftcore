@@ -65,7 +65,7 @@ class Bitset {
  private:
   static std::uint64_t bit(std::uint32_t id) noexcept { return std::uint64_t{1} << (id & 63u); }
   /// the index of a word's lowest set bit (word is not zero), and a word's set bits: the compiler's builtins where it
-  /// has them, a portable loop elsewhere (w2:pC, #20)
+  /// has them, a portable loop elsewhere
   static std::uint32_t lowest(std::uint64_t word) noexcept {
 #ifdef __GNUC__
     return static_cast<std::uint32_t>(__builtin_ctzll(word));

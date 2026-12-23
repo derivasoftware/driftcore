@@ -118,7 +118,7 @@ target_link_libraries(
   driftcore
   PUBLIC driftcore::tree_sitter nlohmann_json::nlohmann_json Threads::Threads
   PRIVATE miniz)
-# the memory module's builds (design/ds/memory.ds, the Owner's D1/D2/D9): checked builds abort on a misuse (on by
+# the memory module's builds (design/ds/memory.ds): checked builds abort on a misuse (on by
 # default in Debug), the testing seam of BlockSource (fail the nth block, lower a limit, force a hash) for the tests,
 # and a coverage build that writes the profile before a misuse aborts. PUBLIC: every user sees the same classes.
 # DRIFTCORE_MEMORY_CHECKS, when set, says it for every configuration; unset, it follows the configuration being
@@ -131,7 +131,7 @@ elseif(DRIFTCORE_MEMORY_CHECKS)
   target_compile_definitions(driftcore PUBLIC DRIFT_MEMORY_CHECKS)
 endif()
 if(DRIFTCORE_MEMORY_TESTING)
-  # the seam's counters are for single-threaded tests: a ThreadSanitizer build runs without it (w2:pC, #8)
+  # the seam's counters are for single-threaded tests: a ThreadSanitizer build runs without it
   if(CMAKE_CXX_FLAGS MATCHES "sanitize=thread")
     message(FATAL_ERROR "DRIFTCORE_MEMORY_TESTING is for single-threaded tests: turn it off with -fsanitize=thread")
   endif()

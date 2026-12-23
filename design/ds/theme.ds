@@ -38,11 +38,11 @@ package driftcore@drift {
       to it. The SVG and the terminal drawing are handed the theme; their sizes of text are its
       measures.
     rationale:
-      Owner, 2026-11-24 (DS-393): style lived in five places with four vocabularies, and the
+      DS-393: style lived in five places with four vocabularies, and the
       SVG's font size was coupled silently to the layout's measures. Handed one theme, a drawing
       changes colour in one place, and geometry takes its text measures from the theme alone
       (DS-392).
-      Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer
+      Revision moved to driftcore (DS-511): its parent is driftcore's own, no longer
       DriftSpec's; the colours by kind are the language's palette (DS-509).
     tags: render, style
   }

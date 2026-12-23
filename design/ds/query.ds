@@ -1,5 +1,5 @@
-// LLD of the query namespace (drift::core::query, DS-1201 T5): what a view's include and exclude patterns take. The
-// Owner's path (2026-12-15): driftcore is the generic engine, viewers and query included, and a tool lends what is its
+// LLD of the query namespace (drift::core::query, DS-1201): what a view's include and exclude patterns take.
+// driftcore is the generic engine, viewers and query included, and a tool lends what is its
 // own: here, how it writes its identities and which of them are containers. ds's Pattern moves here as it is; finding a
 // pattern's candidates through a model's indexes stays the tool's until the core's facts index entities by scope
 // (DS-1202).
@@ -20,8 +20,8 @@ package driftcore@drift {
         template mark are the tool's, and so is whether a name is a container's: the core holds no kind of
         container.
       rationale:
-        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201, T5): query moves into the core, so every tool's views select
-        their entities with one reading. METADOMAIN-2 has no container base, so whether a name is a container is the
+        DS-1201: query is in the core, so every tool's views select their entities with one reading. The core's bases
+        have no container, so whether a name is a container is the
         tool's answer, from its own kinds.
       verification VER-01663-1 {
         status: draft

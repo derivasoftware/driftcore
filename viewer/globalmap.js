@@ -1,4 +1,4 @@
-// The global map (DS-1082, delta roadmap step 9): every box a model ever held over its history, one stable
+// The global map (DS-1082): every box a model ever held over its history, one stable
 // squarified treemap over the union of its versions, each tile its box's life. A tool puts this file into a page only
 // with LIVES beside the scene (a timeline's Lives::write, packed); a page without them is written as it was. A step
 // shows the boxes alive then, the ones gone faded, the ones not yet written hidden, and what the step did to each box

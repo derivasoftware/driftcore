@@ -12,7 +12,7 @@ namespace drift {
 namespace core {
 namespace delta {
 
-/// Why each finding of a delta appeared, went or changed (REQ-01480-2, DS-1040, step 6 of driftcore-delta-roadmap.md).
+/// Why each finding of a delta appeared, went or changed (REQ-01480-2, DS-1040).
 /// Either the written facts changed: its subject or a key it binds is in the fact delta (an entity added, removed or
 /// changed in content, or an end of a relation added or removed; a move alone is no cause, a finding having no place).
 /// Or the engine changed: the two frames name another tool or engine version. No rule is read: a tool's own causes,

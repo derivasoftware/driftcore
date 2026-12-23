@@ -122,7 +122,7 @@ const views=document.getElementById('views'); let cur=null, version=0, keepSel=n
 const $=id=>document.getElementById(id); const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function view(){return cur&&cur.contentWindow&&cur.contentWindow.DS_VIEW;}
 // light or dark (DS-893): the reader's choice, kept where the viewer keeps its own, else the system's; the viewer follows,
-// and the page's switch is the one switch: the viewer's own leaves its toolbar here (the Owner, 2026-12-04)
+// and the page's switch is the one switch: the viewer's own leaves its toolbar here
 const THEME_KEY='ds-viewer-theme', SYSTEM=matchMedia('(prefers-color-scheme: dark)');
 function themeOf(chosen,systemDark){return chosen==='light'||chosen==='dark'?chosen:(systemDark?'dark':'light');}
 function chosen(){try{return localStorage.getItem(THEME_KEY);}catch(e){return null;}}

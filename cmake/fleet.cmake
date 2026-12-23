@@ -1,17 +1,17 @@
 # cmake-format: off
-# fleet.cmake: how a drift repository takes its C++ dependencies (DDEV-1571, the cpp-packages study).
+# fleet.cmake: how a drift repository takes its C++ dependencies.
 #
 # fleet_package(<name> [PUBLIC <git url> PIN <tag or commit>]): a library of the fleet.
-#   1. FETCHCONTENT_SOURCE_DIR_<NAME>, when set, wins: flota provision points it at the copy of the same
-#      change on this machine, else at the trunk's checkout. Nothing is fetched.
+#   1. FETCHCONTENT_SOURCE_DIR_<NAME>, when set, wins: it points at a checkout on this machine, the copy
+#      of the same change or the trunk's. Nothing is fetched.
 #   2. With FLEET_GIT set (the fleet's CI sets it, ci-templates' cpp.yml), its repository under FLEET_GIT,
-#      never pinned (flota's rule): on the branch of the same change when the repository has one, else on
+#      never pinned: on the branch of the same change when the repository has one, else on
 #      main. The change is FLEET_CHANGE, or the merge request's source branch in GitLab CI: a change across
 #      repositories uses the same branch name in each.
 #   3. Otherwise, given PUBLIC and PIN, the repository PUBLIC names at that pin: what anyone builds outside
-#      the fleet's CI, and CI's cpp-pinned job (DS-1018). The fleet is taken from deriva's GitLab (the
-#      Owner, 2026-12-09: repositories on GitLab use GitLab). The pin moves at a release. Without them, the
-#      fleet's GitLab, as in 2.
+#      the fleet's CI, and CI's cpp-pinned job (DS-1018). A repository on
+#      deriva's GitLab names its PUBLIC there. The pin moves at a release. Without them, the fleet's GitLab,
+#      as in 2.
 #   FLEET_PINNED, when set with FLEET_GIT, takes the library under FLEET_GIT at its PIN instead of the change's
 #      branch: CI's cpp-pinned builds what anyone outside CI builds, with the job token (DS-1018).
 #

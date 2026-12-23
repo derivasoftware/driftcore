@@ -1,7 +1,6 @@
 // Strings: interned names as plain data, a dense id per distinct text in arrival order, a view per id.
 // Unit tests per function and per invariant (MEMORY-TEST-CATALOGUE.md: aliasing AL7-AL10, lifetimes L3/L5/L9, moves
-// L17), written against w2:p3's design (design/ds/memory.ds, REQ-00540-1..REQ-00547-1, CST-00059-1) and the Owner's
-// decisions of 2026-12-01: a misuse aborts in a checked build, a limit throws LimitExceeded.
+// L17), written against the design (design/ds/memory.ds, REQ-00540-1..REQ-00547-1, CST-00059-1): a misuse aborts in a checked build, a limit throws LimitExceeded.
 #include <gtest/gtest.h>
 
 #include <cstdint>

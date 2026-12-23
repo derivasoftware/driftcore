@@ -1,4 +1,4 @@
-// What the build the memory tests run in can check (MEMORY-MODULE-BRIEF; the Owner's D1/D2, 2026-12-01):
+// What the build the memory tests run in can check:
 // - a misuse (a row, node or id past the size, a set of another size, ...) aborts with a message in a checked build
 //   (DRIFT_MEMORY_CHECKS) and is not checked in Release: its tests are death tests, run only in a checked build;
 // - a pointer or view used after the operation that invalidates it is a heap-use-after-free that only AddressSanitizer

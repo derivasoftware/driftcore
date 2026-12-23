@@ -9,11 +9,11 @@ namespace drift {
 namespace core {
 namespace kind {
 
-/// A kind as the table holds it: its place, given in the order the table interned it, the core's bases first
-/// (METADOMAIN-2 §1). A place is the run's: what names a kind across workspaces and processes is its qualified name.
+/// A kind as the table holds it: its place, given in the order the table interned it, the core's bases first.
+/// A place is the run's: what names a kind across workspaces and processes is its qualified name.
 using KindId = std::uint32_t;
 
-/// A base kind as the core declares it (METADOMAIN-2 §1): its bare name, the base it sits under ("" for a root), and the
+/// A base kind as the core declares it: its bare name, the base it sits under ("" for a root), and the
 /// fields every kind under it declares. The bases are data, all written in one place (CoreBases.cpp), so a change to
 /// them is one edit there.
 struct Base {

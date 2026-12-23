@@ -1,15 +1,15 @@
 # driftcore step 2: base kinds that child domains inherit (shape, for review)
 
-> **Superseded for the bases (DS-1201, 2026-12-15).** The Owner chose METADOMAIN-2's bases ("the base that makes most
-> sense now, re-evaluate later"): static, dynamic and logic beside view and finding, each a root; artefact is the
+> **Superseded for the bases (DS-1201).** The core's bases, the ones that make most sense today and may be weighed
+> again, are static, dynamic and logic beside view and finding, each a root; artefact is the
 > lifecycle trait; the relation bases are of, constrains, traces, shows, about and raised-by. They are written once in
 > `src/drift/core/kind/CoreBases.cpp`. The DS-427 tree below (entity, structure, classifier, feature…) is the
 > recovered review, kept for its analysis of what DriftSpec's mechanisms group by hand: those groups become kinds of
 > DriftSpec's own domain under the new bases (DS-1203), not core bases.
-> Section 2's C++ types as a face of the data are dropped too (code-f3, 2026-12-15): the bases live once, as data, and
+> Section 2's C++ types as a face of the data are dropped too: the bases live once, as data, and
 > a domain's kinds come from its `.dd`.
 
-Owner: "tipos base que hereden dominios hijos para que estos mecanismos funcionen de manera genérica".
+Child domains inherit base kinds, so that the mechanisms that work on kinds are written once and work for every domain.
 
 ## What the boundary shows the generic mechanisms ask
 
@@ -25,7 +25,7 @@ named:
 | package, module (drawn as `container`) | container |
 | `ofKinds({"refines","verifies","satisfies","constrained-by"})` | the relation `traces` |
 | `never depends(c, x)`, a definition every design rewrites | the relation `depends` |
-| `Category { Structure, Artefact, Behaviour, Logic, View }` (DS-427) | the five top branches, already the Owner's |
+| `Category { Structure, Artefact, Behaviour, Logic, View }` (DS-427) | the five top branches |
 
 ## 1. The base kinds the core declares
 

@@ -51,8 +51,8 @@ package driftcore@drift {
         frames after the temporary had ended (stack-use-after-scope under ASan, a heap-use-after-free under TSan in the
         PAR PoC). Every caller in driftcore held its document; the interface now says so, and every drawing draws the
         same bytes as before. The fix was reproduced under ASan by hand, not in CI. A held document that ends, moves
-        or changes before its figure still dangles for sequence and table; the interface does not refuse it (w2:p23's
-        review of !55, DS-749).
+        or changes before its figure still dangles for sequence and table; the interface does not refuse it
+        (DS-749).
       tags: render, driftcore
       verification VER-00519-1 {
         status: approved
@@ -105,7 +105,7 @@ package driftcore@drift {
       }
     }
 
-    // DS-687, written as a requirement by DS-711 (the Owner, 2026-11-30)
+    // DS-687, written as a requirement by DS-711
     requirement REQ-00375-1 {
       status: approved
       @refines SREQ-00021-1
@@ -141,8 +141,8 @@ package driftcore@drift {
       rationale:
         driftproc step 4 (DS-587, DS-661, DS-664): a process diagram puts each activity in the lane of the role that
         performs it, and driftproc's SREQ-00003-1 and its diagram module (REQ-00008-1) wait on driftcore drawing lanes.
-        The Owner chose vertical lanes, a column per role with the flow downwards, on 2026-11-29: it keeps the layered
-        engine's top-to-bottom flow. driftcore draws the band; the BPMN words are driftproc's notation.
+        The lanes are vertical, a column per role with the flow downwards, which keeps the layered engine's
+        top-to-bottom flow. driftcore draws the band; the BPMN words are driftproc's notation.
       tags: render, svg, text, driftcore
       verification VER-00403-1 {
         status: approved
@@ -354,8 +354,8 @@ package driftcore@drift {
         whose frames name no lifeline is laid out and drawn exactly as before. A row is numbered among the document's
         edges and its closed frames: a document with k closed frames may number its rows up to k past its edges.
       rationale:
-        DS-1024, for DDEV-1701: DriftSpec's story form (DDEV-1689) writes `ref over a, b : SEQ_X` for a stretch another
-        requirement's story tells, as iris's 96 refs do. A frame had to start and end on a message's row, rows existed
+        DS-1024: DriftSpec's story form writes `ref over a, b : SEQ_X` for a stretch another
+        requirement's story tells. A frame had to start and end on a message's row, rows existed
         only for messages, and a frame's sides came only from its messages, so a ref that holds nothing could not be drawn.
       tags: render, layout, sequence, driftcore
     }
@@ -550,8 +550,8 @@ package driftcore@drift {
         or the box's, so no line crosses it, nor the gaps between its words. The patch takes its colour from the
         palette's own colour names, so a palette needs no new style for it.
       rationale:
-        DIA-19 of the 0.3 analysis (DS-891): in TOUR_Buy two arrows crossed the name "warehouse"; in CALLS_inih lines
-        crossed "passes as handler" between its words. A spike for the Owner (code-f3, option A).
+        DS-891: in TOUR_Buy two arrows crossed the name "warehouse"; in CALLS_inih lines
+        crossed "passes as handler" between its words.
       tags: render, svg
     }
 
@@ -582,7 +582,7 @@ package driftcore@drift {
       rationale:
         The same drawing in a browser, an editor and a terminal is what makes
         the model usable where it is written.
-        Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's; the words of the IR it
+        Revision moved to driftcore (DS-511): its parent is driftcore's own, no longer DriftSpec's; the words of the IR it
         draws are the language's, read through the Notation it hands the drawing (DS-499).
       tags: render, svg, terminal
     }
@@ -717,8 +717,8 @@ package driftcore@drift {
         The composers compose, the layout places, Svg and Text draw and the grid holds the cells: every operation is
         one of theirs. A function of the module would be a responsibility no class names.
       rationale:
-        Owner, 2026-11-24 (DS-368, DS-371): every operation is a member of the class whose responsibility it is.
-        Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's; the export and the
+        DS-368, DS-371: every operation is a member of the class whose responsibility it is.
+        Revision moved to driftcore (DS-511): its parent is driftcore's own, no longer DriftSpec's; the export and the
         projectors stay DriftSpec's.
       verification VER-00362-1 {
         status: approved
@@ -737,7 +737,7 @@ package driftcore@drift {
         A branch after the first starts at a line across its frame; its label is written below that line, so the line
         never crosses it, and the frame is at least as wide as its longest label.
       rationale:
-        Owner, 2026-12-03 (DS-582): the label sat on the line, which struck it through; a chain of else if writes a
+        DS-582: the label sat on the line, which struck it through; a chain of else if writes a
         whole condition there, not one word.
       verification VER-00811-1 {
         status: approved
@@ -759,9 +759,9 @@ package driftcore@drift {
         box projection, the sequence projection or a composer itself would place a part of a diagram on its own, and
         the two drawings of one diagram would no longer place it alike.
       rationale:
-        Owner, 2026-11-25 (DS-400, DS-464): figures are composed below and sinks only draw; sequences get one placement
+        DS-400, DS-464: figures are composed below and sinks only draw; sequences get one placement
         engine in the layout, like the structural one.
-        Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's.
+        Revision moved to driftcore (DS-511): its parent is driftcore's own, no longer DriftSpec's.
       verification VER-00363-1 {
         status: approved
         title: ds check of driftcore's design holds the rules that no drawing depends on a composer, a projection or the layout module

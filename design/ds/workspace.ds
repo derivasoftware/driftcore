@@ -1,7 +1,7 @@
 // LLD of the workspace namespace (drift::core::workspace, DS-1006): the workspaces a tool reads together, each a root
 // with a name and a folder, the first the reader's own. The core yields their files, splits a written name at its
 // root prefix, notes the roots a run names and did not load, and carries a relation as written; it parses nothing
-// (driftproc reads YAML) and resolves no scope (outer scopes, packages and ids stay each tool's). Owner, 2026-12-08:
+// (driftproc reads YAML) and resolves no scope (outer scopes, packages and ids stay each tool's). There is
 // one mechanism for every tool; a name into a root not loaded is an external dependency, never an error.
 
 package driftcore@drift {
@@ -24,9 +24,9 @@ package driftcore@drift {
         files would be of either, and a root whose name no written name could reach, by the rule a root prefix is
         read with.
       rationale:
-        Owner, 2026-12-08 (DS-1006): driftcore loads several workspaces and every tool gets it the same way; ds reads
+        DS-1006: driftcore loads several workspaces and every tool gets it the same way; ds reads
         several repositories' designs with it (DS-1005) and dd several domains (DS-1004). The core yields files and
-        the tool reads them, since not every tool has a grammar (w2:p2C's review). The finding's file stays the
+        the tool reads them, since not every tool has a grammar. The finding's file stays the
         path as read; root:relative is for messages, so no tool's golden changes.
       verification VER-00962-1 {
         status: draft
@@ -57,7 +57,7 @@ package driftcore@drift {
         and a URL, http://host, name no root.
         Every tool splits a name with this one reading.
       rationale:
-        w2:p2C's review (DS-1006): ds ids hold ::, and dd's reader took any colon as a qualified name (DS-957); one
+        DS-1006: ds ids hold ::, and dd's reader took any colon as a qualified name (DS-957); one
         splitter that both use keeps the two readings from parting.
       verification VER-00963-1 {
         status: draft
@@ -81,9 +81,9 @@ package driftcore@drift {
         own root, always loaded. The workspace is not changed by asking, so one
         serves several runs; each run keeps its own list.
       rationale:
-        Owner, 2026-12-08 (DS-1006, rule 3): a type from a workspace not loaded never fails; it is read from its id as
+        DS-1006: a type from a workspace not loaded never fails; it is read from its id as
         an external dependency, with no export and no declaration. DS-947's list of specs not read is the visible
-        trace, never an error. w2:p2C's review: the list is the run's, so the workspace stays const.
+        trace, never an error. The list is the run's, so the workspace stays const.
       verification VER-00964-1 {
         status: draft
         @requirement REQ-00964-1
@@ -105,8 +105,8 @@ package driftcore@drift {
         meaning: whether the kind exists and may join those two things is the tool's check, and a finding the tool
         makes of it lands where the relation is written.
       rationale:
-        Owner, 2026-12-08 (DS-1006): the external-tag syntax is each tool's own grammar; in the core a tag is only a
-        relation. Its place is what makes a tool's finding land on the tag (w2:p2C's review).
+        DS-1006: the external-tag syntax is each tool's own grammar; in the core a tag is only a
+        relation. Its place is what makes a tool's finding land on the tag.
       verification VER-00965-1 {
         status: draft
         @requirement REQ-00965-1
@@ -131,7 +131,7 @@ package driftcore@drift {
         that is empty, absolute or not generic, or that has an empty, . or .. part, is refused, as are two files at
         one path; a handed root's name follows the rules of every root.
       rationale:
-        Owner, 2026-12-11 (delta roadmap step 4, DS-1038; decision 4): a version read from git has no folder, and
+        DS-1038: a version read from git has no folder, and
         callers hand file sets with no libgit2 in the core. A file set beside the folder form is the one core change
         reading history needs; the delta at reload and the timeline read versions this way.
       verification VER-01403-1 {
@@ -157,7 +157,7 @@ package driftcore@drift {
         gives keeps the versions a caller hands, in the order handed. A version with no name, no root, or handed
         twice is refused, and so is asking for one never handed.
       rationale:
-        Owner, 2026-12-11 (DS-1038, decision 4): callers hand file sets, no libgit2 for now. Git revisions, a live
+        DS-1038: callers hand file sets, so the core needs no libgit2. Git revisions, a live
         session's saves and a release are each a source of versions; the delta and the timeline read any of them
         alike.
       verification VER-01404-1 {

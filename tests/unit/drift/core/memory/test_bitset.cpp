@@ -1,7 +1,6 @@
 // Bitset: a dense set over the ids below its size, one bit per id in 64-bit words; the bits past the size are clear.
 // Unit tests per function and per invariant (MEMORY-TEST-CATALOGUE.md: aliasing AL13/AL14, limits LM7/LM8, moves
-// L17), written against w2:p3's design (design/ds/memory.ds, REQ-00560-1..REQ-00566-1, CST-00058-1) and the Owner's
-// decisions of 2026-12-01: a misuse (an id past the size, a set of another size) aborts in a checked build.
+// L17), written against the design (design/ds/memory.ds, REQ-00560-1..REQ-00566-1, CST-00058-1): a misuse (an id past the size, a set of another size) aborts in a checked build.
 #include <gtest/gtest.h>
 
 #include <cstdint>

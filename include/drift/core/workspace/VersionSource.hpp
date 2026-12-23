@@ -12,8 +12,8 @@ namespace core {
 namespace workspace {
 
 /// Where a tool's versions come from (DS-1038): git revisions, the saves of a live session, a release. Each version is
-/// a name and the roots it is read from, handed or a folder; the core reads no git and runs no shell (Owner, decision
-/// 4, 2026-12-11): a caller that walks git hands each version's files.
+/// a name and the roots it is read from, handed or a folder; the core reads no git and runs no shell:
+/// a caller that walks git hands each version's files.
 class VersionSource {
  public:
   virtual ~VersionSource() = default;

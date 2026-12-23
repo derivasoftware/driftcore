@@ -1,7 +1,7 @@
-// The block source's test seam, as the memory tests reach it (w2:pS, 2026-12-01). design/ds/memory.ds gives
-// BlockSource a seam in DRIFT_MEMORY_TESTING builds (fail the Nth request, lower a type's reach) but no C++ names yet;
-// every test reaches it through this header only, so the names the implementation settles change this file alone.
-// The design (v2.2) took w2:pS's names: BlockSource::failAt, lowerReach, forceHash, taken, restore.
+// The block source's test seam, as the memory tests reach it. design/ds/memory.ds gives
+// BlockSource a seam in DRIFT_MEMORY_TESTING builds (fail the Nth request, lower a type's reach): failAt, lowerReach,
+// forceHash, taken, restore. Every test reaches it through this header only, so a change of a name changes this file
+// alone.
 #ifndef DRIFT_CORE_TESTS_MEMORY_TEST_SEAM_HPP
 #define DRIFT_CORE_TESTS_MEMORY_TEST_SEAM_HPP
 

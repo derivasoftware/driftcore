@@ -10,8 +10,8 @@ namespace drift {
 namespace core {
 namespace kind {
 
-/// The core's base kinds of entities, in the order the table interns them (METADOMAIN-2 §1, Owner 2026-12-15: "the
-/// base that makes most sense now, re-evaluate later"): the perspectives static, dynamic and logic, beside view and
+/// The core's base kinds of entities, in the order the table interns them, the ones that make
+/// most sense today and may be weighed again: the perspectives static, dynamic and logic, beside view and
 /// finding, each a root. facts::Perspective (DS-1035, the delta's) is still a list of its own; DS-1207 makes it read
 /// these.
 const std::vector<Base>& entityBases();

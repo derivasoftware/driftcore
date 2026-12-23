@@ -157,7 +157,7 @@ TEST(TestLayoutSweep, EveryBoxOfTwoHundredGeneratedGraphsLandsInsideItsParentApa
 TEST(TestLayoutSweep, EveryEdgeOfTwoHundredGeneratedGraphsIsRouted) { EXPECT_EQ(sweep().unrouted, 0); }
 
 /// How many edges are drawn through a box that is neither of their ends, counted and reported (DCD-19, DS-867). No
-/// requirement promises an edge goes round a box: that is DIA-04, the Owner's call. The count today is the ceiling, so
+/// requirement promises that every edge goes round every box: that is DIA-04, still open. The count today is the ceiling, so
 /// a change that draws more edges through boxes fails here and is seen; one that draws fewer passes, and lowers it.
 TEST(TestLayoutSweep, TheEdgesDrawnThroughABoxAreCountedAndDoNotRiseAboveTodays) {
   // of 2,941 edges in the 200 graphs, drawn through a box: 738 as of driftcore 0.2.4; 740 since jogs share rows

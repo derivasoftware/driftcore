@@ -30,12 +30,12 @@ package driftcore@drift {
         (E-ENCODING). Text is parsed the same way without a file.
       rationale:
         Loading never fails on one file; the model absorbs the rest and says
-        which file did not parse. Revision 2 (DS-411, Owner 2026-11-24): a
+        which file did not parse. Revision 2 (DS-411): a
         file with one Latin-1 byte checked clean, while ds export and every
         JSON output failed on it naming no file or line. The encoding is
         checked where a file is read, so every command says the same at the
         same place and no writer is handed text that is not UTF-8.
-        Revision moved to driftcore (DS-502, Owner 2026-11-26): the text as it was; its parent is driftcore's
+        Revision moved to driftcore (DS-502): the text as it was; its parent is driftcore's
         own, no longer DriftSpec's. Revision 4 (DS-652): the text says what the parser has done since the
         language is handed to it (driftcore L1 to L3): the language's extension and grammar, not .ds and
         DriftSpec's.
@@ -112,11 +112,11 @@ package driftcore@drift {
         before it left it in (the opening tokens before it less the closing
         ones), not in one the earlier error closed early.
       rationale:
-        Owner, 2026-11-06 (DS-79): a newcomer agent wrote a design in three
+        DS-79: a newcomer agent wrote a design in three
         attempts with the manual, and two of them were spent on syntax errors
         that said what was wrong but not what was allowed.
-        Revision moved to driftcore (DS-502, Owner 2026-11-26): the text as it was; its parent is driftcore's
-        own, no longer DriftSpec's. Revision 3 (DS-523, the driftcause roadmap's C2): the words of where an error
+        Revision moved to driftcore (DS-502): the text as it was; its parent is driftcore's
+        own, no longer DriftSpec's. Revision 3 (DS-523): the words of where an error
         sits are the language's table, not the core's, so driftcause says them in its own. Revision 4 (DS-652): so
         are the words a place takes beyond its keywords (DriftSpec's "@annotation" and "key: value" were the core's).
       tags: parse, syntax, manual
@@ -246,8 +246,8 @@ package driftcore@drift {
         file alone gives. Nothing of one file reaches another.
       rationale:
         A workspace's files are independent: a file's parse depends on its text and its language alone. Read in one
-        call they are one unit of work per file, which the Owner's rule for parallelism (2026-12-01: -j1 by default, -jN
-        on request with byte-identical results) asks of every unit before any is run at once. This is the -j1 half:
+        call they are one unit of work per file, which parallelism (-j1 by default, -jN on request with byte-identical
+        results) asks for before any two are run at once. This is the -j1 half:
         the seam a tool reads its files through, its result the one a loop of parseText gave (DS-743, consolidating
         STORE phase 2).
       tags: parse, workspace
@@ -270,7 +270,7 @@ package driftcore@drift {
         order the files were given. At -j1, the sequential executor every caller gets by default, it is the loop of
         REQ-00400-1; at any N the files are byte for byte the same.
       rationale:
-        The Owner, 2026-12-01: driftcore is oriented to parallelism and enables it like make, -j1 by default and -jN on
+        driftcore is oriented to parallelism and enables it like make, -j1 by default and -jN on
         request with byte-identical results; every gain is measured at -j1. A workspace's files are independent
         (CST-00521-1), so they are parse's units; exec keeps the results byte-identical (CST-00018-1) as long as a unit
         writes only its own slot (CST-00019-1). On DriftSpec's design ds check went from 238 ms at -j1 to 215 ms at -j8
@@ -321,7 +321,7 @@ package driftcore@drift {
         node's fields and text for whoever binds it. No class of the module depends on the model: what the tree
         means is the binder's.
       rationale:
-        Owner, 2026-11-24 (DS-366, DS-374): every module has its architecture decisions and patterns, and its rules
+        DS-366, DS-374: every module has its architecture decisions and patterns, and its rules
         check that they hold; parse is the first level of the engine and leans on no other module.
       verification VER-00350-1 {
         status: approved
@@ -362,7 +362,7 @@ package driftcore@drift {
         SyntaxError's, what the grammar takes in a parse state is the Lookahead's and reading a node of a tree is
         the TreeReader's. A function of the module would be a responsibility no class names.
       rationale:
-        Owner, 2026-11-24 (DS-374): describing a syntax error was four functions hidden in the parser's file; a
+        DS-374: describing a syntax error was four functions hidden in the parser's file; a
         free function means a responsibility is missing.
       verification VER-00351-1 {
         status: approved

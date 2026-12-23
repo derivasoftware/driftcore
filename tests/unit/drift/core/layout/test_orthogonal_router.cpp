@@ -81,7 +81,7 @@ TEST(TestOrthogonalRouter, AnEdgeJogsInTheGapWhereItPassesFewerBoxes) {
 }
 
 /// The gap under over would stretch the edge's upper leg 5 units beside another edge's last leg, which drops at 335
-/// into a box of over's row: two lines read as one, so the edge keeps the gap under its upper end (w2:p23, CL_Python).
+/// into a box of over's row: two lines read as one, so the edge keeps the gap under its upper end (seen in CL_Python).
 TEST(TestOrthogonalRouter, AnEdgeKeepsItsGapRatherThanRunAlongsideAnotherEdgesLeg) {
   drift::core::layout::Routing r = twoGaps();
   r.boxes.push_back({420, 0, 60, 40});   // 3: the other edge's source, beside the first's

@@ -99,7 +99,7 @@ TEST(TestKindTable, ANameIsDeclaredOnceUnderAParentTheTableHoldsWithKnownTraits)
   EXPECT_FALSE(t.idOf("design:widget").has_value());
 }
 
-/// A domain's kind is written domain:kind (METADOMAIN-2 §1): a bare name, a base's name, an empty side, a second colon
+/// A domain's kind is written domain:kind: a bare name, a base's name, an empty side, a second colon
 /// or a space is refused by name, under a parent by place as by name. Only the table interns the bare bases.
 TEST(TestKindTable, AKindNotWrittenDomainColonKindIsRefused) {
   KindTable t = KindTable::entities();
@@ -116,7 +116,7 @@ TEST(TestKindTable, AKindNotWrittenDomainColonKindIsRefused) {
   EXPECT_NO_THROW(t.add("argos:system-requirement", "static"));
 }
 
-/// A kind is interned by its qualified name at the next place, in the order loaded (METADOMAIN-2 §1): two domains
+/// A kind is interned by its qualified name at the next place, in the order loaded: two domains
 /// loaded in either order hold their kinds apart by name, and each name finds its kind whatever its place.
 TEST(TestKindTable, KindsAreInternedByQualifiedNameInLoadOrder) {
   for (const bool designFirst : {true, false}) {

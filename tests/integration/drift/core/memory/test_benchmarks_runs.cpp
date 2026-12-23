@@ -120,7 +120,7 @@ TEST(TestBenchmarksRuns, ASecondLoadOfTheSameWorkloadAllocatesNothing) {
 }
 
 /// What the counters of 4096 chunks may cost against one chunk's, counted (was twenty times the time, plus 10 ms): both
-/// counted 2,800,037 instructions (DDEV-1655, 2026-12-08); a walk over the chunks would be thousands of times more.
+/// counted 2,800,037 instructions (DDEV-1655); a walk over the chunks would be thousands of times more.
 constexpr std::uint64_t kSameCountersPercent = 120;
 
 TEST(TestBenchmarksRuns, EveryCounterIsKeptWithoutAWalk) {

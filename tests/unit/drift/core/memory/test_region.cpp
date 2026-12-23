@@ -52,7 +52,7 @@ TEST(TestRegion, ResetEmptiesItAndKeepsTheBlockAndItsHighWater) {
 }
 
 TEST(TestRegion, RewindingAheadOfWhereItIsIsAMisuse) {
-  // REQ-00352-2: a misuse aborts in a checked build and is unchecked in Release (design v2.2)
+  // REQ-00352-3: a misuse aborts in a checked build and is unchecked in Release (design v2.2)
 #if defined(DRIFT_MEMORY_CHECKS)
   Region region(64);
   region.allocate<char>(4);

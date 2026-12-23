@@ -16,7 +16,7 @@ namespace core {
 namespace rules {
 
 /// What the search (Solver, Strata through it) reads of the facts it solves over: the read surface ds's Facts has
-/// today, less the formulas (DS-1201: agreed by T2 and T3, the facts' two sides). Solver<F> and Strata<F> are
+/// today, less the formulas (DS-1201). Solver<F> and Strata<F> are
 /// templated on a type F that has every member below, with these exact meanings; no virtual call, so a solve costs
 /// what it costs on ds's Facts today.
 ///
