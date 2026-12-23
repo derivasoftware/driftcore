@@ -134,7 +134,7 @@ package driftcore@drift_core {
 
     requirement REQ-01705-1 {
       tags: viewer, live
-      status: draft
+      status: approved
       @refines REQ-01316-1
       title: The live page shall show each panel the scene's tool declares, and the conversation, as a tab of its own, as one list where the tabs do not fit
       text:
@@ -146,7 +146,7 @@ package driftcore@drift_core {
         DS-1162: what is read apart has its own panel at the bottom; the history tab went into delta (REQ-01703-1). The
         panels are the tool's, so the page keeps no list of its own that a tool's model may not have.
       verification VER-01705-1 {
-        status: draft
+        status: approved
         @requirement REQ-01705-1
         title: An integration test confirms the shell makes a tab of each panel the viewer tells it, writes none itself but the conversation, and carries the one list for narrow screens and the palette's key
         method: test

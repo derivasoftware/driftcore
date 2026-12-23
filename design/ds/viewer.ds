@@ -66,7 +66,7 @@ package driftcore@drift {
 
   requirement REQ-01826-1 {
     tags: viewer, scene, live
-    status: draft
+    status: approved
     @refines REQ-01315-1
     title: The viewer and the live page shall show the perspectives, panels, tabs, counts, filters and words the tool declares in its scene, as it declares them, and of a scene that declares none only what every scene has
     text:
@@ -87,7 +87,7 @@ package driftcore@drift {
       does have. Each tool has its own planes, so the core holds the lists and the tool says which of them it has and what
       they are called.
     verification VER-01826-1 {
-      status: draft
+      status: approved
       @requirement REQ-01826-1
       title: Integration tests confirm a scene writes its declaration only when it has one, that the viewer makes its perspectives, panels, tabs, counts and words from it in its order, that a scene that declares none offers only what every scene has, that the live page takes its bar from the viewer, and that no word of a tool is in the viewer, the live page or the core's layer
       method: test
@@ -535,7 +535,7 @@ package driftcore@drift {
 
   requirement REQ-01700-1 {
     tags: viewer
-    status: draft
+    status: approved
     @refines REQ-01315-1
     title: The viewer shall find, from one palette opened by typing, every entity, artefact, proof, rule, diagram, walkthrough and tour of its scene, every level and order of its own and every view and panel its tool declares, and go to the one chosen
     text:
@@ -551,7 +551,7 @@ package driftcore@drift {
       DS-1162: with thousands
       of entities the map and the lists are not how a reader finds one thing.
     verification VER-01700-1 {
-      status: draft
+      status: approved
       @requirement REQ-01700-1
       title: Integration tests confirm the palette offers the orders when nothing is typed, keeps only items holding every word, ranks them by where the first word sits and by kind, and ignores case
       method: test
@@ -1372,7 +1372,7 @@ package driftcore@drift {
 
   requirement REQ-01759-2 {
     tags: viewer, style, traces
-    status: draft
+    status: approved
     @refines REQ-01745-2
     @refines REQ-01746-1
     title: A panel of artefacts and an artefact's card shall paint each artefact with the letter, chip and colour its class's look resolves through the layers, the classes being the kinds the tool's panels name, and the core's layer shall name none
@@ -1390,7 +1390,7 @@ package driftcore@drift {
       no nodes, and the panel painted them with fixed colours, so a requirement did not show its R in its domain's
       colour.
     verification VER-01759-2 {
-      status: draft
+      status: approved
       @requirement REQ-01759-2
       title: Tests confirm the artefact classes are those the declared panels name, each takes its look from a tool's domain, a design's style and the agent in that order and none from the core, a rule naming a node holds for none, and the panel's colours, letter and chip come from that look
       method: test
