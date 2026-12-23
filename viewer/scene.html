@@ -598,6 +598,8 @@ const holds=(l,kind)=>!l.kinds.length||l.kinds.includes(kind);
 const panelOf=(view,kind)=>view.panels.find(p=>['artefacts','contracts','proofs'].includes(p.of)&&p.kinds.includes(kind));
 // the rules a list holds, those of the root it folds apart: the tool's own, one line until opened
 function rulesOf(l,rules){const mine=rules.filter(r=>holds(l,r.kind)), in_=r=>!!l.folded&&String(r.file||'').startsWith(l.folded); return {shown:mine.filter(r=>!in_(r)),folded:mine.filter(in_)};}
+// what a breach says: the text its tool wrote for it, a pair with no name, else each thing bound by its name
+const toldBy=b=>{const all=b.bindings.concat(b.witness), text=all.filter(p=>!p[0]); return text.length?text:all;};
 // ---- the declared page: end ----
 // ---- the filters, decided (tests/integration/viewer runs this part as it is: keep it free of the page) ----
 // The tag words a tool says the reader filters by (DS-1377): a mark, the main boxes, and groups, which overlap. A
@@ -858,7 +860,7 @@ function countIn(id,l){const t=traceOf(id); let n=0, bad=0;
   if(l.of==='contents') n=regStat(id).us.length; else if(l.of==='artefacts') n=[...t.reqs].filter(q=>holds(l,(RBY[q]||{}).kind)).length;
   else if(l.of==='proofs') n=t.vers.size; else if(l.of==='contracts') n=REQS.filter(q=>holds(l,q.kind)&&reqNodes(q).some(t.inside)).length;
   else if(l.of==='tours') n=TOURS.filter(x=>x.subject&&N[x.subject]&&t.inside(x.subject)).length;
-  else if(l.of==='rules') RULES.forEach(r=>{if(holds(l,r.kind)&&N[r.scope]&&t.inside(r.scope)){n++; bad+=r.breaches.length>0;}});
+  else if(l.of==='rules') rulesOf(l,RULES).shown.forEach(r=>{if(N[r.scope]&&t.inside(r.scope)){n++; bad+=r.breaches.length>0;}});
   else if(l.of==='diagrams') n=DIAGS.filter(d=>d.nodes.some(t.inside)).length; return {n,bad};}
 // a closed block is drawn as the card of a component, part of the drawing: it grows and shrinks with the zoom like any
 // box. Its header names it, a line says what it is made of, and its body shows its pieces: the blocks inside it as
@@ -1548,11 +1550,11 @@ function select(id){if(id&&LEFT.has(unitOf(id))) setFilter([],[],()=>frameIds([i
   const kids=[...boxes.filter(k=>!k.hidden),...rows];
   const rulesIn=l=>rulesOf(l,rulesFirst((SCENE.rules||[]).filter(r=>r.scope===id||anc(r.scope).includes(id)||(r.applies||[]).some(a=>a.node===id)),r=>r));
   const PT=isRegion(n)?portsOf(id):{prov:[],req:[]};
-  const reqsIn=l=>reqs.filter(r=>holds(l,(RBY[r]||{}).kind)), sum=o=>o.shown.length+o.folded.length;
-  const many={contents:()=>kids.length,ports:()=>PT.prov.length+PT.req.length,relations:()=>sev,artefacts:l=>reqsIn(l).length,rules:l=>sum(rulesIn(l)),tours:()=>inTours.length,diagrams:()=>dg.length};
+  const reqsIn=l=>reqs.filter(r=>holds(l,(RBY[r]||{}).kind));
+  const many={contents:()=>kids.length,ports:()=>PT.prov.length+PT.req.length,relations:()=>sev,artefacts:l=>reqsIn(l).length,rules:l=>rulesIn(l).shown.length,tours:()=>inTours.length,diagrams:()=>dg.length};
   const tabs=VIEW.card.map(l=>[l.name,many[l.of]?many[l.of](l):0,cssColour(l.color),l]).filter(t=>VIEW!==PLAIN||t[0]!=='ports'||t[1]);
   const chip=(l,own)=>say(l.name+' chip',own||l.title.slice(0,4).toUpperCase());
-  if(!CARDTAB||!tabs.some(t=>t[0]===CARDTAB&&t[1])) CARDTAB=(tabs.find(t=>t[1])||tabs[0])[0];
+  if(!CARDTAB||!tabs.some(t=>t[0]===CARDTAB&&(t[1]||t[3].of==='rules'&&rulesIn(t[3]).folded.length))) CARDTAB=(tabs.find(t=>t[1])||tabs[0])[0];
   const go=x=>`<button class="go" data-node="${esc(x)}" aria-label="Go to it">→</button>`;
   const body={
     contents:()=>kids.map(k=>k.kind==='row'
@@ -1721,7 +1723,7 @@ function listDiagrams(){const t0=R.q.toLowerCase(); let shown=0; const ds=DIAGS.
 function listRules(p){const t0=R.q.toLowerCase(), o=rulesOf(p,SCENE.rules||[]), b=PFILTER, hit=r=>(!t0||(r.name+' '+r.title).toLowerCase().includes(t0))&&(b!=='broken'||r.breaches.length)&&(b!=='selection'||underSel(r.scope)||(r.applies||[]).some(a=>underSel(a.node)));
   const row=r=>{const s=saidOfRule(r,r.breaches.length), on=RULE_ON===r.id; return `<div class="ru${on?' on':''}" data-rule="${esc(r.id)}"><b>${esc(r.name)}</b> <span style="color:var(--${s.tone})">${r.kind==='definition'?'definition':esc(s.text)}</span>${r.title?`<p class="says">${esc(r.title)}</p>`:''}${clauses(r)}</div>`;};
   const xs=o.shown.filter(hit), fs=o.folded.filter(hit); rbody.innerHTML=(p.note?`<p class="says ru">${esc(p.note)}</p>`:'')+(xs.map(row).join('')+foldedRules(p,fs,row)||'<div class="miss ru">nothing matches</div>');
-  document.getElementById('rcount').textContent=`${xs.length+fs.length} of ${o.shown.length+o.folded.length}`; const e=rbody.querySelector('.ru.on'); if(e) e.scrollIntoView({block:'nearest'});}
+  document.getElementById('rcount').textContent=`${xs.length} of ${o.shown.length}`; const e=rbody.querySelector('.ru.on'); if(e) e.scrollIntoView({block:'nearest'});}
 function listReqs(){const p=PANEL[R.kind]; if(!p) return; if(p.of==='diagrams') return listDiagrams(); if(p.of==='tours') return listTours(); if(p.of==='proofs') return listVers(); if(p.of==='rules') return listRules(p); const reqs=reqRows(p), uc=p.of==='contracts'; let shown=0;
   const row=(q,depth)=>{if(!keep(q)) return ''; shown++; const ln=reqNodes(q).length;
     return `<tr class="r" data-req="${esc(q.id)}"><td class="id ka" style="--k:${artColour(q.kind)};padding-left:${8+depth*16}px">${depth?'↳ ':''}${artLetter(q.kind)}${esc(q.id)}</td><td class="t">${esc(q.title)}</td>`+
@@ -1755,7 +1757,7 @@ document.querySelector('.tour .tabs').addEventListener('click',e=>{const b=e.tar
 const TOURP=(VIEW.panels.find(p=>p.of==='tours')||{}).name||'';
 function panelNow(){return tourEl.classList.contains('listing')?R.kind:TOURP;}
 // how many a panel holds, of what the viewer itself knows
-const sizeOf=p=>p.of==='tours'?TOURS.length:p.of==='proofs'?VERS.length:p.of==='diagrams'?DIAGS.length+WALKLIST.length:p.of==='rules'?(SCENE.rules||[]).filter(r=>holds(p,r.kind)).length:shells(p)?0:REQS.filter(q=>holds(p,q.kind)).length;
+const sizeOf=p=>p.of==='tours'?TOURS.length:p.of==='proofs'?VERS.length:p.of==='diagrams'?DIAGS.length+WALKLIST.length:p.of==='rules'?rulesOf(p,SCENE.rules||[]).shown.length:shells(p)?0:REQS.filter(q=>holds(p,q.kind)).length;
 function tellPanel(){if(typeof drawPtabs==='function') drawPtabs(); try{parent!==window&&parent.postMessage({ds:'panel',open:tourEl.hidden?null:(panelNow()),tool:VIEW.tool,panels:VIEW.panels.map(p=>({name:p.name,title:p.title,color:p.color,css:colourOf(p.color,token),of:p.of,kinds:p.kinds,note:p.note,folded:p.folded,more:wordOf(VIEW,p.name+' folded','more'),own:!shells(p),n:sizeOf(p)}))},'*');}catch(e){}}
 let PTABS=[];
 // a diagram drawn as the tool draws it, in the work area: it pans and zooms, its boxes light the map and open their card
@@ -2278,7 +2280,7 @@ function setRules(list){RULES=list||[]; RLINKS=[]; BOXRULES=rulesByBox(RULES);
   RULES.forEach(r=>(r.breaches||[]).forEach(b=>{if(b.node&&b.to&&b.node!==b.to) RLINKS.push({from:b.node,to:b.to,kind:'breaks',count:1,multiplicity:'',sequences:[],rule:r.name});})); loop();}
 let RULE_ON=null;
 const shortId=s=>String(s).replace(/^.*?::sequence::/,'call ').split(/[@:]+/).slice(-2).join('::');
-const said=b=>b.bindings.concat(b.witness).map(p=>p[0]+' = '+(N[p[1]]||/[@:]/.test(p[1])?shortId(p[1]):p[1])).join(', ');
+const said=b=>toldBy(b).map(p=>!p[0]?p[1]:p[0]+' = '+(N[p[1]]||/[@:]/.test(p[1])?shortId(p[1]):p[1])).join(', ');
 // one rule lit: the box it lives in, what breaks it ringed with its answer, framed
 function lightRule(id){RULE_ON=RULE_ON===id?null:id; const r=RULES.find(x=>x.id===RULE_ON);
   if(r){const ids=[r.scope].concat(r.breaches.map(b=>b.node)).filter(Boolean); if(DM()) ids.forEach(i=>{if(N[i]) openTo(i);}); if(ids.length) frameIds(ids);} loop(); return RULE_ON;}

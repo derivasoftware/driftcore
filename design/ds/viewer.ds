@@ -96,6 +96,7 @@ package driftcore@drift {
         tests/integration/viewer/declared.test.ts::a scene that declares no page offers only what every scene has
         tests/integration/viewer/declared.test.ts::the perspectives, panels, tabs and counts are the declared ones, in their order
         tests/integration/viewer/declared.test.ts::a panel lists the rules or the artefacts of the kinds it names
+        tests/integration/viewer/declared.test.ts::a breach says the text its tool wrote for it, and what is bound when there is none
         tests/integration/viewer/declared.test.ts::a word is the declared one, or the core's own when none is
         tests/integration/viewer/declared.test.ts::no word of a tool is in the viewer, the live page or the core's layer
         tests/integration/drift/core/viewer/test_viewer_page.cpp::TestViewerPage.ARuleCarriesTheToolsWordForItsState
@@ -1519,7 +1520,7 @@ package driftcore@drift {
       + of: ListOf = Contents                                // what it holds
       + kinds: std::vector<std::string>                      // of artefacts or rules: the kinds it holds; empty, every one
       + note: std::string                                    // a line over the list; "" for none
-      + folded: std::string                                  // a rule's origin whose rules it folds into one line; "" for none
+      + folded: std::string                                  // a rule's origin whose rules it folds into one line, which says how many: the list counts the rest; "" for none
       + opens: std::string                                   // a tab's or a count's: the panel it opens; "" for none
       + filters: std::vector<ListFilter>
       + lines: bool = false                                  // of rules: whether each shows its clauses before it is pressed
@@ -1947,7 +1948,7 @@ package driftcore@drift {
       + node: std::string                                    // the node of what breaks it, the first thing the rule ranges over
       + to: std::string                                      // the node of the answer that breaks a never; empty when none is drawn
       + bindings: std::vector<std::pair<std::string, std::string>>
-      + witness: std::vector<std::pair<std::string, std::string>>
+      + witness: std::vector<std::pair<std::string, std::string>>   // a pair with no name is the tool's own text for the breach, shown in place of what is bound
       + file: std::string
       + line: int = 0
     }

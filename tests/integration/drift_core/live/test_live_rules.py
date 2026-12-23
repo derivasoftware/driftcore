@@ -60,6 +60,11 @@ class TestLiveRules(unittest.TestCase):
         self.assertEqual(self.live.shown(found)["rule"], "given")
         self.assertIn("(r.classList.contains('f')?openRule:activate)", shell("notes", self.folder.path))  # pressed, it opens
 
+    def test_a_tab_counts_the_rules_it_lists_and_a_breach_says_its_tools_text(self):
+        page = shell("notes", self.folder.path)
+        self.assertIn("RULES.filter(r=>inPanel(p,r)&&!away(p,r)).length", page)  # the folded say their number in their line
+        self.assertIn("toldBy(b).map(p=>p[0]?p[0]+' = '+short(p[1]):p[1])", page)
+
 
 if __name__ == "__main__":
     unittest.main()

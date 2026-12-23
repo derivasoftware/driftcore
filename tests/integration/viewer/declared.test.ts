@@ -19,7 +19,7 @@ const part = (name: string, gives: string): Any => {
   assert.ok(from >= 0 && to > from, `the viewer marks the part: ${name}`);
   return new Function(`${page.slice(from, to)}\nreturn ${gives};`)();
 };
-const { PLAIN, pageOf, wordOf, holds, panelOf, rulesOf } = part('the declared page', '{ PLAIN, pageOf, wordOf, holds, panelOf, rulesOf }');
+const { PLAIN, pageOf, wordOf, holds, panelOf, rulesOf, toldBy } = part('the declared page', '{ PLAIN, pageOf, wordOf, holds, panelOf, rulesOf, toldBy }');
 const decode = part('the scene, decoded', 'decode');
 const raw = (): Any => JSON.parse(read('tests', 'fixtures', 'viewer', 'shop.scene.json'));
 
@@ -66,6 +66,12 @@ describe('the declared page', () => {
     assert.deepEqual(ids(rulesOf({ kinds: [], folded: '' }, rules).shown), ['a', 'b', 'c']);
     assert.deepEqual(['order', 'return', 'bill'].map((k) => holds(orders, k)), [true, true, false]);
     assert.deepEqual([panelOf(view, 'return'), panelOf(view, 'bill'), panelOf(view, 'diagnostic')], [orders, undefined, undefined]);
+  });
+
+  test('a breach says the text its tool wrote for it, and what is bound when there is none', () => {
+    const bindings = [['order', 'o1']], witness = [['bill', 'b1']];
+    assert.deepEqual(toldBy({ bindings, witness }), [...bindings, ...witness]);
+    assert.deepEqual(toldBy({ bindings, witness: [['', 'o1 was never billed']] }), [['', 'o1 was never billed']]);
   });
 
   test("a word is the declared one, or the core's own when none is", () => {

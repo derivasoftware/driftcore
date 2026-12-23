@@ -198,8 +198,9 @@ const SIDE=$('side'); let PANE=store.get('pane',null);
 const panelOf=p=>PANELS.find(x=>x.name===p), first=()=>(PANELS.find(p=>!p.own)||CONV).name, owned=p=>!!(panelOf(p)||{}).own;
 const tint=p=>p.color[0]==='#'?p.color:`var(--${p.color}${p.css?','+p.css:''})`;
 function count(of,n){N_[of]=n; PANELS.filter(p=>p.of===of).forEach(p=>{const e=SIDE.querySelector(`.tab[data-pane="${CSS.escape(p.name)}"] em`); if(e) e.textContent=n;});}
-const sized=p=>p.own?(p.of==='diagrams'&&!p.n?'':p.n):p.of==='rules'?RULES.filter(r=>inPanel(p,r)).length||'':N_[p.of]||'';
-const inPanel=(p,r)=>!p.kinds.length||p.kinds.includes(r.kind);
+const sized=p=>p.own?(p.of==='diagrams'&&!p.n?'':p.n):p.of==='rules'?RULES.filter(r=>inPanel(p,r)&&!away(p,r)).length||'':N_[p.of]||'';
+const inPanel=(p,r)=>!p.kinds.length||p.kinds.includes(r.kind), away=(p,r)=>!!p.folded&&r.file.startsWith(p.folded);
+const toldBy=b=>{const all=b.bindings.concat(b.witness), text=all.filter(p=>!p[0]); return text.length?text:all;};  // the tool's own text, a pair with no name, else what is bound
 function drawTabs(){$('tabs').innerHTML=PANELS.map(p=>`<button class="tab${p.name===PANE?' on':''}" data-pane="${esc(p.name)}"${p.own?' data-ext="1"':''} style="--c:${esc(tint(p))}"><i></i>${esc(p.title)}<em>${esc(sized(p))}</em></button>`).join(''); fillPsel();}
 function pane(p,open){if(!panelOf(p)||owned(p)) p=first(); const q=panelOf(p); PANE=p; setTimeout(fillPsel,0); if(TOLD) store.set('pane',p); SIDE.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.pane===p)); SIDE.querySelectorAll('.pane').forEach(t=>t.classList.toggle('on',t.dataset.of===q.of)); if(q.of==='rules') rules(); if(open) setFold(false);}
 function setFold(f){SIDE.classList.toggle('folded',f); $('fold').textContent=f?'▴':'▾'; store.set('folded',f);}
@@ -241,12 +242,12 @@ function rules(){const dg=r=>r.kind==='diagnostic', q=(panelOf(PANE)||{}).of==='
   const li=r=>{const n=r.broken.length;
     const st=r.state&&!n?`<span class="st none">${esc(r.state)}</span>`:r.kind==='definition'?'<span class="st def">definition</span>':r.problems.length?`<span class="st warn">${esc(r.problems[0].code)}</span>`:dg(r)?`<span class="st ${n?'bad':'none'}">${n?'✗ '+n+' found':r.decided===false?'not run':'none found'}</span>`:n?`<span class="st bad">✗ broken ${n}</span>`:r.decided===false?'<span class="st warn">not decided</span>':'<span class="st ok">✓ holds</span>';
     const fx=r.lines.map(l=>`<span class="k ${l[0]}">${esc(l[0])}</span> ${esc(l[1])}`).join('\n');
-    const br=r.broken.slice(0,6).map(b=>`<div class="br">${esc(b.bindings.concat(b.witness).map(p=>p[0]+' = '+short(p[1])).join(', '))} · <span class="at" data-src="" data-file="${esc(b.file)}" data-line="${b.line}">${esc(b.file.split('/').pop())}:${b.line}</span></div>`).join('');
+    const br=r.broken.slice(0,6).map(b=>`<div class="br">${esc(toldBy(b).map(p=>p[0]?p[0]+' = '+short(p[1]):p[1]).join(', '))} · <span class="at" data-src="" data-file="${esc(b.file)}" data-line="${b.line}">${esc(b.file.split('/').pop())}:${b.line}</span></div>`).join('');
     const pr=r.problems.map(p=>`<div class="br">${esc(p.code)} ${esc(p.message)}</div>`).join('');
     return `<li class="rule${ACTIVE===r.id?' on':''}${ACTIVE&&ACTIVE!==r.id?' dim':''}" data-rule="${esc(r.id)}"><div class="hd"><span class="nm">${esc(r.name)}</span>${both&&r.kind!=='definition'?`<span class="st none">${esc(r.kind)}</span>`:''}${st}</div>`+
       (r.title?`<div class="v">${esc(r.title)}</div>`:'')+`<pre class="fx">${fx}</pre>`+br+pr+
-      `<div class="rq">${esc(short(r.scope||''))}${r.requirements.length?' · '+esc(r.requirements.join(', ')):''}${r.file?` · <span class="at" data-src="${esc(r.id)}">${esc(r.file.split('/').pop())}:${r.line}</span>`:''}</div></li>`;}, kept=list.filter(r=>!q.folded||!r.file.startsWith(q.folded)), away=list.filter(r=>q.folded&&r.file.startsWith(q.folded));
-  $('rules').innerHTML=(q.note?`<li class="v">${esc(q.note)}</li>`:'')+kept.map(li).join('')+(away.length?`<li><details${away.some(r=>r.id===ACTIVE)?' open':''}><summary class="v">${away.length} ${esc(q.more)}</summary><ul class="rules">${away.map(li).join('')}</ul></details></li>`:'')||
+      `<div class="rq">${esc(short(r.scope||''))}${r.requirements.length?' · '+esc(r.requirements.join(', ')):''}${r.file?` · <span class="at" data-src="${esc(r.id)}">${esc(r.file.split('/').pop())}:${r.line}</span>`:''}</div></li>`;}, kept=list.filter(r=>!away(q,r)), apart=list.filter(r=>away(q,r));
+  $('rules').innerHTML=(q.note?`<li class="v">${esc(q.note)}</li>`:'')+kept.map(li).join('')+(apart.length?`<li><details${apart.some(r=>r.id===ACTIVE)?' open':''}><summary class="v">${apart.length} ${esc(q.more)}</summary><ul class="rules">${apart.map(li).join('')}</ul></details></li>`:'')||
     `<li class="v">${FILTER==='sel'?(SELID?'no rule speaks of it':'select something in the viewer'):'none'}</li>`;}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-f]'); if(!b) return; FILTER=b.dataset.f;
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b)); rules(); finds(); conv(); sendTabs();};
