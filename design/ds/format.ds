@@ -21,7 +21,7 @@ package driftcore@drift {
       deflated base64. Nothing of format knows a tool's model, and every operation of format is a member of a class.
     rationale:
       Moved from DriftSpec's REQ-00106-4 (DS-394, DS-398, DS-399), which says it of DriftSpec's own documents and
-      stays there; this is the part of it the core holds (DS-502, Owner 2026-11-26).
+      stays there; this is the part of it the core holds (DS-502).
     tags: format, emit, driftcore
     verification VER-00352-1 {
       status: approved

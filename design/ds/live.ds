@@ -1,5 +1,5 @@
 // The live session in the core (python/drift_core/live; DS-1071): a workspace followed version by version, served to
-// a browser over HTTP and to an agent over MCP by one contract. Moved from ds as it was (Owner's decision 2026-12-11:
+// a browser over HTTP and to an agent over MCP by one contract. Moved from ds as it was (its
 // module functions and names kept, ds's live tests pass through the core). The one thing of a tool it asks is its
 // engine (engine.tool: files, read, Workspace, severities), which the tool sets. Its modules are drawn below,
 // moved from ds's design/python/python.ds with the code.
@@ -32,7 +32,7 @@ package driftcore@drift_core {
         the contract's routes, its page and the shell around it, titled after the workspace and coloured by the
         tool's severities. The session knows no tool but through its engine.
       rationale:
-        Owner, 2026-12-11 (via code-f3): the live session goes into driftcore with the viewer, moved as it was;
+        DS-1071: the live session goes into driftcore with the viewer, moved as it was;
         ds's live tests are the proof that nothing changed (REQ-00230-1, REQ-00089-2, REQ-00090-1 on ds's side).
       verification VER-01316-1 {
         status: draft
@@ -60,9 +60,8 @@ package driftcore@drift_core {
         runs and never written to disk. A tool without the hook offers no line: its pages are written as before and
         GET /delta/index says so.
       rationale:
-        Owner, 2026-12-13 (DS-1153, "consolida"), and code-f3's plan decisions: one workspace's line per session (no
-        picker), the whole line, computed eagerly once (a lazy fallback only if the bench shows it too slow or too
-        big).
+        DS-1153: a session follows one workspace, so it has one line and no picker. The whole line is computed once and
+        eagerly; a lazy one would be for when a measure shows it too slow or too big.
       verification VER-01613-1 {
         status: draft
         @requirement REQ-01613-1
@@ -90,8 +89,8 @@ package driftcore@drift_core {
         reader's signing and hooks. A workspace outside git has no such step. A step the tool cannot read is left out
         and said on the server's error stream.
       rationale:
-        Owner, 2026-12-16 (DS-1162): the live page's history tab only listed reloads; "fundelo en el delta" and "un
-        paso es un MR": what is being changed is one step, as the merge request it will be.
+        DS-1162: the live page's history tab only listed reloads. The delta shows more of the same, and what is being
+        changed is one step of it, as the merge request it will be.
       verification VER-01703-1 {
         status: draft
         @requirement REQ-01703-1
@@ -119,7 +118,7 @@ package driftcore@drift_core {
         file and lines an entity is written at. A file the tool does not read, or one outside the workspace, is not
         found. All four only read; the contract lists them.
       rationale:
-        Owner, 2026-12-16 (DS-1162): diagrams and walkthroughs open in the work area, and the code panel reads the
+        DS-1162: diagrams and walkthroughs open in the work area, and the code panel reads the
         source beside the map; the live page needs them from the session.
       verification VER-01704-1 {
         status: draft
@@ -144,8 +143,8 @@ package driftcore@drift_core {
         as the viewer's card asks. The bar and the side card are resized by their edges and keep the reader's size.
         Where the tabs do not fit they are one list to pick from. Ctrl+K in the page opens the viewer's palette.
       rationale:
-        Owner, 2026-12-16 (DS-1162): "las verificaciones, casos de uso, reqs y csts deben ser paneles diferentes
-        abajo"; the history tab went into delta (REQ-01703-1).
+        DS-1162: verifications, use cases, requirements and constraints are read apart, so each has its own panel at the
+        bottom; the history tab went into delta (REQ-01703-1).
       verification VER-01705-1 {
         status: draft
         @requirement REQ-01705-1
@@ -168,7 +167,7 @@ package driftcore@drift_core {
         coloured as holds is. A rule with no clauses of its own is read from its fields for, where, holds, never and
         if, split at each semicolon, as before.
       rationale:
-        Owner, 2026-12-22 (DS-1374): dd-live's rules tab lists a domain's checks without their logic, where ds's shows
+        DS-1374: dd-live's rules tab lists a domain's checks without their logic, where ds's shows
         it. The session read only the five fields of ds's rules; a tool with other words (always, values, place at,
         message) had no way to say them. ds gives no clauses, so its cards do not change.
       verification VER-01775-1 {

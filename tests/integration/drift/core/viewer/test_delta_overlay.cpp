@@ -250,7 +250,7 @@ TEST(TestDeltaOverlay, APairsFieldsAreItsOwnAndAMoveThatAlsoChangedKeepsItsParen
 }
 
 /// The field a tool names its entities in is the overlay's to be told: a rename does not list it among its fields,
-/// and a removed entity's ghost is named from it (DS-1081; driftspec writes '@name', w2:p2N on !695).
+/// and a removed entity's ghost is named from it (DS-1081; driftspec writes '@name').
 TEST(TestDeltaOverlay, TheNameFieldIsTheOneTheToolNamesItsEntitiesIn) {
   const auto named = [](const std::vector<std::vector<std::string>>& entities) {
     FactBase facts;

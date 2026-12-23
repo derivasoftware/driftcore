@@ -10,7 +10,7 @@ namespace {
 namespace k = drift::core::kind;
 using k::KindTable;
 
-/// Two domains extend the core's bases, each loaded first in turn (METADOMAIN-2 §1): every kind is found by its
+/// Two domains extend the core's bases, each loaded first in turn: every kind is found by its
 /// qualified name whatever place the load order gave it, the rules' questions (is it static? does it carry a
 /// lifecycle?) have the same answer, and a name declared twice, a parent the table does not hold and a name not
 /// written domain:kind are refused, naming them.

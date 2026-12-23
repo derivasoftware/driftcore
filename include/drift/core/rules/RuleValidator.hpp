@@ -329,7 +329,7 @@ bool RuleValidator<F, Code, Row>::validateRead(const std::string& id, const Lite
       if (closedTo) values.insert(closedTo->begin(), closedTo->end());
     }
     if (!declared) {
-      // a field nobody writes may come later: it is told only when it looks like a misspelling of one that exists (Owner)
+      // a field nobody writes may come later: it is told only when it looks like a misspelling of one that exists
       if (!facts_.written(t.field)) {
         const std::string near = misspelt(t.field);
         if (!near.empty())

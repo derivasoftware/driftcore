@@ -65,7 +65,7 @@ package driftcore@drift {
         edge's leg. With every jog's row set, an edge whose second jog adds more than two crossings with the other
         edges keeps its one-jog route. The gaps keep the height the positioner gave them.
       rationale:
-        DS-1101 (code-f3, 2026-12-11), after DS-1086 and the DS-152 bake-off, where ELK Layered drew no edge through a
+        DS-1101, after DS-1086 and the DS-152 bake-off, where ELK Layered drew no edge through a
         box on driftspec's 175 drawings with boxes (sequences aside) and DS-1086 drew 138. Every one of those edges
         has a free column. Taken always, the second jog leaves 6 through boxes but adds 25.5% crossings (482 to 605);
         only where the boxes crossed lie outside the ends' containers, 125 and +0.6%. Capped per edge on the real
@@ -73,8 +73,8 @@ package driftcore@drift {
         boxes). 2 clears two thirds for +2.9%; no drawing gets taller at any cap, and no two lines come to lie on
         one another that did not before.
         A requirement of its own because none of the layered engine's said its lines avoid boxes: REQ-00210-2 routes
-        them, its VER-00848-1 only keeps the count from rising (the sweep calls the promise DIA-04, the Owner's), and
-        REQ-01502-1 claims the gap one jog turns in; REQ-00099-1's lines round boxes are the viewer's (code-f3).
+        them, its VER-00848-1 only keeps the count from rising (the sweep calls the promise DIA-04), and
+        REQ-01502-1 claims the gap one jog turns in; REQ-00099-1's lines round boxes are the viewer's.
       verification VER-01546-1 {
         status: draft
         title: An integration test confirms an edge whose every one-jog route passes a box goes round it by a second jog
@@ -97,11 +97,11 @@ package driftcore@drift {
         so close read as one. An edge into a container no longer drops through the boxes above its lower end when a
         gap below them leaves its legs clear.
       rationale:
-        DS-1086 (code-f3, 2026-12-11), a follow-up of DS-352. On main, 147 of the 167 boxes an edge is drawn through in
+        DS-1086, a follow-up of DS-352. Before it, 147 of the 167 boxes an edge is drawn through in
         driftspec's drawings were crossed by an edge's last leg: it turned in the gap between the containers and
         dropped through what lay above its target. With this, driftspec's drawings go from 169 to 139 boxes crossed
         (19 drawings change, none taller) and the 200-graph sweep from 740 to 617. Without the guard on legs beside
-        other edges' it was 612, and CL_Python laid two legs 3 and 4 units along others' (w2:p23); with it, the
+        other edges' it was 612, and CL_Python laid two legs 3 and 4 units along others'; with it, the
         golden drawings have no such pair B does not have. The rest need a second jog, down a free column: a single
         jog crosses a box in every gap there.
       verification VER-01503-1 {
@@ -126,10 +126,10 @@ package driftcore@drift {
         them, so the router never finds it short of rows. A layout without lanes, and a jog that goes under a row or
         across a container, keeps its route.
       rationale:
-        DS-352 (Owner, 2026-12-11): a row per turning edge made dense drawings tall. On driftspec's 285 drawings,
+        DS-352: a row per turning edge made dense drawings tall. On driftspec's 285 drawings,
         per direction makes 83 shorter (15,844 to 15,727 cells) and takes crossings in the gaps from 2,457 to 474;
         fewest rows makes 101 shorter (to 15,558) and raises them to 2,661. On the 400-node synthetic, fewest rows
-        takes the height from 21,874 to 7,852, per direction to 20,916. Both stay selectable while the Owner picks.
+        takes the height from 21,874 to 7,852, per direction to 20,916. Neither is better at both, so both stay selectable.
       verification VER-01501-1 {
         status: draft
         title: Integration tests confirm the layered engine draws jogs on shared rows and no two jogs of a row over each other in either packing, and fewest rows is never taller
@@ -172,9 +172,9 @@ package driftcore@drift {
         trees, for the scene; the layered engine layers boxes along their edges and routes them, for render's
         drawings. Whoever places reaches an engine through IEngine, from the factory that names the engines.
       rationale:
-        Owner, 2026-11-24 (DS-368, DS-392): the layout engine is abstracted, so the scene and the drawings share one
+        DS-368, DS-392: the layout engine is abstracted, so the scene and the drawings share one
         geometry and each projects its own content into it.
-        Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's; the scene that packs
+        Revision moved to driftcore (DS-511): its parent is driftcore's own, no longer DriftSpec's; the scene that packs
         through it stays DriftSpec's.
       verification VER-00761-1 {
         status: approved
@@ -220,8 +220,8 @@ package driftcore@drift {
         reaches it. A class of the layout that knew a diagram's IR would place for the drawings alone, and the
         geometry would no longer serve whoever else places.
       rationale:
-        Owner, 2026-11-24 (DS-368, DS-392): layout knows no model, no render and no scene.
-        Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's; the model and the
+        DS-368, DS-392: layout knows no model, no render and no scene.
+        Revision moved to driftcore (DS-511): its parent is driftcore's own, no longer DriftSpec's; the model and the
         scene, which the core does not hold, leave the requirement.
       verification VER-00365-1 {
         status: approved
@@ -241,8 +241,8 @@ package driftcore@drift {
         holds no concrete engine, router or phase of the layered engine, so an engine or a router can be added or
         changed without it knowing.
       rationale:
-        Owner, 2026-11-24 (DS-368, DS-392): whoever places talks to the engine only through the interface.
-        Revision moved to driftcore (DS-511, Owner 2026-11-26): its parent is driftcore's own, no longer DriftSpec's; the scene, which places
+        DS-368, DS-392: whoever places talks to the engine only through the interface.
+        Revision moved to driftcore (DS-511): its parent is driftcore's own, no longer DriftSpec's; the scene, which places
         through the same interface, stays DriftSpec's.
       verification VER-00366-1 {
         status: approved
@@ -273,8 +273,8 @@ package driftcore@drift {
         placed exactly as before.
       rationale:
         driftproc step 4 (DS-587, DS-661, DS-664): the layered engine laid each container's kids out on their own, so
-        a flow between two roles could not run from one container's row to the next. The Owner chose vertical lanes on
-        2026-11-29.
+        a flow between two roles could not run from one container's row to the next. The lanes are
+        vertical (REQ-00342-1).
       verification VER-00407-1 {
         status: approved
         title: Integration tests confirm each node is placed inside its lane's column, the columns are adjacent and of one height, the flow runs down across them, and a lane is as wide as its label

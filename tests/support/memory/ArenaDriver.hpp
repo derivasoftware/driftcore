@@ -3,8 +3,8 @@
 
 // Arena against its model (MEMORY-TEST-CATALOGUE.md §8, the Arena row): the live allocations as intervals with their
 // bytes, and the marks. Operations: allocate (size 0..4 KiB, alignment 1..64), write, mark, rewind (to a live mark), reset,
-// trim (after a reset only: a mark ahead or a trim with memory in use is misuse, which aborts in checked builds by
-// the Owner's D1/D2, so a death test of its own, never a step here), a pmr vector grown on the arena and checked, a fresh small arena. Live intervals never overlap, each is aligned, its bytes
+// trim (after a reset only: a mark ahead or a trim with memory in use is misuse, which aborts in checked builds,
+// so a death test of its own, never a step here), a pmr vector grown on the arena and checked, a fresh small arena. Live intervals never overlap, each is aligned, its bytes
 // intact; inUse and highWater bound what the model holds.
 
 #include <algorithm>

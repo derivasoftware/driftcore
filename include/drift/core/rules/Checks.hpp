@@ -16,7 +16,7 @@ namespace drift {
 namespace core {
 namespace rules {
 
-/// A domain's checks lent to the rule engine (METADOMAIN-2 §1, Checks; DS-1201 T4): its own catalogue, and for each
+/// A domain's checks lent to the rule engine (DS-1201): its own catalogue, and for each
 /// place that tells a finding (RuleCode) the code of that catalogue it tells. A finding carries the tool's code,
 /// severity, meaning and fix, and costs a lookup by index; the engine is templated on Code, so no virtual call.
 template <class Code, class Row = drift::core::finding::CodeRow<Code>>

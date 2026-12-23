@@ -20,7 +20,7 @@ struct KindRow {
   std::optional<KindId> parent;
   std::vector<std::string> fields;
   std::vector<std::uint64_t> ancestors;  ///< a bit per place of the table: the kind itself and every ancestor
-  std::vector<std::string> traits;       ///< the traits it declares of its own (METADOMAIN-2 §1)
+  std::vector<std::string> traits;       ///< the traits it declares of its own
 };
 
 }  // namespace kind

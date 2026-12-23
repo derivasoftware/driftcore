@@ -1,13 +1,12 @@
 // LLD of the delta's matching ladder (drift::core::delta, DS-1037): which entity of one version is which of the next,
-// from two sealed fact bases (drift::core::facts, step 1). The roadmap's step 3 (driftcore-delta-roadmap.md §1.3,
-// Owner's GO 2026-12-11), ported from the replay POC's ladder (driftdelta-poc/driftdelta/ladder.py).
+// from two sealed fact bases (drift::core::facts). Ported from the replay POC's ladder.
 //
 // The ladder: level 1 pairs equal keys, then lets go of ordered children, whose keys are positions. Level 2 aligns
 // ordered children under paired parents (a longest common subsequence of signatures), then pairs unique content and
 // anchored neighbours to a fixpoint, each pair carrying the same-named children under it. Level 3 pairs one lineage on
 // each side, then the fixpoint again; then it lifts the members moved up to an owner their old owner derives from, as
-// the tool says, one member as a pair and several as one merge (DS-1064). Each pair says what found it; evidence too thin to take is proposed for a person
-// (decision 8). The model is opaque: a kind, a name and a lineage are the tool's words, asked through its IMatchHints.
+// the tool says, one member as a pair and several as one merge (DS-1064). Each pair says what found it; evidence too thin to take is proposed for a person.
+// The model is opaque: a kind, a name and a lineage are the tool's words, asked through its IMatchHints.
 // Every walk goes by key text, and the neighbour vote, the one parallel phase, writes one slot per voter; so the result
 // is the same whatever order the facts were written in and at any number of jobs.
 
@@ -29,8 +28,8 @@ package driftcore@drift {
         document every tool prints the same: the merges, then the pairs in order, each with what found it, then the unpaired
         keys of each side.
       rationale:
-        Owner, 2026-12-11 (DS-1037, step 3 of driftcore-delta-roadmap.md): the delta of every drift tool starts from which
-        element is which; a pair without its reason cannot be reviewed, and decision 8 keeps weak matches for a human.
+        DS-1037: the delta of every drift tool starts from which element is which; a pair without its reason cannot be
+        reviewed, and a weak match is a person's to confirm.
       verification VER-01470-1 {
         status: draft
         @requirement REQ-01470-1
@@ -54,7 +53,7 @@ package driftcore@drift {
         they hold, so a frame is known by its messages) and each gap of the same
         length on both sides by position (level 2, rule aligned), so a step inserted does not unpair the steps after it.
       rationale:
-        Owner, 2026-12-11 (DS-1037, roadmap §1.3): identity first; the POC's replay measured positional keys as the main
+        DS-1037: identity first; the POC's replay measured positional keys as the main
         source of false removals in sequences.
       verification VER-01471-1 {
         status: draft
@@ -78,8 +77,8 @@ package driftcore@drift {
         entities pairs with that one (level 2, rule content), larger first; weight 2 or 3 is proposed. Content is hashed
         with the delta's one hash (FieldHash), the same across runs and processes.
       rationale:
-        Owner, 2026-12-11 (DS-1037, roadmap §1.3): a renamed or moved element keeps its content; content seen twice is no
-        evidence, and a little content is weak evidence (decision 8).
+        DS-1037: a renamed or moved element keeps its content; content seen twice is no
+        evidence, and a little content is weak evidence.
       verification VER-01472-1 {
         status: draft
         @requirement REQ-01472-1
@@ -107,7 +106,7 @@ package driftcore@drift {
         unpaired child of the same name on the other side (rule carried), and realigns its ordered children. Content and
         neighbours repeat until neither pairs anything more.
       rationale:
-        Owner, 2026-12-11 (DS-1037, roadmap §1.3): an element renamed and changed is still found by what it is connected to,
+        DS-1037: an element renamed and changed is still found by what it is connected to,
         and its contents move with it.
       verification VER-01473-1 {
         status: draft
@@ -133,7 +132,7 @@ package driftcore@drift {
         entity whose lineage is found once among each side's unpaired entities pairs with that one (level 3, rule lineage).
         A tool that gives no hints matches with each key its own name, no lineage, and each kind related to itself only.
       rationale:
-        Owner, 2026-12-11 (DS-1037, roadmap §1.3): the core names no kind; ds supplies the lineage of a revised requirement
+        DS-1037: the core names no kind; ds supplies the lineage of a revised requirement
         and the kinds that are one another's (a function become a method).
       verification VER-01474-1 {
         status: draft
@@ -155,7 +154,7 @@ package driftcore@drift {
         Two versions written in any order of their entities, values and relations, and matched at any number of jobs, give
         the same pairs with the same evidence and the same unpaired keys.
       rationale:
-        Owner, 2026-12-11 (DS-1037, roadmap §1.3): a delta that changes with the order of reading or the machine cannot be
+        DS-1037:a delta that changes with the order of reading or the machine cannot be
         reviewed or cached.
       verification VER-01475-1 {
         status: draft
@@ -184,7 +183,7 @@ package driftcore@drift {
         DS-1064, from DS-1045: driftspec's language lift (module's and package's language become box's, box being what
         both derive from) was read as five breaking changes while no instance broke. A member pulled up to its owner's
         ancestor is a refactoring of every model with inheritance (Pull Up Field), so the core finds it for every tool;
-        the tool alone knows what derives from what (w2:pK's review, code-f3's GO 2026-12-11). The shape holds several
+        the tool alone knows what derives from what. The shape holds several
         keys on each side, so one member pushed down to several owners can be added without changing it.
       verification VER-01496-1 {
         status: draft

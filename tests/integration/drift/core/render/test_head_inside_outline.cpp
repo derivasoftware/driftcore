@@ -42,7 +42,7 @@ TEST(TestHeadInsideOutline, TheHeadBandStartsHalfAPixelInsideTheOutline) {
 }
 
 /// A box with no compartment is all band: the band ends half a pixel inside the bottom too, with round corners, so the
-/// outline's bottom line and corners show (DS-860, the review of !73).
+/// outline's bottom line and corners show (DS-860).
 TEST(TestHeadInsideOutline, ABandThatIsTheWholeBoxEndsInsideTheBottomWithRoundCorners) {
   const drift::core::theme::Theme theme{drift::core::theme::Palette::plain()};
   drift::core::render::Notation notation;

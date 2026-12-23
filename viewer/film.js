@@ -1,4 +1,4 @@
-// The replay (DS-1082, delta roadmap step 9): a model's history played step by step over the scene, the camera still.
+// The replay (DS-1082): a model's history played step by step over the scene, the camera still.
 // A tool puts this file into a page with LIVES (the global map's), after globalmap.js and before delta.js. Each step's
 // touched boxes become an overlay the delta's mode draws (window.DS_DELTA.set): added, changed, moved, matched as
 // renamed (with the key it was), and removed as a ghost under the box that held it when the scene still holds that box. A box removed long

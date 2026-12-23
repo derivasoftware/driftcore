@@ -1,32 +1,30 @@
 # Releasing driftcore, and what a consumer pins
 
 driftcore publishes to GitLab's own package registry, this project's generic packages, and nowhere else: not
-GitHub, not a public index (the Owner's rule, 2026-11-28). Merging a version publishes it and tags it, on GitLab.
+GitHub, not a public index. Merging a version publishes it and tags it, on GitLab.
 
 GitHub holds a public mirror of the sources, github.com/derivasoftware/driftcore, for one job: its Actions workflow
 (`.github/workflows/build.yml`) builds and tests driftcore on Linux, Windows and macOS, which the fleet's runners
 cannot (CST-00852-1, VER-00852-1, DS-913). The mirror is pushed by hand, with a commit already green on GitLab; it
 publishes no package, and GitLab's tag does not wait for its run.
 
-Nothing goes to GitHub until the Owner says so (the Owner, 2026-12-15): no push to the mirror, no tag, no workflow
-run. The `github` remote's push URL is disabled in the fleet's checkouts. So, until he does, a release is built and
-tested on Linux only, by the fleet's runners, and its notes say so. The run on Windows and macOS waits for his OK
-(DS-924).
+Nothing goes to GitHub today: no push to the mirror, no tag, no workflow run. The `github` remote's push URL is
+disabled in the fleet's checkouts. So a release is built and tested on Linux only, by the fleet's runners, and its
+notes say so; the run on Windows and macOS waits for the mirror to be pushed again (DS-924).
 
 ## Versions
 
 - `version.json` holds the version, `{"version": "x.y.z"}`, which CMake reads too.
 - Every merge request bumps it exactly once (ci-templates' `version-bump`, branch mode). A **patch** bump is the
   default and needs no one's leave.
-- A **minor** or **major** bump (`Bump: minor` / `Bump: major` in a merge request description) happens only with
-  the Owner's approval: prepare the merge request that would carry it without the bump line, and ask.
+- A **minor** or **major** bump (`Bump: minor` / `Bump: major` in a merge request description) happens only once
+  approved: prepare the merge request that would carry it without the bump line, and ask.
 - While driftcore is 0.x, a change that breaks a consumer's build or behaviour says so in its merge request's
   description and its commit message, starting `Breaking:`, and waits for that approval.
 
 ## What changed
 
-There is no changelog (the Owner, 2026-12-05): what changed, and why, is in the commits, the merge requests, argos
-and mando.
+There is no changelog: what changed, and why, is in the commits, the merge requests and the design.
 
 ## A release
 
@@ -56,7 +54,7 @@ The fleet's one pin policy (DS-1187). `cmake/fleet.cmake`, the same file in ever
 the copy the others take), carries cases 1 and 4; ci-templates' `fleet-pins` holds case 2.
 
 1. **Building against a library of the fleet (C++):** `fleet_package(<name>)`, by name. A local copy
-   (`FETCHCONTENT_SOURCE_DIR_<NAME>`, set by flota provision) wins; in the fleet's CI, the branch of the same change,
+   (`FETCHCONTENT_SOURCE_DIR_<NAME>`, when set) wins; in the fleet's CI, the branch of the same change,
    else main. Latest must always work. A consumer may also declare `PUBLIC <git url> PIN <commit or tag>`: what a
    build outside the fleet's CI takes, and what CI's `cpp-pinned` job builds (DS-1018). The pin moves at the
    library's release, to that release's tag. Two consumers where one compiles the other's output pin the same
@@ -72,16 +70,15 @@ the copy the others take), carries cases 1 and 4; ci-templates' `fleet-pins` hol
    unchanged. Write the pin as `third_party(driftcore VERSION <v> ARCHIVE driftcore-<v>.tar.gz SHA256 <hash>
    ORIGIN <the registry URL above>)`.
 
-**How DriftSpec's release takes driftcore today** (decided with the release candidate of 2026-12-19; code-f3 for
-the Owner, 2026-12-16): case 1. DriftSpec's sdist is its own sources, and its build takes driftcore from the git pin
+**How DriftSpec's release takes driftcore today**: case 1. DriftSpec's sdist is its own sources, and its build takes driftcore from the git pin
 in its `CMakeLists.txt`. A release is cut only from a pin that is the commit of a driftcore tag (`v<v>`), never a
 commit between tags; the release's inventory names the tag at each consumer's pin and stops at a pin with none. A
 pin to a tag is reproducible, and no archive is involved.
 
-**When a consumer's release takes driftcore as an archive (case 4)** (code-f3, 2026-12-15): it takes driftcore's
+**When a consumer's release takes driftcore as an archive (case 4)**: it takes driftcore's
 from this project's registry, by version and SHA-256, with `FLEET_REGISTRY` unset for driftcore, so `third_party()`
 goes to ORIGIN. Nothing is mirrored into ci-templates' registry. DriftSpec moves to this after the release (DS-1225).
 
 ## Going public
 
-A tag on GitLab is not a public step. Making the repository public is a separate decision, the Owner's.
+A tag on GitLab is not a public step. Making the repository public is a separate decision.

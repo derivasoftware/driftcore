@@ -1,7 +1,6 @@
 // Column<T>: one field of a table, plain rows one after another in a Region of its own; a row is its index.
 // Unit tests per function and per invariant (MEMORY-TEST-CATALOGUE.md: lifetimes L1/L2/L4, aliasing AL1-AL3, limits
-// LM1/LM6, construction C1, moves L17/L18), written against w2:p3's design (design/ds/memory.ds) and the Owner's
-// decisions of 2026-12-01: a misuse aborts in a checked build, a limit throws LimitExceeded.
+// LM1/LM6, construction C1, moves L17/L18), written against the design (design/ds/memory.ds): a misuse aborts in a checked build, a limit throws LimitExceeded.
 #include <gtest/gtest.h>
 
 #include <cstdint>

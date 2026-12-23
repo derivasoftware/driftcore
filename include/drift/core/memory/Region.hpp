@@ -14,7 +14,7 @@ namespace drift {
 namespace core {
 namespace memory {
 
-/// One contiguous block of plain data, aligned to 64 bytes and addressed by Offset (the Owner's layout principle,
+/// One contiguous block of plain data, aligned to 64 bytes and addressed by Offset (the layout principle,
 /// BOK-00007-1): what a run computes, as values a copy, a dump or another device reads as they are. Its first block is
 /// an estimate; it grows by doubling and copying, so offsets survive a growth and pointers do not. Every byte past what
 /// it holds is zero (D4). It is rewound to a mark, reset or trimmed instead of freed. design/ds/memory.ds holds the

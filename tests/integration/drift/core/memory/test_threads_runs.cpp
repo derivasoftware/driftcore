@@ -113,8 +113,8 @@ TEST_F(TestThreadsRuns, ManyReadersOfOneObjectRaceOnNothing) {
 }
 
 TEST_F(TestThreadsRuns, TheModuleHoldsNoLockNoAtomicAndNoThreadLocal) {
-  // a static look at every source of the module: no synchronisation inside it, by the Owner's rule (an arena per
-  // worker, no locks). Comments are left out, so a sentence about locks is not a lock.
+  // a static look at every source of the module: no synchronisation inside it, as each worker has
+  // an arena of its own. Comments are left out, so a sentence about locks is not a lock.
   const std::regex forbidden(R"(std::(recursive_|shared_|timed_)?mutex|std::atomic|thread_local|#include\s*<(mutex|atomic|shared_mutex)>)");
   const std::filesystem::path root(DRIFTCORE_SOURCE_DIR);
   std::size_t files = 0;

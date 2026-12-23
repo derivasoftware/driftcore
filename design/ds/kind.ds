@@ -1,14 +1,12 @@
 // LLD of the kind namespace (drift::core::kind, DS-1201): the kinds a workspace knows, each with one parent, from the
-// core's base kinds down to each domain's. The table and its descent are recovered from the parked generic model
-// (driftcore da2c2fa, 2026-11-25, parked by 4a244b8), where DriftSpec's rules evaluated identically over it (203f377).
-// The Owner's path (2026-12-15): driftcore is the generic engine, dd makes each tool's domain on the core's base kinds,
+// core's base kinds down to each domain's. The table and its descent are recovered from an earlier generic model, where
+// DriftSpec's rules evaluated identically over it. driftcore is the generic engine, dd makes each tool's domain on the core's base kinds,
 // so the mechanisms that work on kinds (the rule engine, query's patterns) ask whether a kind is-a base or carries a
 // trait, and apply to every child kind of every domain.
 //
-// Identity and bases (METADOMAIN-2 "The metadomain, v2" §1, Owner 2026-11-27): a kind is named by its qualified name
-// only (`argos:requirement`), interned in the order loaded, the core's bases first; a place is the run's, never written
-// down or compared across runs: no domain numbers, no registry. The bases are METADOMAIN-2's (Owner 2026-12-15: "the
-// base that makes most sense now, re-evaluate later"): static, dynamic and logic, beside view and finding, each a root;
+// Identity and bases: a kind is named by its qualified name only (`driftspec:requirement`), interned in the order
+// loaded, the core's bases first; a place is the run's, never written down or compared across runs: no domain numbers,
+// no registry. The bases, which may be weighed again, are static, dynamic and logic, beside view and finding, each a root;
 // artefact is the lifecycle trait; the relation bases are the root relation, which means nothing of its own, and under it the cross-perspective ones (DS-1203). They are data written in one
 // place, CoreBases.cpp, so a later change is one edit there; a domain's kinds come from its .dd, never from C++ types. Each kind keeps its ancestors as a bit set over the
 // table's places, which grows with the table: descent is one bit test, with no limit on kinds.
@@ -37,16 +35,13 @@ package driftcore@drift {
         domain:kind, a name added twice, a parent the table does not hold and a trait it does not know are refused,
         naming them.
       rationale:
-        Owner, 2026-12-15 (DS-1180 phase 2, DS-1201): the core is the generic engine and every tool's kinds are
-        children of its bases, so the rules and the queries match by descent and name no domain. METADOMAIN-2 "The
-        metadomain, v2" §1 (Owner, 2026-11-27, kept in the fleet's changes/driftdomain/METADOMAIN-2.md): a kind's
-        identity is its qualified name, interned in load order, with no domain numbers and no registry; the bases are
-        the perspectives static, dynamic and logic beside view and finding, artefact a trait. A neutral root relation
-        (code-f3, DS-1203, 2026-12-15) gives the relations no cross-perspective base fits one parent each without
-        adding a base with a meaning, which stays the Owner's. The Owner chose those
-        bases on 2026-12-15 as the ones that make most sense now, to be re-evaluated later: hence one place to change
-        them. The table and its descent are recovered from the parked spike (da2c2fa), where DriftSpec's rules gave
-        the same answers on every workspace through it.
+        DS-1201: the core is the generic engine and every tool's kinds are children of its bases, so the rules and the
+        queries match by descent and name no domain. A kind's identity is its qualified name, interned in load order,
+        with no domain numbers and no registry; the bases are the perspectives static, dynamic and logic beside view
+        and finding, artefact a trait. A neutral root relation (DS-1203) gives the relations no cross-perspective base
+        fits one parent each without adding a base with a meaning. Those bases are the ones that make most sense today
+        and may be weighed again: hence one place to change them. The table and its descent are recovered from an
+        earlier spike, where DriftSpec's rules gave the same answers on every workspace through it.
       verification VER-01636-1 {
         status: draft
         @requirement REQ-01636-1
@@ -118,7 +113,7 @@ package driftcore@drift {
   }
 }
 
-// The kind module: the base kinds and each domain's kinds under them, by qualified name (DS-1201, METADOMAIN-2 §1).
+// The kind module: the base kinds and each domain's kinds under them, by qualified name (DS-1201).
 diagram CL_KindNamespace {
   kind: class
   include: driftcore@drift@core::kind::*

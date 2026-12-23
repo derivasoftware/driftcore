@@ -62,7 +62,7 @@ class CsrDriver {
         bool threw = false;
         try {
           csr_->build(nodes, from, to);
-        } catch (const std::invalid_argument&) {  // the Owner: bad input throws invalid_argument
+        } catch (const std::invalid_argument&) {  // bad input throws invalid_argument
           threw = true;
         }
         if (!threw) throw Mismatch("a pair past the nodes was not refused");

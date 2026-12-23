@@ -7,7 +7,7 @@ namespace drift {
 namespace core {
 namespace rules {
 
-/// The relations of a tool's domain, by name, with the kinds each may join (METADOMAIN-2 §1, Relations; DS-1201 T4).
+/// The relations of a tool's domain, by name, with the kinds each may join (DS-1201).
 class IRelations {
  public:
   virtual ~IRelations() = default;

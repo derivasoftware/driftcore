@@ -1,19 +1,19 @@
 // LLD of the facts namespace (drift::core::facts, DS-1035): one version of a model as plain facts, in the shape every
-// drift tool can fill and every reader of a model can read without knowing the tool. The roadmap's step 1
-// (driftcore-delta-roadmap.md, Owner's GO 2026-12-11): the delta module (DS-1036 on) reads it, and the rule engines of
-// ds (check::Facts) and dd (store::rules::Tables) build the same thing today, each its own way.
+// drift tool can fill and every reader of a model can read without knowing the tool. The delta module
+// (DS-1036 on) reads it, and the rule engines of ds (check::Facts) and dd (store::rules::Tables) built the same thing,
+// each its own way.
 //
 // What it is: entities by an identity key the tool writes as text, each of a kind and inside a parent; relations
 // between keys, each of a relation kind, with what qualifies the pair as written; each entity's fields as text; the
 // findings of the version, each with the keys it binds; and the frame the version was read in. What it is not: a
 // model. It names no kind, no relation and no field: every one is a word the tool declares, with the one thing the
 // core needs to know of it (a kind's perspective and the shape of its children, whether a relation kind is derived,
-// a field's class). Decisions (Owner, 2026-12-11): keys are text across versions and ids are a run's (decision 2);
-// the shape of containment and derived relations are declared as data (decision 3).
+// a field's class). Keys are text across versions and ids are a run's; the shape of containment and
+// derived relations are declared as data.
 //
 // Layout: every text is interned once in one Strings table (memory), so a key, a kind and a value are each a NameId;
 // entities, fields, relations and findings are rows of Columns; containment and each relation kind are Csr built
-// once, by seal(). Two bases are put into one id space with Strings::absorb on their names() (decision 2).
+// once, by seal(). Two bases are put into one id space with Strings::absorb on their names().
 
 package driftcore@drift {
   module core {                            // drift::core (DS-529)
@@ -34,9 +34,9 @@ package driftcore@drift {
         refused, naming it. A name may be a kind and a relation kind at once. The fact base names no kind, relation or
         field of any tool.
       rationale:
-        Owner, 2026-12-11 (DS-1035, step 1 of driftcore-delta-roadmap.md): the delta becomes a module of the core, over one
-        shape of model facts that ds's check::Facts and dd's store::rules::Tables each build their own way today.
-        Decision 3: what a delta must know of a word (ordered children, derived relations, field classes) is data the
+        DS-1035: the delta is a module of the core, over one shape of model facts, which ds's check::Facts and dd's
+        store::rules::Tables each built their own way.
+        What a delta must know of a word (ordered children, derived relations, field classes) is data the
         tool declares, never a list in the core.
       verification VER-01301-1 {
         status: draft
@@ -59,9 +59,9 @@ package driftcore@drift {
         found by its key, with its kind and parent, and its children come in the order they were written, whatever their
         keys say. A key used twice or an undeclared kind is refused, naming it.
       rationale:
-        Owner, 2026-12-11 (DS-1035, step 1 of driftcore-delta-roadmap.md): the delta becomes a module of the core, over one
-        shape of model facts that ds's check::Facts and dd's store::rules::Tables each build their own way today.
-        Decision 2: identity is the key the tool writes; the order written is what a delta aligns ordered children by.
+        DS-1035: the delta is a module of the core, over one shape of model facts, which ds's check::Facts and dd's
+        store::rules::Tables each built their own way.
+        Identity is the key the tool writes; the order written is what a delta aligns ordered children by.
       verification VER-01302-1 {
         status: draft
         @requirement REQ-01302-1
@@ -85,9 +85,9 @@ package driftcore@drift {
         written twice is kept twice. Once sealed, for a key and a relation kind it gives the relations from it and to it,
         in the order written. An undeclared relation kind is refused, naming it.
       rationale:
-        Owner, 2026-12-11 (DS-1035, step 1 of driftcore-delta-roadmap.md): the delta becomes a module of the core, over one
-        shape of model facts that ds's check::Facts and dd's store::rules::Tables each build their own way today.
-        The POC (FINDINGS.md 4): an end that is no entity must keep its own name, or every such relation reads as removed
+        DS-1035: the delta is a module of the core, over one shape of model facts, which ds's check::Facts and dd's
+        store::rules::Tables each built their own way.
+        The POC showed it: an end that is no entity must keep its own name, or every such relation reads as removed
         and added again.
       verification VER-01303-1 {
         status: draft
@@ -111,8 +111,8 @@ package driftcore@drift {
         field its kind does not declare or a field written twice on one entity is refused, naming it, and what was
         written stays.
       rationale:
-        Owner, 2026-12-11 (DS-1035, step 1 of driftcore-delta-roadmap.md): the delta becomes a module of the core, over one
-        shape of model facts that ds's check::Facts and dd's store::rules::Tables each build their own way today.
+        DS-1035: the delta is a module of the core, over one shape of model facts, which ds's check::Facts and dd's
+        store::rules::Tables each built their own way.
       verification VER-01304-1 {
         status: draft
         @requirement REQ-01304-1
@@ -134,9 +134,9 @@ package driftcore@drift {
         message and a place, all as the tool gives them. The frame says which tool and engine read the version, the
         revision of their language and the roots read.
       rationale:
-        Owner, 2026-12-11 (DS-1035, step 1 of driftcore-delta-roadmap.md): the delta becomes a module of the core, over one
-        shape of model facts that ds's check::Facts and dd's store::rules::Tables each build their own way today.
-        Roadmap 1.6: why a finding came or went is its bound keys against the fact delta, or the frame when the engine
+        DS-1035: the delta is a module of the core, over one shape of model facts, which ds's check::Facts and dd's
+        store::rules::Tables each built their own way.
+        Why a finding came or went is its bound keys against the fact delta, or the frame when the engine
         changed and the facts did not.
       verification VER-01305-1 {
         status: draft
@@ -158,9 +158,9 @@ package driftcore@drift {
         ids are the run's: two versions are put into one id space by absorbing one's names into the other's, where the same
         key is one id whatever its id in either version.
       rationale:
-        Owner, 2026-12-11 (DS-1035, step 1 of driftcore-delta-roadmap.md): the delta becomes a module of the core, over one
-        shape of model facts that ds's check::Facts and dd's store::rules::Tables each build their own way today.
-        Decision 2 (Owner, 2026-12-11): keys are text across versions, interned per run, joined with Strings::absorb.
+        DS-1035: the delta is a module of the core, over one shape of model facts, which ds's check::Facts and dd's
+        store::rules::Tables each built their own way.
+        Keys are text across versions, interned per run, joined with Strings::absorb.
       verification VER-01306-1 {
         status: draft
         @requirement REQ-01306-1

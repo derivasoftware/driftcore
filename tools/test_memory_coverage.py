@@ -11,7 +11,7 @@ import memory_coverage  # noqa: E402
 from memory_coverage import number, read_shown, taken  # noqa: E402
 
 ARENA = str(memory_coverage.ROOT / "src/drift/core/memory/Arena.cpp")
-# as test_integration_memory's run showed them on 2026-12-12 (clang 18, the memory-coverage job's flags)
+# as test_integration_memory's run showed them (clang 18, the memory-coverage job's flags)
 SHOWN = f"""{ARENA}:
    21|      5|  if (pad > size - used || bytes > size - used - pad) {{
   |  Branch (21:7): [True: 18.4E, False: 124k]

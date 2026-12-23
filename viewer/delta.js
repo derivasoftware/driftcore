@@ -1,4 +1,4 @@
-// What changed, laid over the scene (DS-1081, delta roadmap step 8): a tool puts this file into a page only when it
+// What changed, laid over the scene (DS-1081): a tool puts this file into a page only when it
 // gives the page a delta, after every other mode, inside the viewer's own code, and DELTA beside the scene (a
 // viewer::DeltaOverlay as JSON, packed). The scene is the later version's; the overlay marks its boxes and rows
 // (added, changed, moved, renamed, revised, merged), draws what went as dashed ghosts under the box that held it, and

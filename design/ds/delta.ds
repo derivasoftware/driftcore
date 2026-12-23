@@ -1,12 +1,12 @@
 // LLD of the delta namespace (drift::core::delta, DS-1036 on): what changed between two versions of a model, read from
-// their facts (drift::core::facts) and knowing no tool. The roadmap's step 2 (driftcore-delta-roadmap.md, Owner's GO
-// 2026-12-11); the ladder that pairs what moved (DS-1037, w2:pK) is built on the same hash.
+// their facts (drift::core::facts) and knowing no tool. The ladder that
+// pairs what moved (DS-1037) is built on the same hash.
 //
 // The print and the delta: a version reduced to what tells what changed, taken once from its sealed facts, and the
 // delta between two prints, keyed by identity key. Keys are text across versions and ids a run's: two prints compare
-// in one id space made with Strings::absorb (Owner, decision 2).
+// in one id space made with Strings::absorb.
 //
-// The first part is the one hash the delta and the ladder share (w2:pK and w2:pS, agreed with code-f3): an entity's
+// The first part is the one hash the delta and the ladder share: an entity's
 // fields of the classes asked, by field name, with its kind and without its key, and the mix every larger hash is built
 // with. 64 bits, FNV-1a over length-prefixed texts with a splitmix64 finish, the same on every platform and run.
 
@@ -28,10 +28,10 @@ package driftcore@drift {
         The hash is 64 bits and the same on every run and platform, so a hash one run writes compares with
         another's. Two hashes mix into one with their order kept, for every hash built of several.
       rationale:
-        Owner, 2026-12-11 (delta roadmap step 2): the delta at reload hashes each entity from its fields, not from
+        DS-1036: the delta at reload hashes each entity from its fields, not from
         its export JSON, and tells what changed (content: every class but cosmetic) from where it is written
-        (cosmetic). The ladder (step 3, w2:pK) pairs entities by their semantic fields and builds subtree hashes with
-        the same mix; one hash for both keeps the two from parting (code-f3, 2026-12-11).
+        (cosmetic). The ladder (DS-1037) pairs entities by their semantic fields and builds subtree hashes with
+        the same mix; one hash for both keeps the two from parting.
       verification VER-01405-1 {
         status: draft
         @requirement REQ-01405-1
@@ -62,12 +62,12 @@ package driftcore@drift {
         two versions give one delta whatever order their facts were written in. The delta tells whether anything
         changed but where things are written.
       rationale:
-        Owner, 2026-12-11 (delta roadmap step 2): the delta at reload, made model-agnostic. w2:pS's spike gave the
-        same delta exactly on all 331 MR deltas of driftspec's design/ from a print of ds's export; the core takes it
+        DS-1036: the delta at reload, made model-agnostic. A spike gave the same delta exactly on all 331 merge requests
+        of driftspec's design/ from a print of ds's export; the core takes it
         from the facts every tool fills, so any tool that fills a fact base gets a delta at reload with no delta code
         of its own. Moved is kept apart because most of a reload's changed ids are lines shifting in an edited file.
         DS-1040 revises REQ-01406-1, where a finding was compared with its severity and message: a finding is what
-        it is (REQ-01481-1); and says, as w2:pC asked in !114's review, that an entity changed and moved is listed
+        it is (REQ-01481-1); and says that an entity changed and moved is listed
         as changed only.
       verification VER-01406-2 {
         status: draft
@@ -95,7 +95,7 @@ package driftcore@drift {
         as a sink asks,
         and an empty list is written empty, so a reader finds every field in every delta.
       rationale:
-        Owner, 2026-12-11 (delta roadmap step 2): the delta has a JSON form through emit, which ds's reload hands to
+        DS-1036: the delta has a JSON form through emit, which ds's reload hands to
         Python and the viewer reads. DS-1040 revises REQ-01407-1: findings gain their changed list, their cause and
         keys (REQ-01480-2, REQ-01481-1).
       verification VER-01407-2 {
@@ -123,11 +123,11 @@ package driftcore@drift {
         the same code it is neither gone nor new. No rule is read:
         a tool's finer causes stay in the tool.
       rationale:
-        Owner, 2026-12-11 (delta roadmap step 6, DS-1040, §1.6): a finding appears or goes either because what was
-        written changed or because the engine did; the bound keys and the frame are in the fact base for that (§1.1).
-        No incremental rule engine: a full check is fast and a second evaluator is not built. code-f3, 2026-12-11:
-        unexplained stays named and counted, target 0. driftdomain's MeaningCount puts dd's findings down to a check or
-        a schema change on their subject; the core's engine is dd's check at the coarse grain. -2 (DS-1077, w2:p24):
+        DS-1040: a finding appears or goes either because what was
+        written changed or because the engine did; the bound keys and the frame are in the fact base for that.
+        No incremental rule engine: a full check is fast and a second evaluator is not built. What stays
+        unexplained is named and counted, and its target is 0. driftdomain's MeaningCount puts dd's findings down to a check or
+        a schema change on their subject; the core's engine is dd's check at the coarse grain. -2 (DS-1077):
         since the ladder merges members lifted to a common ancestor (REQ-01496-1), a finding follows a merge too.
       verification VER-01480-2 {
         status: draft
@@ -153,9 +153,9 @@ package driftcore@drift {
         without place. What a finding says, its message and severity, is prose: the same finding said otherwise is
         changed, with what it said before. Bound keys are kept as they are written, whatever bytes a key holds.
       rationale:
-        code-f3, 2026-12-11 (DS-1040): as driftdomain's MeaningCount counts, by code and subject, a reworded message
+        DS-1040: as driftdomain's MeaningCount counts, by code and subject, a reworded message
         being how the tool tells it, not a finding more. Over driftspec's history this turns findings that were
-        removed and added into changed ones (counts in the MR). w2:pC, !114's review: a key may hold the byte that
+        removed and added into changed ones. A key may hold the byte that
         joined the bound keys; they are now joined by length.
       verification VER-01481-1 {
         status: draft

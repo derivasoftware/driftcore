@@ -1,5 +1,5 @@
-// The Arena in the uses it is for (DS-708, DS-709, DS-741): one test per verification of design/ds/memory.ds
-// (driftcore dev/mem-design 22914cd), with the names it gives them; the titles cite MEMORY-TEST-CATALOGUE.md's ids.
+// The Arena in the uses it is for (DS-708, DS-709, DS-741): one test per verification of design/ds/memory.ds,
+// with the names it gives them; the titles cite MEMORY-TEST-CATALOGUE.md's ids.
 // A misuse is a death test in a checked build (DRIFT_MEMORY_CHECKS), unchecked in Release (v2.2); an
 // overflowing request and a failed chunk throw std::bad_alloc, each leaving the arena as it was (CST-00050-1).
 #include <gtest/gtest.h>
@@ -153,7 +153,7 @@ TEST(TestArenaRuns, EveryPowerOfTwoAlignmentUpTo4KiBIsHonoured) {
   std::memset(p, 1, 1024);  // and all of it is the arena's (ASan)
 }
 
-// REQ-00514-1 (catalogue AN3): the padding an alignment needs is more than the chunk has left, on every run (w2:p23)
+// REQ-00514-1 (catalogue AN3): the padding an alignment needs is more than the chunk has left, on every run
 TEST(TestArenaRuns, AnAlignmentWhosePaddingPassesTheChunkEndTakesANewChunk) {
   DRIFT_REQUIRE_SEAM();
   drift::core::memory::testing::Seam seam;
@@ -186,7 +186,7 @@ TEST(TestArenaRuns, AnOverflowingRequestThrowsBadAllocAndChangesNothing) {
   for (std::size_t alignment = 1; alignment <= 4096; alignment *= 2) {
     EXPECT_THROW(static_cast<void>(arena.allocate(largest, alignment)), std::bad_alloc) << alignment;
     EXPECT_THROW(static_cast<void>(arena.allocate(largest - alignment + 1, alignment)), std::bad_alloc) << alignment;
-    // a size whose sum with its alignment fits but whose new chunk, rounded up to 64, wraps (w2:pC's probe, #6)
+    // a size whose sum with its alignment fits but whose new chunk, rounded up to 64, wraps
     EXPECT_THROW(static_cast<void>(arena.allocate(largest - alignment - 20, alignment)), std::bad_alloc) << alignment;
     expectAsSeen(arena, seen);
   }

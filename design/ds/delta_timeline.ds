@@ -1,7 +1,6 @@
 // LLD of the timeline (drift::core::delta, DS-1039): the versions of a model kept as patches from nothing, each moving
 // one version's facts to the next, and the two questions asked of them: what changed between two versions (direct,
-// the reviewer's) and what happened to one element (composed step by step, the historian's). The roadmap's step 5
-// (driftcore-delta-roadmap.md, Owner's GO 2026-12-11).
+// the reviewer's) and what happened to one element (composed step by step, the historian's).
 //
 // ModelDelta (DS-1036) is the review form: it names the fields that changed and not their text, so it cannot move a
 // base. A Patch is the storage form: what a version writes that the one before did not, with its text. Every text of
@@ -9,7 +8,7 @@
 // a timeline of driftspec's 333 readable versions holds under 10 MB (CST-01313-1).
 //
 // The versions come in the order the caller hands them: which revisions and in what order (first-parent on a git
-// line) is the caller's (Owner's decision 4: the caller hands file sets). Matching across renames and revisions (the
+// line) is the caller's, who hands file sets. Matching across renames and revisions (the
 // ladder, DS-1037) is REQ-01314-1: a timeline given the ladder keeps, per step, the pairs whose keys differ.
 
 package driftcore@drift {
@@ -30,7 +29,7 @@ package driftcore@drift {
         same entities with the same fields in the same order, so an ordered kind's children come as written, the
         same relations and findings counted alike and the same frame. An empty patch is one between equal versions.
       rationale:
-        Owner, 2026-12-11 (delta roadmap step 5, E2): a patched version gives the same changes as a whole one. The
+        DS-1039: a patched version gives the same changes as a whole one. The
         timeline keeps one base and patches instead of 333 whole versions (~1.7 GB in the POC's Python).
       verification VER-01309-1 {
         status: draft
@@ -52,7 +51,7 @@ package driftcore@drift {
         Between two versions, the earlier and the later by their place in the timeline, the core rebuilds each from
         the timeline's patches and gives the delta of the two (ModelDelta, REQ-01406-2) as two whole versions would
         give it, whatever versions lie between them. The answer says it was taken directly, not composed.
-      rationale: Owner, 2026-12-11 (roadmap §1.5): between(v1, v2) is the reviewer's question and is computed directly.
+      rationale: DS-1039: between(v1, v2) is the reviewer's question and is computed directly.
       verification VER-01310-1 {
         status: draft
         @requirement REQ-01310-1
@@ -76,7 +75,7 @@ package driftcore@drift {
         not touch the key is not in it. It follows the key as written; across a rename or a revision it ends and
         the new key begins; following it across them is the ladder's (DS-1037), the next change. The answer says it
         was composed.
-      rationale: Owner, 2026-12-11 (roadmap §1.5): history(key) is the historian's question, composed along the steps.
+      rationale: DS-1039: history(key) is the historian's question, composed along the steps.
       verification VER-01311-1 {
         status: draft
         @requirement REQ-01311-1
@@ -121,7 +120,7 @@ package driftcore@drift {
         that changed across it, and the history goes on under the new key. Asked by any of its keys, the history is
         the same. A timeline with no ladder follows the key as written (REQ-01311-1).
       rationale:
-        Owner, 2026-12-11 (roadmap §1.5 and step 5): history(key) is composed along the consecutive correspondences;
+        history(key) is composed along the consecutive correspondences;
         the POC gave SVER-00026-3's history as a text edit, an approval and a revision to -4, which reads as one
         element revised, not a removal and an addition.
       verification VER-01314-1 {
@@ -151,10 +150,10 @@ package driftcore@drift {
         the kind it is written with when it appears. It is taken in one walk of the patches the timeline holds, no
         version written out, and written as one JSON record (boxes, steps, touched). The core names no box kind.
       rationale:
-        Owner via code-f3, 2026-12-11 (roadmap §3.3 and step 9): the replay sketch's global map walked every version a
+        DS-1082: the replay sketch's global map walked every version a
         second time to learn when each box lived; from the timeline it is an interval query. The sketch's two lineage
         heuristics (a same-name successor, a dead container following its children) are not carried: the ladder pairs.
-        -2 (review of driftcore !131): weight counts direct members, and a member moving between boxes touches both.
+        -2: weight counts direct members, and a member moving between boxes touches both.
       verification VER-01317-2 {
         status: draft
         @requirement REQ-01317-2
@@ -175,7 +174,7 @@ package driftcore@drift {
         was, [step, key before] pairs, between parent and weight; a box never renamed writes none, so a lives record of
         a history without renames is written byte for byte as before.
       rationale:
-        DS-1082, the review of the replay (driftcore !135): a box the replay marks renamed says what it was, as the
+        DS-1082: a box the replay marks renamed says what it was, as the
         delta's card does for a pair; only the timeline knows the earlier key, as Lives holds the last one.
       tags: delta, timeline
       verification VER-01511-1 {
@@ -195,9 +194,9 @@ package driftcore@drift {
       bok: BOK-00007-1
       title: A timeline of driftspec's 333 readable design versions shall hold under 10 MB
       rationale:
-        Owner, 2026-12-11 (roadmap §1.5 and step 5): 333 whole versions are ~1.7 GB in the POC's Python and not
+        333 whole versions are ~1.7 GB in the POC's Python and not
         viable in C++; one base plus patches, every text held once, is under 10 MB. A generated history of the same
-        size stands for it in the test; driftspec's own history is measured on the MR (DS-1039: 339 readable
+        size stands for it in the test; driftspec's own history was measured by hand (DS-1039: 339 readable
         versions, 9.2 MB with the last version held; DS-1066: 8.5 MB with places held as path and line:column, 8.6 MB
         with the ladder's pairs).
     }

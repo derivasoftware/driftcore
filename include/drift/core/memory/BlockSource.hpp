@@ -23,7 +23,7 @@ enum class Reach : std::uint8_t {
 };
 
 /// Where every block of the memory module comes from: zero-filled, aligned to 64 bytes (one cache line, D3), and
-/// given back to it. It knows each kind's limit. In DRIFT_MEMORY_TESTING builds it carries the tests' seam (w2:pS):
+/// given back to it. It knows each kind's limit. In DRIFT_MEMORY_TESTING builds it carries the tests' seam:
 /// fail the nth take, lower a limit, force Strings' hash, count the takes. The seam is for single-threaded tests: a
 /// TSan build runs without it. Not for: anything outside the module.
 class BlockSource {

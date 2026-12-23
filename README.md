@@ -23,7 +23,7 @@ it reads. It was cut out of DriftSpec, unchanged, and DriftSpec is its first con
 
 The namespace is `drift::core::` (each module a namespace under it, `drift::core::render`), its headers under
 `include/drift/core/`: the drift family has one root namespace, `drift::`, one child per tool (`drift::core`,
-`drift::dc` for driftcause, `drift::ds` for DriftSpec). Owner, 2026-11-26 (DS-529).
+`drift::dc` for driftcause, `drift::ds` for DriftSpec) (DS-529).
 
 Beside the library, `python/drift_core/live` is the live session (DS-1071): a workspace followed version by version,
 served to a browser over HTTP and to an agent over MCP by one contract; the tool sets its engine

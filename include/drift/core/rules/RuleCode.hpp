@@ -8,7 +8,7 @@ namespace core {
 namespace rules {
 
 /// The places in the rule engine that tell a finding (DS-1201 T4). Not codes: a domain's checks are generated from
-/// it (METADOMAIN-2 §1, Checks), and it says which of its checks each place tells (Checks). The comments name, as an
+/// it, and it says which of its checks each place tells (Checks). The comments name, as an
 /// example, the check DriftSpec lends for each; the engine names none.
 enum class RuleCode : std::size_t {
   Unknown,        ///< E-RULE-UNKNOWN: a kind, relation, field or name the domain does not have

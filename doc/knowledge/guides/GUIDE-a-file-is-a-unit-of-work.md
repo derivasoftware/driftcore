@@ -36,11 +36,11 @@ thread.
 
 ## -j1 is the product; -jN is reported apart
 
-The Owner's rule (2026-12-01): driftcore is oriented to parallelism and enables it like make. It runs at -j1 by
+driftcore is oriented to parallelism and enables it like make. It runs at -j1 by
 default, -jN only when asked, with byte-identical results.
 
 - **Every gain is measured and claimed at -j1:** callgrind, and single-thread wall time.
-- **-jN is a separate column.** On DriftSpec's design, `ds check` went from 238 ms at -j1 to 215 ms at -j8 (STORE phase 2).
+- **-jN is a separate column.** On DriftSpec's design, `ds check` went from 238 ms at -j1 to 215 ms at -j8.
 - **The rest of parsing is tree-sitter's runtime:** about 300 M instructions on that design, already built `-O3`.
   Lowering it means changing the grammar, which changes trees.
 

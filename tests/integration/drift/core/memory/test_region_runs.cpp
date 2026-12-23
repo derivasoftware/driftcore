@@ -1,5 +1,5 @@
-// The Region in the uses it is for (DS-708, DS-709, DS-741): one test per verification of design/ds/memory.ds
-// (driftcore dev/mem-design 22914cd), with the names it gives them; the titles cite MEMORY-TEST-CATALOGUE.md's ids.
+// The Region in the uses it is for (DS-708, DS-709, DS-741): one test per verification of design/ds/memory.ds,
+// with the names it gives them; the titles cite MEMORY-TEST-CATALOGUE.md's ids.
 // A misuse is a death test in a checked build (DRIFT_MEMORY_CHECKS), unchecked in Release (v2.2); a
 // limit throws LimitExceeded and a failed block std::bad_alloc, each leaving the region as it was (CST-00050-1).
 #include <gtest/gtest.h>
@@ -345,7 +345,7 @@ TEST(TestRegionRuns, ARewindToAMarkGivesBackEveryPlaceHandedOutAfterIt) {
   EXPECT_EQ(region.allocate<std::uint32_t>(16).bytes, first);  // the same place is handed out again
 }
 
-// REQ-00352-2 (catalogue M2, M5)
+// REQ-00352-3 (catalogue M2, M5)
 TEST(TestRegionRuns, ARewindToAMarkAheadStopsInACheckedBuild) {
   Region region(256);
   region.allocate<std::uint32_t>(4);

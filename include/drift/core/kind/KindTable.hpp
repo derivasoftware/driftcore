@@ -16,8 +16,8 @@ namespace core {
 namespace kind {
 
 /// The kinds a workspace knows, each with one parent (driftcore): the core's bases (CoreBases), then each domain's,
-/// declared under a base or one of their own by its qualified name `domain:kind` and interned in the order loaded
-/// (METADOMAIN-2 §1). Mechanisms that work on kinds (query's patterns, the rules) ask whether a kind is-a base or has a
+/// declared under a base or one of their own by its qualified name `domain:kind` and interned in the order loaded.
+/// Mechanisms that work on kinds (query's patterns, the rules) ask whether a kind is-a base or has a
 /// trait, so they apply to every child kind of every domain. Descent is one bit test: each kind keeps its ancestors as
 /// a bit set that grows with the table, with no limit on how many kinds it holds.
 class KindTable {
@@ -62,7 +62,7 @@ class KindTable {
              std::vector<std::string> traits);
   /// Interns the core's bases, each under its parent ("" for a root), in the order written.
   void putBases(const std::vector<Base>& bases);
-  /// Whether a name is written `domain:kind`: one colon, a name on each side, no space (METADOMAIN-2 §1). The core's
+  /// Whether a name is written `domain:kind`: one colon, a name on each side, no space. The core's
   /// bases are the only bare names, and only the table interns them.
   static bool qualified(const std::string& name);
 

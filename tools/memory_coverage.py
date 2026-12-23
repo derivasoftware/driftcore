@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The memory module's coverage gate (design/ds/memory.ds, the coverage constraint; the Owner's D9): 100% of lines and
+"""The memory module's coverage gate (design/ds/memory.ds, the coverage constraint): 100% of lines and
 100% of branches of src/drift/core/memory and include/drift/core/memory, measured on the checked build.
 
     python3 tools/memory_coverage.py BUILD_DIR [--llvm-suffix -18]
@@ -7,7 +7,7 @@
 BUILD_DIR is a clang build with -fprofile-instr-generate -fcoverage-mapping, DRIFTCORE_MEMORY_TESTING and
 DRIFTCORE_MEMORY_COVERAGE on. Each memory test runs with its own profile per process (LLVM_PROFILE_FILE=...%p) and
 threadsafe death tests, so a death test's child, which re-executes the binary and dies in abort(), writes its own
-counts (w2:p23). Each binary's profiles are merged and reported on their own, and the reports are combined per source
+counts. Each binary's profiles are merged and reported on their own, and the reports are combined per source
 line and branch (a template's instantiations too): one llvm-profdata merge of every binary's profiles at once lost the
 death children's counts at random (250/250 one run, 251/252 the next, on the same build; DS-741). Exits 1 naming every
 uncovered line and every branch taken only one way.

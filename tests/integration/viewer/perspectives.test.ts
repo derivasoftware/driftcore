@@ -76,7 +76,7 @@ describe("the high level's perspectives", () => {
   });
 
   test('one workspace with two boxes at the top is one workspace: nothing spreads or merges', () => {
-    // the shape two workspaces read together have, but the scene names no workspaces (w2:pC, REQ-01724-1)
+    // the shape two workspaces read together have, but the scene names no workspaces (REQ-01724-1)
     const one = twoWorkspaces(false);
     delete one.specs;
     const before = JSON.stringify(one);

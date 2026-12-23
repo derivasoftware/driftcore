@@ -4,7 +4,7 @@
 #include <cstddef>
 
 // the sanitizer's own header says whether ASan is on, for GCC (__SANITIZE_ADDRESS__) and Clang (__has_feature) alike:
-// its macros poison under ASan and do nothing otherwise (w2:pC: Clang 18 does not define __SANITIZE_ADDRESS__)
+// its macros poison under ASan and do nothing otherwise (Clang 18 does not define __SANITIZE_ADDRESS__)
 #ifdef __has_include
 #if __has_include(<sanitizer/asan_interface.h>)
 #include <sanitizer/asan_interface.h>
@@ -15,7 +15,7 @@ namespace drift {
 namespace core {
 namespace memory {
 
-/// The R cells of the design's invalidation table (w2:pC's review, #2): what a rewind, a reset or the spare room past
+/// The R cells of the design's invalidation table: what a rewind, a reset or the spare room past
 /// the use gives back stays in the block but is poisoned under AddressSanitizer, so a read through a stale pointer,
 /// offset or view is reported instead of silently reading zeros or new data. Outside ASan builds it does nothing. Not for: anything but the module's own blocks.
 class Poison {

@@ -7,8 +7,8 @@ namespace drift {
 namespace core {
 namespace rules {
 
-/// The kinds of a tool's domain, as the rule engine asks of them by the names a rule writes (METADOMAIN-2 §1, Kinds;
-/// DS-1201 T4). The engine names no kind of any tool. A domain on the core's kind table answers by descent, so a base
+/// The kinds of a tool's domain, as the rule engine asks of them by the names a rule writes
+/// (DS-1201). The engine names no kind of any tool. A domain on the core's kind table answers by descent, so a base
 /// written in a rule covers every kind under it.
 class IKinds {
  public:
