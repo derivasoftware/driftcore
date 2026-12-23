@@ -182,9 +182,10 @@ package driftcore@drift_core {
     }
 
     // what the session asks the tool, set once by the tool (ds sets its module driftspec): engine.tool, with
-    // files(workspace), read(workspace), Workspace(files) and severities()
+    // files(workspace), read(workspace), Workspace(files) and severities(), and session() when it says how it is called
     module engine {
       @requirement REQ-01316-1
+      function session() -> dict   // the tool's name, command, folder and words; plain ones for each it leaves out
     }
 
   module browser {                             // the browser this machine has, for the doors that open a page
